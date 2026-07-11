@@ -1,0 +1,71 @@
+# Build outputs
+[Bb]in/
+[Oo]bj/
+[Oo]ut/
+[Rr]elease/
+[Dd]ebug/
+[Pp]ublish/
+
+# Visual Studio / Rider / IDE files
+.vs/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.swp
+*.swo
+*.code-workspace
+*.csproj.user
+*.vbproj.user
+*.dbproj.user
+
+# Logs and diagnostics
+*.log
+*.trace
+*.dmp
+logs/
+TestResults/
+
+# NuGet and tooling caches
+*.nupkg
+packages/
+project.lock.json
+artifacts/
+
+# Coverage and test artifacts
+coverage/
+*.coverage
+*.coveragexml
+*.opencover.xml
+
+# OS-generated files
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# User-specific and local configuration
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+appsettings.*.local.json
+secrets.json
+*.pfx
+*.snk
+
+# Local database and storage files
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.mdf
+*.ldf
+*.sqlite3
+
+# ASP.NET temporary files
+wwwroot/lib/
+node_modules/

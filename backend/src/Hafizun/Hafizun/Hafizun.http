@@ -1,0 +1,6 @@
+@Hafizun_HostAddress = http://localhost:5037
+
+GET {{Hafizun_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
