@@ -11,7 +11,7 @@ namespace Hafizun.Features.CheckHealth
 		[HttpGet]
 		public IActionResult Get()
 		{
-			return Ok(RequestResult<string>.Success("Healthy", "The service is running smoothly."));
+			return Ok(EndpointResponse<string>.Success("Healthy", "The service is running smoothly."));
 		}
 	}
 }
