@@ -15,7 +15,18 @@ namespace Hafizun
 			// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 			builder.Services.AddOpenApi();
 
-			var app = builder.Build();
+            builder.Services.AddCors(options =>
+            {
+                options.AddPolicy("FrontendPolicy", policy =>
+                {
+                    policy.WithOrigins("http://localhost:4200")
+                          .AllowAnyHeader()
+                          .AllowAnyMethod();
+                });
+            });
+
+
+            var app = builder.Build();
 
 			// Configure the HTTP request pipeline.
 			if (app.Environment.IsDevelopment())
@@ -28,7 +39,9 @@ namespace Hafizun
 
 			app.UseHttpsRedirection();
 
-			app.UseAuthorization();
+            app.UseCors("FrontendPolicy");
+
+            app.UseAuthorization();
 
 
 			app.MapControllers();
