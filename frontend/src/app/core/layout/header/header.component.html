@@ -1,0 +1,43 @@
+<header
+  #headerRef
+  class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 backdrop-blur-md"
+  [class.bg-base-100]="isScrolled()"
+  [class.bg-opacity-80]="isScrolled()"
+  [class.shadow-sm]="isScrolled()"
+  [class.py-2]="isScrolled()"
+  [class.py-4]="!isScrolled()"
+>
+  <div class="navbar container mx-auto px-4 md:px-8 max-w-7xl">
+    <div class="navbar-start">
+      <div class="dropdown">
+        <div tabindex="0" role="button" class="btn btn-ghost lg:hidden">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h8m-8 6h16" />
+          </svg>
+        </div>
+        <ul tabindex="0" class="menu menu-sm dropdown-content mt-3 z-[1] p-2 shadow bg-base-100 rounded-box w-52 gap-2">
+          <li><a routerLink="/" class="font-medium">الرئيسية</a></li>
+          <li><a href="#" class="font-medium">المميزات</a></li>
+          <li><a href="#" class="font-medium">الأسعار</a></li>
+          <li><a href="#" class="font-medium">تواصل معنا</a></li>
+        </ul>
+      </div>
+      <a routerLink="/" class="btn btn-ghost text-2xl font-black gap-2">
+        <span class="text-primary text-3xl">🕌</span>
+        <span class="bg-clip-text text-transparent bg-gradient-to-l from-primary to-secondary">حافظون</span>
+      </a>
+    </div>
+    <div class="navbar-center hidden lg:flex">
+      <ul class="menu menu-horizontal px-1 gap-2">
+        <li><a routerLink="/" class="font-medium text-base hover:text-primary transition-colors">الرئيسية</a></li>
+        <li><a href="#" class="font-medium text-base hover:text-primary transition-colors">المميزات</a></li>
+        <li><a href="#" class="font-medium text-base hover:text-primary transition-colors">الأسعار</a></li>
+        <li><a href="#" class="font-medium text-base hover:text-primary transition-colors">تواصل معنا</a></li>
+      </ul>
+    </div>
+    <div class="navbar-end gap-3">
+      <a class="btn btn-ghost hidden sm:flex">تسجيل الدخول</a>
+      <a class="btn btn-primary shadow-lg shadow-primary/30 hover:scale-105 transition-transform">ابدأ مجاناً</a>
+    </div>
+  </div>
+</header>
