@@ -1,0 +1,856 @@
+<div data-theme="light" class="min-h-screen bg-marble text-charcoal relative" style="overflow-x: clip;">
+  <!-- Sibling background layers (locked to light theme) -->
+  <div class="mesh-bg" aria-hidden="true"></div>
+  <div class="bg-islamic-pattern" aria-hidden="true"></div>
+  <div class="glow-top" aria-hidden="true"></div>
+
+  <!-- Header Pill Navbar (Marketing) -->
+  <app-header></app-header>
+
+  <main id="main-content" class="relative z-10 select-none">
+  <!-- Decorative Gold Hairlines -->
+  <div class="absolute left-1/4 top-0 bottom-0 w-px bg-gradient-to-b from-gold-500/10 via-gold-500/5 to-transparent pointer-events-none"></div>
+  <div class="absolute right-1/4 top-0 bottom-0 w-px bg-gradient-to-b from-gold-500/10 via-gold-500/5 to-transparent pointer-events-none"></div>
+
+  <!-- HERO SECTION -->
+  <section aria-labelledby="hero-heading" class="relative pt-32 sm:pt-36 pb-16 sm:pb-20" style="overflow-x: clip;" #hero>
+    <div class="absolute -top-40 right-0 w-[500px] h-[500px] rounded-full bg-gold-light/10 blur-[100px] pointer-events-none"></div>
+    <div class="absolute -bottom-40 left-0 w-[400px] h-[400px] rounded-full bg-gold-500/5 blur-[120px] pointer-events-none"></div>
+    
+    <div class="relative mx-auto max-w-7xl px-6 grid gap-16 lg:grid-cols-[1.1fr_.9fr] items-center">
+      
+      <!-- Hero Text -->
+      <div>
+        <span class="inline-flex items-center gap-2 rounded-full border border-gold-500/30 bg-gold-light/20 px-3.5 py-1.5 text-xs font-bold text-gold-600">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>
+          </svg>
+          مجاني للبدء — بدون بطاقة ائتمان
+        </span>
+        
+        <h1 #title id="hero-heading" class="mt-6 font-display text-4xl font-bold leading-[1.25] tracking-tight text-charcoal sm:text-6xl lg:text-7xl">
+          احفظ القرآن.<br>
+          <span class="bg-clip-text text-transparent bg-gradient-to-r from-gold-600 via-gold-500 to-gold-600">
+            وحافظ عليه مدى الحياة.
+          </span>
+        </h1>
+        
+        <p #subtitle class="mt-6 max-w-xl text-base sm:text-lg text-charcoal/70 leading-relaxed font-semibold">
+          ملاذ لحفظ القرآن. رتل مع مدرب ذكاء اصطناعي واعٍ بالتجويد في الوقت الفعلي، حافظ على استمراريتك مع حماية السلسلة، وتتبع تقدمك على خريطة تفاعلية للحفظ.
+        </p>
+        
+        <div #ctaBtn class="mt-9 flex flex-wrap items-center gap-3 sm:gap-4">
+          <a
+            routerLink="/app/today"
+            class="inline-flex items-center gap-2 rounded-2xl bg-kiswah px-6 sm:px-7 py-3.5 sm:py-4 font-bold text-gold-500 shadow-lg hover:bg-charcoal transition-all group min-h-[48px]"
+          >
+            أنشئ خطة مجانية
+            <svg class="transition-transform group-hover:-translate-x-1 rtl-flip" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 12H5M11 18l-6-6 6-6"/>
+            </svg>
+          </a>
+          <a
+            routerLink="/"
+            fragment="ai-demo"
+            class="inline-flex items-center gap-2 rounded-2xl border-2 border-gold-500/30 bg-white px-6 sm:px-7 py-3.5 sm:py-4 font-bold text-gold-600 hover:border-gold-500 hover:bg-gold-light/10 transition-all shadow-sm min-h-[48px]"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M8 5v14l11-7z"/>
+            </svg>
+            جرّب المحاكاة الصوتية
+          </a>
+        </div>
+        
+        <div class="mt-12 flex items-center gap-8 text-sm text-charcoal/50">
+          <div class="flex -space-x-reverse -space-x-3">
+            <span class="grid h-9 w-9 place-items-center rounded-full border-2 border-white bg-kiswah text-[10px] font-bold text-gold-500">AH</span>
+            <span class="grid h-9 w-9 place-items-center rounded-full border-2 border-white bg-gold-500 text-[10px] font-bold text-white">SK</span>
+            <span class="grid h-9 w-9 place-items-center rounded-full border-2 border-white bg-marble text-[10px] font-bold text-charcoal">+</span>
+          </div>
+          <span class="font-bold">انضم إلينا <span class="text-charcoal">+١٠,٠٠٠</span> حافظ حول العالم</span>
+        </div>
+      </div>
+      
+      <!-- Hero Mockup Card -->
+      <div class="relative flex items-center justify-center" aria-hidden="true">
+        <div class="absolute w-72 h-72 rounded-full bg-gold-500/10 blur-3xl pointer-events-none"></div>
+        
+        <div class="mockup-card float-mockup w-[320px] relative z-10">
+          <div class="flex items-center justify-between text-xs text-charcoal/40 font-semibold mb-4">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="h-2 w-2 rounded-full bg-gold-500 animate-pulse"></span>
+              الذكاء الاصطناعي يستمع
+            </span>
+            <span>البروج · ١ من ١٠</span>
+          </div>
+          
+          <div class="my-6 flex justify-center">
+            <div class="light-noor" style="--p: 72;">
+              <div class="relative z-10 text-center">
+                <div class="font-display text-4xl font-extrabold text-charcoal">14</div>
+                <div class="text-[9px] uppercase tracking-widest font-bold text-gold-600 mt-0.5">أيام نور</div>
+              </div>
+            </div>
+          </div>
+          
+          <p class="text-center font-arabic text-3xl leading-loose text-gold-600 mb-6">وَالسَّمَاءِ ذَاتِ الْبُرُوجِ</p>
+          
+          <div class="flex items-center justify-center gap-1.5 h-12 mb-4">
+            <div class="wave">
+              <span style="animation-delay:0s"></span>
+              <span style="animation-delay:.1s"></span>
+              <span style="animation-delay:.2s"></span>
+              <span style="animation-delay:.3s"></span>
+              <span style="animation-delay:.15s"></span>
+              <span style="animation-delay:.25s"></span>
+              <span style="animation-delay:.05s"></span>
+              <span style="animation-delay:.35s"></span>
+              <span style="animation-delay:.2s"></span>
+            </div>
+          </div>
+          
+          <div class="flex items-center gap-3.5 rounded-2xl bg-gold-light/20 border border-gold-500/10 p-3.5 mt-2">
+            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-kiswah text-gold-500">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>
+              </svg>
+            </span>
+            <div class="text-start text-xs">
+              <div class="font-bold text-charcoal">جلسة التلاوة بالذكاء الاصطناعي</div>
+              <div class="text-charcoal/50 mt-0.5">استمع وتحقق من الدقة في ثوانٍ</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRUST SIGNALS -->
+  <section aria-label="مؤشرات الثقة" class="border-y border-gold-500/15 bg-white/60 backdrop-blur-sm relative z-20">
+    <div class="mx-auto max-w-7xl grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-center sm:justify-between gap-x-6 gap-y-4 px-6 py-5 text-sm font-semibold text-charcoal/60">
+      <span class="flex items-center gap-2"><span class="h-2 w-2 shrink-0 rounded-full bg-gold-500" aria-hidden="true"></span>بدون إعلانات أو تشتيت</span>
+      <span class="flex items-center gap-2"><span class="h-2 w-2 shrink-0 rounded-full bg-gold-500" aria-hidden="true"></span>خصوصية الصوت أولاً</span>
+      <span class="flex items-center gap-2"><span class="h-2 w-2 shrink-0 rounded-full bg-gold-500" aria-hidden="true"></span>تجميد السلسلة برحمة</span>
+      <span class="flex items-center gap-2"><span class="h-2 w-2 shrink-0 rounded-full bg-gold-500" aria-hidden="true"></span>يعمل بدون إنترنت</span>
+    </div>
+  </section>
+
+  <!-- MAIN FEATURES SECTION -->
+  <section aria-labelledby="features-heading" class="mx-auto max-w-7xl px-6 py-20 sm:py-28 relative z-20">
+    <div class="max-w-2xl text-right">
+      <p class="text-xs font-bold uppercase tracking-widest text-gold-500">تصميم روحي</p>
+      <h2 id="features-heading" class="mt-3 font-display text-3xl sm:text-4xl font-bold tracking-tight text-charcoal sm:text-5xl leading-relaxed">
+        مُصمَّم للتواصل، وليس للتشتيت.
+      </h2>
+      <p class="mt-4 text-charcoal/70 leading-relaxed font-semibold">
+        واجهة مُبنية إجلالاً للقرآن — بلا فوضى في القوائم، وبلا ضغط نفسي من التلعيب.
+      </p>
+    </div>
+    
+    <div class="mt-12 sm:mt-16 grid gap-10 lg:grid-cols-[1fr_1.2fr] items-center">
+      <!-- Tab Controls -->
+      <div role="tablist" aria-label="المميزات الرئيسية" class="flex flex-col gap-3 sm:gap-4">
+        <!-- Tab 1 -->
+        <button
+          (click)="switchTab(0)"
+          type="button"
+          role="tab"
+          [attr.aria-selected]="activeTab() === 0"
+          class="text-right p-5 sm:p-6 rounded-2xl border-2 transition-all duration-300 min-h-[72px]"
+          [ngClass]="activeTab() === 0 ? 'border-gold-500 bg-white shadow-sm' : 'border-gold-500/10 bg-white/40'"
+        >
+          <div class="flex items-center gap-4">
+            <span
+              class="grid h-10 w-10 shrink-0 place-items-center rounded-xl font-bold transition-all"
+              [ngClass]="activeTab() === 0 ? 'bg-kiswah text-gold-500' : 'bg-gold-light/40 text-gold-600'"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>
+              </svg>
+            </span>
+            <div>
+              <h3 class="font-display text-xl font-bold text-charcoal">مدرب التلاوة بالذكاء الاصطناعي</h3>
+              <p class="mt-1 text-xs text-charcoal/50 leading-relaxed font-bold">
+                رتل بصوت عالٍ مع ملاحظات في الوقت الفعلي حول النطق والتجويد.
+              </p>
+            </div>
+          </div>
+        </button>
+
+        <!-- Tab 2 -->
+        <button
+          (click)="switchTab(1)"
+          type="button"
+          role="tab"
+          [attr.aria-selected]="activeTab() === 1"
+          class="text-right p-5 sm:p-6 rounded-2xl border-2 transition-all duration-300 min-h-[72px]"
+          [ngClass]="activeTab() === 1 ? 'border-gold-500 bg-white shadow-sm' : 'border-gold-500/10 bg-white/40'"
+        >
+          <div class="flex items-center gap-4">
+            <span
+              class="grid h-10 w-10 shrink-0 place-items-center rounded-xl font-bold transition-all"
+              [ngClass]="activeTab() === 1 ? 'bg-kiswah text-gold-500' : 'bg-gold-light/40 text-gold-600'"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 8"/>
+                <path d="M21 3v5h-5"/>
+                <path d="M21 12a9 9 0 0 1-9 9 9 9 0 0 1-6-2.3L3 16"/>
+                <path d="M8 16H3v5"/>
+              </svg>
+            </span>
+            <div>
+              <h3 class="font-display text-xl font-bold text-charcoal">طابور المراجعة المتباعدة</h3>
+              <p class="mt-1 text-xs text-charcoal/50 leading-relaxed font-bold">
+                خوارزمية تبرز الأجزاء المستحقة للمراجعة قبل أن تُنسى.
+              </p>
+            </div>
+          </div>
+        </button>
+
+        <!-- Tab 3 -->
+        <button
+          (click)="switchTab(2)"
+          type="button"
+          role="tab"
+          [attr.aria-selected]="activeTab() === 2"
+          class="text-right p-5 sm:p-6 rounded-2xl border-2 transition-all duration-300 min-h-[72px]"
+          [ngClass]="activeTab() === 2 ? 'border-gold-500 bg-white shadow-sm' : 'border-gold-500/10 bg-white/40'"
+        >
+          <div class="flex items-center gap-4">
+            <span
+              class="grid h-10 w-10 shrink-0 place-items-center rounded-xl font-bold transition-all"
+              [ngClass]="activeTab() === 2 ? 'bg-kiswah text-gold-500' : 'bg-gold-light/40 text-gold-600'"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2a7 7 0 0 1 4 12c0 2-1 3-1 5a3 3 0 0 1-6 0c0-2-1-3-1-5a7 7 0 0 1 4-12Z"/>
+                <path d="M9 21h6"/>
+              </svg>
+            </span>
+            <div>
+              <h3 class="font-display text-xl font-bold text-charcoal">سلسلة النور</h3>
+              <p class="mt-1 text-xs text-charcoal/50 leading-relaxed font-bold">
+                حلقة استمرارية قائمة على الضوء، مع أيام سماح مدمجة.
+              </p>
+            </div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Interactive Mockups Container -->
+      <div class="relative min-h-[380px] w-full flex items-center justify-center">
+        <div class="absolute w-80 h-80 rounded-full bg-gold-500/5 blur-3xl pointer-events-none" aria-hidden="true"></div>
+
+        <!-- Mockup 1: AI Recitation -->
+        <div
+          *ngIf="activeTab() === 0"
+          class="w-full max-w-[420px] rounded-3xl border border-gold-500/20 bg-white p-6 shadow-lg transition-all duration-500"
+        >
+          <div class="flex items-center justify-between text-[11px] text-charcoal/40 font-bold border-b border-gold-500/10 pb-3 mb-4">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="h-2.5 w-2.5 rounded-full bg-gold-500 animate-pulse"></span>
+              الذكاء الاصطناعي يستمع
+            </span>
+            <span>سورة الكهف · آية ١ من ١١٠</span>
+          </div>
+          <div class="py-6 text-center">
+            <p class="font-arabic text-3.5xl leading-loose text-charcoal mb-4">
+              الْحَمْدُ للَّهِ الَّذِي أَنزَلَ عَلَى <span class="text-gold-500 border-b-2 border-gold-500 pb-0.5 px-1 font-black animate-pulse">عَبْدِهِ</span> الْكِتَابَ
+            </p>
+            <p class="text-xs font-bold text-charcoal/40 mt-3">يُبرز الذكاء الاصطناعي موقعك الحالي باللون الذهبي أثناء التلاوة.</p>
+          </div>
+          <div class="flex items-center justify-between mt-4 bg-gold-light/10 border border-gold-500/10 rounded-2xl p-3.5">
+            <div class="wave flex items-end gap-1">
+              <span class="w-1 bg-gold-500 h-6"></span>
+              <span class="w-1 bg-gold-500 h-3"></span>
+              <span class="w-1 bg-gold-500 h-8"></span>
+              <span class="w-1 bg-gold-500 h-4"></span>
+              <span class="w-1 bg-gold-500 h-7"></span>
+            </div>
+            <span class="text-xs font-bold text-charcoal/60">معايرة الصوت: مثالية</span>
+          </div>
+        </div>
+
+        <!-- Mockup 2: Spaced Revision -->
+        <div
+          *ngIf="activeTab() === 1"
+          class="w-full max-w-[420px] rounded-3xl border border-gold-500/20 bg-white p-6 shadow-lg transition-all duration-500"
+        >
+          <div class="flex items-center justify-between text-[11px] text-charcoal/40 font-bold border-b border-gold-500/10 pb-3 mb-4">
+            <span>طابور اليوم الذكي</span>
+            <span class="text-gold-500 font-bold">٣ مهام مستحقة</span>
+          </div>
+          <div class="space-y-3.5 py-2">
+            <div class="flex items-center gap-3.5 rounded-xl border border-gold-500/10 bg-gold-light/5 p-3.5">
+              <span class="grid h-9 w-9 place-items-center rounded-lg bg-gold-light/40 text-gold-500 font-bold text-sm">🌱</span>
+              <div class="flex-1 text-right">
+                <h4 class="text-xs font-bold text-charcoal">الحفظ: البروج ١–١٠</h4>
+                <div class="mt-2 h-1 w-28 bg-charcoal/5 rounded-full">
+                  <span class="block h-full bg-gold-500 rounded-full" style="width: 28%;"></span>
+                </div>
+              </div>
+              <span class="text-[11px] font-bold text-charcoal/40">أجزاء جديدة</span>
+            </div>
+            
+            <div class="flex items-center gap-3.5 rounded-xl border border-gold-500/10 bg-gold-light/5 p-3.5">
+              <span class="grid h-9 w-9 place-items-center rounded-lg bg-gold-light/40 text-gold-500 font-bold text-sm">🔄</span>
+              <div class="flex-1 text-right">
+                <h4 class="text-xs font-bold text-charcoal">مراجعة قصيرة: النبأ ١–٤٠</h4>
+                <div class="mt-2 h-1 w-28 bg-charcoal/5 rounded-full">
+                  <span class="block h-full bg-gold-500 rounded-full" style="width: 74%;"></span>
+                </div>
+              </div>
+              <span class="text-[11px] font-bold text-charcoal/40">ستُنسى قريباً</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mockup 3: Noor Streak -->
+        <div
+          *ngIf="activeTab() === 2"
+          class="w-full max-w-[420px] rounded-3xl border border-gold-500/20 bg-white p-6 shadow-lg transition-all duration-500"
+        >
+          <div class="flex items-center justify-between text-[11px] text-charcoal/40 font-bold border-b border-gold-500/10 pb-3 mb-4">
+            <span>مستوى السلسلة</span>
+            <span class="text-gold-500 font-bold">فانوس</span>
+          </div>
+          <div class="py-4 flex flex-col items-center">
+            <div class="light-noor" style="--p:72">
+              <div class="relative z-10 text-center">
+                <div class="font-display text-4xl font-extrabold text-charcoal">14</div>
+                <div class="text-[9px] uppercase tracking-widest font-bold text-gold-600 mt-0.5">أيام نور</div>
+              </div>
+            </div>
+            <p class="text-xs text-charcoal/50 text-center mt-5 font-bold">السلسلة محمية اليوم • متبقي تجميدان</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HORIZONTAL SCROLL PRACTICE FLOW -->
+  <section id="practice-flow" aria-label="دورة الممارسة — كيف يعمل" class="relative block h-[400vh]">
+    <style>
+      #practice-flow .hscroll-sticky {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow: hidden;
+        background: linear-gradient(135deg, #0a0a0a 0%, #111113 50%, #0d0d0d 100%);
+      }
+      #hscroll-track {
+        display: flex;
+        direction: ltr !important;
+        height: 100%;
+        will-change: transform;
+        transition: transform 0.1s ease-out;
+      }
+      #hscroll-track > .hpanel {
+        direction: rtl;
+        text-align: right;
+      }
+      .hpanel {
+        width: 100vw;
+        min-width: 100vw;
+        height: 100vh;
+        display: flex;
+        align-items: center;
+        position: relative;
+        flex-shrink: 0;
+      }
+      .flow-img-wrapper {
+        position: relative;
+        border-radius: 24px;
+        overflow: hidden;
+        box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.7), 0 0 50px -5px rgba(207, 168, 60, 0.1);
+        border: 1px solid rgba(207, 168, 60, 0.15);
+      }
+      .flow-img-wrapper img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .flow-img-wrapper::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top, rgba(13, 13, 13, 0.3) 0%, transparent 40%);
+        pointer-events: none;
+      }
+      .flow-step-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 16px;
+        border-radius: 9999px;
+        background: rgba(207, 168, 60, 0.1);
+        border: 1px solid rgba(207, 168, 60, 0.25);
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #cfa83c;
+      }
+      @media (max-width: 768px) {
+        #practice-flow { height: auto !important; }
+        #practice-flow .hscroll-sticky { position: relative !important; height: auto !important; }
+        #hscroll-track { flex-direction: column !important; direction: rtl !important; transform: none !important; }
+        .hpanel { width: 100% !important; min-width: 100% !important; height: auto !important; min-height: auto !important; padding: 60px 0 !important; }
+      }
+    </style>
+
+    <div class="hscroll-sticky">
+      <!-- Section Title (fixed overlay) -->
+      <div class="absolute top-8 right-8 z-20 max-w-md" style="direction: rtl;">
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-gold-500/30 bg-gold-light/10 backdrop-blur-md px-3.5 py-1.5 text-xs font-bold text-gold-500">
+          دورة الممارسة
+        </span>
+      </div>
+
+      <!-- Progress Dots -->
+      <div id="hscroll-dots" role="tablist" aria-label="خطوات دورة الممارسة" class="absolute left-4 sm:left-8 top-1/2 -translate-y-1/2 z-20 flex flex-col gap-2">
+        <button type="button" role="tab" aria-label="الخطوة ١: معاينة المهمة" (click)="scrollToPanel(0)" class="hscroll-dot flex items-center justify-center min-h-[44px] min-w-[44px] transition-all duration-300">
+          <span class="block rounded-full transition-all duration-300" [ngClass]="activeStep() === 0 ? 'w-3 h-8 bg-gold-500' : 'w-3 h-3 bg-white/20'"></span>
+        </button>
+        <button type="button" role="tab" aria-label="الخطوة ٢: وضع التركيز" (click)="scrollToPanel(1)" class="hscroll-dot flex items-center justify-center min-h-[44px] min-w-[44px] transition-all duration-300">
+          <span class="block rounded-full transition-all duration-300" [ngClass]="activeStep() === 1 ? 'w-3 h-8 bg-gold-500' : 'w-3 h-3 bg-white/20'"></span>
+        </button>
+        <button type="button" role="tab" aria-label="الخطوة ٣: تحليل الذكاء الاصطناعي" (click)="scrollToPanel(2)" class="hscroll-dot flex items-center justify-center min-h-[44px] min-w-[44px] transition-all duration-300">
+          <span class="block rounded-full transition-all duration-300" [ngClass]="activeStep() === 2 ? 'w-3 h-8 bg-gold-500' : 'w-3 h-3 bg-white/20'"></span>
+        </button>
+        <button type="button" role="tab" aria-label="الخطوة ٤: حفظ السلسلة" (click)="scrollToPanel(3)" class="hscroll-dot flex items-center justify-center min-h-[44px] min-w-[44px] transition-all duration-300">
+          <span class="block rounded-full transition-all duration-300" [ngClass]="activeStep() === 3 ? 'w-3 h-8 bg-gold-500' : 'w-3 h-3 bg-white/20'"></span>
+        </button>
+      </div>
+
+      <!-- Scroll Track -->
+      <div id="hscroll-track" [style.transform]="trackTransform()">
+
+        <!-- Panel 1: Task Preview -->
+        <div class="hpanel overflow-hidden">
+          <img class="w-full h-full object-cover absolute inset-0 z-0 opacity-45 pointer-events-none" src="images/step1_saas_dashboard.png" alt="" loading="lazy" aria-hidden="true">
+          
+          <div class="relative z-10 max-w-5xl w-[90%] mx-auto px-8 md:px-12 py-10 md:py-14 rounded-[40px] border border-white/10 bg-black/35 backdrop-blur-xl shadow-2xl grid lg:grid-cols-2 gap-12 items-center">
+            <div>
+              <span class="flow-step-badge">الخطوة ٠١</span>
+              <h3 class="mt-6 font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white" style="line-height: 1.45 !important;">
+                التحقق من معاينة <br><span class="text-gold-500">المهمة التالية</span>
+              </h3>
+              <p class="mt-5 text-base lg:text-lg text-white/70 leading-relaxed max-w-lg">يتم اليوم تحميل خطوة دراستك المخصصة بناءً على مستويات أداء الفجر. شاهد جلستك التالية على الفور دون قوائم.</p>
+              <div class="mt-8 flex flex-wrap gap-3">
+                <div class="flex items-center gap-3 bg-white/5 border border-white/10 rounded-2xl px-5 py-3">
+                  <svg class="text-gold-500 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4m0 12v4m10-10h-4M6 12H2m15.07-7.07-2.83 2.83M9.76 14.24l-2.83 2.83m12.14 0-2.83-2.83M9.76 9.76 6.93 6.93"/></svg>
+                  <span class="text-sm font-semibold text-white/80">خطة مخصصة لكل يوم</span>
+                </div>
+                <div class="flex items-center gap-3 bg-white/5 border border-white/10 rounded-2xl px-5 py-3">
+                  <svg class="text-gold-500 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                  <span class="text-sm font-semibold text-white/80">بدء فوري بدون قوائم</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex justify-center">
+              <div class="flow-img-wrapper aspect-[4/3] max-w-sm">
+                <img src="images/step1_task_preview.png" alt="معاينة المهمة التالية في لوحة اليوم" loading="lazy" width="400" height="300">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 2: Focus Mode -->
+        <div class="hpanel overflow-hidden">
+          <img class="w-full h-full object-cover absolute inset-0 z-0 opacity-45 pointer-events-none" src="images/step2_saas_focus.png" alt="" loading="lazy" aria-hidden="true">
+          
+          <div class="relative z-10 max-w-5xl w-[90%] mx-auto px-8 md:px-12 py-10 md:py-14 rounded-[40px] border border-white/10 bg-black/35 backdrop-blur-xl shadow-2xl grid lg:grid-cols-2 gap-12 items-center">
+            <div class="lg:order-last">
+              <span class="flow-step-badge">الخطوة ٠٢</span>
+              <h3 class="mt-6 font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white" style="line-height: 1.45 !important;">
+                الدخول في جلسة <br><span class="text-gold-500">ملء الشاشة</span>
+              </h3>
+              <p class="mt-5 text-base lg:text-lg text-white/70 leading-relaxed max-w-lg">تُفتح لوحة قراءة مرئية بدون أي تشتيت. يتم إخفاء التنقل في الخلفية، واللوحات الجانبية، والإشعارات حتى تركز فقط على القرآن.</p>
+              <div class="mt-8 flex flex-wrap gap-3">
+                <div class="flex items-center gap-3 bg-white/5 border border-white/10 rounded-2xl px-5 py-3">
+                  <svg class="text-gold-500 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+                  <span class="text-sm font-semibold text-white/80">وضع ملء الشاشة</span>
+                </div>
+                <div class="flex items-center gap-3 bg-white/5 border border-white/10 rounded-2xl px-5 py-3">
+                  <svg class="text-gold-500 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18.36 6.64a9 9 0 1 1-12.73 0M12 2v10"/></svg>
+                  <span class="text-sm font-semibold text-white/80">صفر تشتيت</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex justify-center">
+              <div class="flow-img-wrapper aspect-[4/3] max-w-sm">
+                <img src="images/step2_focus_mode.png" alt="وضع التركيز بملء الشاشة للتلاوة" loading="lazy" width="400" height="300">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 3: AI Analysis -->
+        <div class="hpanel overflow-hidden">
+          <img class="w-full h-full object-cover absolute inset-0 z-0 opacity-45 pointer-events-none" src="images/step3_saas_ai_sound.png" alt="" loading="lazy" aria-hidden="true">
+          
+          <div class="relative z-10 max-w-5xl w-[90%] mx-auto px-8 md:px-12 py-10 md:py-14 rounded-[40px] border border-white/10 bg-black/35 backdrop-blur-xl shadow-2xl grid lg:grid-cols-2 gap-12 items-center">
+            <div>
+              <span class="flow-step-badge">الخطوة ٠٣</span>
+              <h3 class="mt-6 font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white" style="line-height: 1.45 !important;">
+                الذكاء الاصطناعي يحلل <br><span class="text-gold-500">كلمة بكلمة</span>
+              </h3>
+              <p class="mt-5 text-base lg:text-lg text-white/70 leading-relaxed max-w-lg">صوت واعي بالتجويد يتحقق من النطق في الوقت الفعلي، ويبرز الكلمات النشطة باللون الذهبي والتلاوات الصحيحة باللون الأخضر.</p>
+              <div class="mt-8 flex flex-wrap gap-3">
+                <div class="flex items-center gap-3 bg-white/5 border border-white/10 rounded-2xl px-5 py-3">
+                  <svg class="text-gold-500 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>
+                  <span class="text-sm font-semibold text-white/80">تحليل صوتي فوري</span>
+                </div>
+                <div class="flex items-center gap-3 bg-white/5 border border-white/10 rounded-2xl px-5 py-3">
+                  <svg class="text-gold-500 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>
+                  <span class="text-sm font-semibold text-white/80">تصحيح التجويد</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex justify-center">
+              <div class="flow-img-wrapper aspect-[4/3] max-w-sm">
+                <img src="images/step3_ai_analysis.png" alt="تحليل الذكاء الاصطناعي كلمة بكلمة أثناء التلاوة" loading="lazy" width="400" height="300">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 4: Streak Complete -->
+        <div class="hpanel overflow-hidden">
+          <img class="w-full h-full object-cover absolute inset-0 z-0 opacity-45 pointer-events-none" src="images/step4_saas_success.png" alt="" loading="lazy" aria-hidden="true">
+          
+          <div class="relative z-10 max-w-5xl w-[90%] mx-auto px-8 md:px-12 py-10 md:py-14 rounded-[40px] border border-white/10 bg-black/35 backdrop-blur-xl shadow-2xl grid lg:grid-cols-2 gap-12 items-center">
+            <div class="lg:order-last">
+              <span class="flow-step-badge">الخطوة ٠٤</span>
+              <h3 class="mt-6 font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white" style="line-height: 1.45 !important;">
+                حُفظت السلسلة <br><span class="text-gold-500">ويزداد النور ✨</span>
+              </h3>
+              <p class="mt-5 text-base lg:text-lg text-white/70 leading-relaxed max-w-lg">احتفل بجلستك. تزداد حلقة مستوى النور الدائرية. يتم حذف سجلات التلاوة على الفور للحفاظ على الخصوصية المطلقة.</p>
+              <div class="mt-8 flex flex-wrap gap-3">
+                <div class="flex items-center gap-3 bg-white/5 border border-white/10 rounded-2xl px-5 py-3">
+                  <svg class="text-gold-500 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a7 7 0 0 1 4 12c0 2-1 3-1 5a3 3 0 0 1-6 0c0-2-1-3-1-5a7 7 0 0 1 4-12Z"/><path d="M9 21h6"/></svg>
+                  <span class="text-sm font-semibold text-white/80">سلسلة النور</span>
+                </div>
+                <div class="flex items-center gap-3 bg-white/5 border border-white/10 rounded-2xl px-5 py-3">
+                  <svg class="text-gold-500 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  <span class="text-sm font-semibold text-white/80">خصوصية مطلقة</span>
+                </div>
+              </div>
+            </div>
+            <div>
+              <div class="flow-img-wrapper aspect-[4/3]">
+                <img src="images/step4_streak_complete.png" alt="احتفال بإكمال الجلسة وزيادة سلسلة النور" loading="lazy" width="400" height="300">
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- INTERACTIVE QURAN PROGRESS MAP SHOWCASE -->
+  <section aria-labelledby="map-section-heading" class="bg-white py-20 sm:py-24 relative overflow-hidden border-t border-gold-500/10">
+    <div class="absolute -top-40 right-1/3 w-96 h-96 rounded-full bg-gold-500/5 blur-[120px] pointer-events-none"></div>
+
+    <div class="mx-auto max-w-7xl px-6 relative z-10">
+      <div class="grid gap-16 lg:grid-cols-[1fr_1.1fr] items-center">
+        <!-- Right Side: Interactive Progress Map Visualization -->
+        <div class="order-last lg:order-first">
+          <div class="bg-kiswah rounded-[32px] border border-gold-500/20 p-8 shadow-xl relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-40 h-40 rounded-full bg-gold-500/10 blur-[50px] pointer-events-none"></div>
+            
+            <div class="flex items-center justify-between border-b border-white/10 pb-5 mb-6 flex-wrap gap-4">
+              <div class="text-right">
+                <span class="text-[10px] font-bold text-gold-500 uppercase tracking-widest">لوحة التحكم التفاعلية</span>
+                <h3 class="font-display text-xl font-bold text-white mt-1">
+                  {{ currentMapData.title }}
+                </h3>
+              </div>
+              
+              <!-- Toggle Switcher Buttons -->
+              <div role="group" aria-label="اختيار الجزء" class="flex gap-1.5 bg-white/5 p-1 rounded-xl border border-white/10">
+                <button
+                  (click)="changeProgressMap('j30')"
+                  type="button"
+                  class="px-3 py-2 text-xs font-bold rounded-lg transition-all min-h-[36px]"
+                  [ngClass]="activeMap() === 'j30' ? 'bg-gold-500 text-kiswah shadow-sm' : 'text-white/60 hover:text-white'"
+                >
+                  جزء عمّ
+                </button>
+                <button
+                  (click)="changeProgressMap('j29')"
+                  type="button"
+                  class="px-3 py-2 text-xs font-bold rounded-lg transition-all min-h-[36px]"
+                  [ngClass]="activeMap() === 'j29' ? 'bg-gold-500 text-kiswah shadow-sm' : 'text-white/60 hover:text-white'"
+                >
+                  جزء تبارك
+                </button>
+                <button
+                  (click)="changeProgressMap('j1')"
+                  type="button"
+                  class="px-3 py-2 text-xs font-bold rounded-lg transition-all min-h-[36px]"
+                  [ngClass]="activeMap() === 'j1' ? 'bg-gold-500 text-kiswah shadow-sm' : 'text-white/60 hover:text-white'"
+                >
+                  جزء ألم
+                </button>
+              </div>
+            </div>
+
+            <!-- Heatmap Grid -->
+            <div class="grid grid-cols-3 sm:grid-cols-6 gap-3.5 my-8">
+              <div
+                *ngFor="let item of currentMapData.grid"
+                class="p-3 rounded-2xl flex flex-col justify-between items-center text-center transition-all duration-300 border h-20"
+                [ngClass]="{
+                  'bg-gold-500/10 border-gold-500/30 text-gold-500 shadow-md hover:bg-gold-500/25': item.state === 'mastered',
+                  'bg-gold-500/5 border-gold-500/20 text-gold-500/70 hover:bg-gold-500/15': item.state === 'review',
+                  'bg-white/5 border-white/10 text-white/30 hover:border-white/20': item.state === 'unseen'
+                }"
+              >
+                <span class="text-[11px] font-bold tracking-tight">{{ item.label }}</span>
+                <span
+                  class="w-2 h-2 rounded-full"
+                  [ngClass]="{
+                    'bg-gold-500 animate-pulse': item.state === 'mastered',
+                    'bg-gold-500/40': item.state === 'review',
+                    'bg-white/10': item.state === 'unseen'
+                  }"
+                ></span>
+              </div>
+            </div>
+
+            <!-- Map Legend -->
+            <div class="flex flex-wrap items-center justify-between gap-4 mt-6 pt-5 border-t border-white/10 text-xs text-white/50">
+              <div class="flex items-center gap-2">
+                <span class="w-3.5 h-3.5 rounded-md bg-gold-500 shadow-md"></span>
+                <span class="font-bold text-white/80">متقن تماماً (١٠٠٪)</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-3.5 h-3.5 rounded-md bg-gold-500/40"></span>
+                <span class="font-bold text-white/80">يحتاج مراجعة</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-3.5 h-3.5 rounded-md bg-white/5 border border-white/10"></span>
+                <span class="font-bold text-white/80">لم يحفظ بعد</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Left Side: Features and Stats description -->
+        <div class="text-right">
+          <span class="inline-flex items-center gap-1.5 rounded-full border border-gold-500/30 bg-gold-light/20 px-3.5 py-1.5 text-xs font-bold text-gold-600">
+            تتبع ذكي بصري
+          </span>
+          <h2 id="map-section-heading" class="mt-4 font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-charcoal sm:text-5xl leading-relaxed">
+            وداعاً للتخمين.<br>
+            <span class="bg-gradient-to-r from-gold-600 via-gold-500 to-gold-600 bg-clip-text text-transparent">
+              كل آية محفوظة تضيء طريقك.
+            </span>
+          </h2>
+          <p class="mt-6 text-charcoal/70 text-base leading-relaxed font-semibold">
+            يحلّل Hifz AI مستوى تثبيت كل آية تتلوها، ويعرضها كخريطة حرارية تفاعلية تُظهر نقاط القوة والضعف بدقة.
+          </p>
+
+          <!-- Stats numbers strip -->
+          <div class="grid grid-cols-3 gap-6 my-10 border-y border-gold-500/10 py-6">
+            <div>
+              <span class="block text-2xl lg:text-3xl font-black text-charcoal">
+                {{ currentMapData.verses }}
+              </span>
+              <span class="block text-xs font-bold text-charcoal/40 mt-1">آية محفوظة</span>
+            </div>
+            <div>
+              <span class="block text-2xl lg:text-3xl font-black text-gold-500">
+                {{ currentMapData.mastery }}
+              </span>
+              <span class="block text-xs font-bold text-charcoal/40 mt-1">دقة الحفظ</span>
+            </div>
+            <div>
+              <span class="block text-2xl lg:text-3xl font-black text-charcoal">
+                {{ currentMapData.review }}
+              </span>
+              <span class="block text-xs font-bold text-charcoal/40 mt-1">سور تحتاج مراجعة</span>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <div class="flex items-start gap-4">
+              <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gold-light/40 text-gold-500 flex items-center justify-center">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+              </span>
+              <div>
+                <h4 class="text-sm font-bold text-charcoal">التحديث التلقائي المستمر</h4>
+                <p class="text-xs text-charcoal/50 font-semibold mt-1">بمجرد الانتهاء من تلاوة السورة مع الذكاء الاصطناعي، يتم تحديث الخريطة فورياً دون الحاجة للإدخال اليدوي.</p>
+              </div>
+            </div>
+            <div class="flex items-start gap-4">
+              <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gold-light/40 text-gold-500 flex items-center justify-center">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+              </span>
+              <div>
+                <h4 class="text-sm font-bold text-charcoal">تنبيهات الفقد المبكر</h4>
+                <p class="text-xs text-charcoal/50 font-semibold mt-1">تتحول السور ذات المراجعات المهملة تدريجياً من الذهبي الساطع إلى الباهت لتحذيرك قبل نسيانها.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INTERACTIVE AI RECITATION PLAYGROUND -->
+  <section id="ai-demo" aria-labelledby="demo-heading" class="py-20 sm:py-24 relative overflow-hidden border-t border-gold-500/10">
+    <div class="absolute bottom-0 left-0 w-80 h-80 rounded-full bg-gold-light/20 blur-[100px] pointer-events-none"></div>
+
+    <div class="mx-auto max-w-7xl px-6 relative z-10">
+      <div class="grid gap-16 lg:grid-cols-[1.1fr_1fr] items-center">
+        <!-- Right Side: Text Description & Trigger Actions -->
+        <div class="text-right">
+          <span class="inline-flex items-center gap-1.5 rounded-full border border-gold-500/30 bg-gold-light/20 px-3.5 py-1.5 text-xs font-bold text-gold-600">
+            تفاعل مباشرة
+          </span>
+          <h2 id="demo-heading" class="mt-4 font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-charcoal sm:text-5xl leading-relaxed">
+            اختبر دقة الذكاء الاصطناعي <br>
+            <span class="bg-gradient-to-r from-gold-600 via-gold-500 to-gold-600 bg-clip-text text-transparent">
+              في تصحيح التلاوة والتجويد.
+            </span>
+          </h2>
+          <p class="mt-6 text-charcoal/70 text-base leading-relaxed font-semibold">
+            اضغط «ابدأ المحاكاة» وشاهد كيف يتعرف المحرك على الكلمات ويصحح أحكام التجويد أثناء القراءة — مباشرة في هذه الصفحة.
+          </p>
+
+          <div class="mt-10 flex gap-4 justify-start">
+            <button
+              *ngIf="!isRecitationRunning()"
+              (click)="startRecitationDemo()"
+              type="button"
+              class="inline-flex items-center gap-3 rounded-2xl bg-kiswah px-7 sm:px-8 py-4 font-bold text-gold-500 shadow-xl hover:bg-charcoal transition-all group min-h-[48px]"
+            >
+              <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z"/>
+              </svg>
+              ابدأ المحاكاة
+            </button>
+            
+            <button
+              *ngIf="isRecitationRunning()"
+              (click)="resetRecitationDemo()"
+              type="button"
+              class="inline-flex items-center gap-2 rounded-2xl border border-charcoal/20 bg-transparent px-6 py-4 font-bold text-charcoal/70 hover:bg-charcoal/5 transition-all min-h-[48px]"
+            >
+              إعادة التجربة
+            </button>
+          </div>
+        </div>
+
+        <!-- Left Side: Interactive Recitation Board -->
+        <div>
+          <div class="bg-kiswah rounded-[32px] border border-gold-500/25 p-8 shadow-xl relative overflow-hidden min-h-[380px] flex flex-col justify-between">
+            <div class="absolute top-0 right-0 w-32 h-32 rounded-full bg-gold-500/5 blur-[40px] pointer-events-none"></div>
+
+            <!-- Top status bar -->
+            <div class="flex items-center justify-between text-xs text-white/40 pb-4 border-b border-white/10">
+              <span id="demo-status" class="inline-flex items-center gap-2 font-semibold">
+                <span class="h-2 w-2 rounded-full" [ngClass]="isRecitationRunning() && !isRecitationDone() ? 'bg-gold-500 animate-ping' : 'bg-white/30'"></span>
+                {{ recitationStatus() }}
+              </span>
+              <span class="font-bold text-gold-500">سورة الشرح · الآية ١</span>
+            </div>
+
+            <!-- Verses visual presentation -->
+            <div class="my-8 text-center relative py-4">
+              <p id="verse-text" class="font-arabic text-3.5xl lg:text-4.5xl leading-loose text-white/95 flex justify-center gap-4 flex-wrap">
+                <span [ngClass]="wordClasses()['w-1'] || 'transition-all duration-300 px-1 border-b-2 border-transparent'">أَلَمْ</span>
+                <span [ngClass]="wordClasses()['w-2'] || 'transition-all duration-300 px-1 border-b-2 border-transparent'">نَشْرَحْ</span>
+                <span [ngClass]="wordClasses()['w-3'] || 'transition-all duration-300 px-1 border-b-2 border-transparent'">لَكَ</span>
+                <span [ngClass]="wordClasses()['w-4'] || 'transition-all duration-300 px-1 border-b-2 border-transparent'">صَدْرَكَ</span>
+              </p>
+
+              <!-- Tajweed Rule Alert Popover -->
+              <div
+                *ngIf="tajweedPopoverVisible()"
+                class="absolute left-1/2 -translate-x-1/2 top-full mt-3 bg-gold-600 text-kiswah text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg border border-gold-400 flex items-center gap-2 z-20"
+              >
+                <span class="text-base">⚠️</span>
+                <span>تنبيه تجويد: قلقلة حرف الدال في (صَدْرَكَ)</span>
+              </div>
+            </div>
+
+            <!-- Dynamic Audio waves -->
+            <div class="flex items-center justify-between mt-4 bg-white/5 border border-white/10 rounded-2xl p-5">
+              <div class="flex items-end gap-1.5 h-10 w-24">
+                <span
+                  *ngFor="let h of waveHeights()"
+                  [style.height.px]="h"
+                  class="w-1.5 rounded-full bg-gold-500 transition-all duration-300"
+                ></span>
+              </div>
+              <div class="text-left">
+                <div class="text-xs font-bold text-white/50">دقة النطق المتوقعة</div>
+                <div class="text-lg font-bold text-white mt-0.5">
+                  {{ recitationScore() }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CALL TO ACTION -->
+  <section aria-labelledby="cta-heading" class="w-full bg-marble text-charcoal py-20 sm:py-24 relative overflow-hidden border-y border-gold-500/20">
+    <div class="absolute -top-40 left-1/4 w-96 h-96 rounded-full bg-gold-light/30 blur-[100px] pointer-events-none"></div>
+    <div class="absolute -bottom-40 right-1/4 w-96 h-96 rounded-full bg-gold-light/20 blur-[100px] pointer-events-none"></div>
+    
+    <div class="mx-auto max-w-5xl px-6 text-center relative z-10">
+      <p class="font-arabic text-2xl sm:text-3xl text-gold-600 mb-6" aria-hidden="true">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+      <h2 id="cta-heading" class="mx-auto max-w-3xl font-display text-3xl sm:text-4xl font-bold tracking-tight text-kiswah sm:text-5xl lg:text-6xl leading-relaxed">
+        ابدأ رحلة حفظك اليوم.
+      </h2>
+      <p class="mx-auto mt-6 max-w-xl text-charcoal/70 text-base leading-relaxed font-semibold">
+        خطة مخصصة في دقيقتين — مجاني للبدء، بدون بطاقة ائتمان.
+      </p>
+      
+      <div class="mt-10 flex justify-center">
+        <a
+          routerLink="/app/today"
+          class="inline-flex items-center gap-2 rounded-2xl bg-kiswah px-7 sm:px-8 py-4 font-bold text-gold-500 shadow-xl hover:bg-charcoal transition-all group min-h-[48px]"
+        >
+          ابدأ مجانًا الآن
+          <svg class="transition-transform group-hover:-translate-x-1 rtl-flip" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 12H5M11 18l-6-6 6-6"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- FOOTER -->
+<footer class="border-t border-gold-500/15 bg-white/50 backdrop-blur-sm select-none relative z-20">
+  <div class="mx-auto max-w-7xl flex flex-col items-center justify-between gap-6 px-6 py-12 sm:flex-row">
+    <a routerLink="/" class="flex items-center gap-3 font-display text-lg font-bold text-charcoal" aria-label="Hifz AI — الصفحة الرئيسية">
+      <span class="grid h-8 w-8 place-items-center rounded-lg bg-kiswah text-gold-500" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 12a10 10 0 1 0 20 0"/>
+          <path d="M12 2a7 7 0 0 0 0 14 7 7 0 0 1 0-14Z"/>
+        </svg>
+      </span>
+      Hifz<span class="text-gold-500 font-sans">AI</span>
+    </a>
+    <nav aria-label="روابط التذييل" class="flex flex-wrap items-center justify-center gap-6 text-sm font-semibold text-charcoal/55">
+      <a routerLink="/" fragment="features" class="hover:text-gold-500 transition-colors">المميزات</a>
+      <a routerLink="/" fragment="pricing" class="hover:text-gold-500 transition-colors">الأسعار</a>
+      <a routerLink="/" class="hover:text-gold-500 transition-colors">من نحن</a>
+      <a routerLink="/" class="hover:text-gold-500 transition-colors">اتصل بنا</a>
+    </nav>
+    <p class="text-xs text-charcoal/40 font-semibold">&copy; ٢٠٢٦ Hifz AI</p>
+  </div>
+</footer>
+</div>
