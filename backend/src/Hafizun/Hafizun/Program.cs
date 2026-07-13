@@ -65,6 +65,10 @@ namespace Hafizun
 			if (app.Environment.IsDevelopment())
 			{
 				app.MapOpenApi();
+				app.UseSwaggerUI(options =>
+				{
+					options.SwaggerEndpoint("/openapi/v1.json", "Hafizun API v1");
+				});
 			}
 
 			app.UseMiddleware<ExceptionHandlingMiddleware>();
