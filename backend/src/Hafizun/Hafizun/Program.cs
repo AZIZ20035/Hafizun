@@ -1,5 +1,6 @@
 
 using CarRentalApp.Api.Common.Middleware;
+using Hafizun.Common.Extensions;
 using Hafizun.Common.Models;
 using Hafizun.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -15,13 +16,14 @@ namespace Hafizun
 
 			// Add services to the container.
 
-			builder.Services.AddControllers();
 			// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 			builder.Services.AddOpenApi();
 
 			// Register DbContext
 			builder.Services.AddDbContext<AppDbContext>(options =>
 					options.UseSqlServer(builder.Configuration.GetConnectionString("MonsterConnection")));
+
+			builder.Services.AddAuthorization();
 
 			// Register Identity......
 			builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
@@ -55,8 +57,9 @@ namespace Hafizun
                 });
             });
 
+			builder.Services.AddEndpoints(typeof(Program).Assembly);
 
-            var app = builder.Build();
+			var app = builder.Build();
 
 			// Configure the HTTP request pipeline.
 			if (app.Environment.IsDevelopment())
@@ -71,10 +74,12 @@ namespace Hafizun
 
             app.UseCors("FrontendPolicy");
 
+
+
             app.UseAuthorization();
 
+			app.MapEndpoints();
 
-			app.MapControllers();
 
 			app.Run();
 		}
