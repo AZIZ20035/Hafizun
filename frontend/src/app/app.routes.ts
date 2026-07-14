@@ -1,17 +1,51 @@
 import { Routes } from '@angular/router';
+import { DashboardLayoutComponent } from './core/layout/dashboard-layout/dashboard-layout.component';
 
 export const routes: Routes = [
   {
     path: '',
     loadChildren: () =>
-      import('./features/hello/hello.routes').then((m) => m.helloRoutes),
+      import('./features/hello/landing.routes').then((m) => m.landingRoutes),
   },
-  // Add your feature routes below:
-  // {
-  //   path: 'dashboard',
-  //   canActivate: [authGuard],
-  //   loadChildren: () => import('./features/dashboard/dashboard.routes').then(m => m.dashboardRoutes),
-  // },
+  {
+    path: 'app',
+    component: DashboardLayoutComponent,
+    children: [
+      {
+        path: 'today',
+        loadComponent: () => import('./features/today/today.component').then(m => m.TodayComponent)
+      },
+      {
+        path: 'plans',
+        loadComponent: () => import('./features/plans/plans.component').then(m => m.PlansComponent)
+      },
+      {
+        path: 'manage-plans',
+        loadComponent: () => import('./features/manage-plans/manage-plans.component').then(m => m.ManagePlansComponent)
+      },
+      {
+        path: 'tarteel',
+        loadComponent: () => import('./features/tarteel/tarteel.component').then(m => m.TarteelComponent)
+      },
+      {
+        path: 'progress',
+        loadComponent: () => import('./features/progress/progress.component').then(m => m.ProgressComponent)
+      },
+      {
+        path: 'profile',
+        loadComponent: () => import('./features/profile/profile.component').then(m => m.ProfileComponent)
+      },
+      {
+        path: 'session-setup',
+        loadComponent: () => import('./features/session-setup/session-setup.component').then(m => m.SessionSetupComponent)
+      },
+      {
+        path: '',
+        redirectTo: 'today',
+        pathMatch: 'full'
+      }
+    ]
+  },
   {
     path: '**',
     redirectTo: '',
