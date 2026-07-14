@@ -13,6 +13,9 @@
 @layer base {
   html {
     direction: rtl;
+    /* Force custom scrollbar rendering so ::-webkit-scrollbar rules apply */
+    scrollbar-width: thin;
+    scrollbar-color: #cfa83c transparent;
   }
 }
 
@@ -413,5 +416,56 @@ body {
 @keyframes wv {
   from { height: 8px; opacity: .4; }
   to { height: 34px; opacity: 1; }
+}
+
+/* ==========================================================================
+   Custom Scrollbar — Hide native scrollbar completely
+   A custom gold indicator is rendered via JS in app.component
+   ========================================================================== */
+
+/* Hide native scrollbar — Firefox */
+html {
+  scrollbar-width: none !important;
+}
+
+/* Hide native scrollbar — Chrome, Edge, Safari */
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
+}
+
+/* Override DaisyUI */
+*, *:hover {
+  scrollbar-width: none !important;
+  scrollbar-color: transparent transparent !important;
+}
+
+/* Custom scroll indicator — positioned fixed on the right edge */
+.custom-scrollbar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 5px;
+  height: 100vh;
+  z-index: 9999;
+  pointer-events: none;
+}
+
+.custom-scrollbar-thumb {
+  position: absolute;
+  right: 0;
+  width: 5px;
+  min-height: 40px;
+  background: #cfa83c;
+  border-radius: 99px;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.custom-scrollbar.is-scrolling .custom-scrollbar-thumb {
+  opacity: 1;
 }
 
