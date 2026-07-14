@@ -1,74 +1,104 @@
-<section aria-labelledby="hero-heading" class="relative min-h-screen flex items-center justify-center overflow-hidden" #hero>
-  
-  <!-- Full Screen Background Video -->
-  <video 
-    autoplay 
-    loop 
-    muted="muted" 
-    playsinline 
+<section
+  aria-labelledby="hero-heading"
+  data-section="hero"
+  class="relative min-h-screen flex items-center justify-center overflow-hidden py-20"
+  #hero
+>
+  <!-- Background Video -->
+  <video
+    autoplay loop muted="muted" playsinline
     class="absolute inset-0 w-full h-full object-cover z-0"
     onloadedmetadata="this.muted = true; this.play();"
   >
     <source src="hero.mp4" type="video/mp4">
   </video>
 
-  <!-- Small Dark Overlay -->
-  <div class="absolute inset-0 bg-charcoal/60 z-0"></div>
+  <!-- Dark gradient overlay — heavier at bottom for readability -->
+  <div class="absolute inset-0 z-0 bg-gradient-to-b from-black/70 via-black/60 to-black/85"></div>
 
-  <!-- Animated Blobs (kept for the color palette effect) -->
-  <div class="absolute -top-40 right-0 w-[500px] h-[500px] rounded-full bg-gold-light/20 blur-[100px] pointer-events-none z-0"></div>
-  <div class="absolute -bottom-40 left-0 w-[400px] h-[400px] rounded-full bg-gold-500/20 blur-[120px] pointer-events-none z-0"></div>
-  
-  <div class="relative z-10 mx-auto max-w-4xl px-6 flex flex-col items-center text-center pt-24 pb-12">
-    
-    <!-- Hero Text -->
-    <span class="inline-flex items-center justify-center gap-2 rounded-full border border-gold-500/50 bg-black/30 backdrop-blur-md px-4 py-1.5 text-xs font-bold text-gold-300 mb-6 shadow-sm">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>
-      </svg>
-      مجاني للبدء — بدون بطاقة ائتمان
-    </span>
-    
-    <h1 #title id="hero-heading" class="font-display text-4xl font-bold leading-[1.25] tracking-tight text-white sm:text-6xl lg:text-7xl">
-      احفظ القرآن.<br>
-      <span class="bg-clip-text text-transparent bg-gradient-to-r from-gold-400 via-gold-200 to-gold-400 drop-shadow-sm">
-        وحافظ عليه مدى الحياة.
-      </span>
+  <!-- Gold ambient glow blobs -->
+  <div class="absolute top-1/4 right-10 w-72 h-72 rounded-full bg-gold-500/15 blur-[90px] pointer-events-none z-0"></div>
+  <div class="absolute bottom-1/4 left-10 w-72 h-72 rounded-full bg-gold-400/10 blur-[90px] pointer-events-none z-0"></div>
+
+  <!-- ─── HERO CONTENT ─────────────────────────────────── -->
+  <div class="relative z-10 w-full max-w-3xl mx-auto px-6 flex flex-col items-center text-center gap-0">
+
+    <!-- 1 · Category badge -->
+    <div
+      #badge
+      class="inline-flex items-center gap-2 rounded-full border border-gold-400/40 bg-white/5 backdrop-blur-sm px-5 py-2 text-xs font-semibold text-gold-400 tracking-wider uppercase mb-12"
+    >
+      <span class="w-1.5 h-1.5 rounded-full bg-gold-400 animate-pulse"></span>
+      منصة حفظ القرآن بالذكاء الاصطناعي
+    </div>
+
+    <!-- 2 · Main headline — ONE clear message -->
+    <h1
+      #title
+      id="hero-heading"
+      class="font-display font-extrabold text-white text-5xl sm:text-7xl leading-[1.9] tracking-tight mb-8"
+    >
+      احفظ القرآن بيقين،<br>
+      وأتقنه مدى الحياة.
     </h1>
-    
-    <p #subtitle class="mt-6 max-w-2xl mx-auto text-base sm:text-xl text-white/90 leading-relaxed font-bold">
-      ملاذ لحفظ القرآن. رتل مع مدرب ذكاء اصطناعي واعٍ بالتجويد في الوقت الفعلي، حافظ على استمراريتك مع حماية السلسلة، وتتبع تقدمك على خريطة تفاعلية للحفظ.
+
+    <!-- AI sub-label — sits between headline and description -->
+    <p
+      #aiSubLabel
+      class="text-gold-400 text-lg sm:text-2xl font-semibold mb-10"
+    >
+      بدعم الذكاء الاصطناعي التفاعلي.
     </p>
-    
-    <div #ctaBtn class="mt-9 flex flex-wrap justify-center items-center gap-3 sm:gap-4">
+
+    <!-- 3 · Supporting description -->
+    <p
+      #subtitle
+      class="text-base sm:text-lg text-white/90 leading-[1.9] max-w-xl mb-16"
+    >
+      اكتشف رفيقك الأذكى لمراجعة وتثبيت سور القرآن الكريم.<br>
+      رتل بثقة مع تقنية تقويم التلاوة الفورية،<br>
+      وتتبع رحلة إنجازك اليومي على خريطة تفاعلية ملهمة.
+    </p>
+
+    <!-- 4 · CTAs — primary + secondary -->
+    <div #ctaBtn class="flex flex-wrap items-center justify-center gap-4 mb-20">
+      <!-- Primary CTA -->
       <a
         routerLink="/app/today"
-        class="inline-flex items-center justify-center gap-2 rounded-2xl bg-gold-500 px-8 py-4 font-bold text-charcoal shadow-xl hover:bg-white transition-all group min-h-[56px] text-lg"
+        class="group inline-flex items-center gap-3 rounded-2xl bg-gold-500 hover:bg-gold-400 px-8 py-4 text-base font-bold text-charcoal shadow-[0_0_30px_rgba(250,204,21,0.4)] hover:shadow-[0_0_40px_rgba(250,204,21,0.6)] hover:scale-105 transition-all duration-300"
       >
-        أنشئ خطة مجانية
-        <svg class="transition-transform group-hover:-translate-x-1 rtl-flip" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        ابدأ رحلتك مجاناً
+        <svg class="group-hover:-translate-x-1 transition-transform" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M19 12H5M11 18l-6-6 6-6"/>
         </svg>
       </a>
+
+      <!-- Secondary CTA -->
       <a
         routerLink="/"
         fragment="ai-demo"
-        class="inline-flex items-center justify-center gap-2 rounded-2xl border-2 border-white/30 bg-black/40 backdrop-blur-md px-8 py-4 font-bold text-white hover:border-white/60 hover:bg-white/10 transition-all shadow-md min-h-[56px] text-lg"
+        class="inline-flex items-center gap-3 rounded-2xl border border-white/25 bg-white/8 backdrop-blur-md px-8 py-4 text-base font-semibold text-white hover:bg-white/15 hover:border-white/40 hover:scale-105 transition-all duration-300"
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M8 5v14l11-7z"/>
         </svg>
-        جرّب المحاكاة الصوتية
+        شاهد كيف يعمل
       </a>
     </div>
-    
-    <div class="mt-12 flex flex-col sm:flex-row items-center justify-center gap-4 text-sm text-white/80 bg-black/40 backdrop-blur-md rounded-full py-2.5 px-6 border border-white/20 shadow-sm font-semibold">
-      <div class="flex -space-x-reverse -space-x-3">
-        <span class="grid h-9 w-9 place-items-center rounded-full border-2 border-charcoal bg-gold-500 text-[10px] font-bold text-charcoal">AH</span>
-        <span class="grid h-9 w-9 place-items-center rounded-full border-2 border-charcoal bg-white text-[10px] font-bold text-charcoal">SK</span>
-        <span class="grid h-9 w-9 place-items-center rounded-full border-2 border-charcoal bg-gold-600 text-[10px] font-bold text-white">+</span>
+
+    <!-- 5 · Social proof — minimal and trustworthy -->
+    <div #socialProof class="flex items-center gap-4">
+      <!-- Avatar stack -->
+      <div class="flex -space-x-2 -space-x-reverse">
+        <span class="w-8 h-8 rounded-full bg-gold-500 border-2 border-black/40 grid place-items-center text-[10px] font-bold text-charcoal">أ.هـ</span>
+        <span class="w-8 h-8 rounded-full bg-white border-2 border-black/40 grid place-items-center text-[10px] font-bold text-charcoal">س.ك</span>
+        <span class="w-8 h-8 rounded-full bg-gold-700 border-2 border-black/40 grid place-items-center text-[10px] font-bold text-white">م.أ</span>
+        <span class="w-8 h-8 rounded-full bg-slate-600 border-2 border-black/40 grid place-items-center text-[10px] font-bold text-white">+</span>
       </div>
-      <span>انضم إلينا <span class="font-bold text-gold-300">+١٠,٠٠٠</span> حافظ حول العالم</span>
+      <p class="text-sm text-white/80">
+        انضم إلينا <span class="text-white font-semibold">+١٠,٠٠٠</span> حافظ حول العالم
+      </p>
     </div>
+
   </div>
 </section>
