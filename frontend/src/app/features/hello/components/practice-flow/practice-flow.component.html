@@ -1,151 +1,194 @@
-<section id="practice-flow" aria-label="دورة الممارسة — كيف يعمل" class="relative block h-[400vh]">
+<section id="practice-flow" aria-label="دورة الممارسة — كيف يعمل" class="relative block h-[350vh] bg-transparent mt-20 sm:mt-32">
+  
   <div class="hscroll-sticky">
-    <!-- Section Title (fixed overlay) -->
-    <div class="absolute top-8 right-8 z-20 max-w-md" style="direction: rtl;">
-      <span class="inline-flex items-center gap-1.5 rounded-full border border-gold-500/30 bg-gold-light/10 backdrop-blur-md px-3.5 py-1.5 text-xs font-bold text-gold-500">
-        دورة الممارسة
+    
+    <!-- ─── HEADER TITLE ────────────────────────────────────────── -->
+    <div class="max-w-3xl mx-auto text-center mb-10 px-6">
+      <span class="inline-flex items-center gap-1.5 rounded-full border border-gold-500/30 bg-gold-light/10 backdrop-blur-md px-4 py-1.5 text-xs font-bold text-gold-600 mb-4">
+        دليل الاستخدام
       </span>
+      <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-charcoal sm:text-5xl leading-relaxed">
+        كيف تستخدم حافظون
+      </h2>
+      <p class="mt-3 text-sm sm:text-base text-charcoal/70 leading-relaxed font-semibold">
+        خطوات بسيطة وفعالة تبدأ من تحديد خطتك وحتى ترسيخ حفظك في الذاكرة طويلة المدى.
+      </p>
     </div>
 
-    <!-- Progress Dots -->
-    <div id="hscroll-dots" role="tablist" aria-label="خطوات دورة الممارسة" class="absolute left-4 sm:left-8 top-1/2 -translate-y-1/2 z-20 flex flex-col gap-2">
-      <button type="button" role="tab" aria-label="الخطوة ١: معاينة المهمة" (click)="scrollToPanel(0)" class="hscroll-dot flex items-center justify-center min-h-[44px] min-w-[44px] transition-all duration-300">
-        <span class="block rounded-full transition-all duration-300" [ngClass]="activeStep() === 0 ? 'w-3 h-8 bg-gold-500' : 'w-3 h-3 bg-white/20'"></span>
-      </button>
-      <button type="button" role="tab" aria-label="الخطوة ٢: وضع التركيز" (click)="scrollToPanel(1)" class="hscroll-dot flex items-center justify-center min-h-[44px] min-w-[44px] transition-all duration-300">
-        <span class="block rounded-full transition-all duration-300" [ngClass]="activeStep() === 1 ? 'w-3 h-8 bg-gold-500' : 'w-3 h-3 bg-white/20'"></span>
-      </button>
-      <button type="button" role="tab" aria-label="الخطوة ٣: تحليل الذكاء الاصطناعي" (click)="scrollToPanel(2)" class="hscroll-dot flex items-center justify-center min-h-[44px] min-w-[44px] transition-all duration-300">
-        <span class="block rounded-full transition-all duration-300" [ngClass]="activeStep() === 2 ? 'w-3 h-8 bg-gold-500' : 'w-3 h-3 bg-white/20'"></span>
-      </button>
-      <button type="button" role="tab" aria-label="الخطوة ٤: حفظ السلسلة" (click)="scrollToPanel(3)" class="hscroll-dot flex items-center justify-center min-h-[44px] min-w-[44px] transition-all duration-300">
-        <span class="block rounded-full transition-all duration-300" [ngClass]="activeStep() === 3 ? 'w-3 h-8 bg-gold-500' : 'w-3 h-3 bg-white/20'"></span>
-      </button>
-    </div>
-
-    <!-- Scroll Track -->
-    <div id="hscroll-track" [style.transform]="trackTransform()">
-
-      <!-- Panel 1: Task Preview -->
-      <div class="hpanel overflow-hidden">
-        <img class="w-full h-full object-cover absolute inset-0 z-0 opacity-45 pointer-events-none" src="images/step1_saas_dashboard.png" alt="" loading="lazy" aria-hidden="true">
+    <!-- ─── CAROUSEL VIEWPORT CONTAINER ────────────────────────── -->
+    <div class="relative w-full overflow-hidden">
+      <!-- Viewport Track -->
+      <div id="hscroll-track" class="carousel-track select-none gap-4 md:gap-10 py-6" [style.transform]="trackTransform()" [style.padding]="trackPadding()">
         
-        <div class="relative z-10 max-w-5xl w-[90%] mx-auto px-8 md:px-12 py-10 md:py-14 rounded-[40px] border border-white/10 bg-black/35 backdrop-blur-xl shadow-2xl grid lg:grid-cols-2 gap-12 items-center">
-          <div>
+        <!-- Card 1: Task Preview -->
+        <div
+          [style.width.px]="cardWidthPx()"
+          [class]="'carousel-card shrink-0 p-8 sm:p-12 rounded-[3rem] border bg-white grid md:grid-cols-[1.1fr_1fr] gap-10 md:gap-16 items-center ' + 
+                   (activeStep() === 0 ? 'scale-100 opacity-100 border-gold-500/30 shadow-[0_20px_50px_-12px_rgba(207,168,60,0.15)]' : 'scale-[0.93] opacity-30 border-gray-100 shadow-sm')"
+        >
+          <div class="text-right">
             <span class="flow-step-badge">الخطوة ٠١</span>
-            <h3 class="mt-6 font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white" style="line-height: 1.45 !important;">
-              التحقق من معاينة <br><span class="text-gold-500">المهمة التالية</span>
+            <h3 class="mt-5 font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-charcoal leading-[1.4]">
+              إنشاء خطتك <br><span class="text-transparent bg-clip-text bg-gradient-to-l from-gold-600 to-gold-400">وتحديد هدفك</span>
             </h3>
-            <p class="mt-5 text-base lg:text-lg text-white/70 leading-relaxed max-w-lg">يتم اليوم تحميل خطوة دراستك المخصصة بناءً على مستويات أداء الفجر. شاهد جلستك التالية على الفور دون قوائم.</p>
-            <div class="mt-8 flex flex-wrap gap-3">
-              <div class="flex items-center gap-3 bg-white/5 border border-white/10 rounded-2xl px-5 py-3">
-                <svg class="text-gold-500 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4m0 12v4m10-10h-4M6 12H2m15.07-7.07-2.83 2.83M9.76 14.24l-2.83 2.83m12.14 0-2.83-2.83M9.76 9.76 6.93 6.93"/></svg>
-                <span class="text-sm font-semibold text-white/80">خطة مخصصة لكل يوم</span>
+            <p class="mt-4 text-sm sm:text-base text-charcoal/60 leading-relaxed font-semibold">
+              حدد هدفك ومقدار حفظك اليومي، وسيقوم نظام حافظون بإنشاء خطة مخصصة تناسب قدراتك ووقتك.
+            </p>
+            <div class="mt-8 flex flex-col gap-3.5">
+              <div class="group flex items-center gap-3.5 bg-gray-50/50 border border-gray-100 hover:border-gold-500/30 hover:bg-gold-50/30 rounded-2xl px-5 py-4 transition-all duration-300">
+                <div class="flex items-center justify-center w-10 h-10 rounded-full bg-white shadow-sm text-gold-600 group-hover:scale-110 group-hover:shadow-md transition-all duration-300 border border-gray-100 group-hover:border-gold-200">
+                  <svg class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2v4m0 12v4m10-10h-4M6 12H2m15.07-7.07-2.83 2.83M9.76 14.24l-2.83 2.83m12.14 0-2.83-2.83M9.76 9.76 6.93 6.93"/></svg>
+                </div>
+                <span class="text-sm font-bold text-charcoal/80 group-hover:text-charcoal transition-colors">خطة تناسب قدراتك ووقتك</span>
               </div>
-              <div class="flex items-center gap-3 bg-white/5 border border-white/10 rounded-2xl px-5 py-3">
-                <svg class="text-gold-500 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-                <span class="text-sm font-semibold text-white/80">بدء فوري بدون قوائم</span>
+              <div class="group flex items-center gap-3.5 bg-gray-50/50 border border-gray-100 hover:border-gold-500/30 hover:bg-gold-50/30 rounded-2xl px-5 py-4 transition-all duration-300">
+                <div class="flex items-center justify-center w-10 h-10 rounded-full bg-white shadow-sm text-gold-600 group-hover:scale-110 group-hover:shadow-md transition-all duration-300 border border-gray-100 group-hover:border-gold-200">
+                  <svg class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                </div>
+                <span class="text-sm font-bold text-charcoal/80 group-hover:text-charcoal transition-colors">تحديد مقدار الحفظ والمراجعة</span>
               </div>
             </div>
           </div>
-          <div class="flex justify-center">
-            <div class="flow-img-wrapper aspect-[4/3] max-w-sm">
-              <img src="images/step1_task_preview.png" alt="معاينة المهمة التالية في لوحة اليوم" loading="lazy" width="400" height="300">
+          <div class="relative flex justify-center items-center w-full group">
+            <div class="absolute inset-0 bg-gradient-to-tr from-gold-500/20 to-transparent blur-[40px] rounded-full transform scale-90 opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
+            <div class="flow-img-wrapper aspect-[4/3] w-full relative z-10 transition-transform duration-700 group-hover:-translate-y-1">
+              <img src="images/new_step1.png" alt="معاينة المهمة التالية في لوحة اليوم" loading="lazy" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105">
             </div>
           </div>
         </div>
-      </div>
 
-      <!-- Panel 2: Focus Mode -->
-      <div class="hpanel overflow-hidden">
-        <img class="w-full h-full object-cover absolute inset-0 z-0 opacity-45 pointer-events-none" src="images/step2_saas_focus.png" alt="" loading="lazy" aria-hidden="true">
-        
-        <div class="relative z-10 max-w-5xl w-[90%] mx-auto px-8 md:px-12 py-10 md:py-14 rounded-[40px] border border-white/10 bg-black/35 backdrop-blur-xl shadow-2xl grid lg:grid-cols-2 gap-12 items-center">
-          <div class="lg:order-last">
+        <!-- Card 2: Focus Mode -->
+        <div
+          [style.width.px]="cardWidthPx()"
+          [class]="'carousel-card shrink-0 p-8 sm:p-12 rounded-[3rem] border bg-white grid md:grid-cols-[1.1fr_1fr] gap-10 md:gap-16 items-center ' + 
+                   (activeStep() === 1 ? 'scale-100 opacity-100 border-gold-500/30 shadow-[0_20px_50px_-12px_rgba(207,168,60,0.15)]' : 'scale-[0.93] opacity-30 border-gray-100 shadow-sm')"
+        >
+          <div class="text-right">
             <span class="flow-step-badge">الخطوة ٠٢</span>
-            <h3 class="mt-6 font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white" style="line-height: 1.45 !important;">
-              الدخول في جلسة <br><span class="text-gold-500">ملء الشاشة</span>
+            <h3 class="mt-5 font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-charcoal leading-[1.4]">
+              جلسات الحفظ <br><span class="text-transparent bg-clip-text bg-gradient-to-l from-gold-600 to-gold-400">ومتابعة التحليلات</span>
             </h3>
-            <p class="mt-5 text-base lg:text-lg text-white/70 leading-relaxed max-w-lg">تُفتح لوحة قراءة مرئية بدون أي تشتيت. يتم إخفاء التنقل في الخلفية، واللوحات الجانبية، والإشعارات حتى تركز فقط على القرآن.</p>
-            <div class="mt-8 flex flex-wrap gap-3">
-              <div class="flex items-center gap-3 bg-white/5 border border-white/10 rounded-2xl px-5 py-3">
-                <svg class="text-gold-500 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
-                <span class="text-sm font-semibold text-white/80">وضع ملء الشاشة</span>
+            <p class="mt-4 text-sm sm:text-base text-charcoal/60 leading-relaxed font-semibold">
+              ابدأ جلسة الحفظ الخاصة بك يومياً، وتابع مستوى تقدمك وإنجازك من خلال تحليلات وإحصائيات دقيقة.
+            </p>
+            <div class="mt-8 flex flex-col gap-3.5">
+              <div class="group flex items-center gap-3.5 bg-gray-50/50 border border-gray-100 hover:border-gold-500/30 hover:bg-gold-50/30 rounded-2xl px-5 py-4 transition-all duration-300">
+                <div class="flex items-center justify-center w-10 h-10 rounded-full bg-white shadow-sm text-gold-600 group-hover:scale-110 group-hover:shadow-md transition-all duration-300 border border-gray-100 group-hover:border-gold-200">
+                  <svg class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+                </div>
+                <span class="text-sm font-bold text-charcoal/80 group-hover:text-charcoal transition-colors">جلسات حفظ خالية من التشتت</span>
               </div>
-              <div class="flex items-center gap-3 bg-white/5 border border-white/10 rounded-2xl px-5 py-3">
-                <svg class="text-gold-500 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18.36 6.64a9 9 0 1 1-12.73 0M12 2v10"/></svg>
-                <span class="text-sm font-semibold text-white/80">صفر تشتيت</span>
+              <div class="group flex items-center gap-3.5 bg-gray-50/50 border border-gray-100 hover:border-gold-500/30 hover:bg-gold-50/30 rounded-2xl px-5 py-4 transition-all duration-300">
+                <div class="flex items-center justify-center w-10 h-10 rounded-full bg-white shadow-sm text-gold-600 group-hover:scale-110 group-hover:shadow-md transition-all duration-300 border border-gray-100 group-hover:border-gold-200">
+                  <svg class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18.36 6.64a9 9 0 1 1-12.73 0M12 2v10"/></svg>
+                </div>
+                <span class="text-sm font-bold text-charcoal/80 group-hover:text-charcoal transition-colors">تحليلات دقيقة لأدائك اليومي</span>
               </div>
             </div>
           </div>
-          <div class="flex justify-center">
-            <div class="flow-img-wrapper aspect-[4/3] max-w-sm">
-              <img src="images/step2_focus_mode.png" alt="وضع التركيز بملء الشاشة للتلاوة" loading="lazy" width="400" height="300">
+          <div class="relative flex justify-center items-center w-full group">
+            <div class="absolute inset-0 bg-gradient-to-tr from-gold-500/20 to-transparent blur-[40px] rounded-full transform scale-90 opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
+            <div class="flow-img-wrapper aspect-[4/3] w-full relative z-10 transition-transform duration-700 group-hover:-translate-y-1">
+              <img src="images/step2_v3.png" alt="وضع التركيز بملء الشاشة للتلاوة" loading="lazy" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105">
             </div>
           </div>
         </div>
-      </div>
 
-      <!-- Panel 3: AI Analysis -->
-      <div class="hpanel overflow-hidden">
-        <img class="w-full h-full object-cover absolute inset-0 z-0 opacity-45 pointer-events-none" src="images/step3_saas_ai_sound.png" alt="" loading="lazy" aria-hidden="true">
-        
-        <div class="relative z-10 max-w-5xl w-[90%] mx-auto px-8 md:px-12 py-10 md:py-14 rounded-[40px] border border-white/10 bg-black/35 backdrop-blur-xl shadow-2xl grid lg:grid-cols-2 gap-12 items-center">
-          <div>
+        <!-- Card 3: AI Analysis -->
+        <div
+          [style.width.px]="cardWidthPx()"
+          [class]="'carousel-card shrink-0 p-8 sm:p-12 rounded-[3rem] border bg-white grid md:grid-cols-[1.1fr_1fr] gap-10 md:gap-16 items-center ' + 
+                   (activeStep() === 2 ? 'scale-100 opacity-100 border-gold-500/30 shadow-[0_20px_50px_-12px_rgba(207,168,60,0.15)]' : 'scale-[0.93] opacity-30 border-gray-100 shadow-sm')"
+        >
+          <div class="text-right">
             <span class="flow-step-badge">الخطوة ٠٣</span>
-            <h3 class="mt-6 font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white" style="line-height: 1.45 !important;">
-              الذكاء الاصطناعي يحلل <br><span class="text-gold-500">كلمة بكلمة</span>
+            <h3 class="mt-5 font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-charcoal leading-[1.4]">
+              المراجعة القريبة <br><span class="text-transparent bg-clip-text bg-gradient-to-l from-gold-600 to-gold-400">وتثبيت الحفظ</span>
             </h3>
-            <p class="mt-5 text-base lg:text-lg text-white/70 leading-relaxed max-w-lg">صوت واعي بالتجويد يتحقق من النطق في الوقت الفعلي، ويبرز الكلمات النشطة باللون الذهبي والتلاوات الصحيحة باللون الأخضر.</p>
-            <div class="mt-8 flex flex-wrap gap-3">
-              <div class="flex items-center gap-3 bg-white/5 border border-white/10 rounded-2xl px-5 py-3">
-                <svg class="text-gold-500 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>
-                <span class="text-sm font-semibold text-white/80">تحليل صوتي فوري</span>
+            <p class="mt-4 text-sm sm:text-base text-charcoal/60 leading-relaxed font-semibold">
+              تهدف المراجعة القريبة إلى تثبيت ما تم حفظه مؤخراً، حيث يتم تكرار الآيات الجديدة لضمان ترسيخها في الذاكرة ومنع النسيان.
+            </p>
+            <div class="mt-8 flex flex-col gap-3.5">
+              <div class="group flex items-center gap-3.5 bg-gray-50/50 border border-gray-100 hover:border-gold-500/30 hover:bg-gold-50/30 rounded-2xl px-5 py-4 transition-all duration-300">
+                <div class="flex items-center justify-center w-10 h-10 rounded-full bg-white shadow-sm text-gold-600 group-hover:scale-110 group-hover:shadow-md transition-all duration-300 border border-gray-100 group-hover:border-gold-200">
+                  <svg class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>
+                </div>
+                <span class="text-sm font-bold text-charcoal/80 group-hover:text-charcoal transition-colors">تثبيت قوي للحفظ الجديد</span>
               </div>
-              <div class="flex items-center gap-3 bg-white/5 border border-white/10 rounded-2xl px-5 py-3">
-                <svg class="text-gold-500 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>
-                <span class="text-sm font-semibold text-white/80">تصحيح التجويد</span>
+              <div class="group flex items-center gap-3.5 bg-gray-50/50 border border-gray-100 hover:border-gold-500/30 hover:bg-gold-50/30 rounded-2xl px-5 py-4 transition-all duration-300">
+                <div class="flex items-center justify-center w-10 h-10 rounded-full bg-white shadow-sm text-gold-600 group-hover:scale-110 group-hover:shadow-md transition-all duration-300 border border-gray-100 group-hover:border-gold-200">
+                  <svg class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
+                </div>
+                <span class="text-sm font-bold text-charcoal/80 group-hover:text-charcoal transition-colors">منع النسيان في المراحل الأولى</span>
               </div>
             </div>
           </div>
-          <div class="flex justify-center">
-            <div class="flow-img-wrapper aspect-[4/3] max-w-sm">
-              <img src="images/step3_ai_analysis.png" alt="تحليل الذكاء الاصطناعي كلمة بكلمة أثناء التلاوة" loading="lazy" width="400" height="300">
+          <div class="relative flex justify-center items-center w-full group">
+            <div class="absolute inset-0 bg-gradient-to-tr from-gold-500/20 to-transparent blur-[40px] rounded-full transform scale-90 opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
+            <div class="flow-img-wrapper aspect-[4/3] w-full relative z-10 transition-transform duration-700 group-hover:-translate-y-1">
+              <img src="images/step3_v3.png" alt="تحليل الذكاء الاصطناعي كلمة بكلمة أثناء التلاوة" loading="lazy" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105">
             </div>
           </div>
         </div>
-      </div>
 
-      <!-- Panel 4: Streak Complete -->
-      <div class="hpanel overflow-hidden">
-        <img class="w-full h-full object-cover absolute inset-0 z-0 opacity-45 pointer-events-none" src="images/step4_saas_success.png" alt="" loading="lazy" aria-hidden="true">
-        
-        <div class="relative z-10 max-w-5xl w-[90%] mx-auto px-8 md:px-12 py-10 md:py-14 rounded-[40px] border border-white/10 bg-black/35 backdrop-blur-xl shadow-2xl grid lg:grid-cols-2 gap-12 items-center">
-          <div class="lg:order-last">
+        <!-- Card 4: Success & Privacy -->
+        <div
+          [style.width.px]="cardWidthPx()"
+          [class]="'carousel-card shrink-0 p-8 sm:p-12 rounded-[3rem] border bg-white grid md:grid-cols-[1.1fr_1fr] gap-10 md:gap-16 items-center ' + 
+                   (activeStep() === 3 ? 'scale-100 opacity-100 border-gold-500/30 shadow-[0_20px_50px_-12px_rgba(207,168,60,0.15)]' : 'scale-[0.93] opacity-30 border-gray-100 shadow-sm')"
+        >
+          <div class="text-right">
             <span class="flow-step-badge">الخطوة ٠٤</span>
-            <h3 class="mt-6 font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white" style="line-height: 1.45 !important;">
-              حُفظت السلسلة <br><span class="text-gold-500">ويزداد النور ✨</span>
+            <h3 class="mt-5 font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-charcoal leading-[1.4]">
+              المراجعة البعيدة <br><span class="text-transparent bg-clip-text bg-gradient-to-l from-gold-600 to-gold-400">لحفظ لا يُنسى</span>
             </h3>
-            <p class="mt-5 text-base lg:text-lg text-white/70 leading-relaxed max-w-lg">احتفل بجلستك. تزداد حلقة مستوى النور الدائرية. يتم حذف سجلات التلاوة على الفور للحفاظ على الخصوصية المطلقة.</p>
-            <div class="mt-8 flex flex-wrap gap-3">
-              <div class="flex items-center gap-3 bg-white/5 border border-white/10 rounded-2xl px-5 py-3">
-                <svg class="text-gold-500 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a7 7 0 0 1 4 12c0 2-1 3-1 5a3 3 0 0 1-6 0c0-2-1-3-1-5a7 7 0 0 1 4-12Z"/><path d="M9 21h6"/></svg>
-                <span class="text-sm font-semibold text-white/80">سلسلة النور</span>
+            <p class="mt-4 text-sm sm:text-base text-charcoal/60 leading-relaxed font-semibold">
+              نظام مراجعة متباعد يضمن لك عدم نسيان ما حفظته قديماً، حيث يعمل بالتكامل مع المراجعة القريبة للحفاظ على محفوظك بالكامل.
+            </p>
+            <div class="mt-8 flex flex-col gap-3.5">
+              <div class="group flex items-center gap-3.5 bg-gray-50/50 border border-gray-100 hover:border-gold-500/30 hover:bg-gold-50/30 rounded-2xl px-5 py-4 transition-all duration-300">
+                <div class="flex items-center justify-center w-10 h-10 rounded-full bg-white shadow-sm text-gold-600 group-hover:scale-110 group-hover:shadow-md transition-all duration-300 border border-gray-100 group-hover:border-gold-200">
+                  <svg class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2a7 7 0 0 1 4 12c0 2-1 3-1 5a3 3 0 0 1-6 0c0-2-1-3-1-5a7 7 0 0 1 4-12Z"/><path d="M9 21h6"/></svg>
+                </div>
+                <span class="text-sm font-bold text-charcoal/80 group-hover:text-charcoal transition-colors">ترسيخ في الذاكرة طويلة المدى</span>
               </div>
-              <div class="flex items-center gap-3 bg-white/5 border border-white/10 rounded-2xl px-5 py-3">
-                <svg class="text-gold-500 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                <span class="text-sm font-semibold text-white/80">خصوصية مطلقة</span>
+              <div class="group flex items-center gap-3.5 bg-gray-50/50 border border-gray-100 hover:border-gold-500/30 hover:bg-gold-50/30 rounded-2xl px-5 py-4 transition-all duration-300">
+                <div class="flex items-center justify-center w-10 h-10 rounded-full bg-white shadow-sm text-gold-600 group-hover:scale-110 group-hover:shadow-md transition-all duration-300 border border-gray-100 group-hover:border-gold-200">
+                  <svg class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </div>
+                <span class="text-sm font-bold text-charcoal/80 group-hover:text-charcoal transition-colors">جدولة ذكية للمراجعات</span>
               </div>
             </div>
           </div>
-          <div>
-            <div class="flow-img-wrapper aspect-[4/3]">
-              <img src="images/step4_streak_complete.png" alt="احتفال بإكمال الجلسة وزيادة سلسلة النور" loading="lazy" width="400" height="300">
+          <div class="relative flex justify-center items-center w-full group">
+            <div class="absolute inset-0 bg-gradient-to-tr from-gold-500/20 to-transparent blur-[40px] rounded-full transform scale-90 opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
+            <div class="flow-img-wrapper aspect-[4/3] w-full relative z-10 transition-transform duration-700 group-hover:-translate-y-1">
+              <img src="images/new_step4.png" alt="احتفال بإكمال الجلسة وزيادة سلسلة النور" loading="lazy" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105">
             </div>
           </div>
         </div>
-      </div>
 
+      </div>
     </div>
+
+    <!-- ─── PAGINATION DOTS INDICATOR ──────────────────────────── -->
+    <div role="tablist" aria-label="خطوات دورة الممارسة" class="flex justify-center items-center gap-2 mt-8">
+      <button
+        *ngFor="let dot of [0, 1, 2, 3]"
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeStep() === dot"
+        (click)="scrollToStep(dot)"
+        class="flex items-center justify-center min-h-[32px] min-w-[32px] transition-all duration-300"
+        [attr.aria-label]="'الانتقال للخطوة ' + (dot + 1)"
+      >
+        <span
+          class="block rounded-full transition-all duration-500"
+          [ngClass]="activeStep() === dot ? 'w-8 h-2.5 bg-gold-500' : 'w-2.5 h-2.5 bg-charcoal/20 hover:bg-gold-500/50'"
+        ></span>
+      </button>
+    </div>
+
   </div>
+
 </section>

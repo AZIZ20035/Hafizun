@@ -10,7 +10,6 @@ import { ApiResponse } from '@shared/models/api-response.model';
 import { HeaderComponent } from '../../core/layout/header/header.component';
 import { HeroComponent } from './components/hero/hero.component';
 import { AboutUsComponent } from './components/about-us/about-us.component';
-import { MainFeaturesComponent } from './components/main-features/main-features.component';
 import { PracticeFlowComponent } from './components/practice-flow/practice-flow.component';
 import { ProgressMapComponent } from './components/progress-map/progress-map.component';
 import { AiPlaygroundComponent } from './components/ai-playground/ai-playground.component';
@@ -44,7 +43,6 @@ interface MapData {
     HeaderComponent,
     HeroComponent,
     AboutUsComponent,
-    MainFeaturesComponent,
     PracticeFlowComponent,
     ProgressMapComponent,
     AiPlaygroundComponent
