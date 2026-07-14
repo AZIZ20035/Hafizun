@@ -1,4 +1,4 @@
-<div data-theme="light" class="min-h-screen bg-marble text-charcoal relative" style="overflow-x: clip;">
+<div [attr.data-theme]="themeService.theme()" class="min-h-screen bg-marble dark:bg-[#0a0a0c] text-charcoal dark:text-white/90 relative transition-colors duration-500" style="overflow-x: clip;">
   <!-- Sibling background layers (locked to light theme) -->
   <div class="mesh-bg" aria-hidden="true"></div>
   <div class="bg-islamic-pattern" aria-hidden="true"></div>
@@ -16,10 +16,10 @@
     <app-about-us data-header-theme="light"></app-about-us>
 
     <!-- ─── SCROLLING MARQUEE TICKER BAR ─────────────────────────── -->
-    <div class="relative w-full overflow-hidden bg-white border-y border-gold-500/20 py-4 select-none z-20" dir="ltr" aria-hidden="true">
+    <div class="relative w-full overflow-hidden bg-white dark:bg-white/5 border-y border-gold-500/20 dark:border-gold-500/15 py-4 select-none z-20" dir="ltr" aria-hidden="true">
       <!-- Edge fade masks -->
-      <div class="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-white to-transparent z-10 pointer-events-none"></div>
-      <div class="absolute inset-y-0 right-0 w-24 bg-gradient-to-l from-white to-transparent z-10 pointer-events-none"></div>
+      <div class="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-white dark:from-[#0a0a0c] to-transparent z-10 pointer-events-none"></div>
+      <div class="absolute inset-y-0 right-0 w-24 bg-gradient-to-l from-white dark:from-[#0a0a0c] to-transparent z-10 pointer-events-none"></div>
 
       <!-- Scrolling track (duplicated for seamless loop) — dir=ltr prevents RTL from reversing animation -->
       <div class="flex animate-marquee whitespace-nowrap gap-0" dir="ltr" style="width: max-content;">
@@ -78,16 +78,16 @@
     <app-bento-features></app-bento-features>
 
     <!-- CALL TO ACTION -->
-    <section aria-labelledby="cta-heading" class="w-full bg-marble text-charcoal py-20 sm:py-24 relative overflow-hidden border-y border-gold-500/20">
+    <section aria-labelledby="cta-heading" class="w-full bg-marble dark:bg-[#0a0a0c] text-charcoal dark:text-white py-20 sm:py-24 relative overflow-hidden border-y border-gold-500/20 dark:border-gold-500/15">
       <div class="absolute -top-40 left-1/4 w-96 h-96 rounded-full bg-gold-light/30 blur-[100px] pointer-events-none"></div>
       <div class="absolute -bottom-40 right-1/4 w-96 h-96 rounded-full bg-gold-light/20 blur-[100px] pointer-events-none"></div>
       
       <div class="mx-auto max-w-5xl px-6 text-center relative z-10">
         <p class="font-arabic text-2xl sm:text-3xl text-gold-600 mb-6" aria-hidden="true">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
-        <h2 id="cta-heading" class="mx-auto max-w-3xl font-display text-3xl sm:text-4xl font-bold tracking-tight text-kiswah sm:text-5xl lg:text-6xl leading-relaxed">
+        <h2 id="cta-heading" class="mx-auto max-w-3xl font-display text-3xl sm:text-4xl font-bold tracking-tight text-kiswah dark:text-white sm:text-5xl lg:text-6xl leading-relaxed">
           ابدأ رحلة حفظك اليوم.
         </h2>
-        <p class="mx-auto mt-6 max-w-xl text-charcoal/70 text-base leading-relaxed font-semibold">
+        <p class="mx-auto mt-6 max-w-xl text-charcoal/70 dark:text-white/60 text-base leading-relaxed font-semibold">
           خطة مخصصة في دقيقتين — مجاني للبدء، بدون بطاقة ائتمان.
         </p>
         
@@ -107,9 +107,9 @@
   </main>
 
   <!-- FOOTER -->
-  <footer class="border-t border-gold-500/15 bg-white/50 backdrop-blur-sm select-none relative z-20">
+  <footer class="border-t border-gold-500/15 bg-white/50 dark:bg-white/5 backdrop-blur-sm select-none relative z-20">
     <div class="mx-auto max-w-7xl flex flex-col items-center justify-between gap-6 px-6 py-12 sm:flex-row">
-      <a routerLink="/" class="flex items-center gap-3 font-display text-lg font-bold text-charcoal" aria-label="Hifz AI — الصفحة الرئيسية">
+      <a routerLink="/" class="flex items-center gap-3 font-display text-lg font-bold text-charcoal dark:text-white" aria-label="Hifz AI — الصفحة الرئيسية">
         <span class="grid h-8 w-8 place-items-center rounded-lg bg-kiswah text-gold-500" aria-hidden="true">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M2 12a10 10 0 1 0 20 0"/>
@@ -118,13 +118,13 @@
         </span>
         Hifz<span class="text-gold-500 font-sans">AI</span>
       </a>
-      <nav aria-label="روابط التذييل" class="flex flex-wrap items-center justify-center gap-6 text-sm font-semibold text-charcoal/55">
-        <a routerLink="/" fragment="features" class="hover:text-gold-500 transition-colors">المميزات</a>
-        <a routerLink="/" fragment="pricing" class="hover:text-gold-500 transition-colors">الأسعار</a>
-        <a routerLink="/" class="hover:text-gold-500 transition-colors">من نحن</a>
+      <nav aria-label="روابط التذييل" class="flex flex-wrap items-center justify-center gap-6 text-sm font-semibold text-charcoal/55 dark:text-white/50">
+        <a routerLink="/" fragment="about-us" class="hover:text-gold-500 transition-colors">من نحن</a>
+        <a routerLink="/" fragment="practice-flow" class="hover:text-gold-500 transition-colors">كيف يعمل</a>
+        <a routerLink="/" fragment="why-hafizun" class="hover:text-gold-500 transition-colors">المميزات</a>
         <a routerLink="/" class="hover:text-gold-500 transition-colors">اتصل بنا</a>
       </nav>
-      <p class="text-xs text-charcoal/40 font-semibold">&copy; ٢٠٢٦ Hifz AI</p>
+      <p class="text-xs text-charcoal/40 dark:text-white/30 font-semibold">&copy; ٢٠٢٦ Hifz AI</p>
     </div>
   </footer>
 </div>

@@ -1,12 +1,12 @@
-<section id="why-hafizun" aria-labelledby="why-heading" class="relative block py-16 sm:py-24 bg-transparent text-charcoal min-h-[600px] flex flex-col justify-center overflow-hidden">
+<section id="why-hafizun" aria-labelledby="why-heading" class="relative block py-16 sm:py-24 bg-transparent text-charcoal dark:text-white/90 min-h-[600px] flex flex-col justify-center overflow-hidden">
   
   <div class="mx-auto max-w-7xl px-6 lg:px-8 relative z-10 w-full">
     
     <div class="text-center mb-12">
-      <span class="inline-flex items-center gap-1.5 rounded-full border border-gold-500/30 bg-gold-50/80 backdrop-blur-md px-4 py-1.5 text-xs font-bold text-gold-600 mb-4 shadow-sm">
+      <span class="inline-flex items-center gap-1.5 rounded-full border border-gold-500/30 dark:border-gold-500/20 bg-gold-50/80 dark:bg-gold-950/20 backdrop-blur-md px-4 py-1.5 text-xs font-bold text-gold-600 dark:text-gold-400 mb-4 shadow-sm">
         لماذا حافظون؟
       </span>
-      <h2 id="why-heading" class="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-kiswah">
+      <h2 id="why-heading" class="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-kiswah dark:text-white">
         رفيقك الذكي <span class="text-gold-500">في الحفظ</span>
       </h2>
     </div>
@@ -20,10 +20,10 @@
           
           <button 
             (click)="setActiveTab(i)"
-            class="group text-right w-full flex items-start gap-4 p-5 rounded-2xl transition-all duration-300 border text-kiswah"
+            class="group text-right w-full flex items-start gap-4 p-5 rounded-2xl transition-all duration-300 border text-kiswah dark:text-white"
             [ngClass]="{
-              'bg-white shadow-[0_8px_30px_rgb(0,0,0,0.06)] border-gold-500/40 translate-x-2 lg:translate-x-4 scale-[1.02]': activeTab() === i,
-              'bg-transparent border-transparent hover:bg-white/50 hover:border-gold-500/10 opacity-60 hover:opacity-100': activeTab() !== i
+              'bg-white dark:bg-white/5 shadow-[0_8px_30px_rgba(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.25)] border-gold-500/40 dark:border-gold-500/30 translate-x-2 lg:translate-x-4 scale-[1.02]': activeTab() === i,
+              'bg-transparent border-transparent hover:bg-white/50 dark:hover:bg-white/5 hover:border-gold-500/10 opacity-60 hover:opacity-100': activeTab() !== i
             }"
             [attr.aria-selected]="activeTab() === i"
             role="tab"
@@ -38,7 +38,7 @@
               <!-- Tab Icon -->
               <div 
                 class="w-8 h-8 rounded-full flex items-center justify-center transition-colors duration-300 relative z-10"
-                [ngClass]="activeTab() === i ? 'bg-gold-500 text-white shadow-md shadow-gold-500/30' : 'bg-charcoal/5 text-charcoal/50 group-hover:bg-gold-50 group-hover:text-gold-500'"
+                [ngClass]="activeTab() === i ? 'bg-gold-500 text-white shadow-md shadow-gold-500/30' : 'bg-charcoal/5 dark:bg-white/5 text-charcoal/50 dark:text-white/40 group-hover:bg-gold-50 dark:group-hover:bg-gold-950/20 group-hover:text-gold-500 dark:group-hover:text-gold-400'"
               >
                 <!-- Dynamically render the correct SVG based on index (1 to 4) -->
                 <!-- Index 0: AI Voice -->
@@ -54,10 +54,10 @@
 
             <!-- Tab Text -->
             <div class="flex-1">
-              <h3 class="text-lg font-bold mb-1" [ngClass]="activeTab() === i ? 'text-kiswah' : 'text-charcoal/80'">{{ feature.title }}</h3>
+              <h3 class="text-lg font-bold mb-1" [ngClass]="activeTab() === i ? 'text-kiswah dark:text-white' : 'text-charcoal/80 dark:text-white/60'">{{ feature.title }}</h3>
               <p 
                 class="text-sm font-medium leading-relaxed transition-all duration-300 overflow-hidden"
-                [ngClass]="activeTab() === i ? 'text-charcoal/70 max-h-32 opacity-100' : 'text-charcoal/50 max-h-0 opacity-0 lg:max-h-32 lg:opacity-100'"
+                [ngClass]="activeTab() === i ? 'text-charcoal/70 dark:text-white/50 max-h-32 opacity-100' : 'text-charcoal/50 dark:text-white/40 max-h-0 opacity-0 lg:max-h-32 lg:opacity-100'"
               >
                 {{ feature.description }}
               </p>
@@ -73,7 +73,7 @@
         <div class="absolute inset-0 bg-gold-light/20 blur-[80px] rounded-full pointer-events-none transform -translate-x-10 translate-y-10 scale-90"></div>
 
         <!-- Image Stack -->
-        <div class="relative w-full h-full rounded-[2.5rem] bg-white border border-gold-500/15 shadow-[0_20px_50px_rgb(0,0,0,0.05)] overflow-hidden isolate">
+        <div class="relative w-full h-full rounded-[2.5rem] bg-white dark:bg-[#18181c] border border-gold-500/15 dark:border-gold-500/10 shadow-[0_20px_50px_rgba(0,0,0,0.04)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.35)] overflow-hidden isolate">
           <!-- Iterate over all images, position them absolutely, and crossfade based on activeTab -->
           <ng-container *ngFor="let feature of features; let i = index">
             <img 

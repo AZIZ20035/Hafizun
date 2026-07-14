@@ -1,7 +1,8 @@
-import { Component, AfterViewInit, ViewChild, ElementRef, signal, OnDestroy } from '@angular/core';
+import { Component, AfterViewInit, ViewChild, ElementRef, signal, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { gsap } from '@core/animations/gsap.utils';
+import { ThemeService } from '@core/services/theme.service';
 
 @Component({
   selector: 'app-header',
@@ -11,6 +12,8 @@ import { gsap } from '@core/animations/gsap.utils';
 })
 export class HeaderComponent implements AfterViewInit, OnDestroy {
   @ViewChild('headerRef') headerRef!: ElementRef;
+  
+  public readonly themeService = inject(ThemeService);
 
   /** true once the user scrolls past the hero section */
   pastHero = signal<boolean>(false);

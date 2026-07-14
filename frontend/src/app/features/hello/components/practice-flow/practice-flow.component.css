@@ -37,6 +37,12 @@
   background: #ffffff;
 }
 
+:host-context([data-theme="dark"]) .flow-img-wrapper {
+  background: #18181c;
+  border-color: rgba(207, 168, 60, 0.2);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.4), 0 0 30px -5px rgba(207, 168, 60, 0.1);
+}
+
 .flow-img-wrapper::after {
   content: '';
   position: absolute;
@@ -66,4 +72,9 @@
   font-weight: 800;
   color: #cfa83c;
   letter-spacing: 0.5px;
+}
+
+:host-context([data-theme="dark"]) .flow-step-badge {
+  background: linear-gradient(135deg, rgba(207, 168, 60, 0.2) 0%, rgba(207, 168, 60, 0.05) 100%);
+  box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.05), 0 4px 10px -2px rgba(207, 168, 60, 0.15);
 }

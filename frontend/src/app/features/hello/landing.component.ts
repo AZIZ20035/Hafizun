@@ -5,6 +5,7 @@ import { isAxiosError } from 'axios';
 import { finalize } from 'rxjs';
 import { gsap } from '@core/animations/gsap.utils';
 import { AxiosService } from '@core/axios/axios.service';
+import { ThemeService } from '@core/services/theme.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiResponse } from '@shared/models/api-response.model';
 import { HeaderComponent } from '../../core/layout/header/header.component';
@@ -55,6 +56,7 @@ interface MapData {
 export class LandingComponent implements OnInit, AfterViewInit {
   private readonly axios = inject(AxiosService);
   private readonly destroyRef = inject(DestroyRef);
+  public readonly themeService = inject(ThemeService);
   private readonly healthCheckEndpoint = 'http://localhost:5001/api/checkhealth';
 
   @ViewChild('hero') heroRef!: ElementRef;
@@ -67,9 +69,6 @@ export class LandingComponent implements OnInit, AfterViewInit {
   healthError: string | null = null;
   ngOnInit(): void {
     this.fetchHealthStatus();
-    if (typeof document !== 'undefined') {
-      document.documentElement.setAttribute('data-theme', 'light');
-    }
   }
 
   ngAfterViewInit(): void {
