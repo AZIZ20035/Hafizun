@@ -1,71 +1,101 @@
 <header
   #headerRef
-  class="fixed top-0 inset-x-0 z-50 transition-all duration-300 select-none"
-  [class.pt-4]="!isScrolled()"
+  class="fixed top-4 inset-x-0 z-50 flex justify-center transition-all duration-500 select-none px-4"
 >
-  <div class="mx-auto max-w-7xl px-4 sm:px-6">
-    <nav
-      aria-label="التنقل الرئيسي"
-      class="flex items-center justify-between rounded-3xl border px-4 sm:px-6 py-3 backdrop-blur-md transition-all duration-300"
-      [ngClass]="isScrolled() ? 'bg-white/90 border-gold-500/15 shadow-sm' : 'border-gold-500/20 bg-white/80'"
+  <nav
+    aria-label="التنقل الرئيسي"
+    class="flex items-center justify-between w-full max-w-5xl rounded-[2rem] px-6 py-3.5 transition-all duration-500 border backdrop-blur-xl shadow-lg"
+    [ngClass]="{
+      'bg-white/80 border-black/5 text-charcoal': activeTheme() === 'light',
+      'bg-black/20 border-white/15 text-white': activeTheme() === 'dark'
+    }"
+  >
+    <!-- Logo -->
+    <a
+      routerLink="/"
+      class="flex items-center gap-3 font-display text-lg sm:text-xl font-bold tracking-tight group"
+      aria-label="حافظون — الصفحة الرئيسية"
     >
-      <a routerLink="/" class="flex items-center gap-3 font-display text-xl font-bold tracking-tight text-charcoal" aria-label="حافظون — الصفحة الرئيسية">
-        <span class="grid h-10 w-10 place-items-center rounded-xl bg-kiswah text-gold-500 shadow-md" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M2 12a10 10 0 1 0 20 0"/>
-            <path d="M12 2a7 7 0 0 0 0 14 7 7 0 0 1 0-14Z"/>
-          </svg>
-        </span>
-        Hifz<span class="text-gold-500 font-sans">AI</span>
-      </a>
-
-      <!-- Desktop Links -->
-      <div class="hidden items-center gap-8 text-sm font-semibold text-charcoal/60 md:flex">
-        <a routerLink="/" fragment="features" class="hover:text-gold-500 transition-colors">المميزات</a>
-        <a routerLink="/" fragment="practice-flow" class="hover:text-gold-500 transition-colors">كيف يعمل</a>
-        <a routerLink="/" fragment="pricing" class="hover:text-gold-500 transition-colors">الأسعار</a>
-      </div>
-
-      <!-- Desktop CTA -->
-      <div class="hidden items-center gap-3 md:flex">
-        <a routerLink="/app/today" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-charcoal/70 hover:bg-charcoal/5 transition-all min-h-[44px] inline-flex items-center">تسجيل الدخول</a>
-        <a routerLink="/app/today" class="rounded-xl bg-kiswah px-5 py-2.5 text-sm font-bold text-gold-500 hover:bg-charcoal transition-all shadow-md min-h-[44px] inline-flex items-center">ابدأ مجانًا</a>
-      </div>
-
-      <!-- Mobile Burger Toggle Button -->
-      <button
-        (click)="toggleMenu()"
-        type="button"
-        class="md:hidden grid h-11 w-11 place-items-center rounded-xl border border-gold-500/20 text-charcoal hover:bg-charcoal/5 transition-all"
-        [attr.aria-expanded]="mobileMenuOpen()"
-        aria-controls="mobile-menu"
-        [attr.aria-label]="mobileMenuOpen() ? 'إغلاق القائمة' : 'فتح القائمة'"
+      <span
+        class="grid h-9 w-9 place-items-center rounded-xl shadow-inner group-hover:scale-105 transition-transform bg-gradient-to-br from-gold-400 to-gold-600 text-charcoal"
+        aria-hidden="true"
       >
-        <!-- Icon Hamburger -->
-        <svg *ngIf="!mobileMenuOpen()" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
-          <path d="M4 6h16M4 12h16M4 18h16"/>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 12a10 10 0 1 0 20 0"/>
+          <path d="M12 2a7 7 0 0 0 0 14 7 7 0 0 1 0-14Z"/>
         </svg>
-        <!-- Icon Close -->
-        <svg *ngIf="mobileMenuOpen()" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
-          <path d="M18 6 6 18M6 6l12 12"/>
-        </svg>
-      </button>
-    </nav>
+      </span>
+      Hifz<span class="text-gold-500 font-sans">AI</span>
+    </a>
 
-    <!-- Mobile Dropdown Dialog Menu -->
+    <!-- Desktop Links -->
     <div
-      *ngIf="mobileMenuOpen()"
-      id="mobile-menu"
-      class="md:hidden mt-2 rounded-2xl border border-gold-500/20 bg-white/95 backdrop-blur-md shadow-lg overflow-hidden"
+      class="hidden md:flex items-center gap-8 text-sm font-semibold transition-colors duration-300"
+      [ngClass]="{
+        'text-charcoal/70': activeTheme() === 'light',
+        'text-white/80': activeTheme() === 'dark'
+      }"
     >
-      <div class="flex flex-col p-2">
-        <a (click)="closeMenu()" routerLink="/" fragment="features" class="rounded-xl px-4 py-3.5 text-sm font-semibold text-charcoal/70 hover:bg-charcoal/5 min-h-[44px] flex items-center">المميزات</a>
-        <a (click)="closeMenu()" routerLink="/" fragment="practice-flow" class="rounded-xl px-4 py-3.5 text-sm font-semibold text-charcoal/70 hover:bg-charcoal/5 min-h-[44px] flex items-center">كيف يعمل</a>
-        <a (click)="closeMenu()" routerLink="/" fragment="pricing" class="rounded-xl px-4 py-3.5 text-sm font-semibold text-charcoal/70 hover:bg-charcoal/5 min-h-[44px] flex items-center">الأسعار</a>
-        <hr class="my-2 border-gold-500/10">
-        <a (click)="closeMenu()" routerLink="/app/today" class="rounded-xl px-4 py-3.5 text-sm font-semibold text-charcoal/70 hover:bg-charcoal/5 min-h-[44px] flex items-center">تسجيل الدخول</a>
-        <a (click)="closeMenu()" routerLink="/app/today" class="mx-2 mb-2 mt-1 rounded-xl bg-kiswah px-5 py-3.5 text-sm font-bold text-gold-500 hover:bg-charcoal transition-all text-center min-h-[44px] flex items-center justify-center text-white">ابدأ مجانًا</a>
-      </div>
+      <a routerLink="/" fragment="features" class="hover:text-gold-600 transition-colors">المميزات</a>
+      <a routerLink="/" fragment="practice-flow" class="hover:text-gold-600 transition-colors">كيف يعمل</a>
+      <a routerLink="/" fragment="pricing" class="hover:text-gold-600 transition-colors">الأسعار</a>
+    </div>
+
+    <!-- Desktop CTA -->
+    <div class="hidden items-center gap-4 md:flex">
+      <a
+        routerLink="/app/today"
+        class="text-sm font-semibold transition-colors duration-300"
+        [ngClass]="{
+          'text-charcoal/80 hover:text-charcoal': activeTheme() === 'light',
+          'text-white/80 hover:text-white': activeTheme() === 'dark'
+        }"
+      >تسجيل الدخول</a>
+      <a
+        routerLink="/app/today"
+        class="rounded-full bg-gold-500 px-6 py-2.5 text-sm font-bold text-charcoal hover:bg-gold-400 hover:scale-105 transition-all shadow-[0_0_15px_rgba(250,204,21,0.25)]"
+      >ابدأ مجانًا</a>
+    </div>
+
+    <!-- Mobile Burger -->
+    <button
+      (click)="toggleMenu()"
+      type="button"
+      class="md:hidden grid h-10 w-10 place-items-center rounded-full border transition-colors duration-300"
+      [ngClass]="{
+        'border-charcoal/15 text-charcoal hover:bg-charcoal/5': activeTheme() === 'light',
+        'border-white/20 text-white hover:bg-white/10': activeTheme() === 'dark'
+      }"
+      [attr.aria-expanded]="mobileMenuOpen()"
+      aria-controls="mobile-menu"
+      [attr.aria-label]="mobileMenuOpen() ? 'إغلاق القائمة' : 'فتح القائمة'"
+    >
+      <svg *ngIf="!mobileMenuOpen()" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+        <path d="M4 6h16M4 12h16M4 18h16"/>
+      </svg>
+      <svg *ngIf="mobileMenuOpen()" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+        <path d="M18 6 6 18M6 6l12 12"/>
+      </svg>
+    </button>
+  </nav>
+
+  <!-- Mobile Dropdown -->
+  <div
+    *ngIf="mobileMenuOpen()"
+    id="mobile-menu"
+    class="absolute top-[110%] left-4 right-4 md:hidden rounded-3xl border border-white/10 bg-charcoal/95 backdrop-blur-xl shadow-2xl p-6 text-center"
+  >
+    <div class="flex flex-col gap-6 text-base font-semibold text-white/80">
+      <a routerLink="/" fragment="features" (click)="closeMenu()" class="hover:text-gold-400 transition-colors">المميزات</a>
+      <a routerLink="/" fragment="practice-flow" (click)="closeMenu()" class="hover:text-gold-400 transition-colors">كيف يعمل</a>
+      <a routerLink="/" fragment="pricing" (click)="closeMenu()" class="hover:text-gold-400 transition-colors">الأسعار</a>
+
+      <div class="h-px w-full bg-white/10"></div>
+
+      <a routerLink="/app/today" (click)="closeMenu()" class="hover:text-white transition-colors">تسجيل الدخول</a>
+      <a routerLink="/app/today" (click)="closeMenu()" class="rounded-full bg-gold-500 py-3 text-charcoal font-bold hover:bg-gold-400 transition-colors shadow-lg">
+        أنشئ خطة مجانية
+      </a>
     </div>
   </div>
 </header>

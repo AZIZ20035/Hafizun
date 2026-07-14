@@ -1,0 +1,151 @@
+<section id="practice-flow" aria-label="دورة الممارسة — كيف يعمل" class="relative block h-[400vh]">
+  <div class="hscroll-sticky">
+    <!-- Section Title (fixed overlay) -->
+    <div class="absolute top-8 right-8 z-20 max-w-md" style="direction: rtl;">
+      <span class="inline-flex items-center gap-1.5 rounded-full border border-gold-500/30 bg-gold-light/10 backdrop-blur-md px-3.5 py-1.5 text-xs font-bold text-gold-500">
+        دورة الممارسة
+      </span>
+    </div>
+
+    <!-- Progress Dots -->
+    <div id="hscroll-dots" role="tablist" aria-label="خطوات دورة الممارسة" class="absolute left-4 sm:left-8 top-1/2 -translate-y-1/2 z-20 flex flex-col gap-2">
+      <button type="button" role="tab" aria-label="الخطوة ١: معاينة المهمة" (click)="scrollToPanel(0)" class="hscroll-dot flex items-center justify-center min-h-[44px] min-w-[44px] transition-all duration-300">
+        <span class="block rounded-full transition-all duration-300" [ngClass]="activeStep() === 0 ? 'w-3 h-8 bg-gold-500' : 'w-3 h-3 bg-white/20'"></span>
+      </button>
+      <button type="button" role="tab" aria-label="الخطوة ٢: وضع التركيز" (click)="scrollToPanel(1)" class="hscroll-dot flex items-center justify-center min-h-[44px] min-w-[44px] transition-all duration-300">
+        <span class="block rounded-full transition-all duration-300" [ngClass]="activeStep() === 1 ? 'w-3 h-8 bg-gold-500' : 'w-3 h-3 bg-white/20'"></span>
+      </button>
+      <button type="button" role="tab" aria-label="الخطوة ٣: تحليل الذكاء الاصطناعي" (click)="scrollToPanel(2)" class="hscroll-dot flex items-center justify-center min-h-[44px] min-w-[44px] transition-all duration-300">
+        <span class="block rounded-full transition-all duration-300" [ngClass]="activeStep() === 2 ? 'w-3 h-8 bg-gold-500' : 'w-3 h-3 bg-white/20'"></span>
+      </button>
+      <button type="button" role="tab" aria-label="الخطوة ٤: حفظ السلسلة" (click)="scrollToPanel(3)" class="hscroll-dot flex items-center justify-center min-h-[44px] min-w-[44px] transition-all duration-300">
+        <span class="block rounded-full transition-all duration-300" [ngClass]="activeStep() === 3 ? 'w-3 h-8 bg-gold-500' : 'w-3 h-3 bg-white/20'"></span>
+      </button>
+    </div>
+
+    <!-- Scroll Track -->
+    <div id="hscroll-track" [style.transform]="trackTransform()">
+
+      <!-- Panel 1: Task Preview -->
+      <div class="hpanel overflow-hidden">
+        <img class="w-full h-full object-cover absolute inset-0 z-0 opacity-45 pointer-events-none" src="images/step1_saas_dashboard.png" alt="" loading="lazy" aria-hidden="true">
+        
+        <div class="relative z-10 max-w-5xl w-[90%] mx-auto px-8 md:px-12 py-10 md:py-14 rounded-[40px] border border-white/10 bg-black/35 backdrop-blur-xl shadow-2xl grid lg:grid-cols-2 gap-12 items-center">
+          <div>
+            <span class="flow-step-badge">الخطوة ٠١</span>
+            <h3 class="mt-6 font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white" style="line-height: 1.45 !important;">
+              التحقق من معاينة <br><span class="text-gold-500">المهمة التالية</span>
+            </h3>
+            <p class="mt-5 text-base lg:text-lg text-white/70 leading-relaxed max-w-lg">يتم اليوم تحميل خطوة دراستك المخصصة بناءً على مستويات أداء الفجر. شاهد جلستك التالية على الفور دون قوائم.</p>
+            <div class="mt-8 flex flex-wrap gap-3">
+              <div class="flex items-center gap-3 bg-white/5 border border-white/10 rounded-2xl px-5 py-3">
+                <svg class="text-gold-500 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4m0 12v4m10-10h-4M6 12H2m15.07-7.07-2.83 2.83M9.76 14.24l-2.83 2.83m12.14 0-2.83-2.83M9.76 9.76 6.93 6.93"/></svg>
+                <span class="text-sm font-semibold text-white/80">خطة مخصصة لكل يوم</span>
+              </div>
+              <div class="flex items-center gap-3 bg-white/5 border border-white/10 rounded-2xl px-5 py-3">
+                <svg class="text-gold-500 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                <span class="text-sm font-semibold text-white/80">بدء فوري بدون قوائم</span>
+              </div>
+            </div>
+          </div>
+          <div class="flex justify-center">
+            <div class="flow-img-wrapper aspect-[4/3] max-w-sm">
+              <img src="images/step1_task_preview.png" alt="معاينة المهمة التالية في لوحة اليوم" loading="lazy" width="400" height="300">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel 2: Focus Mode -->
+      <div class="hpanel overflow-hidden">
+        <img class="w-full h-full object-cover absolute inset-0 z-0 opacity-45 pointer-events-none" src="images/step2_saas_focus.png" alt="" loading="lazy" aria-hidden="true">
+        
+        <div class="relative z-10 max-w-5xl w-[90%] mx-auto px-8 md:px-12 py-10 md:py-14 rounded-[40px] border border-white/10 bg-black/35 backdrop-blur-xl shadow-2xl grid lg:grid-cols-2 gap-12 items-center">
+          <div class="lg:order-last">
+            <span class="flow-step-badge">الخطوة ٠٢</span>
+            <h3 class="mt-6 font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white" style="line-height: 1.45 !important;">
+              الدخول في جلسة <br><span class="text-gold-500">ملء الشاشة</span>
+            </h3>
+            <p class="mt-5 text-base lg:text-lg text-white/70 leading-relaxed max-w-lg">تُفتح لوحة قراءة مرئية بدون أي تشتيت. يتم إخفاء التنقل في الخلفية، واللوحات الجانبية، والإشعارات حتى تركز فقط على القرآن.</p>
+            <div class="mt-8 flex flex-wrap gap-3">
+              <div class="flex items-center gap-3 bg-white/5 border border-white/10 rounded-2xl px-5 py-3">
+                <svg class="text-gold-500 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+                <span class="text-sm font-semibold text-white/80">وضع ملء الشاشة</span>
+              </div>
+              <div class="flex items-center gap-3 bg-white/5 border border-white/10 rounded-2xl px-5 py-3">
+                <svg class="text-gold-500 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18.36 6.64a9 9 0 1 1-12.73 0M12 2v10"/></svg>
+                <span class="text-sm font-semibold text-white/80">صفر تشتيت</span>
+              </div>
+            </div>
+          </div>
+          <div class="flex justify-center">
+            <div class="flow-img-wrapper aspect-[4/3] max-w-sm">
+              <img src="images/step2_focus_mode.png" alt="وضع التركيز بملء الشاشة للتلاوة" loading="lazy" width="400" height="300">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel 3: AI Analysis -->
+      <div class="hpanel overflow-hidden">
+        <img class="w-full h-full object-cover absolute inset-0 z-0 opacity-45 pointer-events-none" src="images/step3_saas_ai_sound.png" alt="" loading="lazy" aria-hidden="true">
+        
+        <div class="relative z-10 max-w-5xl w-[90%] mx-auto px-8 md:px-12 py-10 md:py-14 rounded-[40px] border border-white/10 bg-black/35 backdrop-blur-xl shadow-2xl grid lg:grid-cols-2 gap-12 items-center">
+          <div>
+            <span class="flow-step-badge">الخطوة ٠٣</span>
+            <h3 class="mt-6 font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white" style="line-height: 1.45 !important;">
+              الذكاء الاصطناعي يحلل <br><span class="text-gold-500">كلمة بكلمة</span>
+            </h3>
+            <p class="mt-5 text-base lg:text-lg text-white/70 leading-relaxed max-w-lg">صوت واعي بالتجويد يتحقق من النطق في الوقت الفعلي، ويبرز الكلمات النشطة باللون الذهبي والتلاوات الصحيحة باللون الأخضر.</p>
+            <div class="mt-8 flex flex-wrap gap-3">
+              <div class="flex items-center gap-3 bg-white/5 border border-white/10 rounded-2xl px-5 py-3">
+                <svg class="text-gold-500 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>
+                <span class="text-sm font-semibold text-white/80">تحليل صوتي فوري</span>
+              </div>
+              <div class="flex items-center gap-3 bg-white/5 border border-white/10 rounded-2xl px-5 py-3">
+                <svg class="text-gold-500 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>
+                <span class="text-sm font-semibold text-white/80">تصحيح التجويد</span>
+              </div>
+            </div>
+          </div>
+          <div class="flex justify-center">
+            <div class="flow-img-wrapper aspect-[4/3] max-w-sm">
+              <img src="images/step3_ai_analysis.png" alt="تحليل الذكاء الاصطناعي كلمة بكلمة أثناء التلاوة" loading="lazy" width="400" height="300">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel 4: Streak Complete -->
+      <div class="hpanel overflow-hidden">
+        <img class="w-full h-full object-cover absolute inset-0 z-0 opacity-45 pointer-events-none" src="images/step4_saas_success.png" alt="" loading="lazy" aria-hidden="true">
+        
+        <div class="relative z-10 max-w-5xl w-[90%] mx-auto px-8 md:px-12 py-10 md:py-14 rounded-[40px] border border-white/10 bg-black/35 backdrop-blur-xl shadow-2xl grid lg:grid-cols-2 gap-12 items-center">
+          <div class="lg:order-last">
+            <span class="flow-step-badge">الخطوة ٠٤</span>
+            <h3 class="mt-6 font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white" style="line-height: 1.45 !important;">
+              حُفظت السلسلة <br><span class="text-gold-500">ويزداد النور ✨</span>
+            </h3>
+            <p class="mt-5 text-base lg:text-lg text-white/70 leading-relaxed max-w-lg">احتفل بجلستك. تزداد حلقة مستوى النور الدائرية. يتم حذف سجلات التلاوة على الفور للحفاظ على الخصوصية المطلقة.</p>
+            <div class="mt-8 flex flex-wrap gap-3">
+              <div class="flex items-center gap-3 bg-white/5 border border-white/10 rounded-2xl px-5 py-3">
+                <svg class="text-gold-500 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a7 7 0 0 1 4 12c0 2-1 3-1 5a3 3 0 0 1-6 0c0-2-1-3-1-5a7 7 0 0 1 4-12Z"/><path d="M9 21h6"/></svg>
+                <span class="text-sm font-semibold text-white/80">سلسلة النور</span>
+              </div>
+              <div class="flex items-center gap-3 bg-white/5 border border-white/10 rounded-2xl px-5 py-3">
+                <svg class="text-gold-500 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span class="text-sm font-semibold text-white/80">خصوصية مطلقة</span>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="flow-img-wrapper aspect-[4/3]">
+              <img src="images/step4_streak_complete.png" alt="احتفال بإكمال الجلسة وزيادة سلسلة النور" loading="lazy" width="400" height="300">
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
