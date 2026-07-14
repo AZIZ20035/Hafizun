@@ -8,6 +8,6 @@ namespace Hafizun.Domain.Entities
         public string? ProfileImg { get; set; }
         public DateTime CreatedAt { get; set; }
         public bool IsDeleted { get; set; }
-        public DateTime DeletedAt { get; set; }
+        public DateTime? DeletedAt { get; set; }
     }
 }
