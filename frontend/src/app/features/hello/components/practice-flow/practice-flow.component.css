@@ -8,7 +8,7 @@
   top: 12vh;
   height: 76vh;
   min-height: 560px;
-  overflow: hidden;
+  overflow: visible;
   display: flex;
   flex-direction: column;
   justify-content: center;
