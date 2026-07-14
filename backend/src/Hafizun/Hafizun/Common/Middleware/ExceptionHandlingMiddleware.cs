@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel.DataAnnotations;
 
-namespace CarRentalApp.Api.Common.Middleware;
+namespace Hafizun.Api.Common.Middleware;
 
 public class ExceptionHandlingMiddleware
 {
