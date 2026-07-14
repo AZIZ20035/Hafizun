@@ -1,7 +1,6 @@
-
-using CarRentalApp.Api.Common.Middleware;
+using Hafizun.Api.Common.Middleware;
 using Hafizun.Common.Extensions;
-using Hafizun.Common.Models;
+using Hafizun.Domain.Entities;
 using Hafizun.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
