@@ -115,6 +115,16 @@ body {
   100% { background-position: 120px 120px; }
 }
 
+@keyframes marquee {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-25%); }
+}
+
+.animate-marquee {
+  animation: marquee 30s linear infinite;
+  will-change: transform;
+}
+
 .bg-islamic-pattern {
   position: fixed;
   inset: 0;
