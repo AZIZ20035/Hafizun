@@ -47,6 +47,13 @@ export const routes: Routes = [
     ]
   },
   {
+    path: 'server-error',
+    loadComponent: () =>
+      import('./features/server-error/server-error.component').then(
+        (m) => m.ServerErrorComponent
+      ),
+  },
+  {
     path: '**',
     loadComponent: () =>
       import('./features/not-found/not-found.component').then(
