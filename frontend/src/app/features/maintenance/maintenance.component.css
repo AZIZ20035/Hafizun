@@ -1,42 +1,14 @@
-@keyframes lantern-glow {
+@keyframes logo-pulse {
   0%, 100% {
-    opacity: 0.65;
-    filter: drop-shadow(0 0 10px rgba(207, 168, 60, 0.5));
+    transform: scale(1);
+    filter: drop-shadow(0 0 25px rgba(207, 168, 60, 0.2));
   }
   50% {
-    opacity: 1;
-    filter: drop-shadow(0 0 25px rgba(207, 168, 60, 0.95));
+    transform: scale(1.04);
+    filter: drop-shadow(0 0 40px rgba(207, 168, 60, 0.4));
   }
 }
 
-@keyframes sparkle {
-  0%, 100% {
-    opacity: 0;
-    transform: scale(0.5) rotate(0deg);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.1) rotate(180deg);
-  }
-}
-
-.animate-glow {
-  animation: lantern-glow 3.5s ease-in-out infinite;
-}
-
-.animate-sparkle-1 {
-  transform-origin: 22px 10px;
-  animation: sparkle 2.5s ease-in-out infinite;
-}
-
-.animate-sparkle-2 {
-  transform-origin: 5px 22px;
-  animation: sparkle 3s ease-in-out infinite;
-  animation-delay: 0.7s;
-}
-
-.animate-sparkle-3 {
-  transform-origin: 32px 35px;
-  animation: sparkle 2.2s ease-in-out infinite;
-  animation-delay: 1.4s;
+.animate-logo-pulse {
+  animation: logo-pulse 4s ease-in-out infinite;
 }
