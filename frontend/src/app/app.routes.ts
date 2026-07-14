@@ -47,7 +47,24 @@ export const routes: Routes = [
     ]
   },
   {
+    path: 'server-error',
+    loadComponent: () =>
+      import('./features/server-error/server-error.component').then(
+        (m) => m.ServerErrorComponent
+      ),
+  },
+  {
+    path: 'maintenance',
+    loadComponent: () =>
+      import('./features/maintenance/maintenance.component').then(
+        (m) => m.MaintenanceComponent
+      ),
+  },
+  {
     path: '**',
-    redirectTo: '',
+    loadComponent: () =>
+      import('./features/not-found/not-found.component').then(
+        (m) => m.NotFoundComponent
+      ),
   },
 ];
