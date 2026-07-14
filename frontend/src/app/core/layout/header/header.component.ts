@@ -1,7 +1,8 @@
-import { Component, AfterViewInit, ViewChild, ElementRef, signal } from '@angular/core';
+import { Component, AfterViewInit, ViewChild, ElementRef, signal, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { gsap } from '@core/animations/gsap.utils';
+import { ThemeService } from '@core/services/theme.service';
 
 @Component({
   selector: 'app-header',
@@ -9,33 +10,49 @@ import { gsap } from '@core/animations/gsap.utils';
   imports: [CommonModule, RouterLink],
   templateUrl: './header.component.html',
 })
-export class HeaderComponent implements AfterViewInit {
+export class HeaderComponent implements AfterViewInit, OnDestroy {
   @ViewChild('headerRef') headerRef!: ElementRef;
+  
+  public readonly themeService = inject(ThemeService);
 
-  isScrolled = signal<boolean>(false);
+  /** true once the user scrolls past the hero section */
+  pastHero = signal<boolean>(false);
   mobileMenuOpen = signal<boolean>(false);
 
+  private heroEl?: Element;
+
   ngAfterViewInit() {
-    // Entrance animations for the navbar
-    if (this.headerRef && this.headerRef.nativeElement) {
+    if (this.headerRef?.nativeElement) {
       gsap.from(this.headerRef.nativeElement, {
-        y: -100,
+        y: -80,
         opacity: 0,
-        duration: 0.8,
+        duration: 0.7,
         ease: 'power3.out',
       });
     }
 
-    // Capture scrolling to apply shadows to navbar
-    if (typeof window !== 'undefined') {
-      window.addEventListener('scroll', () => {
-        this.isScrolled.set(window.scrollY > 20);
-      });
-    }
+    if (typeof window === 'undefined') return;
+
+    // Wait one tick so Angular has rendered all children
+    setTimeout(() => {
+      this.heroEl = document.querySelector('[data-section="hero"]') ?? undefined;
+      if (!this.heroEl) return;
+
+      const observer = new IntersectionObserver(
+        ([entry]) => {
+          // pastHero = true when hero is NO LONGER visible
+          this.pastHero.set(!entry.isIntersecting);
+        },
+        { threshold: 0.05 }
+      );
+      observer.observe(this.heroEl);
+    });
   }
 
+  ngOnDestroy() {}
+
   toggleMenu() {
-    this.mobileMenuOpen.update((open) => !open);
+    this.mobileMenuOpen.update((v) => !v);
   }
 
   closeMenu() {
