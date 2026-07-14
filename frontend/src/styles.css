@@ -426,6 +426,7 @@ body {
 /* Hide native scrollbar — Firefox */
 html {
   scrollbar-width: none !important;
+  scroll-behavior: smooth !important;
 }
 
 /* Hide native scrollbar — Chrome, Edge, Safari */
