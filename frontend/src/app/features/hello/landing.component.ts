@@ -13,6 +13,7 @@ import { AboutUsComponent } from './components/about-us/about-us.component';
 import { PracticeFlowComponent } from './components/practice-flow/practice-flow.component';
 import { ProgressMapComponent } from './components/progress-map/progress-map.component';
 import { AiPlaygroundComponent } from './components/ai-playground/ai-playground.component';
+import { BentoFeaturesComponent } from './components/bento-features/bento-features.component';
 
 
 interface HealthCheckPayload {
@@ -45,7 +46,8 @@ interface MapData {
     AboutUsComponent,
     PracticeFlowComponent,
     ProgressMapComponent,
-    AiPlaygroundComponent
+    AiPlaygroundComponent,
+    BentoFeaturesComponent
   ],
   templateUrl: './landing.component.html',
   styleUrl: './landing.component.css',
