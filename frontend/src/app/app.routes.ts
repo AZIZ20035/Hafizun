@@ -54,6 +54,13 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'maintenance',
+    loadComponent: () =>
+      import('./features/maintenance/maintenance.component').then(
+        (m) => m.MaintenanceComponent
+      ),
+  },
+  {
     path: '**',
     loadComponent: () =>
       import('./features/not-found/not-found.component').then(
