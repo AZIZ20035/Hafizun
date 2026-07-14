@@ -1,5 +1,5 @@
-import { Component, HostListener, signal, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, HostListener, signal, OnInit, Inject, PLATFORM_ID } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 
 @Component({
   selector: 'app-practice-flow',
@@ -16,19 +16,44 @@ export class PracticeFlowComponent implements OnInit {
   trackTransform = signal<string>('translateX(0px)');
   trackPadding = signal<string>('0px');
   cardWidthPx = signal<number>(1024);
+  isMobile = signal<boolean>(false);
+
+  constructor(@Inject(PLATFORM_ID) private platformId: Object) {}
 
   ngOnInit() {
-    this.onWindowScroll();
+    if (isPlatformBrowser(this.platformId)) {
+      this.checkViewport();
+      this.onWindowScroll();
+    }
   }
 
   @HostListener('window:resize', [])
   onResize() {
-    this.onWindowScroll();
+    if (isPlatformBrowser(this.platformId)) {
+      this.checkViewport();
+      this.onWindowScroll();
+    }
+  }
+
+  private checkViewport() {
+    if (typeof window !== 'undefined') {
+      this.isMobile.set(window.innerWidth < 768);
+    }
   }
 
   @HostListener('window:scroll', [])
   onWindowScroll() {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || !isPlatformBrowser(this.platformId)) return;
+    
+    // If mobile, calculations are handled by scroll snap + onTrackScroll
+    if (this.isMobile()) {
+      const w = window.innerWidth;
+      this.cardWidthPx.set(w * 0.88);
+      this.trackPadding.set('0px');
+      this.trackTransform.set('none');
+      return;
+    }
+
     const section = document.getElementById('practice-flow');
     const track = document.getElementById('hscroll-track');
     if (!section || !track) return;
@@ -45,11 +70,6 @@ export class PracticeFlowComponent implements OnInit {
     let cardWidth = Math.min(w * 0.85, 1400); // 85% of screen width, max 1400px
     let gap = 40;
     
-    if (w < 768) {
-      cardWidth = w * 0.92; // 92% of screen width on mobile
-      gap = 16;
-    }
-    
     this.cardWidthPx.set(cardWidth);
     this.trackPadding.set(`0 ${(w - cardWidth) / 2}px`);
 
@@ -63,7 +83,44 @@ export class PracticeFlowComponent implements OnInit {
     this.activeStep.set(activeIndex);
   }
 
+  onTrackScroll(event: Event) {
+    if (!this.isMobile()) return;
+    const viewport = event.target as HTMLElement;
+    const track = document.getElementById('hscroll-track');
+    if (!viewport || !track) return;
+
+    const cards = track.querySelectorAll('.carousel-card');
+    const viewportRect = viewport.getBoundingClientRect();
+    const viewportCenter = viewportRect.left + viewportRect.width / 2;
+
+    let closestIndex = 0;
+    let minDistance = Infinity;
+
+    cards.forEach((card, index) => {
+      const cardRect = card.getBoundingClientRect();
+      const cardCenter = cardRect.left + cardRect.width / 2;
+      const distance = Math.abs(cardCenter - viewportCenter);
+      if (distance < minDistance) {
+        minDistance = distance;
+        closestIndex = index;
+      }
+    });
+
+    this.activeStep.set(closestIndex);
+  }
+
   scrollToStep(index: number) {
+    if (this.isMobile()) {
+      const track = document.getElementById('hscroll-track');
+      if (track) {
+        const cards = track.querySelectorAll('.carousel-card');
+        if (cards[index]) {
+          cards[index].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        }
+      }
+      return;
+    }
+
     const section = document.getElementById('practice-flow');
     if (!section) return;
     const scrollRange = section.offsetHeight - window.innerHeight;

@@ -16,7 +16,7 @@
     </div>
 
     <!-- ─── CAROUSEL VIEWPORT CONTAINER ────────────────────────── -->
-    <div class="relative w-full overflow-x-clip py-4 -my-4">
+    <div class="carousel-viewport relative w-full overflow-x-clip py-4 -my-4" (scroll)="onTrackScroll($event)">
       <!-- Viewport Track -->
       <div id="hscroll-track" class="carousel-track select-none gap-4 md:gap-10 py-6" [style.transform]="trackTransform()" [style.padding]="trackPadding()">
         

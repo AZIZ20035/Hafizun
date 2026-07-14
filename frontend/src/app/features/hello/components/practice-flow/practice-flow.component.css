@@ -1,6 +1,5 @@
 #practice-flow {
   position: relative;
-  /* Parent vertical scroll range is defined in HTML (e.g. h-[200vh]) */
 }
 
 .hscroll-sticky {
@@ -77,4 +76,60 @@
 :host-context([data-theme="dark"]) .flow-step-badge {
   background: linear-gradient(135deg, rgba(207, 168, 60, 0.2) 0%, rgba(207, 168, 60, 0.05) 100%);
   box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.05), 0 4px 10px -2px rgba(207, 168, 60, 0.15);
+}
+
+/* ==========================================================================
+   Mobile Swiping Resets & CSS Scroll Snap
+   ========================================================================== */
+@media (max-width: 767px) {
+  #practice-flow {
+    height: auto !important; /* Disables the 350vh scroll range */
+    margin-top: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .hscroll-sticky {
+    position: relative !important;
+    top: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 1.5rem 0;
+  }
+
+  .carousel-viewport {
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    scroll-snap-type: x mandatory !important;
+    scroll-behavior: smooth !important;
+    display: flex;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none; /* Firefox */
+  }
+
+  .carousel-viewport::-webkit-scrollbar {
+    display: none; /* Chrome/Safari */
+  }
+
+  #hscroll-track {
+    transform: none !important; /* Prevent vertical scroll-driven animation */
+    transition: none !important;
+    width: max-content !important;
+    display: flex !important;
+    padding: 0 1.5rem !important; /* Side gutters so cards center nicely */
+    gap: 1.25rem !important;
+  }
+
+  .carousel-card {
+    scroll-snap-align: center !important;
+    scroll-snap-stop: always !important;
+    opacity: 1 !important;
+    transform: none !important; /* Keep flat for card touch performance */
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05) !important;
+    border-color: rgba(207, 168, 60, 0.15) !important;
+  }
+
+  :host-context([data-theme="dark"]) .carousel-card {
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3) !important;
+    border-color: rgba(207, 168, 60, 0.2) !important;
+  }
 }
