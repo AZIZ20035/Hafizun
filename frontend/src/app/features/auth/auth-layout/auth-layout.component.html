@@ -1,0 +1,68 @@
+<div class="auth-page" [attr.data-theme]="themeService.theme()">
+  <!-- Decorative background layers -->
+  <div class="mesh-bg" aria-hidden="true"></div>
+  <div class="bg-islamic-pattern" aria-hidden="true"></div>
+  <div class="glow-top" aria-hidden="true"></div>
+
+  <!-- Animated Floating Diamonds in Background -->
+  <div class="animated-diamonds-container" aria-hidden="true">
+    <div class="diamond d1"></div>
+    <div class="diamond d2"></div>
+    <div class="diamond d3"></div>
+    <div class="diamond d4"></div>
+    <div class="diamond d5"></div>
+    <div class="diamond d6"></div>
+    <div class="diamond d7"></div>
+    <div class="diamond d8"></div>
+  </div>
+
+
+
+  <!-- Split Layout Container (Form Left, Brand Image Right, sharing the same background) -->
+  <div class="auth-split-container">
+
+    <!-- RIGHT Side: Brand icon with theme-adaptive colors -->
+    <div class="auth-brand-side">
+      <div class="auth-brand-visual" aria-hidden="true">
+        <div class="auth-brand-orbit auth-brand-orbit--outer"></div>
+        <div class="auth-brand-orbit auth-brand-orbit--inner"></div>
+        <div class="auth-brand-glow"></div>
+
+        <img
+          src="assets/images/auth-brand-icon.png"
+          alt=""
+          class="auth-brand-icon-img"
+          loading="eager"
+        />
+
+        <div class="floating-vector-particles">
+          <div class="v-star vs1">✦</div>
+          <div class="v-star vs2">✦</div>
+          <div class="v-star vs3">✦</div>
+          <div class="v-star vs4">✦</div>
+          <div class="v-sparkle vsp1"></div>
+          <div class="v-sparkle vsp2"></div>
+          <div class="v-sparkle vsp3"></div>
+        </div>
+      </div>
+
+      <div class="auth-brand-content">
+        <h1 class="auth-brand-title">حافظون</h1>
+        <p class="auth-brand-tagline">رفيقك الذكي في حفظ القرآن الكريم</p>
+      </div>
+    </div>
+
+    <!-- LEFT Side: Login/Register Form Card (renders second in DOM, leftmost in RTL) -->
+    <div class="auth-form-side-container">
+      <div class="auth-card-wrapper">
+        <router-outlet></router-outlet>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Footer -->
+  <footer class="auth-footer">
+    <p>© {{ currentYear }} حافظون — جميع الحقوق محفوظة</p>
+  </footer>
+</div>

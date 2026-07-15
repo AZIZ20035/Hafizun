@@ -8,6 +8,11 @@ export const routes: Routes = [
       import('./features/hello/landing.routes').then((m) => m.landingRoutes),
   },
   {
+    path: 'auth',
+    loadChildren: () =>
+      import('./features/auth/auth.routes').then((m) => m.authRoutes),
+  },
+  {
     path: 'app',
     component: DashboardLayoutComponent,
     children: [
