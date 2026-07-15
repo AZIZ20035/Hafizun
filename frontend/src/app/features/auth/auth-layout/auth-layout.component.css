@@ -1,0 +1,579 @@
+/* ==========================================================================
+   Auth Layout — Symmetrical Split Screen with Shared Background & 2D Art
+   ========================================================================== */
+
+.auth-page {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: clip;
+}
+
+@media (min-width: 1024px) {
+  .auth-page {
+    height: 100vh;
+    max-height: 100vh;
+    overflow: hidden;
+  }
+}
+
+/* ── Animated Floating Diamonds ─────────────────────────────────────────── */
+
+.animated-diamonds-container {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.diamond {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border: 1px solid rgba(207, 168, 60, 0.28);
+  background: linear-gradient(135deg, rgba(207, 168, 60, 0.08), rgba(255, 255, 255, 0.01));
+  transform: rotate(45deg);
+  box-shadow: 0 0 18px rgba(207, 168, 60, 0.15);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: float-diamond 18s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+/* In light mode, make diamonds crisp, warm, and glassmorphic */
+[data-theme="light"] .diamond {
+  border: 1.5px solid rgba(160, 115, 15, 0.65);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(215, 165, 35, 0.35));
+  box-shadow: 0 8px 24px rgba(150, 105, 15, 0.28), inset 0 0 8px rgba(255, 255, 255, 0.8);
+}
+
+/* In dark mode, luminous glowing diamonds */
+[data-theme="dark"] .diamond {
+  border-color: rgba(224, 187, 79, 0.35);
+  background: linear-gradient(135deg, rgba(207, 168, 60, 0.14), rgba(255, 255, 255, 0.02));
+  box-shadow: 0 0 22px rgba(207, 168, 60, 0.22);
+}
+
+@keyframes float-diamond {
+  0% {
+    transform: rotate(45deg) translate(0, 0) scale(1);
+    opacity: 0.2;
+  }
+
+  50% {
+    transform: rotate(225deg) translate(-30px, -50px) scale(1.15);
+    opacity: 0.65;
+  }
+
+  100% {
+    transform: rotate(405deg) translate(20px, -20px) scale(0.9);
+    opacity: 0.2;
+  }
+}
+
+/* Individual diamond positioning and speed customization */
+.d1 {
+  top: 12%;
+  right: 10%;
+  width: 16px;
+  height: 16px;
+  animation-duration: 22s;
+}
+
+.d2 {
+  top: 22%;
+  left: 8%;
+  width: 24px;
+  height: 24px;
+  animation-duration: 28s;
+  animation-delay: -3s;
+}
+
+.d3 {
+  bottom: 18%;
+  right: 8%;
+  width: 22px;
+  height: 22px;
+  animation-duration: 25s;
+  animation-delay: -7s;
+}
+
+.d4 {
+  bottom: 28%;
+  left: 12%;
+  width: 14px;
+  height: 14px;
+  animation-duration: 20s;
+  animation-delay: -12s;
+}
+
+.d5 {
+  top: 48%;
+  right: 15%;
+  width: 28px;
+  height: 28px;
+  animation-duration: 32s;
+  animation-delay: -5s;
+}
+
+.d6 {
+  bottom: 48%;
+  left: 18%;
+  width: 18px;
+  height: 18px;
+  animation-duration: 24s;
+  animation-delay: -9s;
+}
+
+.d7 {
+  top: 8%;
+  left: 25%;
+  width: 12px;
+  height: 12px;
+  animation-duration: 18s;
+  animation-delay: -4s;
+}
+
+.d8 {
+  bottom: 8%;
+  right: 28%;
+  width: 20px;
+  height: 20px;
+  animation-duration: 30s;
+  animation-delay: -15s;
+}
+
+/* ── Split Layout Container ─────────────────────────────────────────────── */
+
+.auth-split-container {
+  position: relative;
+  z-index: 10;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2rem;
+  padding: 1.5rem 1.25rem 1rem;
+  width: 100%;
+}
+
+@media (min-width: 1024px) {
+  .auth-split-container {
+    flex-direction: row;
+    justify-content: space-around;
+    padding: 1rem 3rem 1rem;
+    gap: 3rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  .auth-split-container {
+    padding: 1rem 6rem 1rem;
+    gap: 4.5rem;
+  }
+}
+
+/* ── RIGHT Side: Theme-aware Brand Icon & Astrolabe Orbits ──────────────── */
+
+.auth-brand-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  width: 100%;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  animation: auth-brand-enter 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (min-width: 1024px) {
+  .auth-brand-side {
+    flex: 1.1;
+    gap: 1.5rem;
+  }
+}
+
+@keyframes auth-brand-enter {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.auth-brand-visual {
+  --icon-glow: rgba(207, 168, 60, 0.24);
+  --orbit-color: rgba(207, 168, 60, 0.22);
+  position: relative;
+  width: min(320px, 75vw);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+
+[data-theme="light"] .auth-brand-visual {
+  --icon-glow: rgba(180, 130, 20, 0.38);
+  --orbit-color: rgba(150, 105, 15, 0.55);
+}
+
+[data-theme="dark"] .auth-brand-visual {
+  --icon-glow: rgba(224, 187, 79, 0.36);
+  --orbit-color: rgba(207, 168, 60, 0.26);
+}
+
+/* Rotating orbit rings with celestial bead markers */
+.auth-brand-orbit {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.auth-brand-orbit--outer {
+  inset: 0;
+  border: 1px dashed var(--orbit-color);
+  animation: orbit-spin 45s linear infinite;
+}
+
+[data-theme="light"] .auth-brand-orbit--outer {
+  border-width: 1.5px;
+  border-color: rgba(150, 105, 15, 0.65);
+}
+
+.auth-brand-orbit--outer::after {
+  content: '';
+  position: absolute;
+  top: -4.5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 14px var(--gold), 0 0 6px #ffffff;
+}
+
+[data-theme="light"] .auth-brand-orbit--outer::after {
+  background: #a8760e;
+  box-shadow: 0 0 14px #b8860b, 0 0 4px #1a1a1a;
+  width: 10px;
+  height: 10px;
+  top: -5px;
+}
+
+.auth-brand-orbit--inner {
+  inset: 13%;
+  border: 1px solid var(--orbit-color);
+  opacity: 0.65;
+  animation: orbit-spin 30s linear infinite reverse;
+}
+
+[data-theme="light"] .auth-brand-orbit--inner {
+  border-width: 1.5px;
+  border-color: rgba(150, 105, 15, 0.55);
+  opacity: 0.88;
+}
+
+.auth-brand-orbit--inner::after {
+  content: '';
+  position: absolute;
+  bottom: -3.5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gold-light);
+  box-shadow: 0 0 10px var(--gold-light);
+}
+
+[data-theme="light"] .auth-brand-orbit--inner::after {
+  background: #c59318;
+  box-shadow: 0 0 10px #c59318, 0 0 3px #1a1a1a;
+  width: 8px;
+  height: 8px;
+  bottom: -4px;
+}
+
+@keyframes orbit-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.auth-brand-glow {
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--icon-glow) 0%, rgba(207, 168, 60, 0.06) 55%, transparent 75%);
+  pointer-events: none;
+  animation: icon-glow-pulse 5s ease-in-out infinite;
+}
+
+[data-theme="light"] .auth-brand-glow {
+  background: radial-gradient(circle, rgba(215, 160, 30, 0.35) 0%, rgba(180, 125, 15, 0.16) 52%, transparent 78%);
+}
+
+@keyframes icon-glow-pulse {
+  0%, 100% {
+    opacity: 0.6;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+/* Transparent PNG Artwork — pristine natural colors with theme-tailored drop shadows */
+.auth-brand-icon-img {
+  width: 80%;
+  height: 80%;
+  object-fit: contain;
+  position: relative;
+  z-index: 1;
+  transition: filter 0.4s ease, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: icon-float 7s ease-in-out infinite;
+  will-change: transform, filter;
+}
+
+/* Light theme: Rich gold saturation and deep dimensional bronze shadow on cream background */
+[data-theme="light"] .auth-brand-icon-img {
+  filter:
+    saturate(1.35)
+    contrast(1.15)
+    brightness(0.96)
+    drop-shadow(0 14px 30px rgba(135, 90, 10, 0.45))
+    drop-shadow(0 4px 10px rgba(13, 13, 13, 0.18));
+}
+
+/* Dark theme: Luminous golden radiance and deep celestial aura */
+[data-theme="dark"] .auth-brand-icon-img {
+  filter:
+    saturate(1.12)
+    brightness(1.08)
+    contrast(1.05)
+    drop-shadow(0 0 36px rgba(207, 168, 60, 0.42))
+    drop-shadow(0 16px 40px rgba(0, 0, 0, 0.65));
+}
+
+@keyframes icon-float {
+  0%, 100% {
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-12px) scale(1.03) rotate(1.5deg);
+  }
+}
+
+.auth-brand-side:hover .auth-brand-icon-img {
+  animation-play-state: paused;
+  transform: translateY(-6px) scale(1.06) rotate(0deg);
+}
+
+[data-theme="light"] .auth-brand-side:hover .auth-brand-icon-img {
+  filter:
+    saturate(1.45)
+    contrast(1.18)
+    brightness(0.96)
+    drop-shadow(0 18px 38px rgba(135, 90, 10, 0.52))
+    drop-shadow(0 6px 14px rgba(13, 13, 13, 0.22));
+}
+
+[data-theme="dark"] .auth-brand-side:hover .auth-brand-icon-img {
+  filter:
+    saturate(1.2)
+    brightness(1.14)
+    contrast(1.06)
+    drop-shadow(0 0 45px rgba(224, 187, 79, 0.55))
+    drop-shadow(0 20px 48px rgba(0, 0, 0, 0.75));
+}
+
+.auth-brand-content {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  padding: 0 1rem;
+  animation: auth-brand-text-enter 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
+}
+
+@keyframes auth-brand-text-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.auth-brand-title {
+  font-size: 2.35rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin: 0;
+  letter-spacing: -0.01em;
+  background: linear-gradient(135deg, var(--text-primary) 30%, var(--gold) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+[data-theme="light"] .auth-brand-title {
+  background: linear-gradient(135deg, #18181b 40%, #a1720e 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+[data-theme="dark"] .auth-brand-title {
+  background: linear-gradient(135deg, #ffffff 40%, #e0bb4f 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+@media (min-width: 1280px) {
+  .auth-brand-title {
+    font-size: 2.85rem;
+  }
+}
+
+.auth-brand-tagline {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin: 0.625rem 0 0 0;
+  line-height: 1.6;
+}
+
+/* ── Floating particles around the icon ─────────────────────────────────── */
+
+.floating-vector-particles {
+  position: absolute;
+  inset: -2%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.v-star {
+  position: absolute;
+  color: var(--gold);
+  font-family: sans-serif;
+  font-size: 1.15rem;
+  opacity: 0;
+  filter: drop-shadow(0 0 8px var(--icon-glow));
+  animation: star-twinkle 6s ease-in-out infinite;
+}
+
+[data-theme="light"] .v-star {
+  color: #a8760e;
+  filter: drop-shadow(0 0 6px rgba(150, 105, 15, 0.65));
+}
+
+[data-theme="dark"] .v-star {
+  color: #f3e5ab;
+  filter: drop-shadow(0 0 10px rgba(235, 195, 80, 0.8));
+}
+
+.v-sparkle {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 10px var(--gold);
+  opacity: 0;
+  animation: sparkle-drift 5s ease-in-out infinite;
+}
+
+[data-theme="light"] .v-sparkle {
+  background: #a8760e;
+  box-shadow: 0 0 10px #b8860b, 0 0 3px #1a1a1a;
+}
+
+@keyframes star-twinkle {
+  0%, 100% {
+    opacity: 0;
+    transform: translateY(0) scale(0.6) rotate(0deg);
+  }
+  20% {
+    opacity: 0.9;
+    transform: translateY(-8px) scale(1.1) rotate(20deg);
+  }
+  50% {
+    opacity: 0.55;
+    transform: translateY(-18px) scale(0.85) rotate(-10deg);
+  }
+  80% {
+    opacity: 0.95;
+    transform: translateY(-6px) scale(1.15) rotate(15deg);
+  }
+}
+
+@keyframes sparkle-drift {
+  0%, 100% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.5);
+  }
+  30% {
+    opacity: 0.95;
+    transform: translate(4px, -12px) scale(1.1);
+  }
+  60% {
+    opacity: 0.4;
+    transform: translate(-6px, -22px) scale(0.7);
+  }
+}
+
+.vs1 { top: 8%;  right: 18%; animation-duration: 7s;  animation-delay: 0s; }
+.vs2 { top: 22%; left: 14%;  animation-duration: 8s;  animation-delay: -2s; font-size: 0.95rem; }
+.vs3 { bottom: 20%; right: 12%; animation-duration: 6.5s; animation-delay: -4s; font-size: 1.35rem; }
+.vs4 { bottom: 10%; left: 20%;  animation-duration: 9s;  animation-delay: -1s; }
+
+.vsp1 { top: 14%; left: 38%; width: 5px; height: 5px; animation-duration: 4.5s; animation-delay: -1.5s; }
+.vsp2 { bottom: 18%; right: 32%; width: 7px; height: 7px; animation-duration: 5.5s; animation-delay: -3s; }
+.vsp3 { top: 42%; right: 8%;  width: 4.5px; height: 4.5px; animation-duration: 4s; animation-delay: -0.5s; }
+
+/* ── LEFT Side: Centered Form Card ───────────────────────────────────────── */
+
+.auth-form-side-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+@media (min-width: 1024px) {
+  .auth-form-side-container {
+    flex: 1;
+  }
+}
+
+.auth-card-wrapper {
+  width: 100%;
+  max-width: 450px;
+  position: relative;
+  z-index: 10;
+}
+
+@media (min-width: 640px) {
+  .auth-card-wrapper {
+    max-width: 520px;
+  }
+}
+
+/* ── Footer ─────────────────────────────────────────────────────────────── */
+
+.auth-footer {
+  position: relative;
+  z-index: 10;
+  text-align: center;
+  padding: 0.75rem 1.5rem 1rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}

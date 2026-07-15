@@ -1,184 +1,129 @@
-<header
-  #headerRef
-  class="fixed inset-x-0 z-50 flex justify-center px-4 transition-all duration-500"
-  [class.top-4]="pastHero()"
-  [class.top-6]="!pastHero()"
->
+<header #headerRef class="fixed inset-x-0 z-50 flex justify-center px-4 transition-all duration-500"
+  [class.top-4]="pastHero()" [class.top-6]="!pastHero()">
   <nav
     class="w-full max-w-5xl flex items-center justify-between px-6 py-4 rounded-[2rem] border transition-all duration-500"
     [ngClass]="pastHero()
       ? 'bg-white/85 dark:bg-charcoal/85 backdrop-blur-2xl border-gold-500/15 dark:border-gold-500/10 shadow-[0_2px_20px_rgba(0,0,0,0.07),0_0_0_1px_rgba(212,175,55,0.06)]'
       : 'bg-black/25 backdrop-blur-md border-white/20 shadow-[0_8px_32px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.1)]'"
-    aria-label="التنقل الرئيسي"
-  >
+    aria-label="التنقل الرئيسي">
 
     <!-- ── Logo ── -->
     <a routerLink="/" aria-label="حافظون — الصفحة الرئيسية"
-       class="flex items-center gap-3 font-display text-xl font-bold tracking-tight group shrink-0">
-      <img
-        src="favicon.png"
-        alt="حافظون"
-        class="h-9 w-9 rounded-xl object-cover shadow-md group-hover:scale-105 transition-transform"
-      >
-      <span
-        class="transition-colors duration-500"
-        [ngClass]="pastHero() ? 'text-charcoal dark:text-white' : 'text-white'"
-      >Hifz<span [ngClass]="pastHero() ? 'text-gold-600 dark:text-gold-400' : 'text-gold-400'">AI</span></span>
+      class="flex items-center gap-3 font-display text-xl font-bold tracking-tight group shrink-0">
+      <img src="favicon.png" alt="حافظون"
+        class="h-9 w-9 rounded-xl object-cover shadow-md group-hover:scale-105 transition-transform">
+      <span class="transition-colors duration-500"
+        [ngClass]="pastHero() ? 'text-charcoal dark:text-white' : 'text-white'">Hifz<span
+          [ngClass]="pastHero() ? 'text-gold-600 dark:text-gold-400' : 'text-gold-400'">AI</span></span>
     </a>
 
     <!-- ── Desktop nav links ── -->
-    <div
-      class="hidden md:flex items-center gap-8 text-sm font-semibold transition-colors duration-500"
-      [ngClass]="pastHero() ? 'text-charcoal/60 dark:text-white/70' : 'text-white/85'"
-    >
-      <a routerLink="/" fragment="about-us"
-         class="relative py-1 transition-colors group"
-         [ngClass]="pastHero() ? 'hover:text-gold-600 dark:hover:text-gold-400' : 'hover:text-gold-300'"
-      >
+    <div class="hidden md:flex items-center gap-8 text-sm font-semibold transition-colors duration-500"
+      [ngClass]="pastHero() ? 'text-charcoal/60 dark:text-white/70' : 'text-white/85'">
+      <a routerLink="/" fragment="about-us" class="relative py-1 transition-colors group"
+        [ngClass]="pastHero() ? 'hover:text-gold-600 dark:hover:text-gold-400' : 'hover:text-gold-300'">
         من نحن
-        <span class="absolute inset-x-0 -bottom-0.5 h-px scale-x-0 group-hover:scale-x-100 transition-transform origin-right rounded-full"
-              [ngClass]="pastHero() ? 'bg-gold-600 dark:bg-gold-400' : 'bg-gold-400'"></span>
+        <span
+          class="absolute inset-x-0 -bottom-0.5 h-px scale-x-0 group-hover:scale-x-100 transition-transform origin-right rounded-full"
+          [ngClass]="pastHero() ? 'bg-gold-600 dark:bg-gold-400' : 'bg-gold-400'"></span>
       </a>
-      <a routerLink="/" fragment="practice-flow"
-         class="relative py-1 transition-colors group"
-         [ngClass]="pastHero() ? 'hover:text-gold-600 dark:hover:text-gold-400' : 'hover:text-gold-300'"
-      >
+      <a routerLink="/" fragment="practice-flow" class="relative py-1 transition-colors group"
+        [ngClass]="pastHero() ? 'hover:text-gold-600 dark:hover:text-gold-400' : 'hover:text-gold-300'">
         كيف يعمل
-        <span class="absolute inset-x-0 -bottom-0.5 h-px scale-x-0 group-hover:scale-x-100 transition-transform origin-right rounded-full"
-              [ngClass]="pastHero() ? 'bg-gold-600 dark:bg-gold-400' : 'bg-gold-400'"></span>
+        <span
+          class="absolute inset-x-0 -bottom-0.5 h-px scale-x-0 group-hover:scale-x-100 transition-transform origin-right rounded-full"
+          [ngClass]="pastHero() ? 'bg-gold-600 dark:bg-gold-400' : 'bg-gold-400'"></span>
       </a>
-      <a routerLink="/" fragment="why-hafizun"
-         class="relative py-1 transition-colors group"
-         [ngClass]="pastHero() ? 'hover:text-gold-600 dark:hover:text-gold-400' : 'hover:text-gold-300'"
-      >
+      <a routerLink="/" fragment="why-hafizun" class="relative py-1 transition-colors group"
+        [ngClass]="pastHero() ? 'hover:text-gold-600 dark:hover:text-gold-400' : 'hover:text-gold-300'">
         المميزات
-        <span class="absolute inset-x-0 -bottom-0.5 h-px scale-x-0 group-hover:scale-x-100 transition-transform origin-right rounded-full"
-              [ngClass]="pastHero() ? 'bg-gold-600 dark:bg-gold-400' : 'bg-gold-400'"></span>
+        <span
+          class="absolute inset-x-0 -bottom-0.5 h-px scale-x-0 group-hover:scale-x-100 transition-transform origin-right rounded-full"
+          [ngClass]="pastHero() ? 'bg-gold-600 dark:bg-gold-400' : 'bg-gold-400'"></span>
       </a>
     </div>
 
     <!-- ── Desktop CTA ── -->
     <div class="hidden md:flex items-center gap-4">
-      <a
-        routerLink="/app/today"
-        class="text-sm font-semibold transition-colors duration-500"
-        [ngClass]="pastHero() ? 'text-charcoal/70 hover:text-charcoal dark:text-white/70 dark:hover:text-white' : 'text-white/75 hover:text-white'"
-      >تسجيل الدخول</a>
-      <a
-        routerLink="/app/today"
-        class="rounded-full px-6 py-2.5 text-sm font-bold text-charcoal hover:scale-105 transition-all"
-        [ngClass]="pastHero()
+      <a routerLink="/auth/login" class="text-sm font-semibold transition-colors duration-500"
+        [ngClass]="pastHero() ? 'text-charcoal/70 hover:text-charcoal dark:text-white/70 dark:hover:text-white' : 'text-white/75 hover:text-white'">تسجيل
+        الدخول</a>
+      <a routerLink="/auth/register"
+        class="rounded-full px-6 py-2.5 text-sm font-bold text-charcoal hover:scale-105 transition-all" [ngClass]="pastHero()
           ? 'bg-gold-500 hover:bg-gold-400 shadow-md'
-          : 'bg-gold-400 hover:bg-gold-300 shadow-[0_0_20px_rgba(250,204,21,0.45)]'"
-      >ابدأ مجانًا</a>
-      
+          : 'bg-gold-400 hover:bg-gold-300 shadow-[0_0_20px_rgba(250,204,21,0.45)]'">ابدأ مجانًا</a>
+
       <!-- Reusable Theme Toggle Switcher -->
-      <button
-        (click)="themeService.toggleTheme()"
-        type="button"
+      <button (click)="themeService.toggleTheme()" type="button"
         class="flex h-10 w-10 items-center justify-center rounded-xl transition-all duration-300 border hover:scale-105 active:scale-95"
         [ngClass]="pastHero()
           ? 'border-gold-500/20 bg-gold-50/20 text-gold-600 dark:text-gold-400 dark:border-gold-500/10'
-          : 'border-white/20 bg-white/5 text-white'"
-        aria-label="تبديل الوضع"
-      >
+          : 'border-white/20 bg-white/5 text-white'" aria-label="تبديل الوضع">
         <!-- Sun Icon (visible in dark theme) -->
-        <svg
-          *ngIf="themeService.theme() === 'dark'"
-          class="w-5 h-5 text-gold-400"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-        >
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+        <svg *ngIf="themeService.theme() === 'dark'" class="w-5 h-5 text-gold-400" fill="none" stroke="currentColor"
+          stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
         </svg>
         <!-- Moon Icon (visible in light theme) -->
-        <svg
-          *ngIf="themeService.theme() === 'light'"
-          class="w-5 h-5"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-        >
-          <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+        <svg *ngIf="themeService.theme() === 'light'" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2"
+          viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
         </svg>
       </button>
     </div>
 
     <!-- ── Mobile burger ── -->
-    <button
-      (click)="toggleMenu()"
-      type="button"
-      class="md:hidden grid h-10 w-10 place-items-center rounded-full border transition-colors duration-500"
-      [ngClass]="pastHero()
+    <button (click)="toggleMenu()" type="button"
+      class="md:hidden grid h-10 w-10 place-items-center rounded-full border transition-colors duration-500" [ngClass]="pastHero()
         ? 'border-charcoal/15 text-charcoal hover:bg-charcoal/5 dark:border-white/10 dark:text-white dark:hover:bg-white/5'
-        : 'border-white/25 text-white hover:bg-white/10'"
-      [attr.aria-expanded]="mobileMenuOpen()"
-      aria-controls="mobile-menu"
-      [attr.aria-label]="mobileMenuOpen() ? 'إغلاق القائمة' : 'فتح القائمة'"
-    >
-      <svg *ngIf="!mobileMenuOpen()" width="20" height="20" viewBox="0 0 24 24"
-           fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
-        <path d="M4 6h16M4 12h16M4 18h16"/>
+        : 'border-white/25 text-white hover:bg-white/10'" [attr.aria-expanded]="mobileMenuOpen()"
+      aria-controls="mobile-menu" [attr.aria-label]="mobileMenuOpen() ? 'إغلاق القائمة' : 'فتح القائمة'">
+      <svg *ngIf="!mobileMenuOpen()" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+        <path d="M4 6h16M4 12h16M4 18h16" />
       </svg>
-      <svg *ngIf="mobileMenuOpen()" width="20" height="20" viewBox="0 0 24 24"
-           fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
-        <path d="M18 6 6 18M6 6l12 12"/>
+      <svg *ngIf="mobileMenuOpen()" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+        <path d="M18 6 6 18M6 6l12 12" />
       </svg>
     </button>
   </nav>
 
   <!-- ── Mobile dropdown ── -->
-  <div
-    *ngIf="mobileMenuOpen()"
-    id="mobile-menu"
-    class="absolute top-[calc(100%+8px)] left-4 right-4 rounded-3xl border border-white/10
-           bg-charcoal/95 backdrop-blur-2xl shadow-2xl p-6 text-center md:hidden"
-  >
+  <div *ngIf="mobileMenuOpen()" id="mobile-menu" class="absolute top-[calc(100%+8px)] left-4 right-4 rounded-3xl border border-white/10
+           bg-charcoal/95 backdrop-blur-2xl shadow-2xl p-6 text-center md:hidden">
     <div class="flex flex-col gap-5 text-base font-semibold text-white/80">
-      <a routerLink="/" fragment="about-us"       (click)="closeMenu()" class="hover:text-gold-400 transition-colors">من نحن</a>
-      <a routerLink="/" fragment="practice-flow"  (click)="closeMenu()" class="hover:text-gold-400 transition-colors">كيف يعمل</a>
-      <a routerLink="/" fragment="why-hafizun"     (click)="closeMenu()" class="hover:text-gold-400 transition-colors">المميزات</a>
+      <a routerLink="/" fragment="about-us" (click)="closeMenu()" class="hover:text-gold-400 transition-colors">من
+        نحن</a>
+      <a routerLink="/" fragment="practice-flow" (click)="closeMenu()" class="hover:text-gold-400 transition-colors">كيف
+        يعمل</a>
+      <a routerLink="/" fragment="why-hafizun" (click)="closeMenu()"
+        class="hover:text-gold-400 transition-colors">المميزات</a>
       <div class="h-px bg-white/10"></div>
-      
+
       <!-- Mobile Theme Toggle -->
-      <button
-        (click)="themeService.toggleTheme(); closeMenu()"
-        type="button"
-        class="flex items-center justify-center gap-2 rounded-full border border-white/20 bg-white/5 py-3 font-semibold text-white/90 hover:bg-white/10 min-h-[48px]"
-      >
+      <button (click)="themeService.toggleTheme(); closeMenu()" type="button"
+        class="flex items-center justify-center gap-2 rounded-full border border-white/20 bg-white/5 py-3 font-semibold text-white/90 hover:bg-white/10 min-h-[48px]">
         <span>{{ themeService.theme() === 'dark' ? 'الوضع المضيء' : 'الوضع المظلم' }}</span>
         <!-- Sun Icon (visible in dark theme) -->
-        <svg
-          *ngIf="themeService.theme() === 'dark'"
-          class="w-4 h-4 text-gold-400"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          viewBox="0 0 24 24"
-        >
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+        <svg *ngIf="themeService.theme() === 'dark'" class="w-4 h-4 text-gold-400" fill="none" stroke="currentColor"
+          stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
         </svg>
         <!-- Moon Icon (visible in light theme) -->
-        <svg
-          *ngIf="themeService.theme() === 'light'"
-          class="w-4 h-4 text-white/60"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          viewBox="0 0 24 24"
-        >
-          <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+        <svg *ngIf="themeService.theme() === 'light'" class="w-4 h-4 text-white/60" fill="none" stroke="currentColor"
+          stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
         </svg>
       </button>
 
-      <a routerLink="/app/today" (click)="closeMenu()" class="hover:text-white transition-colors">تسجيل الدخول</a>
-      <a routerLink="/app/today" (click)="closeMenu()"
-         class="rounded-full bg-gold-500 py-3 font-bold text-charcoal hover:bg-gold-400 transition-colors shadow-lg">
+      <a routerLink="/auth/login" (click)="closeMenu()" class="hover:text-white transition-colors">تسجيل الدخول</a>
+      <a routerLink="/auth/register" (click)="closeMenu()"
+        class="rounded-full bg-gold-500 py-3 font-bold text-charcoal hover:bg-gold-400 transition-colors shadow-lg">
         أنشئ خطة مجانية
       </a>
     </div>
