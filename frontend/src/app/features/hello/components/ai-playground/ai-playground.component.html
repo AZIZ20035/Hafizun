@@ -1,0 +1,98 @@
+<section id="ai-demo" aria-labelledby="demo-heading" class="py-20 sm:py-24 relative overflow-hidden border-t border-gold-500/10">
+  <div class="absolute bottom-0 left-0 w-80 h-80 rounded-full bg-gold-light/20 blur-[100px] pointer-events-none"></div>
+
+  <div class="mx-auto max-w-7xl px-6 relative z-10">
+    <div class="grid gap-16 lg:grid-cols-[1.1fr_1fr] items-center">
+      <!-- Right Side: Text Description & Trigger Actions -->
+      <div class="text-right">
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-gold-500/30 bg-gold-light/20 px-3.5 py-1.5 text-xs font-bold text-gold-600">
+          تفاعل مباشرة
+        </span>
+        <h2 id="demo-heading" class="mt-4 font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-charcoal sm:text-5xl leading-relaxed">
+          اختبر دقة الذكاء الاصطناعي <br>
+          <span class="bg-gradient-to-r from-gold-600 via-gold-500 to-gold-600 bg-clip-text text-transparent">
+            في تصحيح التلاوة والتجويد.
+          </span>
+        </h2>
+        <p class="mt-6 text-charcoal/70 text-base leading-relaxed font-semibold">
+          اضغط «ابدأ المحاكاة» وشاهد كيف يتعرف المحرك على الكلمات ويصحح أحكام التجويد أثناء القراءة — مباشرة في هذه الصفحة.
+        </p>
+
+        <div class="mt-10 flex gap-4 justify-start">
+          <button
+            *ngIf="!isRecitationRunning()"
+            (click)="startRecitationDemo()"
+            type="button"
+            class="inline-flex items-center gap-3 rounded-2xl bg-kiswah px-7 sm:px-8 py-4 font-bold text-gold-500 shadow-xl hover:bg-charcoal transition-all group min-h-[48px]"
+          >
+            <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z"/>
+            </svg>
+            ابدأ المحاكاة
+          </button>
+          
+          <button
+            *ngIf="isRecitationRunning()"
+            (click)="resetRecitationDemo()"
+            type="button"
+            class="inline-flex items-center gap-2 rounded-2xl border border-charcoal/20 bg-transparent px-6 py-4 font-bold text-charcoal/70 hover:bg-charcoal/5 transition-all min-h-[48px]"
+          >
+            إعادة التجربة
+          </button>
+        </div>
+      </div>
+
+      <!-- Left Side: Interactive Recitation Board -->
+      <div>
+        <div class="bg-kiswah rounded-[32px] border border-gold-500/25 p-8 shadow-xl relative overflow-hidden min-h-[380px] flex flex-col justify-between">
+          <div class="absolute top-0 right-0 w-32 h-32 rounded-full bg-gold-500/5 blur-[40px] pointer-events-none"></div>
+
+          <!-- Top status bar -->
+          <div class="flex items-center justify-between text-xs text-white/40 pb-4 border-b border-white/10">
+            <span id="demo-status" class="inline-flex items-center gap-2 font-semibold">
+              <span class="h-2 w-2 rounded-full" [ngClass]="isRecitationRunning() && !isRecitationDone() ? 'bg-gold-500 animate-ping' : 'bg-white/30'"></span>
+              {{ recitationStatus() }}
+            </span>
+            <span class="font-bold text-gold-500">سورة الشرح · الآية ١</span>
+          </div>
+
+          <!-- Verses visual presentation -->
+          <div class="my-8 text-center relative py-4">
+            <p id="verse-text" class="font-arabic text-3.5xl lg:text-4.5xl leading-loose text-white/95 flex justify-center gap-4 flex-wrap">
+              <span [ngClass]="wordClasses()['w-1'] || 'transition-all duration-300 px-1 border-b-2 border-transparent'">أَلَمْ</span>
+              <span [ngClass]="wordClasses()['w-2'] || 'transition-all duration-300 px-1 border-b-2 border-transparent'">نَشْرَحْ</span>
+              <span [ngClass]="wordClasses()['w-3'] || 'transition-all duration-300 px-1 border-b-2 border-transparent'">لَكَ</span>
+              <span [ngClass]="wordClasses()['w-4'] || 'transition-all duration-300 px-1 border-b-2 border-transparent'">صَدْرَكَ</span>
+            </p>
+
+            <!-- Tajweed Rule Alert Popover -->
+            <div
+              *ngIf="tajweedPopoverVisible()"
+              class="absolute left-1/2 -translate-x-1/2 top-full mt-3 bg-gold-600 text-kiswah text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg border border-gold-400 flex items-center gap-2 z-20"
+            >
+              <span class="text-base">⚠️</span>
+              <span>تنبيه تجويد: قلقلة حرف الدال في (صَدْرَكَ)</span>
+            </div>
+          </div>
+
+          <!-- Dynamic Audio waves -->
+          <div class="flex items-center justify-between mt-4 bg-white/5 border border-white/10 rounded-2xl p-5">
+            <div class="flex items-end gap-1.5 h-10 w-24">
+              <span
+                *ngFor="let h of waveHeights()"
+                [style.height.px]="h"
+                class="w-1.5 rounded-full bg-gold-500 transition-all duration-300"
+              ></span>
+            </div>
+            <div class="text-left">
+              <div class="text-xs font-bold text-white/50">دقة النطق المتوقعة</div>
+              <div class="text-lg font-bold text-white mt-0.5">
+                {{ recitationScore() }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

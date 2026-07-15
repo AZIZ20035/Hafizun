@@ -1,0 +1,97 @@
+<section
+  aria-labelledby="hero-heading"
+  data-section="hero"
+  class="relative min-h-screen flex items-center justify-center overflow-hidden py-20"
+  #hero
+>
+  <!-- Background Video -->
+  <video
+    autoplay loop muted="muted" playsinline
+    class="absolute inset-0 w-full h-full object-cover z-0"
+    onloadedmetadata="this.muted = true; this.play();"
+  >
+    <source src="hero.mp4" type="video/mp4">
+  </video>
+
+  <!-- Dark gradient overlay — heavier at bottom for readability -->
+  <div class="absolute inset-0 z-0 bg-gradient-to-b from-black/70 via-black/60 to-black/85"></div>
+
+  <!-- Gold ambient glow blobs -->
+  <div class="absolute top-1/4 right-10 w-72 h-72 rounded-full bg-gold-500/15 blur-[90px] pointer-events-none z-0"></div>
+  <div class="absolute bottom-1/4 left-10 w-72 h-72 rounded-full bg-gold-400/10 blur-[90px] pointer-events-none z-0"></div>
+
+  <!-- ─── HERO CONTENT ─────────────────────────────────── -->
+  <div class="relative z-10 w-full max-w-3xl mx-auto px-6 flex flex-col items-center text-center gap-0">
+
+    <!-- 1 · Category badge -->
+    <div
+      #badge
+      class="inline-flex items-center gap-2 rounded-full border border-gold-400/40 bg-white/5 backdrop-blur-sm px-5 py-2 text-xs font-semibold text-gold-400 tracking-wider uppercase mb-12"
+    >
+      <span class="w-1.5 h-1.5 rounded-full bg-gold-400 animate-pulse"></span>
+      منصة حفظ القرآن بالذكاء الاصطناعي
+    </div>
+
+    <!-- 2 · Main headline — ONE clear message -->
+    <h1
+      #title
+      id="hero-heading"
+      class="font-display font-extrabold text-white text-5xl sm:text-7xl leading-tight tracking-tight mb-8"
+    >
+      <span class="block mb-5">احفظ القرآن بيقين،</span>
+      <span class="block text-gold-400">وأتقنه مدى الحياة.</span>
+    </h1>
+
+    <!-- AI sub-label — sits between headline and description -->
+    <p
+      #aiSubLabel
+      class="text-gold-400 text-lg sm:text-2xl font-semibold mb-10"
+    >
+      بدعم الذكاء الاصطناعي التفاعلي.
+    </p>
+
+    <!-- 3 · Supporting description -->
+    <p
+      #subtitle
+      class="text-base sm:text-lg text-white/90 leading-[1.9] max-w-xl mb-16"
+    >
+      اكتشف رفيقك الأذكى لمراجعة وتثبيت سور القرآن الكريم.<br>
+      رتل بثقة مع تقنية تقويم التلاوة الفورية،<br>
+      وتتبع رحلة إنجازك اليومي على خريطة تفاعلية ملهمة.
+    </p>
+
+    <!-- 4 · CTAs — primary + secondary -->
+    <div #ctaBtn class="flex flex-wrap items-center justify-center gap-4 mb-20">
+      <!-- Primary CTA -->
+      <a
+        routerLink="/app/today"
+        class="group inline-flex items-center gap-3 rounded-2xl bg-gold-500 hover:bg-gold-400 px-8 py-4 text-base font-bold text-charcoal shadow-[0_0_30px_rgba(250,204,21,0.4)] hover:shadow-[0_0_40px_rgba(250,204,21,0.6)] hover:scale-105 transition-all duration-300"
+      >
+        ابدأ رحلتك مجاناً
+        <svg class="group-hover:-translate-x-1 transition-transform" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 12H5M11 18l-6-6 6-6"/>
+        </svg>
+      </a>
+
+      <!-- Secondary CTA -->
+      <a
+        routerLink="/"
+        fragment="ai-demo"
+        class="inline-flex items-center gap-3 rounded-2xl border border-white/25 bg-white/8 backdrop-blur-md px-8 py-4 text-base font-semibold text-white hover:bg-white/15 hover:border-white/40 hover:scale-105 transition-all duration-300"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M8 5v14l11-7z"/>
+        </svg>
+        شاهد كيف يعمل
+      </a>
+    </div>
+
+    <!-- 5 · Quranic Quote -->
+    <div #socialProof class="text-center">
+      <p class="font-quran text-2xl sm:text-3xl text-gold-400 tracking-wide">
+        «وَلَقَدْ يَسَّرْنَا الْقُرْآنَ لِلذِّكْرِ فَهَلْ مِن مُّدَّكِرٍ»
+      </p>
+    </div>
+
+  </div>
+</section>

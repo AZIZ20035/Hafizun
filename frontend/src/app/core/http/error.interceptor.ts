@@ -24,6 +24,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
           break;
         case 500:
           console.error('Server error:', error.message);
+          router.navigate(['/server-error']);
           break;
         default:
           console.error('HTTP error:', error.status, error.message);
