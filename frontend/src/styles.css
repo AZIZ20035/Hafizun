@@ -557,6 +557,7 @@ body {
   z-index: 20;
   display: flex;
   align-items: center;
+  gap: 0.65rem;
 }
 
 @media (min-width: 640px) {
@@ -573,6 +574,7 @@ body {
   background: rgba(207, 168, 60, 0.12);
   border: 1px solid rgba(207, 168, 60, 0.35);
   display: grid;
+  text-decoration: none;
   place-items: center;
   color: var(--text-secondary);
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);

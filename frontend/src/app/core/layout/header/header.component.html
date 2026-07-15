@@ -45,10 +45,10 @@
 
     <!-- ── Desktop CTA ── -->
     <div class="hidden md:flex items-center gap-4">
-      <a routerLink="/app/today" class="text-sm font-semibold transition-colors duration-500"
+      <a routerLink="/auth/login" class="text-sm font-semibold transition-colors duration-500"
         [ngClass]="pastHero() ? 'text-charcoal/70 hover:text-charcoal dark:text-white/70 dark:hover:text-white' : 'text-white/75 hover:text-white'">تسجيل
         الدخول</a>
-      <a routerLink="/app/today"
+      <a routerLink="/auth/register"
         class="rounded-full px-6 py-2.5 text-sm font-bold text-charcoal hover:scale-105 transition-all" [ngClass]="pastHero()
           ? 'bg-gold-500 hover:bg-gold-400 shadow-md'
           : 'bg-gold-400 hover:bg-gold-300 shadow-[0_0_20px_rgba(250,204,21,0.45)]'">ابدأ مجانًا</a>
@@ -121,8 +121,8 @@
         </svg>
       </button>
 
-      <a routerLink="/app/today" (click)="closeMenu()" class="hover:text-white transition-colors">تسجيل الدخول</a>
-      <a routerLink="/app/today" (click)="closeMenu()"
+      <a routerLink="/auth/login" (click)="closeMenu()" class="hover:text-white transition-colors">تسجيل الدخول</a>
+      <a routerLink="/auth/register" (click)="closeMenu()"
         class="rounded-full bg-gold-500 py-3 font-bold text-charcoal hover:bg-gold-400 transition-colors shadow-lg">
         أنشئ خطة مجانية
       </a>
