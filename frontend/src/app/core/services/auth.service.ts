@@ -7,6 +7,7 @@ import {
   RegisterRequest,
   AuthResponse,
   GoogleLoginRequest,
+  RegisterResponse,
 } from '@shared/models/auth.model';
 
 @Injectable({
@@ -29,9 +30,13 @@ export class AuthService {
   }
 
   /** Register a new account */
-  register(data: RegisterRequest): Observable<AuthResponse> {
-    return this.api.post<AuthResponse>('Auth/register', data).pipe(
-      tap((res) => this.handleAuthSuccess(res)),
+  register(data: RegisterRequest): Observable<RegisterResponse> {
+    return this.api.post<RegisterResponse>('register', data).pipe(
+      tap((res) => {
+        if (res?.isSuccess && res.data && typeof res.data === 'string' && res.data.length > 20) {
+          this.handleToken(res.data);
+        }
+      }),
       catchError((err) => throwError(() => err))
     );
   }
@@ -62,11 +67,18 @@ export class AuthService {
     return !!localStorage.getItem(this.TOKEN_KEY);
   }
 
+  /** Store token directly */
+  private handleToken(token: string): void {
+    if (token) {
+      localStorage.setItem(this.TOKEN_KEY, token);
+      this.isLoggedIn.set(true);
+    }
+  }
+
   /** Store token and update reactive state */
   private handleAuthSuccess(response: AuthResponse): void {
     if (response?.token) {
-      localStorage.setItem(this.TOKEN_KEY, response.token);
-      this.isLoggedIn.set(true);
+      this.handleToken(response.token);
     }
   }
 }

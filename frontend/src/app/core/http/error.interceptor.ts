@@ -2,33 +2,41 @@ import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
+import { ErrorCode } from '@shared/models/api-response.model';
 
 /**
  * Global HTTP error handler.
- * 401 → clears token and redirects to /auth/login
- * 403 → redirects to /forbidden
- * 500 → logs server error
+ * Inspects both HTTP status codes and backend `errorCode` field:
+ * 401 / Unauthorized → clears token and redirects to /auth/login
+ * 403 / Forbidden → redirects to /forbidden
+ * 404 / NotFound → redirects to /not-found
+ * 500 / InternalServerError → redirects to /server-error
+ * 503 / ServiceUnavailable → redirects to /maintenance
  */
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
 
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
-      switch (error.status) {
-        case 401:
-          localStorage.removeItem('token');
-          router.navigate(['/auth/login']);
-          break;
-        case 403:
-          router.navigate(['/forbidden']);
-          break;
-        case 500:
-          console.error('Server error:', error.message);
-          router.navigate(['/server-error']);
-          break;
-        default:
-          console.error('HTTP error:', error.status, error.message);
+      const status = error.status;
+      const errorCode: number = error.error?.errorCode ?? -1;
+
+      if (status === 401 || errorCode === ErrorCode.Unauthorized) {
+        localStorage.removeItem('token');
+        router.navigate(['/auth/login']);
+      } else if (status === 403 || errorCode === ErrorCode.Forbidden) {
+        router.navigate(['/forbidden']);
+      } else if (status === 404 || errorCode === ErrorCode.NotFound) {
+        router.navigate(['/not-found']);
+      } else if (status === 500 || errorCode === ErrorCode.InternalServerError) {
+        console.error('Server error:', error.message);
+        router.navigate(['/server-error']);
+      } else if (status === 503 || errorCode === ErrorCode.ServiceUnavailable) {
+        router.navigate(['/maintenance']);
+      } else {
+        console.error('HTTP error:', status, error.message);
       }
+
       return throwError(() => error);
     })
   );
