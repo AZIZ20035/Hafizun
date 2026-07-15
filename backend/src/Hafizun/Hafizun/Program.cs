@@ -1,6 +1,7 @@
 using Hafizun.Api.Common.Middleware;
 using Hafizun.Common.Extensions;
 using Hafizun.Domain.Entities;
+using Hafizun.Features.Authentication.Register;
 using Hafizun.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -22,7 +23,13 @@ namespace Hafizun
 			builder.Services.AddDbContext<AppDbContext>(options =>
 					options.UseSqlServer(builder.Configuration.GetConnectionString("MonsterConnection")));
 
-			builder.Services.AddAuthorization();
+
+			// DI Container Configuration
+			builder.Services.AddScoped<RegisterHandler>();
+
+
+
+            builder.Services.AddAuthorization();
 
 			// Register Identity......
 			builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
