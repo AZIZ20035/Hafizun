@@ -1,10 +1,17 @@
 using Hafizun.Api.Common.Middleware;
+using Hafizun.Common.Contracts;
 using Hafizun.Common.Extensions;
+using Hafizun.Common.Options;
+using Hafizun.Common.Services;
 using Hafizun.Domain.Entities;
+using Hafizun.Features.Authentication.Login;
 using Hafizun.Features.Authentication.Register;
 using Hafizun.Persistence;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 
 namespace Hafizun
 {
@@ -26,13 +33,13 @@ namespace Hafizun
 
 			// DI Container Configuration
 			builder.Services.AddScoped<RegisterHandler>();
+			builder.Services.AddScoped<LoginHandler>();
+			builder.Services.AddScoped<IJwtService, JwtService>();
+            
+			builder.Services.AddAuthorization();
 
-
-
-            builder.Services.AddAuthorization();
-
-			// Register Identity......
-			builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
+            // Register Identity......
+            builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
 			{
 				options.Password.RequiredLength = 8;
 				options.Password.RequireNonAlphanumeric = true;
@@ -51,6 +58,30 @@ namespace Hafizun
 
 
 			// JWT Configuration......
+			builder.Services.Configure<JwtOptions>(
+				builder.Configuration.GetSection(JwtOptions.SectionName));
+
+			builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+				.AddJwtBearer(option =>
+				{
+					option.TokenValidationParameters = new TokenValidationParameters
+					{
+						ValidateIssuer = true,
+						ValidIssuer = builder.Configuration["Jwt:Issuer"],
+
+						ValidateAudience = true,
+						ValidAudience = builder.Configuration["Jwt:Audience"],
+
+						ValidateLifetime = true,
+
+						ValidateIssuerSigningKey = true,
+						IssuerSigningKey = new SymmetricSecurityKey(
+							Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"])),
+
+						ClockSkew = TimeSpan.Zero
+					};
+				});
+
 
             // CORS Configuration
             builder.Services.AddCors(options =>
@@ -85,7 +116,7 @@ namespace Hafizun
             app.UseCors("FrontendPolicy");
 
 
-
+            app.UseAuthentication();
             app.UseAuthorization();
 
 			app.MapEndpoints();
