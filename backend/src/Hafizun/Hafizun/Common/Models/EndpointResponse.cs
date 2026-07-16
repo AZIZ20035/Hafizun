@@ -9,9 +9,9 @@ namespace Hafizun.Common.Models
 			return new EndpointResponse<T>(data, true, message, ErrorCode.None);
 		}
 
-		public static EndpointResponse<T> Failure(ErrorCode ErrorCode)
+		public static EndpointResponse<T> Failure(T data, string message, ErrorCode ErrorCode)
 		{
-			return new EndpointResponse<T>(default, false, ErrorCode.GetDescription(), ErrorCode);
+			return new EndpointResponse<T>(data, false, message, ErrorCode);
 		}
 	}
 }
