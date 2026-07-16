@@ -38,10 +38,17 @@ export class LoginComponent implements OnInit {
     if (hasCodeParam) {
       if (!code) {
         this.errorMessage.set('كود التحقق الخاص بـ Google غير صالح أو مفقود.');
-        this.clearCodeQueryParam();
+        this.clearQueryParams(['code']);
         return;
       }
       this.processGoogleCallback(code);
+      return;
+    }
+
+    const errors = this.route.snapshot.queryParamMap.get('errors');
+    if (errors) {
+      this.errorMessage.set(this.translateErrorToArabic(errors));
+      this.clearQueryParams(['errors']);
     }
   }
 
@@ -54,7 +61,7 @@ export class LoginComponent implements OnInit {
         this.isLoading.set(false);
         if (res && res.isSuccess === false) {
           this.errorMessage.set(res.message || 'فشل تسجيل الدخول باستخدام Google');
-          this.clearCodeQueryParam();
+          this.clearQueryParams(['code']);
           return;
         }
         this.router.navigate(['/app/today']);
@@ -63,14 +70,49 @@ export class LoginComponent implements OnInit {
         this.isLoading.set(false);
         const errorMsg = err.error?.message || err.message || 'فشل تسجيل الدخول باستخدام Google';
         this.errorMessage.set(errorMsg);
-        this.clearCodeQueryParam();
+        this.clearQueryParams(['code']);
       },
     });
   }
 
-  private clearCodeQueryParam(): void {
+  private translateErrorToArabic(engError: string): string {
+    if (!engError) return '';
+
+    if (/[\u0600-\u06FF]/.test(engError)) {
+      return engError;
+    }
+
+    const lower = engError.toLowerCase();
+
+    const emailNotFoundMatch = engError.match(/User with email\s+([^\s]+)\s+not found/i);
+    if (emailNotFoundMatch && emailNotFoundMatch[1]) {
+      return `المستخدم صاحب البريد الإلكتروني ${emailNotFoundMatch[1]} غير موجود.`;
+    }
+
+    if (lower.includes('not found')) {
+      return 'المستخدم غير موجود.';
+    }
+    if (lower.includes('email') && (lower.includes('not confirmed') || lower.includes('not verified'))) {
+      return 'يرجى تأكيد البريد الإلكتروني قبل تسجيل الدخول.';
+    }
+    if (lower.includes('invalid credentials') || lower.includes('incorrect password')) {
+      return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+    }
+    if (lower.includes('locked out') || lower.includes('account locked')) {
+      return 'تم قفل الحساب مؤقتاً لتكرار محاولات الدخول الخاطئة.';
+    }
+    if (lower.includes('cancelled') || lower.includes('canceled')) {
+      return 'تم إلغاء عملية تسجيل الدخول.';
+    }
+
+    return 'حدث خطأ أثناء عملية التحقق. يرجى المحاولة مرة أخرى.';
+  }
+
+  private clearQueryParams(keys: string[]): void {
     this.router.navigate([], {
-      queryParams: { code: null },
+      queryParams: {
+        ...keys.reduce((acc, key) => ({ ...acc, [key]: null }), {}),
+      },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
