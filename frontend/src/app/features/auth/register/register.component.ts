@@ -34,15 +34,49 @@ export class RegisterComponent {
 
   registerForm: FormGroup = this.fb.group(
     {
-      fullName: ['', [Validators.required, Validators.minLength(2)]],
-      userName: ['', [Validators.required, Validators.minLength(3), Validators.pattern(/^[a-zA-Z0-9_]+$/)]],
-      email: ['', [Validators.required, Validators.email]],
-      phoneNumber: [''],
-      password: ['', [Validators.required, Validators.minLength(6)]],
+      fullName: [
+        '',
+        [
+          Validators.required,
+          Validators.minLength(3),
+          Validators.maxLength(100),
+        ],
+      ],
+      userName: [
+        '',
+        [
+          Validators.required,
+          Validators.minLength(3),
+          Validators.maxLength(50),
+          Validators.pattern(/^[a-zA-Z0-9_]*$/),
+        ],
+      ],
+      email: [
+        '',
+        [Validators.required, Validators.email, Validators.maxLength(150)],
+      ],
+      phoneNumber: ['', [Validators.pattern(/^\+?[1-9]\d{1,14}$/)]],
+      password: ['', [Validators.required, this.passwordRulesValidator]],
       confirmPassword: ['', [Validators.required]],
     },
     { validators: this.passwordMatchValidator }
   );
+
+  /** Custom validator for password complexity rules matching backend FluentValidation */
+  passwordRulesValidator(control: AbstractControl): ValidationErrors | null {
+    const value = control.value as string;
+    if (!value) return null;
+    if (value.length < 8) {
+      return {
+        minlength: { requiredLength: 8, actualLength: value.length },
+      };
+    }
+    if (!/[A-Z]/.test(value)) return { missingUpperCase: true };
+    if (!/[a-z]/.test(value)) return { missingLowerCase: true };
+    if (!/[0-9]/.test(value)) return { missingNumber: true };
+    if (!/[^a-zA-Z0-9]/.test(value)) return { missingSpecialChar: true };
+    return null;
+  }
 
   /** Custom cross-field validator for password confirmation */
   passwordMatchValidator(control: AbstractControl): ValidationErrors | null {
@@ -162,8 +196,8 @@ export class RegisterComponent {
     const pw = this.registerForm.get('password')?.value || '';
     if (!pw) return 0;
     let score = 0;
-    if (pw.length >= 6) score++;
-    if (pw.length >= 10) score++;
+    if (pw.length >= 8) score++;
+    if (pw.length >= 12) score++;
     if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score++;
     if (/[0-9]/.test(pw)) score++;
     if (/[^A-Za-z0-9]/.test(pw)) score++;
@@ -196,16 +230,49 @@ export class RegisterComponent {
       email: 'البريد الإلكتروني',
       password: 'كلمة المرور',
       confirmPassword: 'تأكيد كلمة المرور',
+      phoneNumber: 'رقم الهاتف',
     };
 
-    if (control.errors['required']) return `${labels[fieldName] || fieldName} مطلوب`;
-    if (control.errors['email']) return 'البريد الإلكتروني غير صالح';
-    if (control.errors['minlength']) {
-      const min = control.errors['minlength'].requiredLength;
-      return `${labels[fieldName]} يجب أن يكون ${min} أحرف على الأقل`;
+    if (control.errors['required']) {
+      if (fieldName === 'fullName') return 'الاسم الكامل مطلوب.';
+      if (fieldName === 'email') return 'البريد الإلكتروني مطلوب.';
+      if (fieldName === 'userName') return 'اسم المستخدم مطلوب.';
+      if (fieldName === 'password') return 'كلمة المرور مطلوبة.';
+      if (fieldName === 'confirmPassword') return 'تأكيد كلمة المرور مطلوب.';
+      return `${labels[fieldName] || fieldName} مطلوب.`;
     }
-    if (control.errors['pattern']) return 'اسم المستخدم يمكن أن يحتوي على أحرف إنجليزية وأرقام و _ فقط';
-    if (control.errors['passwordMismatch']) return 'كلمتا المرور غير متطابقتين';
+
+    if (fieldName === 'fullName') {
+      if (control.errors['minlength']) return 'يجب ألا يقل الاسم الكامل عن 3 أحرف.';
+      if (control.errors['maxlength']) return 'يجب ألا يتجاوز الاسم الكامل 100 حرف.';
+    }
+
+    if (fieldName === 'email') {
+      if (control.errors['email']) return 'يرجى إدخال بريد إلكتروني صحيح.';
+      if (control.errors['maxlength']) return 'يجب ألا يتجاوز البريد الإلكتروني 150 حرفاً.';
+    }
+
+    if (fieldName === 'userName') {
+      if (control.errors['minlength']) return 'يجب ألا يقل اسم المستخدم عن 3 أحرف.';
+      if (control.errors['maxlength']) return 'يجب ألا يتجاوز اسم المستخدم 50 حرفاً.';
+      if (control.errors['pattern']) return 'يمكن لاسم المستخدم أن يحتوي فقط على أحرف، أرقام، أو شرطة سفلية.';
+    }
+
+    if (fieldName === 'phoneNumber') {
+      if (control.errors['pattern']) return 'صيغة رقم الهاتف غير صحيحة.';
+    }
+
+    if (fieldName === 'password') {
+      if (control.errors['minlength']) return 'يجب ألا تقل كلمة المرور عن 8 أحرف.';
+      if (control.errors['missingUpperCase']) return 'يجب أن تحتوي كلمة المرور على حرف كبير واحد على الأقل.';
+      if (control.errors['missingLowerCase']) return 'يجب أن تحتوي كلمة المرور على حرف صغير واحد على الأقل.';
+      if (control.errors['missingNumber']) return 'يجب أن تحتوي كلمة المرور على رقم واحد على الأقل.';
+      if (control.errors['missingSpecialChar']) return 'يجب أن تحتوي كلمة المرور على رمز خاص واحد على الأقل.';
+    }
+
+    if (fieldName === 'confirmPassword') {
+      if (control.errors['passwordMismatch']) return 'كلمتا المرور غير متطابقتين.';
+    }
 
     return '';
   }
