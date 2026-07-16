@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 import { PlanWizardStateService } from '../../services/plan-wizard-state.service';
 import { QuranSelectionItem } from '../../models/plan-wizard.models';
 import { PageRangeFormComponent } from '../page-range-form/page-range-form.component';
+import { SurahSelectorComponent } from '../surah-selector/surah-selector.component';
 
 @Component({
   selector: 'app-custom-goal-dialog',
   standalone: true,
-  imports: [CommonModule, PageRangeFormComponent],
+  imports: [CommonModule, PageRangeFormComponent, SurahSelectorComponent],
   templateUrl: './custom-goal-dialog.component.html',
   styleUrl: './custom-goal-dialog.component.css'
 })

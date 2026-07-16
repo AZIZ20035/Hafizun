@@ -4,11 +4,12 @@ import { Router } from '@angular/router';
 import { PlanWizardStateService } from '../../services/plan-wizard-state.service';
 import { QuranSelectionItem } from '../../models/plan-wizard.models';
 import { PageRangeFormComponent } from '../page-range-form/page-range-form.component';
+import { SurahSelectorComponent } from '../surah-selector/surah-selector.component';
 
 @Component({
   selector: 'app-previous-memorization',
   standalone: true,
-  imports: [CommonModule, PageRangeFormComponent],
+  imports: [CommonModule, PageRangeFormComponent, SurahSelectorComponent],
   templateUrl: './previous-memorization.component.html',
   styleUrl: './previous-memorization.component.css'
 })

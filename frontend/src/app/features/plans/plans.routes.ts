@@ -2,6 +2,11 @@ import { Routes } from '@angular/router';
 import { PlanWizardShellComponent } from './components/plan-wizard-shell/plan-wizard-shell.component';
 
 export const plansRoutes: Routes = [
+  /*{
+    path: '',
+    redirectTo: 'create',
+    pathMatch: 'full'
+  },*/
   {
     path: 'create',
     component: PlanWizardShellComponent,

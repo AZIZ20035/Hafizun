@@ -78,41 +78,13 @@
     <!-- Scrollable Tab Content Area -->
     <div class="flex-grow overflow-y-auto p-5 md:p-6 scroll-region">
       
-      <!-- SURAH GRID -->
-      <div *ngIf="overlayActiveTab() === 'surah'" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-        <button 
-          *ngFor="let surah of stateService.surahList"
-          type="button"
-          (click)="toggleDraftItem(surah)"
-          class="flex items-center justify-between p-3.5 rounded-2xl border text-right transition-all duration-200 cursor-pointer active:scale-98 select-none focus-visible:outline-gold"
-          [ngClass]="{
-            'bg-gold/5 dark:bg-gold/10 border-gold/45 shadow-sm': isDraftItemSelected(surah.id),
-            'bg-white/40 dark:bg-charcoal/40 border-gold/10 hover:border-gold/25': !isDraftItemSelected(surah.id)
-          }"
-          [attr.aria-checked]="isDraftItemSelected(surah.id)"
-          role="checkbox"
-        >
-          <div class="flex flex-col">
-            <span class="text-xs font-black theme-text" [ngClass]="{'text-gold dark:text-gold': isDraftItemSelected(surah.id)}">
-              {{ surah.name }}
-            </span>
-            <span class="text-4xs font-bold theme-text-muted mt-0.5">
-              {{ surah.subtitle }}
-            </span>
-          </div>
-          
-          <div 
-            class="w-5 h-5 rounded-full flex items-center justify-center border transition-all duration-200"
-            [ngClass]="{
-              'bg-gold border-gold text-white shadow-goldGlow': isDraftItemSelected(surah.id),
-              'border-gold/30 bg-transparent': !isDraftItemSelected(surah.id)
-            }"
-          >
-            <svg *ngIf="isDraftItemSelected(surah.id)" class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-            </svg>
-          </div>
-        </button>
+      <!-- SURAH SELECTOR -->
+      <div *ngIf="overlayActiveTab() === 'surah'">
+        <app-surah-selector
+          [surahList]="stateService.surahList"
+          [selectedItems]="customSelectionsDraft()"
+          (onToggleSurah)="toggleDraftItem($event)"
+        ></app-surah-selector>
       </div>
 
       <!-- JUZ GRID -->
