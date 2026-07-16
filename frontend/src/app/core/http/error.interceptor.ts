@@ -3,6 +3,7 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { ErrorCode } from '@shared/models/api-response.model';
+import { TokenService } from '@core/services/token.service';
 
 /**
  * Global HTTP error handler.
@@ -15,14 +16,17 @@ import { ErrorCode } from '@shared/models/api-response.model';
  */
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
+  const tokenService = inject(TokenService);
 
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
       const status = error.status;
       const errorCode: number = error.error?.errorCode ?? -1;
 
-      if (status === 401 || errorCode === ErrorCode.Unauthorized) {
-        localStorage.removeItem('token');
+      const isAuthUrl = req.url.toLowerCase().includes('login') || req.url.toLowerCase().includes('register');
+
+      if ((status === 401 || errorCode === ErrorCode.Unauthorized) && !isAuthUrl) {
+        tokenService.removeToken();
         router.navigate(['/auth/login']);
       } else if (status === 403 || errorCode === ErrorCode.Forbidden) {
         router.navigate(['/forbidden']);

@@ -17,11 +17,20 @@ export interface RegisterRequest {
   password: string;
 }
 
-export interface AuthResponse {
-  token: string;
+export interface TokenData {
+  accessToken: string;
   expiration?: string;
   user?: AuthUser;
 }
+
+export interface AuthResponse {
+  token?: string;
+  accessToken?: string;
+  expiration?: string;
+  user?: AuthUser;
+}
+
+export type LoginResponse = ApiResponse<TokenData>;
 
 export interface AuthUser {
   id: string;

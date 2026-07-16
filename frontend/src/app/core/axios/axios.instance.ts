@@ -17,7 +17,10 @@ const axiosInstance: AxiosInstance = axios.create({
 // Attaches the JWT Bearer token to every outgoing request
 axiosInstance.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token');
+    const token =
+      typeof window !== 'undefined'
+        ? sessionStorage.getItem('token') || localStorage.getItem('token')
+        : null;
     if (token) {
       config.headers['Authorization'] = `Bearer ${token}`;
     }
@@ -33,8 +36,11 @@ axiosInstance.interceptors.response.use(
   (error) => {
     const status = error.response?.status;
     if (status === 401) {
-      localStorage.removeItem('token');
-      window.location.href = '/auth/login';
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('token');
+        sessionStorage.removeItem('token');
+        window.location.href = '/auth/login';
+      }
     }
     if (status === 403) {
       window.location.href = '/forbidden';
