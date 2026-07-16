@@ -31,7 +31,7 @@ namespace Hafizun.Features.OAuth.Google.GoogleLoginCallback
 				request.googleId);
 			if (user == null)
 			{
-				return RequestResult<string>.Failure(ErrorCode.NotFound, $"User with email {request.email} not found");
+				return RequestResult<string>.Failure(default, $"User with email {request.email} not found", ErrorCode.NotFound);
 			}
 			string token = _jwtservice.GenerateAccessToken(await _usermanger.FindByEmailAsync(request.email), true);
 			var code = _jwtservice.GenerateExchangeCode(token);

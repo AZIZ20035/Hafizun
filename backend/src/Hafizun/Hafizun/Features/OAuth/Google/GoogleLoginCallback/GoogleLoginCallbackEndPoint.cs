@@ -33,7 +33,8 @@ namespace Hafizun.Features.OAuth.Google.GoogleLogin
 
 				if (!result.IsSuccess)
 				{
-					return Results.Unauthorized();
+					return Results.Redirect(
+									$"http://localhost:4200/auth?errors={result.message}");
 				}
 
 				return Results.Redirect(

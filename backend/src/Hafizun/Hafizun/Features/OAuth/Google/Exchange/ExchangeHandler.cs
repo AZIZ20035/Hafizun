@@ -20,7 +20,7 @@ namespace Hafizun.Features.OAuth.Google.Exchange
 		{
 			if (!_jwtService.TryRedeemExchangeCode(request.code, out var token))
 			{
-				return RequestResult<string>.Failure(ErrorCode.BadRequest, "Invalid or expired code.");
+				return RequestResult<string>.Failure(default, "Invalid or expired code.", ErrorCode.BadRequest);
 			}
 
 			return RequestResult<string>.Success(token, "Successfully exchanged code for access token.");
