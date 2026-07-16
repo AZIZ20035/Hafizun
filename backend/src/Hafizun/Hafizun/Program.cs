@@ -1,7 +1,12 @@
 using Hafizun.Api.Common.Middleware;
+using Hafizun.Common.Contracts;
 using Hafizun.Common.Extensions;
+using Hafizun.Common.options;
+using Hafizun.Common.Services;
 using Hafizun.Domain.Entities;
+using Hafizun.Features.Authentication.ConfirmEmail;
 using Hafizun.Features.Authentication.Register;
+using Hafizun.Features.Authentication.ResendConfirmationEmail;
 using Hafizun.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -23,9 +28,16 @@ namespace Hafizun
 			builder.Services.AddDbContext<AppDbContext>(options =>
 					options.UseSqlServer(builder.Configuration.GetConnectionString("MonsterConnection")));
 
+			// register the options of emailSettings 
+			builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection(EmailSettings.SectionName));
+            builder.Services.AddScoped<IEmailService, SmtpEmailService>();
+            builder.Services.AddScoped<IEmailConfirmationService, EmailConfirmationService>();
+            builder.Services.AddScoped<ConfirmEmailHandler>();
+            builder.Services.AddScoped<ResendConfirmationEmailHandler>();
 
-			// DI Container Configuration
-			builder.Services.AddScoped<RegisterHandler>();
+
+            // DI Container Configuration
+            builder.Services.AddScoped<RegisterHandler>();
 
 
 
@@ -44,13 +56,21 @@ namespace Hafizun
 				options.Lockout.MaxFailedAccessAttempts = 5;
 				options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
 
-				options.User.RequireUniqueEmail = false;
+				options.User.RequireUniqueEmail = true;
+				options.SignIn.RequireConfirmedEmail = true;
 			})
 			.AddEntityFrameworkStores<AppDbContext>()
 			.AddDefaultTokenProviders();
 
+            builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
+            {
+                options.TokenLifespan = TimeSpan.FromHours(24); // for dev 24, for prod 2 
+            });
 
-			// JWT Configuration......
+
+            // JWT Configuration......
+
+
 
             // CORS Configuration
             builder.Services.AddCors(options =>
