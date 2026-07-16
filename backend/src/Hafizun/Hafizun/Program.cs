@@ -2,6 +2,9 @@ using Hafizun.Api.Common.Middleware;
 using Hafizun.Common.Extensions;
 using Hafizun.Domain.Entities;
 using Hafizun.Persistence;
+using MediatR;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -22,7 +25,25 @@ namespace Hafizun
 			builder.Services.AddDbContext<AppDbContext>(options =>
 					options.UseSqlServer(builder.Configuration.GetConnectionString("MonsterConnection")));
 
+			builder.Services.AddAuthentication(options =>
+			{
+				options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme; 
+				options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+			})
+			.AddGoogle(options =>
+			{
+				options.ClientId = Environment.GetEnvironmentVariable("GOOGLE_CLIENT_ID")
+					?? throw new InvalidOperationException("GOOGLE_CLIENT_ID is missing.");
+
+				options.ClientSecret = Environment.GetEnvironmentVariable("GOOGLE_CLIENT_SECRET")
+					?? throw new InvalidOperationException("GOOGLE_CLIENT_SECRET is missing.");
+
+				options.CallbackPath = "/signin-google";
+			});
+
 			builder.Services.AddAuthorization();
+
+			builder.Services.AddMediatR(typeof(Program).Assembly); 
 
 			// Register Identity......
 			builder.Services.AddIdentity<AppUser, IdentityRole>(options =>

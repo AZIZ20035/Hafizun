@@ -9,9 +9,11 @@ namespace Hafizun.Common.Models
 			return new RequestResult<T>(data, true, message, ErrorCode.None);
 		}
 
-		public static RequestResult<T> Failure(ErrorCode ErrorCode)
+		public static RequestResult<T> Failure(ErrorCode ErrorCode,string message = "")
 		{
-			return new RequestResult<T>(default, false, ErrorCode.GetDescription(), ErrorCode);
+			if (message == "")
+				message = ErrorCode.GetDescription();
+			return new RequestResult<T>(default, false, message, ErrorCode);
 		}
 	}
 }
