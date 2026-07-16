@@ -36,6 +36,24 @@ namespace Hafizun
 			{
 				options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme; 
 				options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+			}).AddJwtBearer(option =>
+			{
+				option.TokenValidationParameters = new TokenValidationParameters
+				{
+					ValidateIssuer = true,
+					ValidIssuer = builder.Configuration["Jwt:Issuer"],
+
+					ValidateAudience = true,
+					ValidAudience = builder.Configuration["Jwt:Audience"],
+
+					ValidateLifetime = true,
+
+					ValidateIssuerSigningKey = true,
+					IssuerSigningKey = new SymmetricSecurityKey(
+						Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"])),
+
+					ClockSkew = TimeSpan.Zero
+				};
 			})
 			.AddGoogle(options =>
 			{
@@ -48,12 +66,8 @@ namespace Hafizun
 				options.CallbackPath = "/signin-google";
 			});
 
-			builder.Services.AddAuthorization();
-
 			builder.Services.AddMediatR(typeof(Program).Assembly); 
 
-			// Register Identity......
-			builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
 
 			// DI Container Configuration
 			builder.Services.AddScoped<RegisterHandler>();
@@ -62,8 +76,10 @@ namespace Hafizun
             
 			builder.Services.AddAuthorization();
 
-            // Register Identity......
-            builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
+			builder.Services.AddMemoryCache();
+
+			// Register Identity......
+			builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
 			{
 				options.Password.RequiredLength = 8;
 				options.Password.RequireNonAlphanumeric = true;
@@ -84,27 +100,6 @@ namespace Hafizun
 			// JWT Configuration......
 			builder.Services.Configure<JwtOptions>(
 				builder.Configuration.GetSection(JwtOptions.SectionName));
-
-			builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-				.AddJwtBearer(option =>
-				{
-					option.TokenValidationParameters = new TokenValidationParameters
-					{
-						ValidateIssuer = true,
-						ValidIssuer = builder.Configuration["Jwt:Issuer"],
-
-						ValidateAudience = true,
-						ValidAudience = builder.Configuration["Jwt:Audience"],
-
-						ValidateLifetime = true,
-
-						ValidateIssuerSigningKey = true,
-						IssuerSigningKey = new SymmetricSecurityKey(
-							Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"])),
-
-						ClockSkew = TimeSpan.Zero
-					};
-				});
 
 
             // CORS Configuration

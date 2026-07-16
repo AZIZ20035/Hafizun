@@ -36,9 +36,8 @@ namespace Hafizun.Features.OAuth.Google.GoogleLogin
 					return Results.Unauthorized();
 				}
 
-				string code = "aa";
 				return Results.Redirect(
-					$"http://localhost:4200/auth/login/callback?code={code}");
+					$"http://localhost:4200/auth?code={result.Data}");
 
 			}).AllowAnonymous();
 

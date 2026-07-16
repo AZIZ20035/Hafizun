@@ -1,5 +1,8 @@
-﻿using Hafizun.Common.Models;
+﻿using Hafizun.Common.Contracts;
+using Hafizun.Common.Enums;
+using Hafizun.Common.Models;
 using MediatR;
+using Microsoft.AspNetCore.Cors.Infrastructure;
 
 namespace Hafizun.Features.OAuth.Google.Exchange
 {
@@ -8,10 +11,19 @@ namespace Hafizun.Features.OAuth.Google.Exchange
 	}
 	public class ExchangeHandler : IRequestHandler<ExchangeQuery, RequestResult<string>>
 	{
+		IJwtService _jwtService;
+		public ExchangeHandler(IJwtService jwtService)
+		{
+			_jwtService = jwtService;
+		}
 		public async Task<RequestResult<string>> Handle(ExchangeQuery request, CancellationToken cancellationToken)
 		{
-			
-			return RequestResult<string>.Success("", "Successfully exchanged code for access token.");
+			if (!_jwtService.TryRedeemExchangeCode(request.code, out var token))
+			{
+				return RequestResult<string>.Failure(ErrorCode.BadRequest, "Invalid or expired code.");
+			}
+
+			return RequestResult<string>.Success(token, "Successfully exchanged code for access token.");
 		}
 	}
 }

@@ -42,7 +42,7 @@ namespace Hafizun.Features.OAuth.Google.GoogleRegisterCallback
 			}
 
 
-			return RequestResult<string>.Success("http://localhost:4200/auth/login", "Registered successfully");
+			return RequestResult<string>.Success("http://localhost:4200/auth", "Registered successfully");
 		}
 	}
 }
