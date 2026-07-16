@@ -1,0 +1,38 @@
+export type PlanGoal = 'complete-quran' | 'juz-amma' | 'review-only' | 'custom';
+
+export type SessionPace = 1 | 2 | 3 | 'custom';
+
+export type QuranSelectionType = 'surah' | 'juz' | 'page-range';
+
+export interface QuranSelectionItem {
+  id: string;
+  type: QuranSelectionType;
+  name: string;
+  subtitle: string;
+
+  // Needed only for page ranges:
+  fromPage?: number;
+  toPage?: number;
+
+  // Preserve existing optional fields:
+  number?: number;
+}
+
+// Keep MemorizedItem as an alias for backwards compatibility
+export type MemorizedItem = QuranSelectionItem;
+
+export interface PlanWizardDraft {
+  goal: PlanGoal | null;
+  practiceDays: string[]; // e.g. ['Saturday', 'Sunday', ...]
+  pagesPerSession: number | null;
+  customPagesValue?: number | null; // helper to store the custom number of pages input if selected
+  previousMemorization: QuranSelectionItem[];
+  customGoalSelections: QuranSelectionItem[];
+}
+
+export interface QuranSurah {
+  number: number;
+  name: string;
+  englishName: string;
+  numberOfAyahs: number;
+}
