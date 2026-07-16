@@ -1,3 +1,4 @@
+using FluentValidation;
 using Hafizun.Api.Common.Middleware;
 using Hafizun.Common.Contracts;
 using Hafizun.Common.Extensions;
@@ -51,7 +52,7 @@ namespace Hafizun
 				options.Lockout.MaxFailedAccessAttempts = 5;
 				options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
 
-				options.User.RequireUniqueEmail = false;
+				options.User.RequireUniqueEmail = true;
 			})
 			.AddEntityFrameworkStores<AppDbContext>()
 			.AddDefaultTokenProviders();
@@ -82,6 +83,9 @@ namespace Hafizun
 					};
 				});
 
+
+            // FluentValidation Configuration
+            builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 
             // CORS Configuration
             builder.Services.AddCors(options =>
