@@ -1,0 +1,228 @@
+<div class="wizard-layout min-h-screen relative flex flex-col justify-between overflow-x-hidden" [attr.data-theme]="themeService.theme()">
+  <!-- Decorative background layers -->
+  <div class="mesh-bg" aria-hidden="true"></div>
+  <div class="bg-islamic-pattern" aria-hidden="true"></div>
+  <div class="glow-top" aria-hidden="true"></div>
+
+  <!-- Header Section (Floating pill) -->
+  <header class="w-full max-w-[900px] mx-auto px-4 pt-4 md:pt-6 z-30 relative select-none">
+    <div class="w-full rounded-2xl md:rounded-full border border-gold/15 dark:border-gold/5 bg-white/60 dark:bg-charcoal/60 backdrop-blur-md shadow-md px-4 py-3 md:py-2.5 flex flex-col md:flex-row items-center justify-between gap-4">
+      
+      <!-- Right Part (RTL start): Back Button and Brand Logo -->
+      <div class="flex items-center gap-3 w-full md:w-auto justify-between md:justify-start">
+        <button 
+          *ngIf="canGoBack()" 
+          (click)="goBack()" 
+          class="flex items-center gap-2 py-1.5 px-3 rounded-xl bg-white/80 dark:bg-charcoal/80 border border-gold/10 hover:border-gold/30 hover:bg-gold/5 text-xs font-bold theme-text transition-all duration-200 active:scale-95 cursor-pointer shadow-sm"
+          aria-label="الرجوع للخطوة السابقة"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="text-gold">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 19 19 12 12 5"></polyline>
+          </svg>
+          <span>رجوع</span>
+        </button>
+        <span *ngIf="!canGoBack()" class="w-[58px] hidden md:block"></span> <!-- visual balance placeholder -->
+
+        <a routerLink="/" class="flex items-center gap-2 select-none group" aria-label="حافظين — الصفحة الرئيسية">
+          <img src="assets/images/auth-brand-icon.png" alt="شعار حافظين" class="w-7 h-7 object-contain transition-transform group-hover:rotate-[15deg] duration-300" />
+          <span class="text-base font-black tracking-tight theme-text">حافظين</span>
+        </a>
+      </div>
+
+      <!-- Center Part: 4-Step Stepper -->
+      <div class="flex-1 flex justify-center w-full md:max-w-md">
+        <div class="flex items-center justify-between w-full relative px-2">
+          
+          <!-- Step 1: Goal (الهدف) -->
+          <div class="flex flex-col items-center z-10">
+            <div 
+              class="w-8 h-8 rounded-full flex items-center justify-center border-2 transition-all duration-300 font-extrabold text-xs"
+              [ngClass]="{
+                'bg-gold border-gold text-white shadow-goldGlow': step1Status() === 'current' || step1Status() === 'completed',
+                'bg-white dark:bg-charcoal border-gold/20 text-gold/50': step1Status() === 'upcoming'
+              }"
+            >
+              <svg *ngIf="step1Status() === 'completed'" class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+              <span *ngIf="step1Status() !== 'completed'">١</span>
+            </div>
+            <span 
+              class="text-3xs md:text-2xs font-bold mt-1 transition-colors duration-300"
+              [ngClass]="{
+                'text-gold font-extrabold': step1Status() === 'current',
+                'theme-text': step1Status() === 'completed',
+                'theme-text-muted': step1Status() === 'upcoming'
+              }"
+            >
+              الهدف
+            </span>
+          </div>
+
+          <!-- Line 1 to 2 -->
+          <div class="flex-1 h-0.5 mx-1 bg-gold/10 relative -mt-4">
+            <div 
+              class="absolute right-0 top-0 h-full bg-gold transition-all duration-500"
+              [style.width.%]="step2Status() === 'current' || step2Status() === 'completed' ? 100 : 0"
+            ></div>
+          </div>
+
+          <!-- Step 2: Rhythm (الأيام) -->
+          <div class="flex flex-col items-center z-10">
+            <div 
+              class="w-8 h-8 rounded-full flex items-center justify-center border-2 transition-all duration-300 font-extrabold text-xs"
+              [ngClass]="{
+                'bg-gold border-gold text-white shadow-goldGlow': step2Status() === 'current' || step2Status() === 'completed',
+                'bg-white dark:bg-charcoal border-gold/20 text-gold/50': step2Status() === 'upcoming'
+              }"
+            >
+              <svg *ngIf="step2Status() === 'completed'" class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+              <span *ngIf="step2Status() !== 'completed'">٢</span>
+            </div>
+            <span 
+              class="text-3xs md:text-2xs font-bold mt-1 transition-colors duration-300"
+              [ngClass]="{
+                'text-gold font-extrabold': step2Status() === 'current',
+                'theme-text': step2Status() === 'completed',
+                'theme-text-muted': step2Status() === 'upcoming'
+              }"
+            >
+              الأيام
+            </span>
+          </div>
+
+          <!-- Line 2 to 3 -->
+          <div class="flex-1 h-0.5 mx-1 bg-gold/10 relative -mt-4">
+            <div 
+              class="absolute right-0 top-0 h-full bg-gold transition-all duration-500"
+              [style.width.%]="step3Status() === 'current' || step3Status() === 'completed' ? 100 : 0"
+            ></div>
+          </div>
+
+          <!-- Step 3: Pace (المقدار) -->
+          <div class="flex flex-col items-center z-10">
+            <div 
+              class="w-8 h-8 rounded-full flex items-center justify-center border-2 transition-all duration-300 font-extrabold text-xs"
+              [ngClass]="{
+                'bg-gold border-gold text-white shadow-goldGlow': step3Status() === 'current' || step3Status() === 'completed',
+                'bg-white dark:bg-charcoal border-gold/20 text-gold/50': step3Status() === 'upcoming'
+              }"
+            >
+              <svg *ngIf="step3Status() === 'completed'" class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+              <span *ngIf="step3Status() !== 'completed'">٣</span>
+            </div>
+            <span 
+              class="text-3xs md:text-2xs font-bold mt-1 transition-colors duration-300"
+              [ngClass]="{
+                'text-gold font-extrabold': step3Status() === 'current',
+                'theme-text': step3Status() === 'completed',
+                'theme-text-muted': step3Status() === 'upcoming'
+              }"
+            >
+              المقدار
+            </span>
+          </div>
+
+          <!-- Line 3 to 4 -->
+          <div class="flex-1 h-0.5 mx-1 bg-gold/10 relative -mt-4">
+            <div 
+              class="absolute right-0 top-0 h-full bg-gold transition-all duration-500"
+              [style.width.%]="step4Status() === 'current' || step4Status() === 'completed' ? 100 : 0"
+            ></div>
+          </div>
+
+          <!-- Step 4: Memorization (المراجعة) -->
+          <div class="flex flex-col items-center z-10">
+            <div 
+              class="w-8 h-8 rounded-full flex items-center justify-center border-2 transition-all duration-300 font-extrabold text-xs"
+              [ngClass]="{
+                'bg-gold border-gold text-white shadow-goldGlow': step4Status() === 'current' || step4Status() === 'completed',
+                'bg-white dark:bg-charcoal border-gold/20 text-gold/50': step4Status() === 'upcoming'
+              }"
+            >
+              <svg *ngIf="step4Status() === 'completed'" class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+              <span *ngIf="step4Status() !== 'completed'">٤</span>
+            </div>
+            <span 
+              class="text-3xs md:text-2xs font-bold mt-1 transition-colors duration-300"
+              [ngClass]="{
+                'text-gold font-extrabold': step4Status() === 'current',
+                'theme-text': step4Status() === 'completed',
+                'theme-text-muted': step4Status() === 'upcoming'
+              }"
+            >
+              المراجعة
+            </span>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Left Part (RTL end): Theme Toggle Switcher -->
+      <div class="flex items-center gap-3 md:w-auto">
+        <button
+          (click)="themeService.toggleTheme()"
+          type="button"
+          class="icon-btn hover:scale-105 active:scale-95 transition-transform p-2 rounded-xl bg-white/80 dark:bg-charcoal/80 border border-gold/10 hover:border-gold/30 cursor-pointer"
+          aria-label="تبديل الوضع"
+        >
+          <!-- Sun Icon (visible in dark theme) -->
+          <svg
+            *ngIf="themeService.theme() === 'dark'"
+            class="w-4.5 h-4.5 text-gold"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"
+            />
+          </svg>
+          <!-- Moon Icon (visible in light theme) -->
+          <svg
+            *ngIf="themeService.theme() === 'light'"
+            class="w-4.5 h-4.5 text-charcoal/70"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"
+            />
+          </svg>
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Main Wizard Content Shell -->
+  <main class="flex-grow flex items-center justify-center px-4 py-4 md:py-8 z-10 relative">
+    <div class="w-full max-w-[960px] relative">
+      <!-- Animated Routing Outlet Wrapper -->
+      <div [@routeAnimations]="routeAnimationValue()" class="w-full transition-all duration-300">
+        <router-outlet #outlet="outlet"></router-outlet>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="w-full py-4 text-center z-10 relative border-t border-gold/5 bg-white/10 dark:bg-charcoal/10 backdrop-blur-sm">
+    <p class="text-xs font-bold theme-text-muted">© {{ currentYear }} حافظين — رفيقك الذكي لحفظ القرآن الكريم</p>
+  </footer>
+</div>

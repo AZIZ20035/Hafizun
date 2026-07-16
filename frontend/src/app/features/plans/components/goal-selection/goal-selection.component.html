@@ -1,0 +1,612 @@
+<div class="flex flex-col items-center w-full select-none max-w-4xl mx-auto" (keydown)="onOverlayKeyDown($event)">
+  <!-- Top Icon Header -->
+  <div class="w-14 h-14 rounded-2xl bg-gold/10 text-gold flex items-center justify-center mb-6 shadow-sm border border-gold/10 animate-fade-in">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"></circle>
+      <circle cx="12" cy="12" r="6"></circle>
+      <circle cx="12" cy="12" r="2"></circle>
+    </svg>
+  </div>
+
+  <h2 class="text-2xl md:text-3xl font-black theme-text text-center">ما هدفك؟</h2>
+  <p class="text-sm font-semibold theme-text-muted mt-2 text-center max-w-lg leading-relaxed">
+    اختر هدف الحفظ وسنبني لك خطة مخصصة بالذكاء الاصطناعي
+  </p>
+
+  <!-- 2x2 Grid of Goal Selection Cards -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full mt-10">
+    
+    <!-- Option 1: Complete Quran (ختم القرآن) -->
+    <button 
+      (click)="selectGoal('complete-quran')"
+      type="button"
+      class="goal-card group relative flex items-start gap-4 p-5 rounded-2xl border text-right transition-all duration-300 w-full"
+      [ngClass]="{
+        'bg-gold/5 border-gold shadow-goldGlow ring-1 ring-gold': selectedGoal === 'complete-quran',
+        'bg-white/80 dark:bg-charcoal/80 border-gold/10 dark:border-gold/5 hover:border-gold/30 hover:bg-gold/5 dark:hover:bg-gold/5 hover:-translate-y-1 hover:shadow-md': selectedGoal !== 'complete-quran'
+      }"
+      aria-pressed="selectedGoal === 'complete-quran'"
+    >
+      <div 
+        class="w-12 h-12 rounded-xl flex items-center justify-center transition-colors duration-300"
+        [ngClass]="{
+          'bg-gold text-white': selectedGoal === 'complete-quran',
+          'bg-gold/10 text-gold group-hover:bg-gold/20': selectedGoal !== 'complete-quran'
+        }"
+      >
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+        </svg>
+      </div>
+
+      <div class="flex-1 min-w-0 pr-1">
+        <h3 class="font-extrabold text-base md:text-lg theme-text">ختم القرآن</h3>
+        <p class="text-xs md:text-sm font-bold theme-text-muted mt-1 leading-relaxed">حفظ القرآن الكريم كاملاً</p>
+      </div>
+
+      <div 
+        class="w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all duration-200"
+        [ngClass]="{
+          'border-gold bg-gold text-white scale-110': selectedGoal === 'complete-quran',
+          'border-gold/20': selectedGoal !== 'complete-quran'
+        }"
+      >
+        <svg *ngIf="selectedGoal === 'complete-quran'" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+      </div>
+    </button>
+
+    <!-- Option 2: Juz Amma (جزء عمّ) -->
+    <button 
+      (click)="selectGoal('juz-amma')"
+      type="button"
+      class="goal-card group relative flex items-start gap-4 p-5 rounded-2xl border text-right transition-all duration-300 w-full"
+      [ngClass]="{
+        'bg-gold/5 border-gold shadow-goldGlow ring-1 ring-gold': selectedGoal === 'juz-amma',
+        'bg-white/80 dark:bg-charcoal/80 border-gold/10 dark:border-gold/5 hover:border-gold/30 hover:bg-gold/5 dark:hover:bg-gold/5 hover:-translate-y-1 hover:shadow-md': selectedGoal !== 'juz-amma'
+      }"
+      aria-pressed="selectedGoal === 'juz-amma'"
+    >
+      <div 
+        class="w-12 h-12 rounded-xl flex items-center justify-center transition-colors duration-300"
+        [ngClass]="{
+          'bg-gold text-white': selectedGoal === 'juz-amma',
+          'bg-gold/10 text-gold group-hover:bg-gold/20': selectedGoal !== 'juz-amma'
+        }"
+      >
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+          <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+        </svg>
+      </div>
+
+      <div class="flex-1 min-w-0 pr-1">
+        <h3 class="font-extrabold text-base md:text-lg theme-text">جزء عمّ</h3>
+        <p class="text-xs md:text-sm font-bold theme-text-muted mt-1 leading-relaxed">الجزء الثلاثون كاملاً - ٣٧ سورة قصيرة</p>
+      </div>
+
+      <div 
+        class="w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all duration-200"
+        [ngClass]="{
+          'border-gold bg-gold text-white scale-110': selectedGoal === 'juz-amma',
+          'border-gold/20': selectedGoal !== 'juz-amma'
+        }"
+      >
+        <svg *ngIf="selectedGoal === 'juz-amma'" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+      </div>
+    </button>
+
+    <!-- Option 3: Review Only (مراجعة فقط) -->
+    <button 
+      (click)="selectGoal('review-only')"
+      type="button"
+      class="goal-card group relative flex items-start gap-4 p-5 rounded-2xl border text-right transition-all duration-300 w-full"
+      [ngClass]="{
+        'bg-gold/5 border-gold shadow-goldGlow ring-1 ring-gold': selectedGoal === 'review-only',
+        'bg-white/80 dark:bg-charcoal/80 border-gold/10 dark:border-gold/5 hover:border-gold/30 hover:bg-gold/5 dark:hover:bg-gold/5 hover:-translate-y-1 hover:shadow-md': selectedGoal !== 'review-only'
+      }"
+      aria-pressed="selectedGoal === 'review-only'"
+    >
+      <div 
+        class="w-12 h-12 rounded-xl flex items-center justify-center transition-colors duration-300"
+        [ngClass]="{
+          'bg-gold text-white': selectedGoal === 'review-only',
+          'bg-gold/10 text-gold group-hover:bg-gold/20': selectedGoal !== 'review-only'
+        }"
+      >
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
+        </svg>
+      </div>
+
+      <div class="flex-1 min-w-0 pr-1">
+        <h3 class="font-extrabold text-base md:text-lg theme-text">مراجعة فقط</h3>
+        <p class="text-xs md:text-sm font-bold theme-text-muted mt-1 leading-relaxed">تثبيت وتقوية ما تحفظه</p>
+      </div>
+
+      <div 
+        class="w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all duration-200"
+        [ngClass]="{
+          'border-gold bg-gold text-white scale-110': selectedGoal === 'review-only',
+          'border-gold/20': selectedGoal !== 'review-only'
+        }"
+      >
+        <svg *ngIf="selectedGoal === 'review-only'" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+      </div>
+    </button>
+
+    <!-- Option 4: Custom (تخصيص) -->
+    <button 
+      (click)="selectGoal('custom')"
+      type="button"
+      class="goal-card group relative flex items-start gap-4 p-5 rounded-2xl border text-right transition-all duration-300 w-full"
+      [ngClass]="{
+        'bg-gold/5 border-gold shadow-goldGlow ring-1 ring-gold': selectedGoal === 'custom',
+        'bg-white/80 dark:bg-charcoal/80 border-gold/10 dark:border-gold/5 hover:border-gold/30 hover:bg-gold/5 dark:hover:bg-gold/5 hover:-translate-y-1 hover:shadow-md': selectedGoal !== 'custom'
+      }"
+      aria-pressed="selectedGoal === 'custom'"
+    >
+      <div 
+        class="w-12 h-12 rounded-xl flex items-center justify-center transition-colors duration-300"
+        [ngClass]="{
+          'bg-gold text-white': selectedGoal === 'custom',
+          'bg-gold/10 text-gold group-hover:bg-gold/20': selectedGoal !== 'custom'
+        }"
+      >
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 20h9"></path>
+          <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+        </svg>
+      </div>
+
+      <div class="flex-1 min-w-0 pr-1">
+        <h3 class="font-extrabold text-base md:text-lg theme-text">ورد مخصص</h3>
+        <p class="text-xs md:text-sm font-bold theme-text-muted mt-1 leading-relaxed">سورة، جزء، أو نطاق صفحات مخصص</p>
+      </div>
+
+      <div 
+        class="w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all duration-200"
+        [ngClass]="{
+          'border-gold bg-gold text-white scale-110': selectedGoal === 'custom',
+          'border-gold/20': selectedGoal !== 'custom'
+        }"
+      >
+        <svg *ngIf="selectedGoal === 'custom'" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+      </div>
+    </button>
+
+  </div>
+
+  <!-- Advice Note Panel -->
+  <div class="w-full mt-8 p-4 rounded-2xl bg-amber-500/5 dark:bg-amber-500/10 border border-amber-500/20 flex gap-3 items-center">
+    <div class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-500 dark:text-amber-400 flex items-center justify-center flex-shrink-0">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="16" x2="12" y2="12"></line>
+        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+      </svg>
+    </div>
+    <div class="flex-1 text-right">
+      <span class="font-black text-xs md:text-sm text-amber-600 dark:text-amber-400 block">نصيحة</span>
+      <p class="text-xs md:text-sm font-bold theme-text mt-0.5 leading-relaxed">
+        إذا كنت مبتدئًا، ننصحك بالبدء بجزء عمّ — سور قصيرة تسهّل عليك بناء عادة الحفظ.
+      </p>
+    </div>
+  </div>
+
+  <!-- Bottom CTA Actions -->
+  <div class="w-full flex justify-end mt-10">
+    <button 
+      (click)="goNext()"
+      [disabled]="!stateService.isGoalValid()"
+      type="button"
+      class="next-btn flex items-center gap-3 py-3 px-8 rounded-2xl bg-charcoal dark:bg-white text-white dark:text-charcoal border border-charcoal dark:border-white font-extrabold hover:bg-gold hover:border-gold hover:text-white dark:hover:bg-gold dark:hover:border-gold transition-all duration-300 disabled:opacity-30 disabled:pointer-events-none active:scale-95 shadow-lg shadow-black/10 cursor-pointer"
+    >
+      <span>التالي</span>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="19" y1="12" x2="5" y2="12"></line>
+        <polyline points="12 19 5 12 12 5"></polyline>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<!-- ========================================== -->
+<!-- CUSTOM GOAL CONFIGURATION FULL OVERLAY     -->
+<!-- ========================================== -->
+<div 
+  *ngIf="overlayOpen()" 
+  class="fixed inset-0 z-45 flex items-center justify-center p-4 md:p-6 select-none animate-fade-in"
+  id="custom-goal-overlay-container"
+>
+  <!-- Darkened backdrop -->
+  <div class="absolute inset-0 bg-black/60 backdrop-blur-md" (click)="closeOverlay()"></div>
+
+  <!-- Main Content Card Container -->
+  <div class="relative w-full max-w-4xl bg-white dark:bg-charcoal rounded-3xl shadow-2xl flex flex-col max-h-[90vh] border border-gold/15 z-50">
+    
+    <!-- Top Header -->
+    <div class="flex items-center justify-between p-4 border-b border-gold/10">
+      <h3 class="text-base md:text-lg font-black theme-text text-right">تخصيص الهدف</h3>
+      
+      <button 
+        id="close-overlay-btn"
+        type="button" 
+        (click)="closeOverlay()" 
+        class="p-1.5 rounded-lg hover:bg-gold/5 text-gold/60 hover:text-gold cursor-pointer transition-colors"
+        aria-label="إغلاق تخصيص الهدف"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 overflow-y-auto p-5 md:p-6">
+      
+      <!-- Segmented Tabs (3 Tabs) -->
+      <div class="flex p-1 rounded-2xl bg-gold/5 dark:bg-charcoal-dark border border-gold/5 max-w-md mx-auto mb-6" role="tablist" aria-label="تحديد هدف مخصص">
+        <button 
+          type="button"
+          role="tab"
+          [attr.aria-selected]="overlayActiveTab() === 'surah'"
+          (click)="setOverlayTab('surah')"
+          class="flex-1 py-2 px-4 rounded-xl text-xs md:text-sm font-extrabold transition-all duration-300 cursor-pointer text-center"
+          [ngClass]="{
+            'bg-white dark:bg-charcoal text-gold shadow-md': overlayActiveTab() === 'surah',
+            'theme-text-muted hover:text-gold': overlayActiveTab() !== 'surah'
+          }"
+        >
+          سورة
+        </button>
+        <button 
+          type="button"
+          role="tab"
+          [attr.aria-selected]="overlayActiveTab() === 'juz'"
+          (click)="setOverlayTab('juz')"
+          class="flex-1 py-2 px-4 rounded-xl text-xs md:text-sm font-extrabold transition-all duration-300 cursor-pointer text-center"
+          [ngClass]="{
+            'bg-white dark:bg-charcoal text-gold shadow-md': overlayActiveTab() === 'juz',
+            'theme-text-muted hover:text-gold': overlayActiveTab() !== 'juz'
+          }"
+        >
+          جزء
+        </button>
+        <button 
+          type="button"
+          role="tab"
+          [attr.aria-selected]="overlayActiveTab() === 'pages'"
+          (click)="setOverlayTab('pages')"
+          class="flex-1 py-2 px-4 rounded-xl text-xs md:text-sm font-extrabold transition-all duration-300 cursor-pointer text-center"
+          [ngClass]="{
+            'bg-white dark:bg-charcoal text-gold shadow-md': overlayActiveTab() === 'pages',
+            'theme-text-muted hover:text-gold': overlayActiveTab() !== 'pages'
+          }"
+        >
+          صفحات
+        </button>
+      </div>
+
+      <!-- Scrollable Tab Content Container -->
+      <div class="scroll-region max-h-[360px] overflow-y-auto pr-1 pl-2">
+        
+        <!-- SURAH TAB GRID -->
+        <div *ngIf="overlayActiveTab() === 'surah'" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+          <button 
+            *ngFor="let surah of stateService.surahList"
+            type="button"
+            (click)="toggleDraftItem(surah)"
+            class="flex items-center justify-between p-3.5 rounded-2xl border text-right transition-all duration-200 cursor-pointer active:scale-98 select-none focus-visible:outline-gold"
+            [ngClass]="{
+              'bg-gold/5 dark:bg-gold/10 border-gold/45 shadow-sm': isDraftItemSelected(surah.id),
+              'bg-white/40 dark:bg-charcoal/40 border-gold/10 hover:border-gold/25': !isDraftItemSelected(surah.id)
+            }"
+            [attr.aria-checked]="isDraftItemSelected(surah.id)"
+            role="checkbox"
+          >
+            <div class="flex flex-col">
+              <span class="text-xs font-black theme-text" [ngClass]="{'text-gold dark:text-gold': isDraftItemSelected(surah.id)}">
+                {{ surah.name }}
+              </span>
+              <span class="text-4xs font-bold theme-text-muted mt-0.5">
+                {{ surah.subtitle }}
+              </span>
+            </div>
+            
+            <div 
+              class="w-5 h-5 rounded-full flex items-center justify-center border transition-all duration-200"
+              [ngClass]="{
+                'bg-gold border-gold text-white shadow-goldGlow': isDraftItemSelected(surah.id),
+                'border-gold/30 bg-transparent': !isDraftItemSelected(surah.id)
+              }"
+            >
+              <svg *ngIf="isDraftItemSelected(surah.id)" class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+          </button>
+        </div>
+
+        <!-- JUZ TAB GRID -->
+        <div *ngIf="overlayActiveTab() === 'juz'" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+          <button 
+            *ngFor="let juz of stateService.juzList"
+            type="button"
+            (click)="toggleDraftItem(juz)"
+            class="flex items-center justify-between p-3.5 rounded-2xl border text-right transition-all duration-200 cursor-pointer active:scale-98 select-none focus-visible:outline-gold"
+            [ngClass]="{
+              'bg-gold/5 dark:bg-gold/10 border-gold/45 shadow-sm': isDraftItemSelected(juz.id),
+              'bg-white/40 dark:bg-charcoal/40 border-gold/10 hover:border-gold/25': !isDraftItemSelected(juz.id)
+            }"
+            [attr.aria-checked]="isDraftItemSelected(juz.id)"
+            role="checkbox"
+          >
+            <div class="flex flex-col">
+              <span class="text-xs font-black theme-text" [ngClass]="{'text-gold dark:text-gold': isDraftItemSelected(juz.id)}">
+                {{ juz.name }}
+              </span>
+              <span class="text-4xs font-bold theme-text-muted mt-0.5">
+                {{ juz.subtitle }}
+              </span>
+            </div>
+            
+            <div 
+              class="w-5 h-5 rounded-full flex items-center justify-center border transition-all duration-200"
+              [ngClass]="{
+                'bg-gold border-gold text-white shadow-goldGlow': isDraftItemSelected(juz.id),
+                'border-gold/30 bg-transparent': !isDraftItemSelected(juz.id)
+              }"
+            >
+              <svg *ngIf="isDraftItemSelected(juz.id)" class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+          </button>
+        </div>
+
+        <!-- PAGES TAB CONTENT (RTL Page Range Form) -->
+        <div *ngIf="overlayActiveTab() === 'pages'" class="w-full max-w-md mx-auto py-4 px-2 text-right">
+          <div class="bg-white/40 dark:bg-charcoal/40 border border-gold/10 rounded-2xl p-5 shadow-sm space-y-4">
+            
+            <div class="grid grid-cols-2 gap-4">
+              <!-- من صفحة (Right Side in RTL) -->
+              <div class="flex flex-col gap-1.5">
+                <label for="overlay-from-page-input" class="text-xs font-extrabold theme-text">من صفحة</label>
+                <input 
+                  id="overlay-from-page-input"
+                  type="number"
+                  min="1"
+                  max="604"
+                  [value]="overlayFromPage() !== null ? overlayFromPage() : ''"
+                  (input)="onOverlayFromPageChange($event)"
+                  (keydown.enter)="isOverlayPageRangeFormValid ? addOverlayPageRange() : null"
+                  class="w-full px-3 py-2 rounded-xl border border-gold/20 bg-white dark:bg-charcoal theme-text font-bold text-sm focus:border-gold focus:outline-none transition-colors"
+                  placeholder="مثال: ١"
+                />
+              </div>
+
+              <!-- إلى صفحة (Left Side in RTL) -->
+              <div class="flex flex-col gap-1.5">
+                <label for="overlay-to-page-input" class="text-xs font-extrabold theme-text">إلى صفحة</label>
+                <input 
+                  id="overlay-to-page-input"
+                  type="number"
+                  min="1"
+                  max="604"
+                  [value]="overlayToPage() !== null ? overlayToPage() : ''"
+                  (input)="onOverlayToPageChange($event)"
+                  (keydown.enter)="isOverlayPageRangeFormValid ? addOverlayPageRange() : null"
+                  class="w-full px-3 py-2 rounded-xl border border-gold/20 bg-white dark:bg-charcoal theme-text font-bold text-sm focus:border-gold focus:outline-none transition-colors"
+                  placeholder="مثال: ١٠"
+                />
+              </div>
+            </div>
+
+            <button 
+              type="button"
+              (click)="addOverlayPageRange()"
+              [disabled]="!isOverlayPageRangeFormValid"
+              class="w-full py-2.5 rounded-xl bg-gold hover:bg-gold-hover disabled:opacity-30 disabled:pointer-events-none text-white text-xs font-extrabold transition-all duration-200 cursor-pointer shadow-sm"
+            >
+              إضافة الصفحات
+            </button>
+
+            <p class="text-center text-4xs font-bold theme-text-muted mt-2">
+              يمكنك اختيار نطاق من صفحات المصحف من 1 إلى 604
+            </p>
+
+            <p *ngIf="overlayPageRangeError()" class="text-xs font-bold text-red-500 text-center mt-2 animate-pulse">
+              {{ overlayPageRangeError() }}
+            </p>
+
+            <p *ngIf="overlayPageRangeSuccess()" class="text-xs font-bold text-emerald-500 text-center mt-2">
+              ✓ تم إضافة نطاق الصفحات بنجاح
+            </p>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Summary Trigger area (Bottom Panel) -->
+    <div class="flex justify-center py-2 bg-gold/5 border-t border-gold/5">
+      <button 
+        type="button"
+        (click)="openOverlayDrawer()"
+        class="flex items-center gap-2.5 py-1.5 px-4 rounded-full border border-gold/20 bg-white/80 dark:bg-charcoal/80 hover:bg-gold/5 hover:border-gold/40 text-xs font-bold theme-text transition-all duration-200 shadow-sm cursor-pointer"
+        aria-haspopup="dialog"
+      >
+        <span>العناصر المحددة</span>
+        <span class="w-5 h-5 rounded-full bg-gold text-white flex items-center justify-center text-3xs font-extrabold shadow-sm">
+          {{ customSelectionsDraft().length }}
+        </span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="text-gold transition-transform rotate-90">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Footer Actions (Sticky) -->
+    <div class="p-4 border-t border-gold/10 flex flex-col md:flex-row items-center justify-between gap-4">
+      
+      <!-- Helper Text When Empty -->
+      <span *ngIf="customSelectionsDraft().length === 0" class="text-4xs md:text-3xs font-black text-amber-500 text-right animate-pulse">
+        اختر سورة أو جزءًا أو نطاق صفحات واحدًا على الأقل
+      </span>
+      <span *ngIf="customSelectionsDraft().length > 0" class="text-4xs md:text-3xs font-bold theme-text-muted text-right">
+        تم تحديد {{ customSelectionsDraft().length }} من العناصر المخصصة للورد.
+      </span>
+
+      <div class="flex items-center gap-2.5 justify-end w-full md:w-auto">
+        <button 
+          type="button"
+          (click)="closeOverlay()"
+          class="py-2.5 px-5 rounded-xl bg-white/40 dark:bg-charcoal/40 border border-gold/10 hover:border-gold/20 text-xs font-bold theme-text transition-all duration-200 active:scale-95 cursor-pointer"
+        >
+          إلغاء
+        </button>
+
+        <button 
+          type="button"
+          (click)="confirmCustomGoal()"
+          [disabled]="customSelectionsDraft().length === 0"
+          class="py-2.5 px-6 rounded-xl bg-gold hover:bg-gold-hover disabled:opacity-30 disabled:pointer-events-none text-white text-xs font-extrabold transition-all duration-200 active:scale-95 cursor-pointer shadow-md"
+        >
+          تأكيد الهدف
+        </button>
+      </div>
+
+    </div>
+
+    <!-- INNER UNCONFIRMED DRAWER -->
+    <div 
+      class="absolute inset-0 z-50 transition-opacity duration-300"
+      [ngClass]="{
+        'opacity-100 pointer-events-auto': overlayDrawerOpen(),
+        'opacity-0 pointer-events-none': !overlayDrawerOpen()
+      }"
+    >
+      <div class="absolute inset-0 bg-black/30 backdrop-blur-xs" (click)="closeOverlayDrawer()"></div>
+
+      <div 
+        class="absolute top-0 bottom-0 left-0 w-full max-w-[340px] bg-white dark:bg-charcoal shadow-2xl border-r border-gold/10 flex flex-col transition-transform duration-300"
+        [ngClass]="{
+          'translate-x-0': overlayDrawerOpen(),
+          '-translate-x-full': !overlayDrawerOpen()
+        }"
+      >
+        <div class="flex items-center justify-between p-4 border-b border-gold/10">
+          <div class="flex items-center gap-2">
+            <h4 class="text-xs font-black theme-text">ملخص الهدف</h4>
+            <span class="py-0.5 px-2 rounded-full bg-gold/10 text-gold text-4xs font-black">
+              {{ customSelectionsDraft().length }}
+            </span>
+          </div>
+
+          <button 
+            type="button" 
+            (click)="closeOverlayDrawer()" 
+            class="p-1 rounded-lg hover:bg-gold/5 text-gold/60 hover:text-gold cursor-pointer"
+            aria-label="إغلاق ملخص الهدف"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-4 space-y-2">
+          <div *ngIf="customSelectionsDraft().length === 0" class="flex flex-col items-center justify-center h-full text-center py-10">
+            <p class="text-4xs font-bold theme-text-muted">لم يتم تحديد عناصر بعد</p>
+          </div>
+
+          <div *ngIf="customSelectionsDraft().length > 0" class="space-y-2">
+            <div 
+              *ngFor="let item of customSelectionsDraft()"
+              class="flex items-center justify-between p-2.5 rounded-xl border border-gold/10 bg-gold/5 dark:bg-gold/5 text-right animate-fade-in"
+            >
+              <div class="flex flex-col">
+                <span class="text-xs font-black theme-text">{{ item.name }}</span>
+                <span class="text-4xs font-bold theme-text-muted mt-0.5">{{ item.subtitle }}</span>
+              </div>
+              <button 
+                type="button" 
+                (click)="removeDraftItem(item.id)" 
+                class="p-1 rounded-lg hover:bg-red-500/10 text-red-500/70 hover:text-red-500 cursor-pointer"
+                aria-label="حذف العنصر"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="customSelectionsDraft().length > 0" class="p-4 border-t border-gold/10 bg-white/50 dark:bg-charcoal/50">
+          <button 
+            type="button" 
+            (click)="clearAllDraft()" 
+            class="w-full py-2 px-4 rounded-xl border border-red-500/20 hover:border-red-500/40 bg-red-500/5 hover:bg-red-500/10 text-red-500 text-xs font-bold text-center cursor-pointer"
+          >
+            إفراغ القائمة
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ========================================== -->
+<!-- LIGHTWEIGHT DISCARD CONFIRMATION DIALOG    -->
+<!-- ========================================== -->
+<div 
+  *ngIf="showDiscardConfirm()" 
+  class="fixed inset-0 z-55 flex items-center justify-center p-4 animate-fade-in"
+>
+  <div class="absolute inset-0 bg-black/50" (click)="cancelDiscard()"></div>
+
+  <div class="relative w-full max-w-sm bg-white dark:bg-charcoal rounded-2xl p-5 shadow-2xl border border-gold/15 text-center z-50">
+    <div class="w-12 h-12 rounded-full bg-amber-500/10 text-amber-500 flex items-center justify-center mx-auto mb-4">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+        <line x1="12" y1="9" x2="12" y2="13"></line>
+        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+      </svg>
+    </div>
+
+    <h4 class="text-sm font-black theme-text mb-1">لديك تغييرات غير مؤكدة</h4>
+    <p class="text-xs font-bold theme-text-muted mb-6">هل تريد إغلاق التخصيص دون حفظ التغييرات؟</p>
+
+    <div class="flex items-center gap-2 justify-center">
+      <button 
+        type="button" 
+        (click)="cancelDiscard()" 
+        class="flex-1 py-2 rounded-xl bg-gold text-white text-xs font-extrabold cursor-pointer"
+      >
+        متابعة التخصيص
+      </button>
+      <button 
+        type="button" 
+        (click)="confirmDiscard()" 
+        class="flex-1 py-2 rounded-xl border border-red-500/20 hover:border-red-500/40 bg-red-500/5 text-red-500 text-xs font-bold cursor-pointer"
+      >
+        إغلاق دون حفظ
+      </button>
+    </div>
+  </div>
+</div>

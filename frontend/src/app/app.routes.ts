@@ -13,6 +13,11 @@ export const routes: Routes = [
       import('./features/auth/auth.routes').then((m) => m.authRoutes),
   },
   {
+    path: 'plans',
+    loadChildren: () =>
+      import('./features/plans/plans.routes').then((m) => m.plansRoutes),
+  },
+  {
     path: 'app',
     component: DashboardLayoutComponent,
     children: [

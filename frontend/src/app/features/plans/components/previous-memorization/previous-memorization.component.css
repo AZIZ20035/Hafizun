@@ -1,0 +1,41 @@
+.scroll-region {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(207, 168, 60, 0.25) transparent;
+}
+
+.scroll-region::-webkit-scrollbar {
+  width: 6px;
+}
+
+.scroll-region::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scroll-region::-webkit-scrollbar-thumb {
+  background-color: rgba(207, 168, 60, 0.25);
+  border-radius: 20px;
+}
+
+.scroll-region::-webkit-scrollbar-thumb:hover {
+  background-color: var(--gold);
+}
+
+/* Custom text sizes */
+.text-4xs {
+  font-size: 0.65rem;
+}
+
+.text-3xs {
+  font-size: 0.72rem;
+}
+
+/* Drawer transform styling */
+#selected-items-drawer {
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Add custom focus styles */
+button:focus-visible {
+  outline: 2px solid var(--gold) !important;
+  outline-offset: 1px;
+}

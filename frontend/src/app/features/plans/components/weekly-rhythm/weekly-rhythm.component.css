@@ -1,0 +1,8 @@
+/* Weekday card selectors and custom style details */
+.day-card {
+  outline: none;
+}
+
+.day-card:active {
+  transform: scale(0.98);
+}
