@@ -1,4 +1,7 @@
 /** Auth request / response shapes matching the ASP.NET Identity backend */
+import { ErrorCode, ApiResponse } from './api-response.model';
+export type { ApiResponse };
+export { ErrorCode };
 
 export interface LoginRequest {
   email: string;
@@ -12,14 +15,22 @@ export interface RegisterRequest {
   email: string;
   phoneNumber?: string;
   password: string;
-  confirmPassword: string;
 }
 
-export interface AuthResponse {
-  token: string;
+export interface TokenData {
+  accessToken: string;
   expiration?: string;
   user?: AuthUser;
 }
+
+export interface AuthResponse {
+  token?: string;
+  accessToken?: string;
+  expiration?: string;
+  user?: AuthUser;
+}
+
+export type LoginResponse = ApiResponse<TokenData>;
 
 export interface AuthUser {
   id: string;
@@ -33,3 +44,5 @@ export interface AuthUser {
 export interface GoogleLoginRequest {
   idToken: string;
 }
+
+export type RegisterResponse = ApiResponse<string>;

@@ -66,6 +66,13 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'not-found',
+    loadComponent: () =>
+      import('./features/not-found/not-found.component').then(
+        (m) => m.NotFoundComponent
+      ),
+  },
+  {
     path: '**',
     loadComponent: () =>
       import('./features/not-found/not-found.component').then(
