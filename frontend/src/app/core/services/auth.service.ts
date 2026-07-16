@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { Observable, tap, catchError, throwError } from 'rxjs';
 import { ApiService } from '@core/http/api.service';
 import { TokenService } from '@core/services/token.service';
+import { HttpParams } from '@angular/common/http';
 import {
   LoginRequest,
   RegisterRequest,
@@ -11,6 +12,7 @@ import {
   GoogleLoginRequest,
   RegisterResponse,
   AuthUser,
+  ApiResponse,
 } from '@shared/models/auth.model';
 
 @Injectable({
@@ -49,6 +51,18 @@ export class AuthService {
   googleLogin(request: GoogleLoginRequest): Observable<AuthResponse> {
     return this.api.post<AuthResponse>('Auth/google-login', request).pipe(
       tap((res) => this.handleAuthSuccess(res, true)),
+      catchError((err) => throwError(() => err))
+    );
+  }
+
+  /** Exchange Google Authorization Code for JWT */
+  exchangeGoogleCode(code: string): Observable<ApiResponse<string>> {
+    return this.api.post<ApiResponse<string>>(`google/exchange?code=${encodeURIComponent(code)}`, {}).pipe(
+      tap((res) => {
+        if (res?.isSuccess && res.data) {
+          this.handleToken(res.data, true);
+        }
+      }),
       catchError((err) => throwError(() => err))
     );
   }
