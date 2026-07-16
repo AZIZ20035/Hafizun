@@ -6,6 +6,7 @@ import { filter, map } from 'rxjs/operators';
 import { ThemeService } from '@core/services/theme.service';
 import { PlanWizardStateService } from '../../services/plan-wizard-state.service';
 import { trigger, transition, style, query, animate, group } from '@angular/animations';
+import { CustomGoalDialogComponent } from '../custom-goal-dialog/custom-goal-dialog.component';
 
 export const slideInAnimation = trigger('routeAnimations', [
   transition(':increment', [
@@ -61,7 +62,7 @@ export const slideInAnimation = trigger('routeAnimations', [
 @Component({
   selector: 'app-plan-wizard-shell',
   standalone: true,
-  imports: [CommonModule, RouterOutlet, RouterLink],
+  imports: [CommonModule, RouterOutlet, RouterLink, CustomGoalDialogComponent],
   templateUrl: './plan-wizard-shell.component.html',
   styleUrl: './plan-wizard-shell.component.css',
   animations: [slideInAnimation]

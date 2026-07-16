@@ -1,0 +1,111 @@
+/* Dialog Backdrop and Entrance Animations */
+#custom-goal-overlay-container {
+  transition: opacity 0.28s ease;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    transform: scale(0.95);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-fade-in {
+  animation: scaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-scale-in {
+  animation: scaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Scroll Region styling */
+.scroll-region {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(207, 168, 60, 0.25) transparent;
+}
+
+.scroll-region::-webkit-scrollbar {
+  width: 6px;
+}
+
+.scroll-region::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scroll-region::-webkit-scrollbar-thumb {
+  background-color: rgba(207, 168, 60, 0.25);
+  border-radius: 20px;
+}
+
+.scroll-region::-webkit-scrollbar-thumb:hover {
+  background-color: var(--gold);
+}
+
+/* Custom text sizes */
+.text-4xs {
+  font-size: 0.65rem;
+}
+
+.text-3xs {
+  font-size: 0.72rem;
+}
+
+/* Drawer translate animation */
+.absolute.translate-x-0 {
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Focus and accessibility styles */
+button:focus-visible {
+  outline: 2px solid var(--gold) !important;
+  outline-offset: 1px;
+}
+
+/* Mobile vs Desktop Dialog styling */
+/* Mobile-first: bottom-sheet (or full-screen dialog) layout */
+@media (max-width: 767px) {
+  .mobile-full-height {
+    height: 100% !important;
+    max-height: 100dvh !important;
+    border-radius: 0 !important;
+    position: fixed;
+    inset: 0;
+    margin: 0;
+    width: 100% !important;
+  }
+  
+  .animate-slide-up {
+    animation: slideUp 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+}
+
+/* Tablet & Desktop: Centered dialogue layout */
+@media (min-width: 768px) {
+  .animate-slide-up {
+    animation: scaleIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+}
+
+/* Accessibility prefers-reduced-motion override */
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-scale-in,
+  .animate-slide-up,
+  .absolute.translate-x-0 {
+    animation: none !important;
+    transition: none !important;
+  }
+}

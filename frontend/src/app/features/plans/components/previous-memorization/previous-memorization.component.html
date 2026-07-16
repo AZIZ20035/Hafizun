@@ -133,70 +133,11 @@
         </div>
 
         <!-- PAGES TAB CONTENT (RTL Page Range Form) -->
-        <div *ngIf="activeTab() === 'pages'" class="w-full max-w-md mx-auto py-4 px-2 text-right">
-          <div class="bg-white/40 dark:bg-charcoal/40 border border-gold/10 rounded-2xl p-5 shadow-sm space-y-4">
-            
-            <!-- Input Row -->
-            <div class="grid grid-cols-2 gap-4">
-              <!-- من صفحة (Right Side in RTL) -->
-              <div class="flex flex-col gap-1.5">
-                <label for="from-page-input" class="text-xs font-extrabold theme-text">من صفحة</label>
-                <input 
-                  id="from-page-input"
-                  type="number"
-                  min="1"
-                  max="604"
-                  [value]="fromPage() !== null ? fromPage() : ''"
-                  (input)="onFromPageChange($event)"
-                  (keydown.enter)="isPageRangeFormValid ? addPageRange() : null"
-                  class="w-full px-3 py-2 rounded-xl border border-gold/20 bg-white dark:bg-charcoal theme-text font-bold text-sm focus:border-gold focus:outline-none transition-colors"
-                  placeholder="مثال: ١"
-                />
-              </div>
-
-              <!-- إلى صفحة (Left Side in RTL) -->
-              <div class="flex flex-col gap-1.5">
-                <label for="to-page-input" class="text-xs font-extrabold theme-text">إلى صفحة</label>
-                <input 
-                  id="to-page-input"
-                  type="number"
-                  min="1"
-                  max="604"
-                  [value]="toPage() !== null ? toPage() : ''"
-                  (input)="onToPageChange($event)"
-                  (keydown.enter)="isPageRangeFormValid ? addPageRange() : null"
-                  class="w-full px-3 py-2 rounded-xl border border-gold/20 bg-white dark:bg-charcoal theme-text font-bold text-sm focus:border-gold focus:outline-none transition-colors"
-                  placeholder="مثال: ١٠"
-                />
-              </div>
-            </div>
-
-            <!-- Add Button -->
-            <button 
-              type="button"
-              (click)="addPageRange()"
-              [disabled]="!isPageRangeFormValid"
-              class="w-full py-2.5 rounded-xl bg-gold hover:bg-gold-hover disabled:opacity-30 disabled:pointer-events-none text-white text-xs font-extrabold transition-all duration-200 cursor-pointer shadow-sm"
-            >
-              إضافة الصفحات
-            </button>
-
-            <!-- Description note -->
-            <p class="text-center text-4xs font-bold theme-text-muted mt-2">
-              يمكنك اختيار نطاق من صفحات المصحف من 1 إلى 604
-            </p>
-
-            <!-- Inline validation error -->
-            <p *ngIf="pageRangeError()" class="text-xs font-bold text-red-500 text-center mt-2 animate-pulse">
-              {{ pageRangeError() }}
-            </p>
-
-            <!-- Success feedback -->
-            <p *ngIf="pageRangeSuccess()" class="text-xs font-bold text-emerald-500 text-center mt-2">
-              ✓ تم إضافة نطاق الصفحات بنجاح
-            </p>
-
-          </div>
+        <div *ngIf="activeTab() === 'pages'" class="w-full">
+          <app-page-range-form
+            [existingItems]="selectedItems()"
+            (onAddPageRange)="onPageRangeAdded($event)"
+          ></app-page-range-form>
         </div>
 
       </div>

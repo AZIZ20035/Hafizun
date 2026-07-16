@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { PlanWizardStateService } from '../../services/plan-wizard-state.service';
 import { QuranSelectionItem } from '../../models/plan-wizard.models';
+import { PageRangeFormComponent } from '../page-range-form/page-range-form.component';
 
 @Component({
   selector: 'app-previous-memorization',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, PageRangeFormComponent],
   templateUrl: './previous-memorization.component.html',
   styleUrl: './previous-memorization.component.css'
 })
@@ -24,12 +25,6 @@ export class PreviousMemorizationComponent {
   // Drawer open state
   drawerOpen = signal<boolean>(false);
   private previousActiveElement: HTMLElement | null = null;
-
-  // Page range input states
-  fromPage = signal<number | null>(null);
-  toPage = signal<number | null>(null);
-  pageRangeError = signal<string>('');
-  pageRangeSuccess = signal<boolean>(false);
 
   // Juz list from state service
   get juzList() {
@@ -78,71 +73,8 @@ export class PreviousMemorizationComponent {
     this.activeTab.set(tab);
   }
 
-  // Page range validation helpers
-  onFromPageChange(event: Event) {
-    const val = (event.target as HTMLInputElement).value;
-    this.fromPage.set(val ? parseInt(val, 10) : null);
-    this.pageRangeError.set('');
-  }
-
-  onToPageChange(event: Event) {
-    const val = (event.target as HTMLInputElement).value;
-    this.toPage.set(val ? parseInt(val, 10) : null);
-    this.pageRangeError.set('');
-  }
-
-  get isPageRangeFormValid(): boolean {
-    const fromVal = this.fromPage();
-    const toVal = this.toPage();
-    if (fromVal === null || toVal === null) return false;
-    if (fromVal < 1 || fromVal > 604 || toVal < 1 || toVal > 604) return false;
-    if (fromVal > toVal) return false;
-    return true;
-  }
-
-  addPageRange() {
-    const fromVal = this.fromPage();
-    const toVal = this.toPage();
-
-    if (fromVal === null || toVal === null) {
-      this.pageRangeError.set('أدخل رقم صفحة صحيحًا بين 1 و604');
-      return;
-    }
-
-    if (fromVal < 1 || fromVal > 604 || toVal < 1 || toVal > 604) {
-      this.pageRangeError.set('أدخل رقم صفحة صحيحًا بين 1 و604');
-      return;
-    }
-
-    if (fromVal > toVal) {
-      this.pageRangeError.set('يجب أن تكون صفحة البداية أقل من أو تساوي صفحة النهاية');
-      return;
-    }
-
-    const id = `pages-${fromVal}-${toVal}`;
-    const rangeItem: QuranSelectionItem = {
-      id,
-      type: 'page-range' as const,
-      name: 'ورد صفحات',
-      subtitle: `من صفحة ${fromVal} إلى ${toVal}`,
-      fromPage: fromVal,
-      toPage: toVal
-    };
-
-    const added = this.stateService.addPreviousMemorization(rangeItem);
-    if (!added) {
-      this.pageRangeError.set('هذا النطاق مضاف بالفعل');
-      return;
-    }
-
-    // Clear inputs and error
-    this.fromPage.set(null);
-    this.toPage.set(null);
-    this.pageRangeError.set('');
-
-    // Trigger success feedback animation state
-    this.pageRangeSuccess.set(true);
-    setTimeout(() => this.pageRangeSuccess.set(false), 1500);
+  onPageRangeAdded(rangeItem: QuranSelectionItem) {
+    this.stateService.addPreviousMemorization(rangeItem);
   }
 
   // Navigate back to Session Pace step

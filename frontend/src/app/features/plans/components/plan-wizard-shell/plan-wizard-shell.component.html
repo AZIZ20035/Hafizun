@@ -225,4 +225,7 @@
   <footer class="w-full py-4 text-center z-10 relative border-t border-gold/5 bg-white/10 dark:bg-charcoal/10 backdrop-blur-sm">
     <p class="text-xs font-bold theme-text-muted">© {{ currentYear }} حافظين — رفيقك الذكي لحفظ القرآن الكريم</p>
   </footer>
+
+  <!-- Viewport Level Custom Goal Modal -->
+  <app-custom-goal-dialog *ngIf="stateService.customGoalOverlayOpen()"></app-custom-goal-dialog>
 </div>

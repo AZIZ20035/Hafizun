@@ -1,0 +1,89 @@
+<div class="w-full max-w-md mx-auto py-4 px-2 text-right">
+  <div class="bg-white/40 dark:bg-charcoal/40 border border-gold/10 rounded-2xl p-5 shadow-sm space-y-4">
+    
+    <!-- Input Row -->
+    <div class="grid grid-cols-2 gap-4">
+      <!-- من صفحة (Right Side in RTL) -->
+      <div class="flex flex-col gap-1.5">
+        <label for="from-page-input" class="text-xs font-extrabold theme-text">من صفحة</label>
+        <input 
+          id="from-page-input"
+          type="number"
+          inputmode="numeric"
+          min="1"
+          max="604"
+          [value]="fromPage() !== null ? fromPage() : ''"
+          (input)="onFromPageChange($event); fromPageTouched.set(true)"
+          (blur)="fromPageTouched.set(true)"
+          (keydown.enter)="isPageRangeFormValid ? addPageRange() : null"
+          class="w-full px-3 py-2 rounded-xl border bg-white dark:bg-charcoal theme-text font-bold text-sm focus:outline-none transition-colors"
+          [ngClass]="{
+            'border-red-500/50 dark:border-red-500/30 focus:border-red-500': fromPageError() || rangeRelationshipError(),
+            'border-gold/20 focus:border-gold': !fromPageError() && !rangeRelationshipError()
+          }"
+          [attr.aria-invalid]="fromPageError() ? 'true' : 'false'"
+          [attr.aria-describedby]="(fromPageError() ? 'from-page-error ' : '') + (rangeRelationshipError() ? 'range-relationship-error' : '') || null"
+          placeholder="مثال: ١"
+        />
+        <!-- Field-level error -->
+        <p *ngIf="fromPageError()" id="from-page-error" role="alert" class="text-3xs font-bold text-red-500 dark:text-red-400 mt-1 animate-shake">
+          {{ fromPageError() }}
+        </p>
+      </div>
+
+      <!-- إلى صفحة (Left Side in RTL) -->
+      <div class="flex flex-col gap-1.5">
+        <label for="to-page-input" class="text-xs font-extrabold theme-text">إلى صفحة</label>
+        <input 
+          id="to-page-input"
+          type="number"
+          inputmode="numeric"
+          min="1"
+          max="604"
+          [value]="toPage() !== null ? toPage() : ''"
+          (input)="onToPageChange($event); toPageTouched.set(true)"
+          (blur)="toPageTouched.set(true)"
+          (keydown.enter)="isPageRangeFormValid ? addPageRange() : null"
+          class="w-full px-3 py-2 rounded-xl border bg-white dark:bg-charcoal theme-text font-bold text-sm focus:outline-none transition-colors"
+          [ngClass]="{
+            'border-red-500/50 dark:border-red-500/30 focus:border-red-500': toPageError() || rangeRelationshipError(),
+            'border-gold/20 focus:border-gold': !toPageError() && !rangeRelationshipError()
+          }"
+          [attr.aria-invalid]="toPageError() ? 'true' : 'false'"
+          [attr.aria-describedby]="(toPageError() ? 'to-page-error ' : '') + (rangeRelationshipError() ? 'range-relationship-error' : '') || null"
+          placeholder="مثال: ١٠"
+        />
+        <!-- Field-level error -->
+        <p *ngIf="toPageError()" id="to-page-error" role="alert" class="text-3xs font-bold text-red-500 dark:text-red-400 mt-1 animate-shake">
+          {{ toPageError() }}
+        </p>
+      </div>
+    </div>
+
+    <!-- Range relationship error (Cross-field) -->
+    <p *ngIf="rangeRelationshipError()" id="range-relationship-error" role="alert" class="text-xs font-bold text-red-500 dark:text-red-400 text-center mt-1 animate-shake">
+      {{ rangeRelationshipError() }}
+    </p>
+
+    <!-- Add Button -->
+    <button 
+      type="button"
+      (click)="addPageRange()"
+      [disabled]="!isPageRangeFormValid"
+      class="w-full py-2.5 rounded-xl bg-gold hover:bg-gold-hover disabled:opacity-30 disabled:pointer-events-none text-white text-xs font-extrabold transition-all duration-200 cursor-pointer shadow-sm"
+    >
+      إضافة الصفحات
+    </button>
+
+    <!-- Duplicate range error (or other general error) -->
+    <p *ngIf="duplicateError()" id="duplicate-error" role="alert" class="text-xs font-bold text-red-500 dark:text-red-400 text-center mt-2 animate-shake">
+      {{ duplicateError() }}
+    </p>
+
+    <!-- Success feedback -->
+    <p *ngIf="pageRangeSuccess()" class="text-xs font-bold text-emerald-500 text-center mt-2">
+      ✓ تم إضافة نطاق الصفحات بنجاح
+    </p>
+
+  </div>
+</div>

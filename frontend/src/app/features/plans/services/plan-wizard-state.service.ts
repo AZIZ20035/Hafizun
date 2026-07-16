@@ -20,6 +20,9 @@ export class PlanWizardStateService {
   // Draft State Signal
   readonly draft = signal<PlanWizardDraft>(this.loadDraft());
 
+  // Custom Goal Dialog/Overlay Open State
+  readonly customGoalOverlayOpen = signal<boolean>(false);
+
   // Computed properties for step validation
   readonly isGoalValid = computed(() => {
     return this.draft().goal !== null;
