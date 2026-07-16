@@ -60,9 +60,8 @@ export class LoginComponent {
   }
 
   onGoogleLogin(): void {
-    // Google OAuth — will be integrated with backend endpoint
-    // For now, this serves as the UI trigger point
-    console.log('Google OAuth login triggered');
+    window.location.href =
+      'https://localhost:5001/api/google/login';
   }
 
   /** Helper for template field validation */
