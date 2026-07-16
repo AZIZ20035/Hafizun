@@ -97,3 +97,18 @@ Avoid simple lists or standard cards. Use these elite UI/UX patterns:
 *   **Ambient Glow Overlays:** Use absolute-positioned, rounded divs with large blur filters and low-opacity gold backgrounds to simulate premium stage lighting.
 *   **Seamless Marquee Ticker:** For high-value stats or feature indicators, use infinite scrolling ticker ribbons with edge-fade gradient masks to mask raw left/right cuts.
 *   **Bottom Sheet Modals (Mobile UX):** On mobile, modal screens should slide up from the bottom of the screen (bottom sheets) with rounded top corners, rather than appearing as a standard centered pop-up box.
+
+---
+
+## 9. Architectural & Component Structure Guidelines
+To keep the codebase maintainable, modular, and easy to test, follow these architectural constraints:
+
+*   **Deconstruct Large Views (No Monoliths):** Big dashboard pages, feature paths, or marketing sections (like the Landing Page) must not be written as a single monolithic component file.
+    *   **Rule:** Break down complex templates into smaller, dedicated sub-components.
+    *   **Organization:** Create a `/components` subfolder inside the feature module directory (e.g., `src/app/features/hello/components/`) to store these nested views.
+*   **Smart vs. Presentational Component Pattern:**
+    *   **Smart (Orchestrator) Component:** The parent view component (e.g., `landing.component.ts`) should act as the coordinator. It manages API state, routing actions, authentication checks, and binds general data streams.
+    *   **Presentational (Dumb) Components:** Children (e.g., `hero`, `about-us`, `bento-features`) must focus on layout presentation and visual details. They receive inputs (`@Input` / Signal inputs) and notify the parent of events (`@Output` / output emitters) rather than managing backend network requests directly.
+*   **CSS Scoping and Encapsulation:**
+    *   Write page-specific styles directly in the component's `.css` stylesheet. Avoid writing inline `<style>` tags or arbitrary inline styles in HTML templates.
+    *   Only styles shared globally (such as custom form designs like `.auth-card` inputs, main layout shells, and shared structural keyframes) should live inside the global `src/styles.css` file.
