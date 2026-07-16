@@ -5,6 +5,7 @@ import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angula
 import { AuthService } from '@core/services/auth.service';
 import { ThemeService } from '@core/services/theme.service';
 import { HttpErrorResponse } from '@angular/common/http';
+import { ErrorCode } from '@shared/models/auth.model';
 
 @Component({
   selector: 'app-login',
@@ -42,19 +43,23 @@ export class LoginComponent {
     this.isLoading.set(true);
     this.errorMessage.set('');
 
-    this.authService.login(this.loginForm.value).subscribe({
-      next: () => {
+    const credentials = {
+      ...this.loginForm.value,
+      rememberMe: Boolean(this.loginForm.value.rememberMe),
+    };
+
+    this.authService.login(credentials).subscribe({
+      next: (res: any) => {
+        this.isLoading.set(false);
+        if (res && res.isSuccess === false) {
+          this.errorMessage.set(this.getArabicErrorMessage(res));
+          return;
+        }
         this.router.navigate(['/app/today']);
       },
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);
-        if (err.status === 401) {
-          this.errorMessage.set('البريد الإلكتروني أو كلمة المرور غير صحيحة');
-        } else if (err.status === 0) {
-          this.errorMessage.set('لا يمكن الاتصال بالخادم. تحقق من اتصالك بالإنترنت');
-        } else {
-          this.errorMessage.set(err.error?.message || 'حدث خطأ غير متوقع. حاول مرة أخرى');
-        }
+        this.errorMessage.set(this.getArabicErrorMessage(err.error, err.status));
       },
     });
   }
@@ -87,5 +92,92 @@ export class LoginComponent {
       return `كلمة المرور يجب أن تكون ${min} أحرف على الأقل`;
     }
     return '';
+  }
+
+  /**
+   * Resolves generic backend EndpointResponse<T> messages and error codes to clear Arabic error text.
+   */
+  private getArabicErrorMessage(payload: any, status?: number): string {
+    if (status === 0) {
+      return 'لا يمكن الاتصال بالخادم. تحقق من اتصالك بالإنترنت وتأكد من تشغيل الخادم على https://localhost:5001';
+    }
+
+    if (payload && typeof payload === 'object') {
+      const msg = typeof payload.message === 'string' ? payload.message.trim() : '';
+      const code: number = payload.errorCode !== undefined ? Number(payload.errorCode) : -1;
+
+      // 1. If backend returned an Arabic message directly, display it
+      if (msg && /[\u0600-\u06FF]/.test(msg)) {
+        return msg;
+      }
+
+      // 2. Map common English error messages to natural Arabic
+      if (msg) {
+        const lower = msg.toLowerCase();
+        if (
+          lower.includes('invalid credential') ||
+          lower.includes('invalid email') ||
+          lower.includes('incorrect password') ||
+          lower.includes('user not found') ||
+          lower.includes('login failed')
+        ) {
+          return 'البريد الإلكتروني أو كلمة المرور غير صحيحة';
+        }
+        if (lower.includes('locked out') || lower.includes('account locked')) {
+          return 'تم قفل الحساب مؤقتاً لتكرار محاولات الدخول الخاطئة. يرجى المحاولة لاحقاً';
+        }
+        if (lower.includes('not confirmed') || lower.includes('not verified')) {
+          return 'يرجى تأكيد البريد الإلكتروني قبل تسجيل الدخول';
+        }
+        if (lower.includes('disabled') || lower.includes('inactive')) {
+          return 'تم تعطيل هذا الحساب. يرجى التواصل مع الدعم الفني';
+        }
+      }
+
+      // 3. Map by backend ErrorCode or HTTP status code
+      if (code === ErrorCode.Unauthorized || status === 401) {
+        return 'بيانات تسجيل الدخول غير صحيحة أو غير مكتملة';
+      }
+      if (code === ErrorCode.Forbidden || status === 403) {
+        return 'ليس لديك صلاحية للقيام بهذه العملية، أو أن الحساب غير مفعل';
+      }
+      if (code === ErrorCode.NotFound || status === 404) {
+        return 'الحساب المطلوب غير موجود أو تم حذفه';
+      }
+      if (
+        code === ErrorCode.BadRequest ||
+        code === ErrorCode.UnprocessableEntity ||
+        status === 400 ||
+        status === 422
+      ) {
+        if (payload.errors && typeof payload.errors === 'object') {
+          const firstKey = Object.keys(payload.errors)[0];
+          const firstMsg =
+            firstKey && Array.isArray(payload.errors[firstKey])
+              ? payload.errors[firstKey][0]
+              : null;
+          if (firstMsg && /[\u0600-\u06FF]/.test(firstMsg)) return firstMsg;
+        }
+        return 'بيانات تسجيل الدخول غير صحيحة أو غير مكتملة';
+      }
+      if (code === ErrorCode.Conflict || status === 409) {
+        return 'يوجد تعارض في بيانات الحساب';
+      }
+      if (code === ErrorCode.Timeout || status === 408) {
+        return 'انتهت مهلة الاتصال بالخادم. يرجى المحاولة مرة أخرى';
+      }
+      if (code === ErrorCode.InternalServerError || status === 500) {
+        return 'حدث خطأ داخلي في الخادم. يرجى المحاولة لاحقاً';
+      }
+      if (code === ErrorCode.ServiceUnavailable || status === 503) {
+        return 'الخدمة غير متاحة حالياً بسبب أعمال الصيانة. يرجى المحاولة لاحقاً';
+      }
+    }
+
+    if (status === 401) return 'بيانات تسجيل الدخول غير صحيحة أو غير مكتملة';
+    if (status === 403) return 'ليس لديك صلاحية للقيام بهذه العملية';
+    if (status === 500) return 'حدث خطأ داخلي في الخادم. يرجى المحاولة لاحقاً';
+
+    return 'فشل تسجيل الدخول. يرجى التحقق من صحة البيانات والمحاولة مرة أخرى';
   }
 }

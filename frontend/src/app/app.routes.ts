@@ -13,6 +13,11 @@ export const routes: Routes = [
       import('./features/auth/auth.routes').then((m) => m.authRoutes),
   },
   {
+    path: 'plans',
+    loadChildren: () =>
+      import('./features/plans/plans.routes').then((m) => m.plansRoutes),
+  },
+  {
     path: 'app',
     component: DashboardLayoutComponent,
     children: [
@@ -63,6 +68,13 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/maintenance/maintenance.component').then(
         (m) => m.MaintenanceComponent
+      ),
+  },
+  {
+    path: 'not-found',
+    loadComponent: () =>
+      import('./features/not-found/not-found.component').then(
+        (m) => m.NotFoundComponent
       ),
   },
   {

@@ -12,6 +12,7 @@ import {
 import { AuthService } from '@core/services/auth.service';
 import { ThemeService } from '@core/services/theme.service';
 import { HttpErrorResponse } from '@angular/common/http';
+import { ErrorCode, RegisterRequest } from '@shared/models/auth.model';
 
 @Component({
   selector: 'app-register',
@@ -71,20 +72,81 @@ export class RegisterComponent {
     this.isLoading.set(true);
     this.errorMessage.set('');
 
-    this.authService.register(this.registerForm.value).subscribe({
-      next: () => {
-        this.router.navigate(['/app/today']);
+    const { fullName, userName, email, phoneNumber, password } = this.registerForm.value;
+    const requestPayload: RegisterRequest = {
+      fullName: fullName || '',
+      userName: userName || '',
+      email: email || '',
+      phoneNumber: phoneNumber || '',
+      password: password || '',
+    };
+
+    this.authService.register(requestPayload).subscribe({
+      next: (res) => {
+        this.isLoading.set(false);
+        if (res && res.isSuccess === false) {
+          if (res.errorCode === ErrorCode.InternalServerError) {
+            this.router.navigate(['/server-error']);
+            return;
+          }
+          if (res.errorCode === ErrorCode.ServiceUnavailable) {
+            this.router.navigate(['/maintenance']);
+            return;
+          }
+          if (res.errorCode === ErrorCode.NotFound) {
+            this.router.navigate(['/not-found']);
+            return;
+          }
+          if (res.errorCode === ErrorCode.Forbidden) {
+            this.router.navigate(['/forbidden']);
+            return;
+          }
+          if (res.errorCode === ErrorCode.Unauthorized) {
+            this.authService.logout();
+            return;
+          }
+
+          this.errorMessage.set(
+            res.message || this.getErrorMessageByErrorCode(res.errorCode)
+          );
+          return;
+        }
+
+        if (this.authService.isLoggedIn() || (res?.data && typeof res.data === 'string' && res.data.length > 20)) {
+          this.router.navigate(['/app/today']);
+        } else {
+          this.router.navigate(['/auth/login']);
+        }
       },
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);
-        if (err.status === 409 || err.status === 400) {
-          this.errorMessage.set(
-            err.error?.message || 'البريد الإلكتروني أو اسم المستخدم مسجل بالفعل'
-          );
+        const errorBody = err.error;
+        const code: number = errorBody?.errorCode ?? -1;
+
+        if (
+          err.status === 500 || code === ErrorCode.InternalServerError ||
+          err.status === 503 || code === ErrorCode.ServiceUnavailable ||
+          err.status === 404 || code === ErrorCode.NotFound ||
+          err.status === 403 || code === ErrorCode.Forbidden ||
+          err.status === 401 || code === ErrorCode.Unauthorized
+        ) {
+          return;
+        }
+
+        if (errorBody && typeof errorBody === 'object' && errorBody.message) {
+          this.errorMessage.set(errorBody.message);
+        } else if (errorBody && typeof errorBody === 'object' && errorBody.errors) {
+          const firstErrorKey = Object.keys(errorBody.errors)[0];
+          const firstErrorMsg = firstErrorKey ? errorBody.errors[firstErrorKey][0] : null;
+          this.errorMessage.set(firstErrorMsg || 'بيانات التسجيل غير صحيحة');
+        } else if (errorBody && typeof errorBody === 'object' && errorBody.errorCode !== undefined) {
+          this.errorMessage.set(this.getErrorMessageByErrorCode(errorBody.errorCode));
+        } else if (err.status === 409 || err.status === 400) {
+          this.errorMessage.set(errorBody?.message || 'البريد الإلكتروني أو اسم المستخدم مسجل بالفعل');
         } else if (err.status === 0) {
-          this.errorMessage.set('لا يمكن الاتصال بالخادم. تحقق من اتصالك بالإنترنت');
+          this.errorMessage.set('لا يمكن الاتصال بالخادم. تحقق من اتصالك بالإنترنت وتأكد من تشغيل الخادم على https://localhost:5001');
         } else {
-          this.errorMessage.set(err.error?.message || 'حدث خطأ غير متوقع. حاول مرة أخرى');
+          this.errorMessage.set(errorBody?.message || 'حدث خطأ غير متوقع. حاول مرة أخرى');
         }
       },
     });
@@ -146,5 +208,28 @@ export class RegisterComponent {
     if (control.errors['passwordMismatch']) return 'كلمتا المرور غير متطابقتين';
 
     return '';
+  }
+
+  private getErrorMessageByErrorCode(code: number | ErrorCode): string {
+    switch (code) {
+      case ErrorCode.Conflict:
+        return 'البريد الإلكتروني أو اسم المستخدم مسجل بالفعل';
+      case ErrorCode.BadRequest:
+      case ErrorCode.UnprocessableEntity:
+        return 'بيانات التسجيل غير صحيحة أو غير مكتملة';
+      case ErrorCode.Unauthorized:
+        return 'غير مصرح للقيام بهذه العملية';
+      case ErrorCode.Forbidden:
+        return 'ليس لديك صلاحية للقيام بهذه العملية';
+      case ErrorCode.NotFound:
+        return 'الرابط أو المورد المطلوب غير موجود';
+      case ErrorCode.Timeout:
+        return 'انتهت مهلة الاتصال بالخادم';
+      case ErrorCode.InternalServerError:
+      case ErrorCode.ServiceUnavailable:
+        return 'حدث خطأ في الخادم. يرجى المحاولة لاحقاً';
+      default:
+        return 'حدث خطأ أثناء التسجيل. حاول مرة أخرى';
+    }
   }
 }
