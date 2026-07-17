@@ -1,5 +1,4 @@
-﻿using Hafizun.Common.Constants.Routes;
-using Hafizun.Common.Contracts;
+﻿using Hafizun.Common.Contracts;
 using Hafizun.Common.options;
 using Hafizun.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
@@ -27,8 +26,11 @@ namespace Hafizun.Common.Services
         {
             var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
             var encodedToken = Uri.EscapeDataString(token);
-            var baseUrl = _emailSettings.AppBaseUrl.TrimEnd('/');
-            var confirmationLink = $"{baseUrl}{ApiRoutes.ConfirmEmail.Get}?userId={user.Id}&token={encodedToken}";
+            var frontendBase = string.IsNullOrWhiteSpace(_emailSettings.FrontendBaseUrl)
+                ? _emailSettings.AppBaseUrl
+                : _emailSettings.FrontendBaseUrl;
+            var baseUrl = frontendBase.TrimEnd('/');
+            var confirmationLink = $"{baseUrl}/auth/email-confirmed?userId={user.Id}&token={encodedToken}";
 
             var subject = "Confirm your Hafizun email";
             var body = $"""
