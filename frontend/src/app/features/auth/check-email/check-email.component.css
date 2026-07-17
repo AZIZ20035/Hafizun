@@ -1,0 +1,104 @@
+.check-email-card .check-email-icon {
+  background: rgba(207, 168, 60, 0.14);
+  color: #aa7c11;
+  box-shadow: 0 0 24px rgba(207, 168, 60, 0.18);
+}
+
+.check-email-inbox {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.95rem 1rem;
+  margin-bottom: 1.1rem;
+  border-radius: 0.9rem;
+  border: 1px solid rgba(207, 168, 60, 0.28);
+  background:
+    radial-gradient(circle at top right, rgba(243, 229, 171, 0.28), transparent 55%),
+    rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(8px);
+}
+
+:host-context([data-theme="dark"]) .check-email-inbox {
+  background:
+    radial-gradient(circle at top left, rgba(207, 168, 60, 0.14), transparent 60%),
+    rgba(13, 13, 13, 0.55);
+  border-color: rgba(207, 168, 60, 0.38);
+  box-shadow: inset 0 0 0 1px rgba(207, 168, 60, 0.06);
+}
+
+.check-email-inbox__label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+:host-context([data-theme="dark"]) .check-email-inbox__label {
+  color: rgba(250, 249, 245, 0.62);
+}
+
+.check-email-inbox__address {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #aa7c11;
+  word-break: break-all;
+  line-height: 1.4;
+}
+
+:host-context([data-theme="dark"]) .check-email-inbox__address {
+  color: #f3e5ab;
+}
+
+.check-email-steps {
+  margin: 0 0 1.25rem;
+  padding-inline-start: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.55;
+}
+
+:host-context([data-theme="dark"]) .check-email-steps {
+  color: rgba(250, 249, 245, 0.68);
+}
+
+.check-email-steps li::marker {
+  color: #cfa83c;
+  font-weight: 800;
+}
+
+/* Resend button — spinner + dark-mode disabled/cooldown */
+.check-email-resend-btn .auth-spinner {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+  color: currentColor;
+}
+
+.check-email-resend-btn:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+  transform: none;
+  filter: none;
+}
+
+:host-context([data-theme="light"]) .check-email-resend-btn:disabled {
+  background: linear-gradient(135deg, #3f3f46, #27272a);
+  color: rgba(229, 195, 101, 0.72);
+  border-color: rgba(207, 168, 60, 0.22);
+  box-shadow: none;
+}
+
+:host-context([data-theme="dark"]) .check-email-resend-btn:disabled {
+  background: linear-gradient(135deg, rgba(207, 168, 60, 0.42) 0%, rgba(170, 124, 17, 0.48) 100%);
+  color: rgba(13, 13, 13, 0.78);
+  border-color: rgba(243, 229, 171, 0.28);
+  box-shadow: none;
+}
+
+:host-context([data-theme="dark"]) .check-email-resend-btn:disabled .auth-spinner {
+  color: #0d0d0d;
+}
+

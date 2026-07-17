@@ -19,6 +19,13 @@ export const authRoutes: Routes = [
           ),
       },
       {
+        path: 'check-email',
+        loadComponent: () =>
+          import('./check-email/check-email.component').then(
+            (m) => m.CheckEmailComponent
+          ),
+      },
+      {
         path: '',
         redirectTo: 'login',
         pathMatch: 'full',
