@@ -28,5 +28,8 @@ export class AuthLayoutComponent {
 
   readonly isRegisterPage = computed(() => (this.url() ?? '').includes('/auth/register'));
   readonly isLoginPage = computed(() => (this.url() ?? '').includes('/auth/login'));
-  readonly isAuthFormPage = computed(() => this.isRegisterPage() || this.isLoginPage());
+  readonly isCheckEmailPage = computed(() => (this.url() ?? '').includes('/auth/check-email'));
+  readonly isAuthFormPage = computed(
+    () => this.isRegisterPage() || this.isLoginPage() || this.isCheckEmailPage()
+  );
 }

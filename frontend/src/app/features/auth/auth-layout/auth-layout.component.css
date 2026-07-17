@@ -243,6 +243,10 @@
   .auth-page--login .auth-card-wrapper {
     max-width: 480px;
   }
+
+  .auth-page--check-email .auth-card-wrapper {
+    max-width: 480px;
+  }
 }
 
 /* ── RIGHT Side: Theme-aware Brand Icon & Astrolabe Orbits ──────────────── */
