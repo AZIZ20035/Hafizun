@@ -8,6 +8,8 @@ using Hafizun.Domain.Entities;
 using Hafizun.Features.Authentication.Login;
 using Hafizun.Features.Authentication.Register;
 using Hafizun.Persistence;
+using MediatR;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -31,6 +33,42 @@ namespace Hafizun
 			builder.Services.AddDbContext<AppDbContext>(options =>
 					options.UseSqlServer(builder.Configuration.GetConnectionString("MonsterConnection")));
 
+			builder.Services.AddAuthentication(options =>
+			{
+				options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme; 
+				options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+			}).AddJwtBearer(option =>
+			{
+				option.TokenValidationParameters = new TokenValidationParameters
+				{
+					ValidateIssuer = true,
+					ValidIssuer = builder.Configuration["Jwt:Issuer"],
+
+					ValidateAudience = true,
+					ValidAudience = builder.Configuration["Jwt:Audience"],
+
+					ValidateLifetime = true,
+
+					ValidateIssuerSigningKey = true,
+					IssuerSigningKey = new SymmetricSecurityKey(
+						Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"])),
+
+					ClockSkew = TimeSpan.Zero
+				};
+			})
+			.AddGoogle(options =>
+			{
+				options.ClientId = Environment.GetEnvironmentVariable("GOOGLE_CLIENT_ID")
+					?? throw new InvalidOperationException("GOOGLE_CLIENT_ID is missing.");
+
+				options.ClientSecret = Environment.GetEnvironmentVariable("GOOGLE_CLIENT_SECRET")
+					?? throw new InvalidOperationException("GOOGLE_CLIENT_SECRET is missing.");
+
+				options.CallbackPath = "/signin-google";
+			});
+
+			builder.Services.AddMediatR(typeof(Program).Assembly); 
+
 
 			// DI Container Configuration
 			builder.Services.AddScoped<RegisterHandler>();
@@ -39,8 +77,10 @@ namespace Hafizun
             
 			builder.Services.AddAuthorization();
 
-            // Register Identity......
-            builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
+			builder.Services.AddMemoryCache();
+
+			// Register Identity......
+			builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
 			{
 				options.Password.RequiredLength = 8;
 				options.Password.RequireNonAlphanumeric = true;
@@ -61,27 +101,6 @@ namespace Hafizun
 			// JWT Configuration......
 			builder.Services.Configure<JwtOptions>(
 				builder.Configuration.GetSection(JwtOptions.SectionName));
-
-			builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-				.AddJwtBearer(option =>
-				{
-					option.TokenValidationParameters = new TokenValidationParameters
-					{
-						ValidateIssuer = true,
-						ValidIssuer = builder.Configuration["Jwt:Issuer"],
-
-						ValidateAudience = true,
-						ValidAudience = builder.Configuration["Jwt:Audience"],
-
-						ValidateLifetime = true,
-
-						ValidateIssuerSigningKey = true,
-						IssuerSigningKey = new SymmetricSecurityKey(
-							Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"])),
-
-						ClockSkew = TimeSpan.Zero
-					};
-				});
 
 
             // FluentValidation Configuration

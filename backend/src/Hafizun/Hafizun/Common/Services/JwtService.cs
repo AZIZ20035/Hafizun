@@ -1,6 +1,7 @@
 ﻿using Hafizun.Common.Contracts;
 using Hafizun.Common.Options;
 using Hafizun.Domain.Entities;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
@@ -12,10 +13,12 @@ namespace Hafizun.Common.Services
     public class JwtService : IJwtService
     {
         private readonly JwtOptions jwtOptions;
+		private readonly IMemoryCache _cache;
 
-        public JwtService(IOptions<JwtOptions> options)
+		public JwtService(IOptions<JwtOptions> options,IMemoryCache memoryCache)
         {
             jwtOptions = options.Value;
+            _cache = memoryCache;
         }
 
         public string GenerateAccessToken(AppUser user, bool rememberMe)
@@ -47,9 +50,33 @@ namespace Hafizun.Common.Services
             return new JwtSecurityTokenHandler().WriteToken(token);
         }
 
-        public void GenerateRefreshToken()
+		public string GenerateExchangeCode(string token)
+		{
+			var code = Guid.NewGuid().ToString("N");
+
+			_cache.Set(
+				code,
+				token,
+				TimeSpan.FromMinutes(2));
+
+			return code;
+		}
+
+		public void GenerateRefreshToken()
         {
             throw new NotImplementedException();
         }
-    }
+
+		public bool TryRedeemExchangeCode(string code, out string token)
+		{
+			if (_cache.TryGetValue(code, out token))
+			{
+				_cache.Remove(code); 
+				return true;
+			}
+
+			token = null!;
+			return false;
+		}
+	}
 }
