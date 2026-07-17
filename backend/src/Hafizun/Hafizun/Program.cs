@@ -93,7 +93,8 @@ namespace Hafizun
 			builder.Services.AddScoped<RegisterHandler>();
 			builder.Services.AddScoped<LoginHandler>();
 			builder.Services.AddScoped<IJwtService, JwtService>();
-            
+			builder.Services.AddScoped<Hafizun.Common.Contracts.IOtpService, Hafizun.Common.Services.OtpService>();
+
 			builder.Services.AddAuthorization();
 
 			builder.Services.AddMemoryCache();

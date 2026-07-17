@@ -10,16 +10,14 @@ using System.Text;
 
 namespace Hafizun.Common.Services
 {
-    public class JwtService : IJwtService
-    {
-        private readonly JwtOptions jwtOptions;
-		private readonly IMemoryCache _cache;
+	public class JwtService : IJwtService
+	{
+		private readonly JwtOptions jwtOptions;
 
-		public JwtService(IOptions<JwtOptions> options,IMemoryCache memoryCache)
-        {
-            jwtOptions = options.Value;
-            _cache = memoryCache;
-        }
+		public JwtService(IOptions<JwtOptions> options)
+		{
+			jwtOptions = options.Value;
+		}
 
         public string GenerateAccessToken(AppUser user, bool rememberMe)
         {
@@ -50,33 +48,9 @@ namespace Hafizun.Common.Services
             return new JwtSecurityTokenHandler().WriteToken(token);
         }
 
-		public string GenerateExchangeCode(string token)
-		{
-			var code = Guid.NewGuid().ToString("N");
-
-			_cache.Set(
-				code,
-				token,
-				TimeSpan.FromMinutes(2));
-
-			return code;
-		}
-
 		public void GenerateRefreshToken()
-        {
-            throw new NotImplementedException();
-        }
-
-		public bool TryRedeemExchangeCode(string code, out string token)
 		{
-			if (_cache.TryGetValue(code, out token))
-			{
-				_cache.Remove(code); 
-				return true;
-			}
-
-			token = null!;
-			return false;
+			throw new NotImplementedException();
 		}
 	}
 }
