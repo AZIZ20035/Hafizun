@@ -163,16 +163,81 @@
 @media (min-width: 1024px) {
   .auth-split-container {
     flex-direction: row;
-    justify-content: space-around;
-    padding: 1rem 3rem 1rem;
-    gap: 3rem;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem clamp(1.5rem, 4vw, 3.5rem);
+    gap: clamp(2rem, 5vw, 4.5rem);
   }
 }
 
 @media (min-width: 1280px) {
   .auth-split-container {
-    padding: 1rem 6rem 1rem;
-    gap: 4.5rem;
+    padding: 1rem clamp(2.5rem, 6vw, 5.5rem);
+    gap: clamp(2.75rem, 6vw, 5.5rem);
+  }
+}
+
+/* Soft vertical separator between brand and form (desktop) */
+.auth-split-divider {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .auth-split-divider {
+    display: block;
+    width: 1px;
+    align-self: stretch;
+    max-height: min(68vh, 34rem);
+    margin-block: auto;
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      rgba(207, 168, 60, 0.28) 20%,
+      rgba(207, 168, 60, 0.45) 50%,
+      rgba(207, 168, 60, 0.28) 80%,
+      transparent 100%
+    );
+    flex-shrink: 0;
+  }
+
+  [data-theme="dark"] .auth-split-divider {
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      rgba(243, 229, 171, 0.18) 20%,
+      rgba(207, 168, 60, 0.35) 50%,
+      rgba(243, 229, 171, 0.18) 80%,
+      transparent 100%
+    );
+  }
+}
+
+/* Register: keep page height, give form more room, calm the brand scale */
+@media (min-width: 1024px) {
+  .auth-page--register .auth-brand-side {
+    flex: 0.9;
+    max-width: 26rem;
+  }
+
+  .auth-page--register .auth-brand-visual {
+    width: min(280px, 32vw);
+  }
+
+  .auth-page--register .auth-brand-title {
+    font-size: 2.15rem;
+  }
+
+  .auth-page--register .auth-form-side-container {
+    flex: 1.15;
+    max-width: 36rem;
+  }
+
+  .auth-page--register .auth-card-wrapper {
+    max-width: 560px;
+  }
+
+  .auth-page--register .auth-split-container {
+    gap: clamp(2.25rem, 5.5vw, 5rem);
   }
 }
 
