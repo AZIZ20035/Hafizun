@@ -28,7 +28,7 @@ To preserve brand cohesion, the application must stay clean and unified. Do not 
 | **Gold (Dark)** | `#aa7c11` | Dark gold for text contrast or hover borders. |
 | **Gold (Bright)**| `#ffd700` | Bright gold for high-attention interactive points. |
 
-*Note: Theme switching should target `[data-theme="dark"]` and `[data-theme="light"]` wrapper properties.*
+*Note: Theme switching should target `[data-theme="dark"]` and `[data-theme="light"]` wrapper properties. See **Section 10** — both themes are mandatory, never light-only or dark-only.*
 
 ---
 
@@ -112,3 +112,50 @@ To keep the codebase maintainable, modular, and easy to test, follow these archi
 *   **CSS Scoping and Encapsulation:**
     *   Write page-specific styles directly in the component's `.css` stylesheet. Avoid writing inline `<style>` tags or arbitrary inline styles in HTML templates.
     *   Only styles shared globally (such as custom form designs like `.auth-card` inputs, main layout shells, and shared structural keyframes) should live inside the global `src/styles.css` file.
+
+---
+
+## 10. STRICT RULE: Dual Theme — Light & Dark Must Work Together
+Every new or updated UI surface MUST be designed and styled for **both** `[data-theme="light"]` and `[data-theme="dark"]` at the same time. Shipping a component that only looks correct in one theme is a rule violation.
+
+*   **Design both themes in the same change:** Do not finish light mode first and “add dark later.” Backgrounds, text, borders, icons, buttons, inputs, banners, toasts, spinners, disabled/loading states, and hover/focus states must all have intentional light and dark variants.
+*   **Use the brand palette for both themes:**
+    *   **Light:** Marble (`#faf9f5`) surfaces, Charcoal (`#1a1a1a`) text, Gold accents.
+    *   **Dark:** Kiswah (`#0d0d0d`) / deep charcoal surfaces, Marble / light-gold readable text, Gold accents (`#cfa83c`, `#f3e5ab`).
+    *   Never rely on default browser colors, raw red/green/blue, or semi-transparent white boxes that become washed-out panels in dark mode.
+*   **Theme targeting (Angular encapsulation):**
+    *   Theme is applied on `document.documentElement` via `data-theme` (`ThemeService`).
+    *   In **component-scoped CSS**, prefer `:host-context([data-theme="dark"])` / `:host-context([data-theme="light"])` so dark/light overrides actually apply.
+    *   In **global** `styles.css`, use `[data-theme="dark"] ...` / `[data-theme="light"] ...`.
+    *   Prefer CSS variables / shared tokens when available; do not hard-code a single theme’s colors as the only style.
+*   **Contrast & states:** Labels, muted text, email/info boxes, primary buttons, disabled buttons, and loading spinners must remain readable in both themes (WCAG-minded contrast). Spinners must use visible SVG/`currentColor`, not empty animated elements.
+*   **No theme-blind shortcuts:** Avoid `opacity`-only “fixes” that make gold buttons look muddy in dark mode, or light glass panels that stay bright on Kiswah backgrounds.
+
+---
+
+## 11. STRICT RULE: Verify New Components Against These Rules
+After creating or significantly changing any component, the agent MUST **test and self-review** before considering the work done. Do not hand off untested UI.
+
+### Required verification steps
+1. **Run / open the screen** in the app (or rebuild and navigate to the route) so the component is actually visible.
+2. **Toggle Light and Dark** with the theme switch and confirm both look correct (see Section 10).
+3. **Check interactive states:** default, hover, `:active`/pressed, focus-visible, disabled, loading/spinner, error, and empty states if they exist.
+4. **Check responsive behavior:** mobile-first layout, then wider breakpoints; touch targets ≥ 48×48px.
+5. **Walk the AGENTS checklist** below and fix any failure before finishing.
+
+### Post-component compliance checklist
+```
+Component QA (must pass before delivery):
+- [ ] Light mode: backgrounds, text, borders, icons, CTAs all readable and on-brand
+- [ ] Dark mode: same elements readable; no leftover light-only panels or low-contrast labels
+- [ ] Colors only from the Hafizun palette (Section 2) — no generic blue/red/green
+- [ ] No emojis; SVG icons only (Section 4)
+- [ ] No Quranic verses inside images (Section 5)
+- [ ] RTL-safe spacing/alignment; Cairo for UI text
+- [ ] Loading/disabled/error states styled for BOTH themes
+- [ ] Mobile-first + reasonable desktop layout
+- [ ] Component structure follows Section 9 (scoped CSS, no monolith dump if large)
+- [ ] Theme selectors work with encapsulation (:host-context or global [data-theme])
+```
+
+*If any checklist item fails, fix it in the same task. Do not leave “dark mode polish” or “verify later” as follow-up work.*

@@ -3,6 +3,14 @@ import { AuthLayoutComponent } from './auth-layout/auth-layout.component';
 
 export const authRoutes: Routes = [
   {
+    // Standalone full-page success/error — intentionally outside AuthLayout
+    path: 'email-confirmed',
+    loadComponent: () =>
+      import('./email-confirmed/email-confirmed.component').then(
+        (m) => m.EmailConfirmedComponent
+      ),
+  },
+  {
     path: '',
     component: AuthLayoutComponent,
     children: [

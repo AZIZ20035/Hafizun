@@ -149,7 +149,9 @@ export class RegisterComponent {
         if (this.authService.isLoggedIn() || (res?.data && typeof res.data === 'string' && res.data.length > 20)) {
           this.router.navigate(['/app/today']);
         } else {
-          this.router.navigate(['/auth/login']);
+          this.router.navigate(['/auth/check-email'], {
+            queryParams: { email: requestPayload.email },
+          });
         }
       },
       error: (err: HttpErrorResponse) => {

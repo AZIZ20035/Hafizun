@@ -8,11 +8,14 @@ import { TokenService } from '@core/services/token.service';
 /**
  * Global HTTP error handler.
  * Inspects both HTTP status codes and backend `errorCode` field:
- * 401 / Unauthorized → clears token and redirects to /auth/login
- * 403 / Forbidden → redirects to /forbidden
- * 404 / NotFound → redirects to /not-found
+ * 401 / Unauthorized → clears token and redirects to /auth/login (except auth endpoints)
+ * 403 / Forbidden → redirects to /forbidden (except auth endpoints — e.g. unconfirmed email on login)
+ * 404 / NotFound → redirects to /not-found (except auth endpoints)
  * 500 / InternalServerError → redirects to /server-error
  * 503 / ServiceUnavailable → redirects to /maintenance
+ *
+ * Auth flows (login/register/confirm-email/…) must stay on their screens and handle
+ * errors locally (toast/inline), not via global error pages.
  */
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
@@ -22,10 +25,19 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
     catchError((error: HttpErrorResponse) => {
       const status = error.status;
       const errorCode: number = error.error?.errorCode ?? -1;
+      const url = req.url.toLowerCase();
 
-      const isAuthUrl = req.url.toLowerCase().includes('login') || req.url.toLowerCase().includes('register');
+      const isAuthUrl =
+        url.includes('/login') ||
+        url.includes('/register') ||
+        url.includes('/confirm-email') ||
+        url.includes('/google/');
 
-      if ((status === 401 || errorCode === ErrorCode.Unauthorized) && !isAuthUrl) {
+      if (isAuthUrl) {
+        return throwError(() => error);
+      }
+
+      if (status === 401 || errorCode === ErrorCode.Unauthorized) {
         tokenService.removeToken();
         router.navigate(['/auth/login']);
       } else if (status === 403 || errorCode === ErrorCode.Forbidden) {

@@ -47,6 +47,23 @@ export class AuthService {
     );
   }
 
+  /** Confirm email via link token */
+  confirmEmail(userId: string, token: string): Observable<ApiResponse<string>> {
+    const params = new HttpParams()
+      .set('userId', userId)
+      .set('token', token);
+    return this.api.get<ApiResponse<string>>('confirm-email', params).pipe(
+      catchError((err) => throwError(() => err))
+    );
+  }
+
+  /** Resend email confirmation link */
+  resendConfirmationEmail(email: string): Observable<ApiResponse<string>> {
+    return this.api.post<ApiResponse<string>>('confirm-email/resend', { email }).pipe(
+      catchError((err) => throwError(() => err))
+    );
+  }
+
   /** Google OAuth login */
   googleLogin(request: GoogleLoginRequest): Observable<AuthResponse> {
     return this.api.post<AuthResponse>('Auth/google-login', request).pipe(

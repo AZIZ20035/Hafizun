@@ -1,0 +1,88 @@
+<section class="confirm-stage" [attr.data-theme]="themeService.theme()" aria-live="polite">
+  <div class="confirm-stage__aurora" aria-hidden="true"></div>
+  <div class="confirm-stage__mesh" aria-hidden="true"></div>
+  <div class="confirm-stage__arc confirm-stage__arc--a" aria-hidden="true"></div>
+  <div class="confirm-stage__arc confirm-stage__arc--b" aria-hidden="true"></div>
+
+  <button
+    type="button"
+    class="confirm-theme-toggle"
+    (click)="themeService.toggleTheme()"
+    aria-label="تبديل الوضع"
+  >
+    <svg *ngIf="themeService.theme() === 'dark'" class="confirm-theme-toggle__icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+        d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+    </svg>
+    <svg *ngIf="themeService.theme() === 'light'" class="confirm-theme-toggle__icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+        d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+    </svg>
+  </button>
+
+  <!-- Loading -->
+  <div *ngIf="state() === 'loading'" class="confirm-panel confirm-panel--loading">
+    <div class="confirm-seal confirm-seal--pulse" aria-hidden="true">
+      <svg class="confirm-spinner" viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="31.4 31.4" stroke-dashoffset="10"/>
+      </svg>
+    </div>
+    <p class="confirm-kicker">جاري التحقق</p>
+    <h1 class="confirm-title">نؤكّد بريدك الآن</h1>
+    <p class="confirm-copy">لحظة واحدة نتحقق من رابط التأكيد.</p>
+  </div>
+
+  <!-- Success -->
+  <div *ngIf="state() === 'success'" class="confirm-panel">
+    <div class="confirm-seal confirm-seal--success" aria-hidden="true">
+      <span class="confirm-seal__ring"></span>
+      <span class="confirm-seal__ring confirm-seal__ring--delayed"></span>
+      <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+        <polyline points="22 4 12 14.01 9 11.01"/>
+      </svg>
+    </div>
+
+    <p class="confirm-kicker">تم بنجاح</p>
+    <h1 class="confirm-title">تم تأكيد بريدك الإلكتروني</h1>
+    <p class="confirm-copy">{{ message() || 'يمكنك الآن تسجيل الدخول والبدء في رحلتك مع حافظون.' }}</p>
+
+    <div class="confirm-actions">
+      <a routerLink="/auth/login" class="confirm-btn confirm-btn--primary">
+        <span>سجّل الدخول الآن</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
+          <polyline points="10 17 15 12 10 7"/>
+          <line x1="15" y1="12" x2="3" y2="12"/>
+        </svg>
+      </a>
+      <a routerLink="/" class="confirm-btn confirm-btn--ghost">
+        العودة إلى الصفحة الرئيسية
+      </a>
+    </div>
+  </div>
+
+  <!-- Error -->
+  <div *ngIf="state() === 'error'" class="confirm-panel">
+    <div class="confirm-seal confirm-seal--error" aria-hidden="true">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="15" y1="9" x2="9" y2="15"/>
+        <line x1="9" y1="9" x2="15" y2="15"/>
+      </svg>
+    </div>
+
+    <p class="confirm-kicker">تعذّر التأكيد</p>
+    <h1 class="confirm-title">لم نتمكن من تأكيد البريد</h1>
+    <p class="confirm-copy">{{ message() }}</p>
+
+    <div class="confirm-actions">
+      <a routerLink="/auth/login" class="confirm-btn confirm-btn--primary">
+        الذهاب لتسجيل الدخول
+      </a>
+      <a routerLink="/" class="confirm-btn confirm-btn--ghost">
+        العودة إلى الصفحة الرئيسية
+      </a>
+    </div>
+  </div>
+</section>
