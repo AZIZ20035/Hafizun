@@ -61,23 +61,26 @@ namespace Hafizun
 			// JWT Configuration......
 			builder.Services.Configure<JwtOptions>(
 				builder.Configuration.GetSection(JwtOptions.SectionName));
-
-			builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+            
+			var jwtOptions = builder.Configuration
+					.GetSection(JwtOptions.SectionName)
+					.Get<JwtOptions>() ?? throw new InvalidOperationException("JWT configuration is missing.");
+            builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 				.AddJwtBearer(option =>
 				{
 					option.TokenValidationParameters = new TokenValidationParameters
 					{
 						ValidateIssuer = true,
-						ValidIssuer = builder.Configuration["Jwt:Issuer"],
+						ValidIssuer = jwtOptions.Issuer,
 
 						ValidateAudience = true,
-						ValidAudience = builder.Configuration["Jwt:Audience"],
+						ValidAudience = jwtOptions.Audience,
 
 						ValidateLifetime = true,
 
 						ValidateIssuerSigningKey = true,
 						IssuerSigningKey = new SymmetricSecurityKey(
-							Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"])),
+							Encoding.UTF8.GetBytes(jwtOptions.Key)),
 
 						ClockSkew = TimeSpan.Zero
 					};
