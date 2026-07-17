@@ -1,11 +1,11 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink, Router } from '@angular/router';
+import { RouterLink, Router, ActivatedRoute } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { AuthService } from '@core/services/auth.service';
 import { ThemeService } from '@core/services/theme.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ErrorCode } from '@shared/models/auth.model';
+import { ErrorCode, ApiResponse } from '@shared/models/auth.model';
 
 @Component({
   selector: 'app-login',
@@ -14,11 +14,12 @@ import { ErrorCode } from '@shared/models/auth.model';
   templateUrl: './login.component.html',
   styleUrl: './login.component.css',
 })
-export class LoginComponent {
+export class LoginComponent implements OnInit {
   readonly themeService = inject(ThemeService);
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   showPassword = signal<boolean>(false);
   isLoading = signal<boolean>(false);
@@ -29,6 +30,93 @@ export class LoginComponent {
     password: ['', [Validators.required, Validators.minLength(6)]],
     rememberMe: [false],
   });
+
+  ngOnInit(): void {
+    const code = this.route.snapshot.queryParamMap.get('code');
+    const hasCodeParam = this.route.snapshot.queryParamMap.has('code');
+
+    if (hasCodeParam) {
+      if (!code) {
+        this.errorMessage.set('كود التحقق الخاص بـ Google غير صالح أو مفقود.');
+        this.clearQueryParams(['code']);
+        return;
+      }
+      this.processGoogleCallback(code);
+      return;
+    }
+
+    const errors = this.route.snapshot.queryParamMap.get('errors');
+    if (errors) {
+      this.errorMessage.set(this.translateErrorToArabic(errors));
+      this.clearQueryParams(['errors']);
+    }
+  }
+
+  private processGoogleCallback(code: string): void {
+    this.isLoading.set(true);
+    this.errorMessage.set('');
+
+    this.authService.exchangeGoogleCode(code).subscribe({
+      next: (res: ApiResponse<string>) => {
+        this.isLoading.set(false);
+        if (res && res.isSuccess === false) {
+          this.errorMessage.set(res.message || 'فشل تسجيل الدخول باستخدام Google');
+          this.clearQueryParams(['code']);
+          return;
+        }
+        this.router.navigate(['/app/today']);
+      },
+      error: (err: HttpErrorResponse) => {
+        this.isLoading.set(false);
+        const errorMsg = err.error?.message || err.message || 'فشل تسجيل الدخول باستخدام Google';
+        this.errorMessage.set(errorMsg);
+        this.clearQueryParams(['code']);
+      },
+    });
+  }
+
+  private translateErrorToArabic(engError: string): string {
+    if (!engError) return '';
+
+    if (/[\u0600-\u06FF]/.test(engError)) {
+      return engError;
+    }
+
+    const lower = engError.toLowerCase();
+
+    const emailNotFoundMatch = engError.match(/User with email\s+([^\s]+)\s+not found/i);
+    if (emailNotFoundMatch && emailNotFoundMatch[1]) {
+      return `المستخدم صاحب البريد الإلكتروني ${emailNotFoundMatch[1]} غير موجود.`;
+    }
+
+    if (lower.includes('not found')) {
+      return 'المستخدم غير موجود.';
+    }
+    if (lower.includes('email') && (lower.includes('not confirmed') || lower.includes('not verified'))) {
+      return 'يرجى تأكيد البريد الإلكتروني قبل تسجيل الدخول.';
+    }
+    if (lower.includes('invalid credentials') || lower.includes('incorrect password')) {
+      return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+    }
+    if (lower.includes('locked out') || lower.includes('account locked')) {
+      return 'تم قفل الحساب مؤقتاً لتكرار محاولات الدخول الخاطئة.';
+    }
+    if (lower.includes('cancelled') || lower.includes('canceled')) {
+      return 'تم إلغاء عملية تسجيل الدخول.';
+    }
+
+    return 'حدث خطأ أثناء عملية التحقق. يرجى المحاولة مرة أخرى.';
+  }
+
+  private clearQueryParams(keys: string[]): void {
+    this.router.navigate([], {
+      queryParams: {
+        ...keys.reduce((acc, key) => ({ ...acc, [key]: null }), {}),
+      },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
 
   togglePasswordVisibility(): void {
     this.showPassword.update(v => !v);
@@ -65,9 +153,8 @@ export class LoginComponent {
   }
 
   onGoogleLogin(): void {
-    // Google OAuth — will be integrated with backend endpoint
-    // For now, this serves as the UI trigger point
-    console.log('Google OAuth login triggered');
+    window.location.href =
+      'https://localhost:5001/api/google/login';
   }
 
   /** Helper for template field validation */

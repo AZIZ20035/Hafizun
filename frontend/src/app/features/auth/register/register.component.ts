@@ -187,8 +187,8 @@ export class RegisterComponent {
   }
 
   onGoogleSignup(): void {
-    // Google OAuth — will be integrated with backend endpoint
-    console.log('Google OAuth signup triggered');
+    window.location.href =
+      'https://localhost:5001/api/google/register';
   }
 
   /** Password strength meter (0–4) */
