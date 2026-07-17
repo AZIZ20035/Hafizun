@@ -38,6 +38,15 @@ namespace Hafizun.Features.Authentication.Login
                     );
             }
 
+            if (!user.EmailConfirmed)
+            {
+                return Results.BadRequest(
+                    EndpointResponse<string>.Failure(
+                        "",
+                        "يرجى تأكيد البريد الإلكتروني قبل تسجيل الدخول",
+                        ErrorCode.Forbidden));
+            }
+
             var token = jwtService.GenerateAccessToken(user, command.RememberMe);
 
             var response = new LoginResponse

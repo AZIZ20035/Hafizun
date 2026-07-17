@@ -23,13 +23,13 @@ namespace Hafizun.Features.OAuth.Google.GoogleRegisterCallback
 			{
 				AppUser user = new AppUser
 				{
-
 					UserName = request.Email,
 					Email = request.Email,
 					FullName = request.FullName,
 					CreatedAt = DateTime.UtcNow,
 					NormalizedEmail = request.Email.ToUpper(),
-					NormalizedUserName = request.Email.ToUpper()
+					NormalizedUserName = request.Email.ToUpper(),
+					EmailConfirmed = true // Google already verified the email
 				};
 				await _userManager.CreateAsync(user);
 
