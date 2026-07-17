@@ -39,6 +39,9 @@ namespace Hafizun
 			builder.Services.AddDbContext<AppDbContext>(options =>
 					options.UseSqlServer(builder.Configuration.GetConnectionString("MonsterConnection")));
 
+			builder.Services.AddDbContext<QuranDbContext>(options =>
+					options.UseSqlite(builder.Configuration.GetConnectionString("QuranConnection")));
+
 			// register the options of emailSettings 
 			builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection(EmailSettings.SectionName));
             builder.Services.AddScoped<IEmailService, SmtpEmailService>();
