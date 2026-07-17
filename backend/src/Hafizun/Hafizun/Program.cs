@@ -1,15 +1,23 @@
+using FluentValidation;
 using Hafizun.Api.Common.Middleware;
 using Hafizun.Common.Contracts;
 using Hafizun.Common.Extensions;
 using Hafizun.Common.options;
+using Hafizun.Common.Options;
 using Hafizun.Common.Services;
 using Hafizun.Domain.Entities;
 using Hafizun.Features.Authentication.ConfirmEmail;
+using Hafizun.Features.Authentication.Login;
 using Hafizun.Features.Authentication.Register;
 using Hafizun.Features.Authentication.ResendConfirmationEmail;
 using Hafizun.Persistence;
+using MediatR;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 
 namespace Hafizun
 {
@@ -18,6 +26,9 @@ namespace Hafizun
 		public static void Main(string[] args)
 		{
 			var builder = WebApplication.CreateBuilder(args);
+
+			// Load local settings override if present
+			builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
 
 			// Add services to the container.
 
@@ -38,10 +49,54 @@ namespace Hafizun
 
             // DI Container Configuration
             builder.Services.AddScoped<RegisterHandler>();
+			var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
+				?? new JwtOptions();
+
+			builder.Services.AddAuthentication(options =>
+			{
+				options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme; 
+				options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+			}).AddJwtBearer(option =>
+			{
+				option.TokenValidationParameters = new TokenValidationParameters
+				{
+					ValidateIssuer = true,
+					ValidIssuer = jwtOptions.Issuer,
+
+					ValidateAudience = true,
+					ValidAudience = jwtOptions.Audience,
+
+					ValidateLifetime = true,
+
+					ValidateIssuerSigningKey = true,
+					IssuerSigningKey = new SymmetricSecurityKey(
+						Encoding.UTF8.GetBytes(jwtOptions.Key ?? string.Empty)),
+
+					ClockSkew = TimeSpan.Zero
+				};
+			})
+			.AddGoogle(options =>
+			{
+				options.ClientId = builder.Configuration["GOOGLE_CLIENT_ID"]
+					?? throw new InvalidOperationException("GOOGLE_CLIENT_ID is missing.");
+
+				options.ClientSecret = builder.Configuration["GOOGLE_CLIENT_SECRET"]
+					?? throw new InvalidOperationException("GOOGLE_CLIENT_SECRET is missing.");
+
+				options.CallbackPath = "/signin-google";
+			});
+
+			builder.Services.AddMediatR(typeof(Program).Assembly); 
 
 
+			// DI Container Configuration
+			builder.Services.AddScoped<RegisterHandler>();
+			builder.Services.AddScoped<LoginHandler>();
+			builder.Services.AddScoped<IJwtService, JwtService>();
+            
+			builder.Services.AddAuthorization();
 
-            builder.Services.AddAuthorization();
+			builder.Services.AddMemoryCache();
 
 			// Register Identity......
 			builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
@@ -71,6 +126,13 @@ namespace Hafizun
             // JWT Configuration......
 
 
+			// JWT Configuration......
+			builder.Services.Configure<JwtOptions>(
+				builder.Configuration.GetSection(JwtOptions.SectionName));
+
+
+            // FluentValidation Configuration
+            builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 
             // CORS Configuration
             builder.Services.AddCors(options =>
@@ -105,7 +167,7 @@ namespace Hafizun
             app.UseCors("FrontendPolicy");
 
 
-
+            app.UseAuthentication();
             app.UseAuthorization();
 
 			app.MapEndpoints();
