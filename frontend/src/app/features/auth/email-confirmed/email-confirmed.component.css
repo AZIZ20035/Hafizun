@@ -130,6 +130,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 0;
   animation: confirm-rise 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
@@ -137,7 +138,7 @@
   position: relative;
   width: 6.5rem;
   height: 6.5rem;
-  margin-bottom: 1.5rem;
+  margin-bottom: 2.25rem;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -208,7 +209,7 @@
 }
 
 .confirm-kicker {
-  margin: 0 0 0.45rem;
+  margin: 0 0 1rem;
   font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -221,20 +222,20 @@
 }
 
 .confirm-title {
-  margin: 0 0 0.75rem;
+  margin: 0 0 1.15rem;
   font-size: clamp(1.65rem, 5vw, 2.15rem);
   font-weight: 800;
-  line-height: 1.35;
-  max-width: 16ch;
+  line-height: 1.55;
+  max-width: 14ch;
 }
 
 .confirm-copy {
-  margin: 0 0 1.75rem;
+  margin: 0 0 2.5rem;
   font-size: 0.95rem;
   font-weight: 600;
-  line-height: 1.7;
+  line-height: 1.85;
   color: rgba(26, 26, 26, 0.68);
-  max-width: 34ch;
+  max-width: 30ch;
 }
 
 .confirm-stage[data-theme="dark"] .confirm-copy {
@@ -245,7 +246,8 @@
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 1rem;
+  margin-top: 0.25rem;
 }
 
 .confirm-btn {

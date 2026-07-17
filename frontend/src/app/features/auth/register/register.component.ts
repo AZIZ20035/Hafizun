@@ -146,13 +146,10 @@ export class RegisterComponent {
           return;
         }
 
-        if (this.authService.isLoggedIn() || (res?.data && typeof res.data === 'string' && res.data.length > 20)) {
-          this.router.navigate(['/app/today']);
-        } else {
-          this.router.navigate(['/auth/check-email'], {
-            queryParams: { email: requestPayload.email },
-          });
-        }
+        // Email/password register never returns a session token — always go to check-email.
+        this.router.navigate(['/auth/check-email'], {
+          queryParams: { email: requestPayload.email },
+        });
       },
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);

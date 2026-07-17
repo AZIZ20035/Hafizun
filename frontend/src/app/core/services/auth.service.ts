@@ -35,14 +35,9 @@ export class AuthService {
     );
   }
 
-  /** Register a new account */
+  /** Register a new account (no auto-login; email must be confirmed first) */
   register(data: RegisterRequest): Observable<RegisterResponse> {
     return this.api.post<RegisterResponse>('register', data).pipe(
-      tap((res) => {
-        if (res?.isSuccess && res.data && typeof res.data === 'string' && res.data.length > 20) {
-          this.handleToken(res.data, true);
-        }
-      }),
       catchError((err) => throwError(() => err))
     );
   }
