@@ -212,32 +212,36 @@
   }
 }
 
-/* Register: keep page height, give form more room, calm the brand scale */
+/* Login + Register: balanced brand/form spacing, calm brand scale */
 @media (min-width: 1024px) {
-  .auth-page--register .auth-brand-side {
+  .auth-page--form .auth-brand-side {
     flex: 0.9;
     max-width: 26rem;
   }
 
-  .auth-page--register .auth-brand-visual {
+  .auth-page--form .auth-brand-visual {
     width: min(280px, 32vw);
   }
 
-  .auth-page--register .auth-brand-title {
+  .auth-page--form .auth-brand-title {
     font-size: 2.15rem;
   }
 
-  .auth-page--register .auth-form-side-container {
+  .auth-page--form .auth-form-side-container {
     flex: 1.15;
     max-width: 36rem;
   }
 
-  .auth-page--register .auth-card-wrapper {
+  .auth-page--form .auth-card-wrapper {
     max-width: 560px;
   }
 
-  .auth-page--register .auth-split-container {
+  .auth-page--form .auth-split-container {
     gap: clamp(2.25rem, 5.5vw, 5rem);
+  }
+
+  .auth-page--login .auth-card-wrapper {
+    max-width: 480px;
   }
 }
 

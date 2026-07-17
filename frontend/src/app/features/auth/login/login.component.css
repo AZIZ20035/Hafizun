@@ -1,5 +1,98 @@
 /* ==========================================================================
-   Login Component — Auth Card Styling
+   Login — same professional comfort pattern as register
    ========================================================================== */
 
-/* All auth-card styles are shared via global styles.css auth section */
+:host {
+  display: block;
+}
+
+.auth-card--login {
+  max-height: calc(100vh - 4.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.45rem 1.25rem 1.35rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(207, 168, 60, 0.45) transparent;
+}
+
+@media (min-width: 640px) {
+  .auth-card--login {
+    padding: 1.6rem 1.75rem 1.45rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .auth-card--login {
+    max-height: calc(100vh - 3.75rem);
+  }
+}
+
+:host-context([data-theme="dark"]) .auth-card--login {
+  scrollbar-color: rgba(207, 168, 60, 0.35) transparent;
+}
+
+.login-header {
+  margin-bottom: 0.95rem;
+}
+
+.login-header .auth-card-icon {
+  width: 2.85rem;
+  height: 2.85rem;
+  margin-bottom: 0.45rem;
+}
+
+.login-header .auth-card-title {
+  font-size: clamp(1.35rem, 2.4vw, 1.55rem);
+  margin-bottom: 0.3rem;
+}
+
+.login-header .auth-card-subtitle {
+  font-size: 0.84rem;
+  line-height: 1.55;
+  max-width: 28ch;
+  margin-inline: auto;
+}
+
+.auth-card--login .auth-google-btn {
+  margin-bottom: 0.85rem;
+  min-height: 3rem;
+}
+
+.auth-card--login .auth-divider {
+  margin-bottom: 0.95rem;
+}
+
+.login-form {
+  gap: 0.95rem;
+}
+
+.auth-card--login .auth-field {
+  gap: 0.35rem;
+}
+
+.auth-card--login .auth-label {
+  font-size: 0.8rem;
+}
+
+.auth-input--ltr {
+  text-align: left;
+}
+
+.auth-card--login .auth-submit-btn {
+  margin-top: 0.2rem;
+  min-height: 3rem;
+}
+
+.auth-card--login .auth-switch-text {
+  margin-top: 0.95rem;
+  margin-bottom: 0;
+}
+
+.auth-card--login .auth-password-toggle {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+
+.auth-card--login .auth-remember {
+  margin-top: 0.1rem;
+}
