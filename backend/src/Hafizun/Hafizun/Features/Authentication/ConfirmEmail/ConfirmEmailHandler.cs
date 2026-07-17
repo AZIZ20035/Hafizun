@@ -18,13 +18,13 @@ namespace Hafizun.Features.Authentication.ConfirmEmail
         {
             if (string.IsNullOrWhiteSpace(command.UserId) || string.IsNullOrWhiteSpace(command.Token))
             {
-                return Results.BadRequest(EndpointResponse<string>.Failure(ErrorCode.BadRequest));
+                return Results.BadRequest(EndpointResponse<string>.Failure(string.Empty, "User ID and token are required.", ErrorCode.BadRequest));
             }
 
             var user = await _userManager.FindByIdAsync(command.UserId);
             if (user is null)
             {
-                return Results.NotFound(EndpointResponse<string>.Failure(ErrorCode.NotFound));
+                return Results.NotFound(EndpointResponse<string>.Failure(string.Empty, "User not found.", ErrorCode.NotFound));
             }
 
             if (user.EmailConfirmed)
@@ -35,7 +35,7 @@ namespace Hafizun.Features.Authentication.ConfirmEmail
             var result = await _userManager.ConfirmEmailAsync(user, command.Token);
             if (!result.Succeeded)
             {
-                return Results.BadRequest(EndpointResponse<string>.Failure(ErrorCode.BadRequest));
+                return Results.BadRequest(EndpointResponse<string>.Failure(string.Empty, "Invalid or expired confirmation token.", ErrorCode.BadRequest));
             }
 
             return Results.Ok(EndpointResponse<string>.Success(string.Empty, "Email confirmed successfully."));

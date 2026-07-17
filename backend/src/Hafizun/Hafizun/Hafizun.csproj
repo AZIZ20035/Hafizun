@@ -4,7 +4,6 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <UserSecretsId>d82843b3-09b7-4c6b-b357-b4ba9fa05d8e</UserSecretsId>
     <UserSecretsId>Hafizun-BackEnd-Secrets</UserSecretsId>
   </PropertyGroup>
 

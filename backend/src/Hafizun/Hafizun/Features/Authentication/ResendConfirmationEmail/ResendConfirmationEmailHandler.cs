@@ -23,7 +23,7 @@ namespace Hafizun.Features.Authentication.ResendConfirmationEmail
         {
             if (string.IsNullOrWhiteSpace(command.Email))
             {
-                return Results.BadRequest(EndpointResponse<string>.Failure(ErrorCode.BadRequest));
+                return Results.BadRequest(EndpointResponse<string>.Failure(string.Empty, "Email is required.", ErrorCode.BadRequest));
             }
 
             // Always return the same success message to avoid revealing whether the email exists.
