@@ -24,6 +24,9 @@ namespace Hafizun
 		{
 			var builder = WebApplication.CreateBuilder(args);
 
+			// Load local settings override if present
+			builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
+
 			// Add services to the container.
 
 			// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
@@ -32,6 +35,9 @@ namespace Hafizun
 			// Register DbContext
 			builder.Services.AddDbContext<AppDbContext>(options =>
 					options.UseSqlServer(builder.Configuration.GetConnectionString("MonsterConnection")));
+
+			var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
+				?? new JwtOptions();
 
 			builder.Services.AddAuthentication(options =>
 			{
@@ -42,26 +48,26 @@ namespace Hafizun
 				option.TokenValidationParameters = new TokenValidationParameters
 				{
 					ValidateIssuer = true,
-					ValidIssuer = builder.Configuration["Jwt:Issuer"],
+					ValidIssuer = jwtOptions.Issuer,
 
 					ValidateAudience = true,
-					ValidAudience = builder.Configuration["Jwt:Audience"],
+					ValidAudience = jwtOptions.Audience,
 
 					ValidateLifetime = true,
 
 					ValidateIssuerSigningKey = true,
 					IssuerSigningKey = new SymmetricSecurityKey(
-						Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"])),
+						Encoding.UTF8.GetBytes(jwtOptions.Key ?? string.Empty)),
 
 					ClockSkew = TimeSpan.Zero
 				};
 			})
 			.AddGoogle(options =>
 			{
-				options.ClientId = Environment.GetEnvironmentVariable("GOOGLE_CLIENT_ID")
+				options.ClientId = builder.Configuration["GOOGLE_CLIENT_ID"]
 					?? throw new InvalidOperationException("GOOGLE_CLIENT_ID is missing.");
 
-				options.ClientSecret = Environment.GetEnvironmentVariable("GOOGLE_CLIENT_SECRET")
+				options.ClientSecret = builder.Configuration["GOOGLE_CLIENT_SECRET"]
 					?? throw new InvalidOperationException("GOOGLE_CLIENT_SECRET is missing.");
 
 				options.CallbackPath = "/signin-google";
