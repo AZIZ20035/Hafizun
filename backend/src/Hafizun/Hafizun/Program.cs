@@ -6,8 +6,11 @@ using Hafizun.Common.Options;
 using Hafizun.Common.Services;
 using Hafizun.Domain.Entities;
 using Hafizun.Features.Authentication.Login;
+using Hafizun.Features.Authentication.Refresh;
 using Hafizun.Features.Authentication.Register;
 using Hafizun.Persistence;
+using MediatR;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -32,15 +35,68 @@ namespace Hafizun
 					options.UseSqlServer(builder.Configuration.GetConnectionString("MonsterConnection")));
 
 
+			// Jwt Configuration
+            builder.Services.Configure<JwtOptions>(
+                builder.Configuration.GetSection(JwtOptions.SectionName));
+
+            var jwtOptions = builder.Configuration
+                    .GetSection(JwtOptions.SectionName)
+                    .Get<JwtOptions>() ?? throw new InvalidOperationException("JWT configuration is missing.");
+            builder.Services.AddAuthentication(options =>
+			{
+				options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme; 
+				options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+			}).AddJwtBearer(option =>
+			{
+				option.TokenValidationParameters = new TokenValidationParameters
+				{
+                    ValidateIssuer = true,
+                    ValidIssuer = jwtOptions.Issuer,
+
+                    ValidateAudience = true,
+                    ValidAudience = jwtOptions.Audience,
+
+                    ValidateLifetime = true,
+
+                    ValidateIssuerSigningKey = true,
+                    IssuerSigningKey = new SymmetricSecurityKey(
+                            Encoding.UTF8.GetBytes(jwtOptions.Key)),
+
+                    ClockSkew = TimeSpan.Zero
+                };
+			})
+			.AddGoogle(options =>
+			{
+				options.ClientId = Environment.GetEnvironmentVariable("GOOGLE_CLIENT_ID")
+					?? throw new InvalidOperationException("GOOGLE_CLIENT_ID is missing.");
+
+				options.ClientSecret = Environment.GetEnvironmentVariable("GOOGLE_CLIENT_SECRET")
+					?? throw new InvalidOperationException("GOOGLE_CLIENT_SECRET is missing.");
+
+				options.CallbackPath = "/signin-google";
+			});
+
+			builder.Services.AddMediatR(typeof(Program).Assembly); 
+
+
 			// DI Container Configuration
 			builder.Services.AddScoped<RegisterHandler>();
 			builder.Services.AddScoped<LoginHandler>();
+			builder.Services.AddScoped<RefreshHandler>();
 			builder.Services.AddScoped<IJwtService, JwtService>();
-            
-			builder.Services.AddAuthorization();
+            builder.Services.AddScoped<ITokenHasherService, TokenHasherService>();
+			builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
 
-            // Register Identity......
-            builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
+
+            // Hosted Services
+            builder.Services.AddHostedService<RefreshTokenCleanupService>();
+
+            builder.Services.AddAuthorization();
+
+			builder.Services.AddMemoryCache();
+
+			// Register Identity......
+			builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
 			{
 				options.Password.RequiredLength = 8;
 				options.Password.RequireNonAlphanumeric = true;
@@ -56,35 +112,6 @@ namespace Hafizun
 			})
 			.AddEntityFrameworkStores<AppDbContext>()
 			.AddDefaultTokenProviders();
-
-
-			// JWT Configuration......
-			builder.Services.Configure<JwtOptions>(
-				builder.Configuration.GetSection(JwtOptions.SectionName));
-            
-			var jwtOptions = builder.Configuration
-					.GetSection(JwtOptions.SectionName)
-					.Get<JwtOptions>() ?? throw new InvalidOperationException("JWT configuration is missing.");
-            builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-				.AddJwtBearer(option =>
-				{
-					option.TokenValidationParameters = new TokenValidationParameters
-					{
-						ValidateIssuer = true,
-						ValidIssuer = jwtOptions.Issuer,
-
-						ValidateAudience = true,
-						ValidAudience = jwtOptions.Audience,
-
-						ValidateLifetime = true,
-
-						ValidateIssuerSigningKey = true,
-						IssuerSigningKey = new SymmetricSecurityKey(
-							Encoding.UTF8.GetBytes(jwtOptions.Key)),
-
-						ClockSkew = TimeSpan.Zero
-					};
-				});
 
 
             // FluentValidation Configuration

@@ -21,7 +21,7 @@ namespace Hafizun.Features.Authentication.Register
                 UserName = command.UserName,
                 Email = command.Email,
                 PhoneNumber = command.PhoneNumber,
-                CreatedAt = DateTime.Now
+                CreatedAt = DateTime.UtcNow
             };
 
             var result = await userManager.CreateAsync(user, command.Password);
