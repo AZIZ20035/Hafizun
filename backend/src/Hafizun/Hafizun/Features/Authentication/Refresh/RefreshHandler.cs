@@ -10,19 +10,16 @@ namespace Hafizun.Features.Authentication.Refresh
 {
     public class RefreshHandler
     {
-        private readonly UserManager<AppUser> userManager;
         private readonly IJwtService jwtService;
         private readonly ITokenHasherService tokenHasherService;
         private readonly AppDbContext context;
         private readonly IRefreshTokenService refreshTokenService;
 
-        public RefreshHandler(UserManager<AppUser> userManager,
-            IJwtService jwtService,
+        public RefreshHandler(IJwtService jwtService,
             ITokenHasherService tokenHasherService,
             AppDbContext context,
             IRefreshTokenService refreshTokenService)
         {
-            this.userManager = userManager;
             this.jwtService = jwtService;
             this.tokenHasherService = tokenHasherService;
             this.context = context;
@@ -30,7 +27,7 @@ namespace Hafizun.Features.Authentication.Refresh
         }
 
 
-        public async Task<IResult>Handle(RefreshCommand command)
+        public async Task<RequestResult<RefreshResponse>>Handle(RefreshCommand command)
         {
             var tokenHash = tokenHasherService.Hash(command.RefreshToken);
 
@@ -40,23 +37,19 @@ namespace Hafizun.Features.Authentication.Refresh
 
             if(refreshToken is null)
             {
-                return Results.Json(
-                    EndpointResponse<string>.Failure(
-                        "",
+                return RequestResult<RefreshResponse>.Failure(
+                        default,
                         "Access token is invalid or expired.",
-                        ErrorCode.Unauthorized),
-                    statusCode: StatusCodes.Status401Unauthorized);
+                        ErrorCode.Unauthorized);
             }
 
             if (!refreshToken.IsActive)
             {
                 await refreshTokenService.RevokeAllUserTokensAsync(refreshToken.UserId);
-                return Results.Json(
-                    EndpointResponse<string>.Failure(
-                        "",
+                return RequestResult<RefreshResponse>.Failure(
+                        default,
                         "Access token is invalid or expired.",
-                        ErrorCode.Unauthorized),
-                    statusCode: StatusCodes.Status401Unauthorized);
+                        ErrorCode.Unauthorized);
             }
 
             var newAccessToken = jwtService.GenerateAccessToken(refreshToken.User);
@@ -82,10 +75,9 @@ namespace Hafizun.Features.Authentication.Refresh
                 RefreshToken = newRefreshToken
             };
 
-            return Results.Ok(
-                EndpointResponse<RefreshResponse>.Success(
+            return RequestResult<RefreshResponse>.Success(
                     response,
-                    "Token refreshed successfully"));
+                    "Token refreshed successfully");
         }
     }
 }
