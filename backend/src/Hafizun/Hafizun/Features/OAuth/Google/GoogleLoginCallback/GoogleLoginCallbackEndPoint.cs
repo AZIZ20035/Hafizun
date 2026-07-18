@@ -39,14 +39,10 @@ namespace Hafizun.Features.OAuth.Google.GoogleLogin
 
 				return Results.Redirect(
 					$"http://localhost:4200/auth?code={result.Data}");
-
 			}).AllowAnonymous()
 			.WithTags("OAuth-Google");
 
 
-
 		}
-
-
 	}
 }

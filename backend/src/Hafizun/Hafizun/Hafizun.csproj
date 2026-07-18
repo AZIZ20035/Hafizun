@@ -29,7 +29,6 @@
 
   <ItemGroup>
     <Folder Include="Domain\Enums\" />
-    <Folder Include="Persistence\Configurations\" />
   </ItemGroup>
 
 </Project>

@@ -6,20 +6,23 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 
 namespace Hafizun.Common.Services
 {
-	public class JwtService : IJwtService
-	{
-		private readonly JwtOptions jwtOptions;
+    public class JwtService : IJwtService
+    {
+        private readonly JwtOptions jwtOptions;
+		private readonly IMemoryCache _cache;
 
-		public JwtService(IOptions<JwtOptions> options)
-		{
-			jwtOptions = options.Value;
-		}
+		public JwtService(IOptions<JwtOptions> options,IMemoryCache memoryCache)
+        {
+            jwtOptions = options.Value;
+            _cache = memoryCache;
+        }
 
-        public string GenerateAccessToken(AppUser user, bool rememberMe)
+        public string GenerateAccessToken(AppUser user)
         {
             // Prepare claims
             var claims = new List<Claim>()
@@ -36,7 +39,7 @@ namespace Hafizun.Common.Services
                 key,
                 SecurityAlgorithms.HmacSha256);
 
-            var expires = DateTime.Now.AddMinutes(jwtOptions.AccessTokenLifetimeInMinutes);
+            var expires = DateTime.UtcNow.AddMinutes(jwtOptions.AccessTokenLifetimeInMinutes);
 
             var token = new JwtSecurityToken(
                 issuer: jwtOptions.Issuer,
@@ -48,9 +51,34 @@ namespace Hafizun.Common.Services
             return new JwtSecurityTokenHandler().WriteToken(token);
         }
 
-		public void GenerateRefreshToken()
+		public string GenerateExchangeCode(string token)
 		{
-			throw new NotImplementedException();
+			var code = Guid.NewGuid().ToString("N");
+
+			_cache.Set(
+				code,
+				token,
+				TimeSpan.FromMinutes(2));
+
+			return code;
+		}
+
+		public string GenerateRefreshToken()
+        {
+            var randomBytes = RandomNumberGenerator.GetBytes(64);
+            return Convert.ToBase64String(randomBytes);
+        }
+
+        public bool TryRedeemExchangeCode(string code, out string token)
+		{
+			if (_cache.TryGetValue(code, out token))
+			{
+				_cache.Remove(code); 
+				return true;
+			}
+
+			token = null!;
+			return false;
 		}
 	}
 }

@@ -3,6 +3,7 @@ using Hafizun.Common.Enums;
 using Hafizun.Common.Models;
 using Hafizun.Common.Services;
 using Hafizun.Domain.Entities;
+using Hafizun.Persistence;
 using Microsoft.AspNetCore.Identity;
 
 namespace Hafizun.Features.Authentication.Login
@@ -11,11 +12,18 @@ namespace Hafizun.Features.Authentication.Login
     {
         private readonly UserManager<AppUser> userManager;
         private readonly IJwtService jwtService;
+        private readonly ITokenHasherService tokenHasher;
+        private readonly AppDbContext context;
 
-        public LoginHandler(UserManager<AppUser> userManager, IJwtService jwtService)
+        public LoginHandler(UserManager<AppUser> userManager, 
+            IJwtService jwtService,
+            ITokenHasherService tokenHasher,
+            AppDbContext context)
         {
             this.userManager = userManager;
             this.jwtService = jwtService;
+            this.tokenHasher = tokenHasher;
+            this.context = context;
         }
 
         public async Task<IResult> Handle(LoginCommand command)
@@ -38,6 +46,23 @@ namespace Hafizun.Features.Authentication.Login
                     );
             }
 
+            var accessToken = jwtService.GenerateAccessToken(user);
+            var refreshToken = jwtService.GenerateRefreshToken();
+            var hashedRefreshToken = tokenHasher.Hash(refreshToken);
+
+            var newRefreshToken = new RefreshToken
+            {
+                Id = Guid.NewGuid(),
+                TokenHash = hashedRefreshToken,
+                CreatedOn = DateTime.UtcNow,
+                ExpiresOn = command.RememberMe
+                ? DateTime.UtcNow.AddDays(7) 
+                : DateTime.UtcNow.AddDays(1),
+                UserId = user.Id,
+            };
+
+            context.RefreshTokens.Add(newRefreshToken);
+            await context.SaveChangesAsync();
             if (!user.EmailConfirmed)
             {
                 return Results.BadRequest(
@@ -47,11 +72,10 @@ namespace Hafizun.Features.Authentication.Login
                         ErrorCode.Forbidden));
             }
 
-            var token = jwtService.GenerateAccessToken(user, command.RememberMe);
-
             var response = new LoginResponse
             {
-                AccessToken = token
+                AccessToken = accessToken,
+                RefreshToken = refreshToken
             };
 
             return Results.Ok(

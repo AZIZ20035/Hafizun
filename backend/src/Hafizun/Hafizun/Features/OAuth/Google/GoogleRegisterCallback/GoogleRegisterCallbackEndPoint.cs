@@ -34,10 +34,8 @@ namespace Hafizun.Features.OAuth.Google.GoogleRegisterCallback
 
 				return Results.Redirect(
 				result.Data);
-
 			}).AllowAnonymous()
 			.WithTags("OAuth-Google");
-
 		}
 	}
 }

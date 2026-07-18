@@ -23,7 +23,6 @@ namespace Hafizun.Features.OAuth.Google.GoogleRegister
 					]);
 			}).AllowAnonymous()
 			.WithTags("OAuth-Google");
-
 		}
 	}
 }
