@@ -1,5 +1,8 @@
 ﻿using Hafizun.Common.Constants.Routes;
 using Hafizun.Common.Contracts;
+using Hafizun.Common.Enums;
+using Hafizun.Common.Models;
+using System.Reflection.Metadata.Ecma335;
 
 namespace Hafizun.Features.Authentication.Register
 {
@@ -13,11 +16,18 @@ namespace Hafizun.Features.Authentication.Register
                     var validationResult = await validator.ValidateAsync(command);
                     if (!validationResult.IsValid)
                     {
-                        var errors = validationResult.Errors.Select(e => e.ErrorMessage).ToList();
-                        return Results.BadRequest(new { Errors = errors });
+                        var errors = string.Join(" ", validationResult.Errors.Select(e => e.ErrorMessage));
+                        return Results.BadRequest(EndpointResponse<string>.Failure(
+                            "", errors, ErrorCode.BadRequest));
                     }
-
-                    return await handler.Handle(command);
+                    RequestResult<string>res = await handler.Handle(command);
+                    if (!res.IsSuccess)
+                    {
+                        return Results.BadRequest(EndpointResponse<string>.Failure(
+                            res.Data, res.message, res.ErrorCode));
+                    }
+                    return Results.Ok(EndpointResponse<string>.Success(
+                        res.Data, res.message));
                 })
                 .WithTags("Authentication");
         }

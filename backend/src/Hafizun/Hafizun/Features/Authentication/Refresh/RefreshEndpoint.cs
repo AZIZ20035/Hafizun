@@ -1,5 +1,6 @@
 ﻿using Hafizun.Common.Constants.Routes;
 using Hafizun.Common.Contracts;
+using Hafizun.Common.Models;
 
 namespace Hafizun.Features.Authentication.Refresh
 {
@@ -10,7 +11,17 @@ namespace Hafizun.Features.Authentication.Refresh
             app.MapPost(ApiRoutes.Refresh.Get,
                 async (RefreshCommand command, RefreshHandler handler) =>
                 {
-                    return await handler.Handle(command);
+                    RequestResult<RefreshResponse>res = await handler.Handle(command);
+                    if (!res.IsSuccess) 
+                    {
+                        return Results.Json(EndpointResponse<RefreshResponse>.Failure(
+                            res.Data, res.message, res.ErrorCode),
+                            statusCode: StatusCodes.Status401Unauthorized
+                            );
+                    }
+
+                    return Results.Ok(EndpointResponse<RefreshResponse>.Success(
+                        res.Data, res.message));
                 }).WithTags("Authentication");
         }
     }
