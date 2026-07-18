@@ -20,7 +20,8 @@ namespace Hafizun.Features.OAuth.Google.Exchange
 				}
 				return Results.Ok(EndpointResponse<string>.Success(res.Data, res.message));
 
-			});
+			})
+			.WithTags("OAuth-Google");
 		}
 	}
 }

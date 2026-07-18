@@ -11,7 +11,8 @@ namespace Hafizun.Features.Authentication.ResendConfirmationEmail
                 async (ResendConfirmationEmailCommand command, ResendConfirmationEmailHandler handler) =>
                 {
                     return await handler.Handle(command);
-                });
+                })
+                .WithTags("Authentication");
         }
     }
 }
