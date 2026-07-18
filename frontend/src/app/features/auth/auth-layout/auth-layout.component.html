@@ -1,4 +1,4 @@
-<div class="auth-page" [attr.data-theme]="themeService.theme()">
+<div class="auth-page" [attr.data-theme]="themeService.theme()" [class.auth-page--register]="isRegisterPage()" [class.auth-page--login]="isLoginPage()" [class.auth-page--check-email]="isCheckEmailPage()" [class.auth-page--form]="isAuthFormPage()">
   <!-- Decorative background layers -->
   <div class="mesh-bg" aria-hidden="true"></div>
   <div class="bg-islamic-pattern" aria-hidden="true"></div>
@@ -16,12 +16,8 @@
     <div class="diamond d8"></div>
   </div>
 
-
-
-  <!-- Split Layout Container (Form Left, Brand Image Right, sharing the same background) -->
+  <!-- Split Layout: form + brand with balanced breathing room -->
   <div class="auth-split-container">
-
-    <!-- RIGHT Side: Brand icon with theme-adaptive colors -->
     <a routerLink="/" class="auth-brand-side auth-brand-link group" aria-label="العودة إلى الصفحة الرئيسية — حافظون">
       <div class="auth-brand-visual" aria-hidden="true">
         <div class="auth-brand-orbit auth-brand-orbit--outer"></div>
@@ -47,16 +43,15 @@
       </div>
     </a>
 
-    <!-- LEFT Side: Login/Register Form Card (renders second in DOM, leftmost in RTL) -->
+    <div class="auth-split-divider" aria-hidden="true"></div>
+
     <div class="auth-form-side-container">
       <div class="auth-card-wrapper">
         <router-outlet></router-outlet>
       </div>
     </div>
-
   </div>
 
-  <!-- Footer -->
   <footer class="auth-footer">
     <p>© {{ currentYear }} حافظين — جميع الحقوق محفوظة</p>
   </footer>

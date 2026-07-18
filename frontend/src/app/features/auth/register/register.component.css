@@ -1,5 +1,136 @@
 /* ==========================================================================
-   Register Component — Auth Card Styling
+   Register — denser, calmer UX while keeping auth page viewport height
    ========================================================================== */
 
-/* All auth-card styles are shared via global styles.css auth section */
+:host {
+  display: block;
+}
+
+.auth-card--register {
+  max-height: calc(100vh - 4.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.35rem 1.2rem 1.25rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(207, 168, 60, 0.45) transparent;
+}
+
+@media (min-width: 640px) {
+  .auth-card--register {
+    padding: 1.45rem 1.65rem 1.35rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .auth-card--register {
+    max-height: calc(100vh - 3.75rem);
+  }
+}
+
+:host-context([data-theme="dark"]) .auth-card--register {
+  scrollbar-color: rgba(207, 168, 60, 0.35) transparent;
+}
+
+.register-header {
+  margin-bottom: 0.85rem;
+}
+
+.register-header .auth-card-icon {
+  width: 2.85rem;
+  height: 2.85rem;
+  margin-bottom: 0.45rem;
+}
+
+.register-header .auth-card-title {
+  font-size: clamp(1.35rem, 2.4vw, 1.55rem);
+  margin-bottom: 0.25rem;
+}
+
+.register-header .auth-card-subtitle {
+  font-size: 0.84rem;
+  line-height: 1.55;
+  max-width: 28ch;
+  margin-inline: auto;
+}
+
+.auth-card--register .auth-google-btn {
+  margin-bottom: 0.75rem;
+  min-height: 3rem;
+}
+
+.auth-card--register .auth-divider {
+  margin-bottom: 0.85rem;
+}
+
+.register-form {
+  gap: 0.95rem;
+}
+
+.auth-card--register .auth-form-grid {
+  gap: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .auth-card--register .auth-form-grid {
+    gap: 0.75rem 0.9rem;
+  }
+}
+
+.auth-card--register .auth-field {
+  gap: 0.3rem;
+}
+
+.auth-card--register .auth-label {
+  font-size: 0.8rem;
+}
+
+.auth-input--ltr {
+  text-align: left;
+}
+
+.register-field-hint {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--text-muted);
+  min-height: 1.05rem;
+}
+
+.register-trust-note {
+  margin: 0.15rem 0 0;
+  padding: 0.7rem 0.85rem;
+  border-radius: 0.85rem;
+  border: 1px solid rgba(207, 168, 60, 0.22);
+  background: rgba(207, 168, 60, 0.07);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+:host-context([data-theme="dark"]) .register-trust-note {
+  background: rgba(207, 168, 60, 0.1);
+  border-color: rgba(207, 168, 60, 0.28);
+  color: rgba(250, 249, 245, 0.78);
+}
+
+.auth-card--register .auth-submit-btn {
+  margin-top: 0.15rem;
+  min-height: 3rem;
+}
+
+.auth-card--register .auth-switch-text {
+  margin-top: 0.85rem;
+  margin-bottom: 0;
+}
+
+.auth-card--register .auth-password-toggle {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+
+.auth-card--register .auth-strength-meter {
+  margin-top: 0.25rem;
+}

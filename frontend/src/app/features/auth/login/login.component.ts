@@ -4,6 +4,7 @@ import { RouterLink, Router, ActivatedRoute } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { AuthService } from '@core/services/auth.service';
 import { ThemeService } from '@core/services/theme.service';
+import { ToastService } from '@core/services/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ErrorCode, ApiResponse } from '@shared/models/auth.model';
 
@@ -20,6 +21,7 @@ export class LoginComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly toast = inject(ToastService);
 
   showPassword = signal<boolean>(false);
   isLoading = signal<boolean>(false);
@@ -140,6 +142,9 @@ export class LoginComponent implements OnInit {
       next: (res: any) => {
         this.isLoading.set(false);
         if (res && res.isSuccess === false) {
+          if (this.handleUnconfirmedEmail(res, credentials.email)) {
+            return;
+          }
           this.errorMessage.set(this.getArabicErrorMessage(res));
           return;
         }
@@ -147,9 +152,40 @@ export class LoginComponent implements OnInit {
       },
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);
+        if (this.handleUnconfirmedEmail(err.error, credentials.email)) {
+          return;
+        }
         this.errorMessage.set(this.getArabicErrorMessage(err.error, err.status));
       },
     });
+  }
+
+  /** Show toast (not banner) for unconfirmed email — one feedback channel */
+  private handleUnconfirmedEmail(payload: any, email: string): boolean {
+    if (!this.isEmailNotConfirmed(payload)) {
+      return false;
+    }
+
+    this.toast.warning('البريد الإلكتروني غير مؤكد. تحقق من صندوق الوارد ثم أكّد حسابك.', {
+      durationMs: 7000,
+    });
+    return true;
+  }
+
+  private isEmailNotConfirmed(payload: any): boolean {
+    if (!payload || typeof payload !== 'object') return false;
+
+    const msg = typeof payload.message === 'string' ? payload.message : '';
+    const lower = msg.toLowerCase();
+
+    return (
+      msg.includes('تأكيد البريد') ||
+      lower.includes('not confirmed') ||
+      lower.includes('not verified') ||
+      lower.includes('email is not confirmed') ||
+      (Number(payload.errorCode) === ErrorCode.Forbidden &&
+        (msg.includes('بريد') || lower.includes('email') || lower.includes('confirm')))
+    );
   }
 
   onGoogleLogin(): void {
@@ -157,7 +193,6 @@ export class LoginComponent implements OnInit {
       'https://localhost:5001/api/google/login';
   }
 
-  /** Helper for template field validation */
   isFieldInvalid(fieldName: string): boolean {
     const control = this.loginForm.get(fieldName);
     return !!(control && control.invalid && control.touched);
@@ -182,9 +217,6 @@ export class LoginComponent implements OnInit {
     return '';
   }
 
-  /**
-   * Resolves generic backend EndpointResponse<T> messages and error codes to clear Arabic error text.
-   */
   private getArabicErrorMessage(payload: any, status?: number): string {
     if (status === 0) {
       return 'لا يمكن الاتصال بالخادم. تحقق من اتصالك بالإنترنت وتأكد من تشغيل الخادم على https://localhost:5001';
@@ -194,12 +226,10 @@ export class LoginComponent implements OnInit {
       const msg = typeof payload.message === 'string' ? payload.message.trim() : '';
       const code: number = payload.errorCode !== undefined ? Number(payload.errorCode) : -1;
 
-      // 1. If backend returned an Arabic message directly, display it
       if (msg && /[\u0600-\u06FF]/.test(msg)) {
         return msg;
       }
 
-      // 2. Map common English error messages to natural Arabic
       if (msg) {
         const lower = msg.toLowerCase();
         if (
@@ -222,7 +252,6 @@ export class LoginComponent implements OnInit {
         }
       }
 
-      // 3. Map by backend ErrorCode or HTTP status code
       if (code === ErrorCode.Unauthorized || status === 401) {
         return 'بيانات تسجيل الدخول غير صحيحة أو غير مكتملة';
       }

@@ -35,14 +35,21 @@ axiosInstance.interceptors.response.use(
   (response: AxiosResponse) => response,
   (error) => {
     const status = error.response?.status;
-    if (status === 401) {
+    const url = String(error.config?.url ?? '').toLowerCase();
+    const isAuthUrl =
+      url.includes('login') ||
+      url.includes('register') ||
+      url.includes('confirm-email') ||
+      url.includes('google/');
+
+    if (status === 401 && !isAuthUrl) {
       if (typeof window !== 'undefined') {
         localStorage.removeItem('token');
         sessionStorage.removeItem('token');
         window.location.href = '/auth/login';
       }
     }
-    if (status === 403) {
+    if (status === 403 && !isAuthUrl) {
       window.location.href = '/forbidden';
     }
     return Promise.reject(error);

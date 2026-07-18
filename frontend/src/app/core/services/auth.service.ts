@@ -35,14 +35,26 @@ export class AuthService {
     );
   }
 
-  /** Register a new account */
+  /** Register a new account (no auto-login; email must be confirmed first) */
   register(data: RegisterRequest): Observable<RegisterResponse> {
     return this.api.post<RegisterResponse>('register', data).pipe(
-      tap((res) => {
-        if (res?.isSuccess && res.data && typeof res.data === 'string' && res.data.length > 20) {
-          this.handleToken(res.data, true);
-        }
-      }),
+      catchError((err) => throwError(() => err))
+    );
+  }
+
+  /** Confirm email via link token */
+  confirmEmail(userId: string, token: string): Observable<ApiResponse<string>> {
+    const params = new HttpParams()
+      .set('userId', userId)
+      .set('token', token);
+    return this.api.get<ApiResponse<string>>('confirm-email', params).pipe(
+      catchError((err) => throwError(() => err))
+    );
+  }
+
+  /** Resend email confirmation link */
+  resendConfirmationEmail(email: string): Observable<ApiResponse<string>> {
+    return this.api.post<ApiResponse<string>>('confirm-email/resend', { email }).pipe(
       catchError((err) => throwError(() => err))
     );
   }
