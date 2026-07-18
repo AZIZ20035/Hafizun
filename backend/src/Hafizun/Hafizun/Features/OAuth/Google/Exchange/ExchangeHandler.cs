@@ -11,14 +11,14 @@ namespace Hafizun.Features.OAuth.Google.Exchange
 	}
 	public class ExchangeHandler : IRequestHandler<ExchangeQuery, RequestResult<string>>
 	{
-		IJwtService _jwtService;
-		public ExchangeHandler(IJwtService jwtService)
+		IOtpService _otpService;
+		public ExchangeHandler(IOtpService otpService)
 		{
-			_jwtService = jwtService;
+			_otpService = otpService;
 		}
 		public async Task<RequestResult<string>> Handle(ExchangeQuery request, CancellationToken cancellationToken)
 		{
-			if (!_jwtService.TryRedeemExchangeCode(request.code, out var token))
+			if (!_otpService.TryRedeemExchangeCode(request.code, out var token))
 			{
 				return RequestResult<string>.Failure(default, "Invalid or expired code.", ErrorCode.BadRequest);
 			}

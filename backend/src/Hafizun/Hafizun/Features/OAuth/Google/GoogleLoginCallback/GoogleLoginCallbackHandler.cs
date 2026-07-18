@@ -18,10 +18,13 @@ namespace Hafizun.Features.OAuth.Google.GoogleLoginCallback
 	{
 		private readonly UserManager<AppUser> _usermanger;
 		private readonly IJwtService _jwtservice;
-		public GoogleLoginCallbackHandler(UserManager<AppUser> usermanger, IJwtService jwtservice)
+		private readonly IOtpService _otpService;
+
+		public GoogleLoginCallbackHandler(UserManager<AppUser> usermanger, IJwtService jwtservice, IOtpService otpService)
 		{
 			_usermanger = usermanger;
 			_jwtservice = jwtservice;
+			_otpService = otpService;
 		}
 		public async Task<RequestResult<string>> Handle(GoogleLoginCallbackQuery request, CancellationToken cancellationToken)
 		{
@@ -34,7 +37,7 @@ namespace Hafizun.Features.OAuth.Google.GoogleLoginCallback
 				return RequestResult<string>.Failure(default, $"User with email {request.email} not found", ErrorCode.NotFound);
 			}
 			string token = _jwtservice.GenerateAccessToken(await _usermanger.FindByEmailAsync(request.email));
-			var code = _jwtservice.GenerateExchangeCode(token);
+			var code = _otpService.GenerateExchangeCode(token);
 			return RequestResult<string>.Success(code, "Login successful");
 		}
 	}

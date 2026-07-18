@@ -11,7 +11,8 @@ namespace Hafizun.Features.Authentication.Login
                 async (LoginCommand command, LoginHandler handler) =>
                 {
                     return await handler.Handle(command);
-                });
+                })
+                .WithTags("Authentication");
         }
     }
 }

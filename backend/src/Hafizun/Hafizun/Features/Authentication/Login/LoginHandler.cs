@@ -63,6 +63,14 @@ namespace Hafizun.Features.Authentication.Login
 
             context.RefreshTokens.Add(newRefreshToken);
             await context.SaveChangesAsync();
+            if (!user.EmailConfirmed)
+            {
+                return Results.BadRequest(
+                    EndpointResponse<string>.Failure(
+                        "",
+                        "يرجى تأكيد البريد الإلكتروني قبل تسجيل الدخول",
+                        ErrorCode.Forbidden));
+            }
 
             var response = new LoginResponse
             {

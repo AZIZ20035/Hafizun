@@ -18,7 +18,8 @@ namespace Hafizun.Features.Authentication.Register
                     }
 
                     return await handler.Handle(command);
-                });
+                })
+                .WithTags("Authentication");
         }
     }
 }

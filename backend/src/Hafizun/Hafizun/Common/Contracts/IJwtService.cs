@@ -9,7 +9,5 @@ namespace Hafizun.Common.Contracts
         public string GenerateRefreshToken();
         public string GenerateExchangeCode(string token);
         public bool TryRedeemExchangeCode(string code, out string token);
-
-
 	}
 }

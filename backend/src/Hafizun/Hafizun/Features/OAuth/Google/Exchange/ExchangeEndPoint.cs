@@ -19,8 +19,8 @@ namespace Hafizun.Features.OAuth.Google.Exchange
 					return Results.BadRequest(EndpointResponse<string>.Failure(res.Data, res.message, res.ErrorCode));
 				}
 				return Results.Ok(EndpointResponse<string>.Success(res.Data, res.message));
-
-			});
+			})
+			.WithTags("OAuth-Google");
 		}
 	}
 }

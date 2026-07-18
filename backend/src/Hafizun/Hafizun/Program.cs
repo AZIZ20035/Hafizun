@@ -2,12 +2,15 @@ using FluentValidation;
 using Hafizun.Api.Common.Middleware;
 using Hafizun.Common.Contracts;
 using Hafizun.Common.Extensions;
+using Hafizun.Common.options;
 using Hafizun.Common.Options;
 using Hafizun.Common.Services;
 using Hafizun.Domain.Entities;
+using Hafizun.Features.Authentication.ConfirmEmail;
 using Hafizun.Features.Authentication.Login;
 using Hafizun.Features.Authentication.Refresh;
 using Hafizun.Features.Authentication.Register;
+using Hafizun.Features.Authentication.ResendConfirmationEmail;
 using Hafizun.Persistence;
 using MediatR;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -25,6 +28,9 @@ namespace Hafizun
 		{
 			var builder = WebApplication.CreateBuilder(args);
 
+			// Load local settings override if present
+			builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
+
 			// Add services to the container.
 
 			// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
@@ -33,6 +39,17 @@ namespace Hafizun
 			// Register DbContext
 			builder.Services.AddDbContext<AppDbContext>(options =>
 					options.UseSqlServer(builder.Configuration.GetConnectionString("MonsterConnection")));
+
+			builder.Services.AddDbContext<QuranDbContext>(options =>
+					options.UseSqlite(builder.Configuration.GetConnectionString("QuranConnection")));
+
+			// register the options of emailSettings 
+			builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection(EmailSettings.SectionName));
+            builder.Services.AddScoped<IEmailService, SmtpEmailService>();
+            builder.Services.AddScoped<IEmailConfirmationService, EmailConfirmationService>();
+            builder.Services.AddScoped<ConfirmEmailHandler>();
+            builder.Services.AddScoped<ResendConfirmationEmailHandler>();
+
 
 
 			// Jwt Configuration
@@ -86,13 +103,12 @@ namespace Hafizun
 			builder.Services.AddScoped<IJwtService, JwtService>();
             builder.Services.AddScoped<ITokenHasherService, TokenHasherService>();
 			builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
-
+            builder.Services.AddScoped<IOtpService, OtpService>();
 
             // Hosted Services
             builder.Services.AddHostedService<RefreshTokenCleanupService>();
 
             builder.Services.AddAuthorization();
-
 			builder.Services.AddMemoryCache();
 
 			// Register Identity......
@@ -109,10 +125,15 @@ namespace Hafizun
 				options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
 
 				options.User.RequireUniqueEmail = true;
+				options.SignIn.RequireConfirmedEmail = true;
 			})
 			.AddEntityFrameworkStores<AppDbContext>()
 			.AddDefaultTokenProviders();
 
+            builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
+            {
+                options.TokenLifespan = TimeSpan.FromHours(24); // for dev 24, for prod 2 
+            });
 
             // FluentValidation Configuration
             builder.Services.AddValidatorsFromAssemblyContaining<Program>();

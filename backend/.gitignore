@@ -52,6 +52,7 @@ Desktop.ini
 appsettings.Local.json
 appsettings.*.local.json
 secrets.json
+setup-secrets.bat
 *.pfx
 *.snk
 
@@ -59,7 +60,6 @@ secrets.json
 *.db
 *.db-shm
 *.db-wal
-*.sqlite
 *.sqlite-shm
 *.sqlite-wal
 *.mdf
