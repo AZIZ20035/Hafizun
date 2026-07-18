@@ -14,12 +14,10 @@ namespace Hafizun.Common.Services
     public class JwtService : IJwtService
     {
         private readonly JwtOptions jwtOptions;
-		private readonly IMemoryCache _cache;
 
-		public JwtService(IOptions<JwtOptions> options,IMemoryCache memoryCache)
+		public JwtService(IOptions<JwtOptions> options)
         {
             jwtOptions = options.Value;
-            _cache = memoryCache;
         }
 
         public string GenerateAccessToken(AppUser user)
@@ -51,34 +49,11 @@ namespace Hafizun.Common.Services
             return new JwtSecurityTokenHandler().WriteToken(token);
         }
 
-		public string GenerateExchangeCode(string token)
-		{
-			var code = Guid.NewGuid().ToString("N");
-
-			_cache.Set(
-				code,
-				token,
-				TimeSpan.FromMinutes(2));
-
-			return code;
-		}
-
 		public string GenerateRefreshToken()
         {
             var randomBytes = RandomNumberGenerator.GetBytes(64);
             return Convert.ToBase64String(randomBytes);
         }
 
-        public bool TryRedeemExchangeCode(string code, out string token)
-		{
-			if (_cache.TryGetValue(code, out token))
-			{
-				_cache.Remove(code); 
-				return true;
-			}
-
-			token = null!;
-			return false;
-		}
 	}
 }

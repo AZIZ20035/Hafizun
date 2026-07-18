@@ -1,5 +1,6 @@
 ﻿using Hafizun.Common.Constants.Routes;
 using Hafizun.Common.Contracts;
+using Hafizun.Common.Models;
 
 namespace Hafizun.Features.Authentication.Login
 {
@@ -10,7 +11,12 @@ namespace Hafizun.Features.Authentication.Login
             app.MapPost(ApiRoutes.Login.Get,
                 async (LoginCommand command, LoginHandler handler) =>
                 {
-                    return await handler.Handle(command);
+                    RequestResult<LoginResponse> res = await handler.Handle(command);
+                    if (!res.IsSuccess)
+                    {
+						return Results.BadRequest(EndpointResponse<LoginResponse>.Failure(res.Data, res.message,res.ErrorCode));
+					}
+					return Results.Ok(EndpointResponse<LoginResponse>.Success(res.Data,res.message));
                 })
                 .WithTags("Authentication");
         }

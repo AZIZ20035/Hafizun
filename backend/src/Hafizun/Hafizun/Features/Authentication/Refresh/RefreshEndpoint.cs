@@ -11,7 +11,7 @@ namespace Hafizun.Features.Authentication.Refresh
                 async (RefreshCommand command, RefreshHandler handler) =>
                 {
                     return await handler.Handle(command);
-                });
+                }).WithTags("Authentication");
         }
     }
 }

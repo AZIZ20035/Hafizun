@@ -26,14 +26,16 @@ namespace Hafizun.Features.Authentication.Login
             this.context = context;
         }
 
-        public async Task<IResult> Handle(LoginCommand command)
+        public async Task<RequestResult<LoginResponse>> Handle(LoginCommand command)
         {
             var user = await userManager.FindByEmailAsync(command.Email);
             if (user is null) 
             {
-                return Results.BadRequest(
-                    EndpointResponse<string>.Failure("", "بيانات تسجيل الدخول غير صحيحة أو غير مكتملة", ErrorCode.Unauthorized)
-                    );
+                return
+                    RequestResult<LoginResponse>.Failure(
+                        default,
+                        "بيانات تسجيل الدخول غير صحيحة أو غير مكتملة",
+                        ErrorCode.Unauthorized);
             }
 
             var isPasswordValid =
@@ -41,9 +43,11 @@ namespace Hafizun.Features.Authentication.Login
 
             if (!isPasswordValid)
             {
-                return Results.BadRequest(
-                    EndpointResponse<string>.Failure("", "بيانات تسجيل الدخول غير صحيحة أو غير مكتملة", ErrorCode.Unauthorized)
-                    );
+                return
+                    RequestResult<LoginResponse>.Failure(
+                        default,
+                        "بيانات تسجيل الدخول غير صحيحة أو غير مكتملة",
+                        ErrorCode.Unauthorized);
             }
 
             var accessToken = jwtService.GenerateAccessToken(user);
@@ -65,11 +69,11 @@ namespace Hafizun.Features.Authentication.Login
             await context.SaveChangesAsync();
             if (!user.EmailConfirmed)
             {
-                return Results.BadRequest(
-                    EndpointResponse<string>.Failure(
-                        "",
+                return 
+                    RequestResult<LoginResponse>.Failure(
+                        default,
                         "يرجى تأكيد البريد الإلكتروني قبل تسجيل الدخول",
-                        ErrorCode.Forbidden));
+                        ErrorCode.Forbidden);
             }
 
             var response = new LoginResponse
@@ -78,10 +82,10 @@ namespace Hafizun.Features.Authentication.Login
                 RefreshToken = refreshToken
             };
 
-            return Results.Ok(
-                EndpointResponse<LoginResponse>.Success(
+            return 
+                RequestResult<LoginResponse>.Success(
                     response,
-                    "Login successful"));
+                    "Login successful");
         }
     }
 }
