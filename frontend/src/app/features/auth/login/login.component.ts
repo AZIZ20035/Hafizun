@@ -6,7 +6,7 @@ import { AuthService } from '@core/services/auth.service';
 import { ThemeService } from '@core/services/theme.service';
 import { ToastService } from '@core/services/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ErrorCode, ApiResponse } from '@shared/models/auth.model';
+import { ErrorCode, ApiResponse, LoginResponse } from '@shared/models/auth.model';
 
 @Component({
   selector: 'app-login',
@@ -59,7 +59,7 @@ export class LoginComponent implements OnInit {
     this.errorMessage.set('');
 
     this.authService.exchangeGoogleCode(code).subscribe({
-      next: (res: ApiResponse<string>) => {
+      next: (res: LoginResponse) => {
         this.isLoading.set(false);
         if (res && (res.isSuccess === false || res.success === false)) {
           this.errorMessage.set(res.message || 'فشل تسجيل الدخول باستخدام Google');
