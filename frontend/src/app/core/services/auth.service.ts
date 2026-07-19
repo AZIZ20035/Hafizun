@@ -80,15 +80,10 @@ export class AuthService {
     );
   }
 
-  /** Exchange Google Authorization Code for JWT */
-  exchangeGoogleCode(code: string): Observable<ApiResponse<string>> {
-    return this.api.post<ApiResponse<string>>(`google/exchange?code=${encodeURIComponent(code)}`, {}).pipe(
-      tap((res) => {
-        const ok = res?.success ?? res?.isSuccess;
-        if (ok && res.data) {
-          this.handleToken(res.data, true);
-        }
-      }),
+  /** Exchange Google Authorization Code for JWT and Refresh Token */
+  exchangeGoogleCode(code: string): Observable<LoginResponse> {
+    return this.api.post<LoginResponse>(`google/exchange?code=${encodeURIComponent(code)}`, {}).pipe(
+      tap((res) => this.handleAuthSuccess(res, true)),
       catchError((err) => throwError(() => err))
     );
   }
