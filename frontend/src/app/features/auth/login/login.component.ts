@@ -66,7 +66,8 @@ export class LoginComponent implements OnInit {
           this.clearQueryParams(['code']);
           return;
         }
-        this.router.navigate(['/app/today']);
+        const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') || '/app/today';
+        this.router.navigateByUrl(returnUrl);
       },
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);
@@ -149,7 +150,8 @@ export class LoginComponent implements OnInit {
           this.errorMessage.set(this.getArabicErrorMessage(res));
           return;
         }
-        this.router.navigate(['/app/today']);
+        const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') || '/app/today';
+        this.router.navigateByUrl(returnUrl);
       },
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);

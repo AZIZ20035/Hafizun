@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, tap, catchError, throwError, of, firstValueFrom } from 'rxjs';
+import { shareReplay, finalize } from 'rxjs/operators';
 import { ApiService } from '@core/http/api.service';
 import { TokenService } from '@core/services/token.service';
 import { ToastService } from '@core/services/toast.service';
@@ -28,6 +29,8 @@ export class AuthService {
   /** Reactive auth state */
   isLoggedIn = signal<boolean>(this.tokenService.hasTokens());
   currentUser = signal<AuthUser | null>(this.tokenService.getUserFromToken());
+
+  private activeRefresh$: Observable<ApiResponse<{ accessToken: string; refreshToken: string }>> | null = null;
 
   // ─── Login ────────────────────────────────────────────────
 
@@ -98,6 +101,10 @@ export class AuthService {
    * On failure: clears tokens, shows toast, redirects to login.
    */
   refreshToken(): Observable<ApiResponse<{ accessToken: string; refreshToken: string }>> {
+    if (this.activeRefresh$) {
+      return this.activeRefresh$;
+    }
+
     const refreshToken = this.tokenService.getRefreshToken();
     if (!refreshToken) {
       this.handleSessionExpired();
@@ -106,7 +113,7 @@ export class AuthService {
 
     const rememberMe = this.tokenService.isRememberMe();
 
-    return this.api.post<ApiResponse<{ accessToken: string; refreshToken: string }>>(
+    this.activeRefresh$ = this.api.post<ApiResponse<{ accessToken: string; refreshToken: string }>>(
       'refresh',
       { refreshToken }
     ).pipe(
@@ -123,8 +130,14 @@ export class AuthService {
       catchError((err) => {
         this.handleSessionExpired();
         return throwError(() => err);
-      })
+      }),
+      finalize(() => {
+        this.activeRefresh$ = null;
+      }),
+      shareReplay(1)
     );
+
+    return this.activeRefresh$;
   }
 
   // ─── Logout ───────────────────────────────────────────────
@@ -222,7 +235,7 @@ export class AuthService {
   }
 
   /** Clear all tokens and reactive auth state */
-  private clearSession(): void {
+  clearSession(): void {
     this.tokenService.removeTokens();
     this.isLoggedIn.set(false);
     this.currentUser.set(null);

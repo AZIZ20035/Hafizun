@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { DashboardLayoutComponent } from './core/layout/dashboard-layout/dashboard-layout.component';
+import { authGuard, authChildGuard, authMatchGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -14,12 +15,15 @@ export const routes: Routes = [
   },
   {
     path: 'plans',
+    canMatch: [authMatchGuard],
     loadChildren: () =>
       import('./features/plans/plans.routes').then((m) => m.plansRoutes),
   },
   {
     path: 'app',
     component: DashboardLayoutComponent,
+    canActivate: [authGuard],
+    canActivateChild: [authChildGuard],
     children: [
       {
         path: 'today',
