@@ -26,19 +26,22 @@ namespace Hafizun.Features.OAuth.Google.GoogleLoginCallback
 		private readonly IOtpService _otpService;
 		private readonly ITokenHasherService _tokenHasher;
 		private readonly AppDbContext _context;
+		private readonly IRefreshTokenService _refreshTokenService;
 
-		public GoogleLoginCallbackHandler(UserManager<AppUser> usermanger,
+        public GoogleLoginCallbackHandler(UserManager<AppUser> usermanger,
 			IJwtService jwtservice,
 			IOtpService otpService,
 			ITokenHasherService tokenHasher,
-			AppDbContext context
-			)
+			AppDbContext context,
+			IRefreshTokenService refreshTokenService
+            )
 		{
 			_usermanger = usermanger;
 			_jwtservice = jwtservice;
 			_otpService = otpService;
 			_tokenHasher = tokenHasher;
 			_context = context;
+			_refreshTokenService = refreshTokenService;
 		}
 		public async Task<RequestResult<string>> Handle(GoogleLoginCallbackQuery request, CancellationToken cancellationToken)
 		{
@@ -65,7 +68,8 @@ namespace Hafizun.Features.OAuth.Google.GoogleLoginCallback
 
 
 			_context.RefreshTokens.Add(newRefreshToken);
-			await _context.SaveChangesAsync();
+            await _refreshTokenService.RevokeAllUserTokensAsync(user.Id);
+            await _context.SaveChangesAsync();
 			var response = new LoginResponse
 			{
 				AccessToken = token,

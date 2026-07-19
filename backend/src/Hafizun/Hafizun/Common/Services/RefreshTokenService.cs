@@ -25,8 +25,6 @@ namespace Hafizun.Common.Services
             {
                 token.RevokedOn = DateTime.UtcNow;
             }
-
-            await context.SaveChangesAsync();
         }
     }
 }
