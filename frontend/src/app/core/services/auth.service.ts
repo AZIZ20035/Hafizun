@@ -1,8 +1,10 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, tap, catchError, throwError } from 'rxjs';
+import { Observable, tap, catchError, throwError, of, firstValueFrom } from 'rxjs';
+import { shareReplay, finalize } from 'rxjs/operators';
 import { ApiService } from '@core/http/api.service';
 import { TokenService } from '@core/services/token.service';
+import { ToastService } from '@core/services/toast.service';
 import { HttpParams } from '@angular/common/http';
 import {
   LoginRequest,
@@ -22,10 +24,15 @@ export class AuthService {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
   private readonly tokenService = inject(TokenService);
+  private readonly toast = inject(ToastService);
 
   /** Reactive auth state */
-  isLoggedIn = signal<boolean>(this.tokenService.hasToken());
+  isLoggedIn = signal<boolean>(this.tokenService.hasTokens());
   currentUser = signal<AuthUser | null>(this.tokenService.getUserFromToken());
+
+  private activeRefresh$: Observable<ApiResponse<{ accessToken: string; refreshToken: string }>> | null = null;
+
+  // ─── Login ────────────────────────────────────────────────
 
   /** Standard email/password login */
   login(credentials: LoginRequest): Observable<LoginResponse | AuthResponse> {
@@ -35,12 +42,16 @@ export class AuthService {
     );
   }
 
+  // ─── Register ─────────────────────────────────────────────
+
   /** Register a new account (no auto-login; email must be confirmed first) */
   register(data: RegisterRequest): Observable<RegisterResponse> {
     return this.api.post<RegisterResponse>('register', data).pipe(
       catchError((err) => throwError(() => err))
     );
   }
+
+  // ─── Email Confirmation ───────────────────────────────────
 
   /** Confirm email via link token */
   confirmEmail(userId: string, token: string): Observable<ApiResponse<string>> {
@@ -59,6 +70,8 @@ export class AuthService {
     );
   }
 
+  // ─── Google OAuth ─────────────────────────────────────────
+
   /** Google OAuth login */
   googleLogin(request: GoogleLoginRequest): Observable<AuthResponse> {
     return this.api.post<AuthResponse>('Auth/google-login', request).pipe(
@@ -71,7 +84,8 @@ export class AuthService {
   exchangeGoogleCode(code: string): Observable<ApiResponse<string>> {
     return this.api.post<ApiResponse<string>>(`google/exchange?code=${encodeURIComponent(code)}`, {}).pipe(
       tap((res) => {
-        if (res?.isSuccess && res.data) {
+        const ok = res?.success ?? res?.isSuccess;
+        if (ok && res.data) {
           this.handleToken(res.data, true);
         }
       }),
@@ -79,42 +93,151 @@ export class AuthService {
     );
   }
 
-  /** Clear session and navigate to login */
+  // ─── Token Refresh ────────────────────────────────────────
+
+  /**
+   * Refresh the access token using the stored refresh token.
+   * On success: replaces both tokens, updates auth state.
+   * On failure: clears tokens, shows toast, redirects to login.
+   */
+  refreshToken(): Observable<ApiResponse<{ accessToken: string; refreshToken: string }>> {
+    if (this.activeRefresh$) {
+      return this.activeRefresh$;
+    }
+
+    const refreshToken = this.tokenService.getRefreshToken();
+    if (!refreshToken) {
+      this.handleSessionExpired();
+      return throwError(() => new Error('No refresh token available'));
+    }
+
+    const rememberMe = this.tokenService.isRememberMe();
+
+    this.activeRefresh$ = this.api.post<ApiResponse<{ accessToken: string; refreshToken: string }>>(
+      'refresh',
+      { refreshToken }
+    ).pipe(
+      tap((res) => {
+        const success = res?.success ?? res?.isSuccess;
+        if (success && res.data?.accessToken && res.data?.refreshToken) {
+          this.tokenService.setTokens(res.data.accessToken, res.data.refreshToken, rememberMe);
+          this.isLoggedIn.set(true);
+          this.currentUser.set(this.tokenService.getUserFromToken());
+        } else {
+          this.handleSessionExpired();
+        }
+      }),
+      catchError((err) => {
+        this.handleSessionExpired();
+        return throwError(() => err);
+      }),
+      finalize(() => {
+        this.activeRefresh$ = null;
+      }),
+      shareReplay(1)
+    );
+
+    return this.activeRefresh$;
+  }
+
+  // ─── Logout ───────────────────────────────────────────────
+
+  /** Call backend logout, clear tokens, redirect to login */
   logout(): void {
-    this.tokenService.removeToken();
-    this.isLoggedIn.set(false);
-    this.currentUser.set(null);
+    const refreshToken = this.tokenService.getRefreshToken();
+
+    // Fire-and-forget the backend logout (invalidate refresh token server-side)
+    if (refreshToken) {
+      this.api.post('logout', { refreshToken }).pipe(
+        catchError(() => of(null))
+      ).subscribe();
+    }
+
+    this.clearSession();
     this.router.navigate(['/auth/login']);
   }
 
-  /** Read JWT from storage */
+  // ─── Session Initialization (page reload) ─────────────────
+
+  /**
+   * Called by APP_INITIALIZER on app startup.
+   * If a refresh token exists but no access token in memory (page reload),
+   * silently refresh to restore the session.
+   */
+  async initSession(): Promise<void> {
+    const hasRefreshToken = !!this.tokenService.getRefreshToken();
+    const hasAccessToken = !!this.tokenService.getAccessToken();
+
+    if (hasRefreshToken && !hasAccessToken) {
+      try {
+        await firstValueFrom(this.refreshToken());
+      } catch {
+        // Refresh failed — session expired, tokens already cleared by refreshToken()
+      }
+    }
+  }
+
+  // ─── Public Accessors ─────────────────────────────────────
+
+  /** Read access token from memory */
   getToken(): string | null {
-    return this.tokenService.getToken();
+    return this.tokenService.getAccessToken();
   }
 
-  /** Check if a token exists */
+  // ─── Private Helpers ──────────────────────────────────────
+
+  /** Check if any token exists */
   private hasToken(): boolean {
-    return this.tokenService.hasToken();
+    return this.tokenService.hasTokens();
   }
 
-  /** Store token securely */
+  /** Handle legacy single-token flows (e.g. Google code exchange) */
   private handleToken(token: string, rememberMe: boolean = true): void {
     if (token) {
-      this.tokenService.setToken(token, rememberMe);
+      this.tokenService.setAccessToken(token);
       this.isLoggedIn.set(true);
       this.currentUser.set(this.tokenService.getUserFromToken());
     }
   }
 
-  /** Store token and update reactive state */
+  /** Extract tokens from login/auth response and store them */
   private handleAuthSuccess(response: LoginResponse | AuthResponse, rememberMe: boolean = true): void {
-    const token =
-      (response as LoginResponse)?.data?.accessToken ||
-      (response as AuthResponse)?.accessToken ||
-      (response as AuthResponse)?.token;
+    // New API shape: { success, data: { accessToken, refreshToken } }
+    const loginRes = response as LoginResponse;
+    const authRes = response as AuthResponse;
 
-    if (token) {
-      this.handleToken(token, rememberMe);
+    const accessToken =
+      loginRes?.data?.accessToken ||
+      authRes?.accessToken ||
+      authRes?.token;
+
+    const refreshToken =
+      loginRes?.data?.refreshToken ||
+      authRes?.refreshToken;
+
+    if (accessToken && refreshToken) {
+      this.tokenService.setTokens(accessToken, refreshToken, rememberMe);
+      this.isLoggedIn.set(true);
+      this.currentUser.set(this.tokenService.getUserFromToken());
+    } else if (accessToken) {
+      // Fallback: only access token (legacy/Google flows)
+      this.handleToken(accessToken, rememberMe);
     }
+  }
+
+  /** Handle session expiry: clear state, toast, redirect */
+  private handleSessionExpired(): void {
+    this.clearSession();
+    this.toast.warning('انتهت الجلسة. يرجى تسجيل الدخول مرة أخرى.', {
+      durationMs: 5000,
+    });
+    this.router.navigate(['/auth/login']);
+  }
+
+  /** Clear all tokens and reactive auth state */
+  clearSession(): void {
+    this.tokenService.removeTokens();
+    this.isLoggedIn.set(false);
+    this.currentUser.set(null);
   }
 }

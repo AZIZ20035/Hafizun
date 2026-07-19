@@ -5,68 +5,100 @@ import { AuthUser } from '@shared/models/auth.model';
   providedIn: 'root',
 })
 export class TokenService {
-  private readonly TOKEN_KEY = 'token';
+  private readonly REFRESH_TOKEN_KEY = 'refresh_token';
 
   /**
-   * Stores the JWT token securely based on the user's preference.
-   * If rememberMe is true, stores in localStorage (persists across sessions).
-   * If rememberMe is false, stores in sessionStorage (cleared when browser/tab is closed).
+   * Access token is stored in-memory ONLY for XSS protection.
+   * It is lost on page reload — restored via silent refresh.
    */
-  setToken(token: string, rememberMe: boolean = true): void {
-    if (!token || typeof window === 'undefined') return;
+  private accessToken: string | null = null;
 
-    if (rememberMe) {
-      localStorage.setItem(this.TOKEN_KEY, token);
-      sessionStorage.removeItem(this.TOKEN_KEY);
-    } else {
-      sessionStorage.setItem(this.TOKEN_KEY, token);
-      localStorage.removeItem(this.TOKEN_KEY);
-    }
+  // ─── Access Token (in-memory) ─────────────────────────────
+
+  /** Store access token in memory */
+  setAccessToken(token: string): void {
+    this.accessToken = token || null;
   }
 
-  /**
-   * Retrieves the token from sessionStorage or localStorage.
-   * Validates expiration against the 'exp' claim in the JWT.
-   * If expired, automatically removes the token from storage.
-   */
-  getToken(): string | null {
-    if (typeof window === 'undefined') return null;
+  /** Read access token from memory */
+  getAccessToken(): string | null {
+    if (!this.accessToken) return null;
 
-    const token =
-      sessionStorage.getItem(this.TOKEN_KEY) ||
-      localStorage.getItem(this.TOKEN_KEY);
-
-    if (!token) return null;
-
-    if (this.isTokenExpired(token)) {
-      this.removeToken();
+    if (this.isTokenExpired(this.accessToken)) {
+      this.accessToken = null;
       return null;
     }
 
-    return token;
+    return this.accessToken;
   }
 
-  /**
-   * Checks whether a valid, non-expired token exists.
-   */
-  hasToken(): boolean {
-    return !!this.getToken();
-  }
+  // ─── Refresh Token (persistent storage) ───────────────────
 
   /**
-   * Clears the stored token from both storage areas.
+   * Store refresh token based on rememberMe preference.
+   * - rememberMe=true  → localStorage  (persists across browser sessions)
+   * - rememberMe=false → sessionStorage (cleared when tab closes)
    */
-  removeToken(): void {
+  setRefreshToken(token: string, rememberMe: boolean = true): void {
+    if (!token || typeof window === 'undefined') return;
+
+    if (rememberMe) {
+      localStorage.setItem(this.REFRESH_TOKEN_KEY, token);
+      sessionStorage.removeItem(this.REFRESH_TOKEN_KEY);
+    } else {
+      sessionStorage.setItem(this.REFRESH_TOKEN_KEY, token);
+      localStorage.removeItem(this.REFRESH_TOKEN_KEY);
+    }
+  }
+
+  /** Read refresh token from storage */
+  getRefreshToken(): string | null {
+    if (typeof window === 'undefined') return null;
+
+    return (
+      sessionStorage.getItem(this.REFRESH_TOKEN_KEY) ||
+      localStorage.getItem(this.REFRESH_TOKEN_KEY)
+    );
+  }
+
+  // ─── Combined Operations ──────────────────────────────────
+
+  /**
+   * Store both tokens at once.
+   * Access token → memory, Refresh token → storage.
+   */
+  setTokens(accessToken: string, refreshToken: string, rememberMe: boolean = true): void {
+    this.setAccessToken(accessToken);
+    this.setRefreshToken(refreshToken, rememberMe);
+  }
+
+  /** Check if we have any usable auth state (access token OR refresh token for restore) */
+  hasTokens(): boolean {
+    return !!this.getAccessToken() || !!this.getRefreshToken();
+  }
+
+  /** Clear all auth tokens */
+  removeTokens(): void {
+    this.accessToken = null;
     if (typeof window === 'undefined') return;
-    localStorage.removeItem(this.TOKEN_KEY);
-    sessionStorage.removeItem(this.TOKEN_KEY);
+    localStorage.removeItem(this.REFRESH_TOKEN_KEY);
+    sessionStorage.removeItem(this.REFRESH_TOKEN_KEY);
   }
 
   /**
-   * Decodes the JWT payload safely and extracts user information.
+   * Detect whether a refresh token is in localStorage (rememberMe)
+   * vs sessionStorage (session-only). Used to preserve the choice across refreshes.
    */
+  isRememberMe(): boolean {
+    if (typeof window === 'undefined') return false;
+    return !!localStorage.getItem(this.REFRESH_TOKEN_KEY);
+  }
+
+  // ─── User Extraction ──────────────────────────────────────
+
+  /** Decode the JWT payload and extract user information */
   getUserFromToken(): AuthUser | null {
-    const token = this.getToken();
+    const token = this.getAccessToken();
     if (!token) return null;
 
     try {
@@ -99,9 +131,31 @@ export class TokenService {
     }
   }
 
-  /**
-   * Checks whether the JWT token has expired based on the 'exp' claim.
-   */
+  // ─── Backward Compatibility (deprecated) ──────────────────
+
+  /** @deprecated Use setTokens() instead */
+  setToken(token: string, rememberMe: boolean = true): void {
+    this.setAccessToken(token);
+  }
+
+  /** @deprecated Use getAccessToken() instead */
+  getToken(): string | null {
+    return this.getAccessToken();
+  }
+
+  /** @deprecated Use hasTokens() instead */
+  hasToken(): boolean {
+    return this.hasTokens();
+  }
+
+  /** @deprecated Use removeTokens() instead */
+  removeToken(): void {
+    this.removeTokens();
+  }
+
+  // ─── Private Helpers ──────────────────────────────────────
+
+  /** Check whether a JWT has expired based on its `exp` claim */
   private isTokenExpired(token: string): boolean {
     try {
       const payload = this.decodeJwtPayload(token);
@@ -115,9 +169,7 @@ export class TokenService {
     }
   }
 
-  /**
-   * Helper to decode Base64Url encoded JWT payload.
-   */
+  /** Decode a Base64Url-encoded JWT payload section */
   private decodeJwtPayload(token: string): any {
     const parts = token.split('.');
     if (parts.length !== 3) return null;

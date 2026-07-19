@@ -1,6 +1,6 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink, Router } from '@angular/router';
+import { RouterLink, Router, ActivatedRoute } from '@angular/router';
 import {
   ReactiveFormsModule,
   FormBuilder,
@@ -21,16 +21,40 @@ import { ErrorCode, RegisterRequest } from '@shared/models/auth.model';
   templateUrl: './register.component.html',
   styleUrl: './register.component.css',
 })
-export class RegisterComponent {
+export class RegisterComponent implements OnInit {
   readonly themeService = inject(ThemeService);
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   showPassword = signal<boolean>(false);
   showConfirmPassword = signal<boolean>(false);
   isLoading = signal<boolean>(false);
   errorMessage = signal<string>('');
+
+  ngOnInit(): void {
+    const code = this.route.snapshot.queryParamMap.get('code');
+    if (code) {
+      this.isLoading.set(true);
+      this.errorMessage.set('');
+      this.authService.exchangeGoogleCode(code).subscribe({
+        next: (res) => {
+          this.isLoading.set(false);
+          const isSuccess = res?.success ?? res?.isSuccess;
+          if (isSuccess === false) {
+            this.errorMessage.set(res?.message || 'فشل التسجيل باستخدام Google.');
+            return;
+          }
+          this.router.navigate(['/plans/create/goal']);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.isLoading.set(false);
+          this.errorMessage.set(err.error?.message || 'فشل التسجيل باستخدام Google.');
+        },
+      });
+    }
+  }
 
   registerForm: FormGroup = this.fb.group(
     {
@@ -118,7 +142,8 @@ export class RegisterComponent {
     this.authService.register(requestPayload).subscribe({
       next: (res) => {
         this.isLoading.set(false);
-        if (res && res.isSuccess === false) {
+        const isSuccess = res?.success ?? res?.isSuccess;
+        if (res && isSuccess === false) {
           if (res.errorCode === ErrorCode.InternalServerError) {
             this.router.navigate(['/server-error']);
             return;
@@ -141,7 +166,7 @@ export class RegisterComponent {
           }
 
           this.errorMessage.set(
-            res.message || this.getErrorMessageByErrorCode(res.errorCode)
+            res.message || this.getErrorMessageByErrorCode(Number(res.errorCode))
           );
           return;
         }

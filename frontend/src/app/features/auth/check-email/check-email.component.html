@@ -62,6 +62,6 @@
 
   <p class="auth-switch-text">
     أكدت بريدك بالفعل؟
-    <a routerLink="/auth/login" class="auth-switch-link">سجّل الدخول</a>
+    <a [routerLink]="['/auth/login']" [queryParams]="{ returnUrl: '/plans/create/goal' }" class="auth-switch-link">سجّل الدخول</a>
   </p>
 </div>

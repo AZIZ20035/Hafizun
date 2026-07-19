@@ -1,4 +1,4 @@
-/** Auth request / response shapes matching the ASP.NET Identity backend */
+/** Auth request / response shapes matching the backend */
 import { ErrorCode, ApiResponse } from './api-response.model';
 export type { ApiResponse };
 export { ErrorCode };
@@ -19,13 +19,16 @@ export interface RegisterRequest {
 
 export interface TokenData {
   accessToken: string;
+  refreshToken: string;
   expiration?: string;
   user?: AuthUser;
 }
 
 export interface AuthResponse {
-  token?: string;
   accessToken?: string;
+  refreshToken?: string;
+  /** @deprecated legacy field — use accessToken */
+  token?: string;
   expiration?: string;
   user?: AuthUser;
 }
@@ -43,6 +46,14 @@ export interface AuthUser {
 
 export interface GoogleLoginRequest {
   idToken: string;
+}
+
+export interface RefreshTokenRequest {
+  refreshToken: string;
+}
+
+export interface LogoutRequest {
+  refreshToken: string;
 }
 
 export type RegisterResponse = ApiResponse<string>;

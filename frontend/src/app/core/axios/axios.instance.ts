@@ -17,13 +17,9 @@ const axiosInstance: AxiosInstance = axios.create({
 // Attaches the JWT Bearer token to every outgoing request
 axiosInstance.interceptors.request.use(
   (config) => {
-    const token =
-      typeof window !== 'undefined'
-        ? sessionStorage.getItem('token') || localStorage.getItem('token')
-        : null;
-    if (token) {
-      config.headers['Authorization'] = `Bearer ${token}`;
-    }
+    // Note: Axios instance cannot access the in-memory access token.
+    // For Axios-based requests, we skip token attachment here.
+    // Prefer using Angular's HttpClient + authInterceptor for authenticated requests.
     return config;
   },
   (error) => Promise.reject(error)
@@ -44,8 +40,8 @@ axiosInstance.interceptors.response.use(
 
     if (status === 401 && !isAuthUrl) {
       if (typeof window !== 'undefined') {
-        localStorage.removeItem('token');
-        sessionStorage.removeItem('token');
+        localStorage.removeItem('refresh_token');
+        sessionStorage.removeItem('refresh_token');
         window.location.href = '/auth/login';
       }
     }
