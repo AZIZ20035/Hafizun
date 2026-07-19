@@ -46,6 +46,7 @@ namespace Hafizun.Features.Authentication.Refresh
             if (!refreshToken.IsActive)
             {
                 await refreshTokenService.RevokeAllUserTokensAsync(refreshToken.UserId);
+                await context.SaveChangesAsync();
                 return RequestResult<RefreshResponse>.Failure(
                         default,
                         "Access token is invalid or expired.",

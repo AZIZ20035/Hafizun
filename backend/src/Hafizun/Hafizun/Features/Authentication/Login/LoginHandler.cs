@@ -14,16 +14,19 @@ namespace Hafizun.Features.Authentication.Login
         private readonly IJwtService jwtService;
         private readonly ITokenHasherService tokenHasher;
         private readonly AppDbContext context;
+        private readonly IRefreshTokenService refreshTokenService;
 
         public LoginHandler(UserManager<AppUser> userManager, 
             IJwtService jwtService,
             ITokenHasherService tokenHasher,
-            AppDbContext context)
+            AppDbContext context,
+            IRefreshTokenService refreshTokenService)
         {
             this.userManager = userManager;
             this.jwtService = jwtService;
             this.tokenHasher = tokenHasher;
             this.context = context;
+            this.refreshTokenService = refreshTokenService;
         }
 
         public async Task<RequestResult<LoginResponse>> Handle(LoginCommand command)
@@ -66,6 +69,8 @@ namespace Hafizun.Features.Authentication.Login
             };
 
             context.RefreshTokens.Add(newRefreshToken);
+
+            await refreshTokenService.RevokeAllUserTokensAsync(user.Id);
             await context.SaveChangesAsync();
             if (!user.EmailConfirmed)
             {
