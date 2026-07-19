@@ -1,24 +1,40 @@
-import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
+import { HttpInterceptorFn, HttpErrorResponse, HttpRequest, HttpHandlerFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, throwError } from 'rxjs';
+import { catchError, throwError, switchMap, filter, take, Observable } from 'rxjs';
+import { BehaviorSubject } from 'rxjs';
 import { ErrorCode } from '@shared/models/api-response.model';
+import { AuthService } from '@core/services/auth.service';
 import { TokenService } from '@core/services/token.service';
 
 /**
- * Global HTTP error handler.
- * Inspects both HTTP status codes and backend `errorCode` field:
- * 401 / Unauthorized → clears token and redirects to /auth/login (except auth endpoints)
- * 403 / Forbidden → redirects to /forbidden (except auth endpoints — e.g. unconfirmed email on login)
- * 404 / NotFound → redirects to /not-found (except auth endpoints)
- * 500 / InternalServerError → redirects to /server-error
- * 503 / ServiceUnavailable → redirects to /maintenance
+ * Shared state for the refresh lock.
+ * When `isRefreshing` is true, all 401'd requests queue on `refreshTokenSubject`.
+ * Once the single refresh completes, all queued requests are replayed with the new token.
+ */
+let isRefreshing = false;
+const refreshTokenSubject = new BehaviorSubject<string | null>(null);
+
+/**
+ * Global HTTP error handler with automatic token refresh.
  *
- * Auth flows (login/register/confirm-email/…) must stay on their screens and handle
- * errors locally (toast/inline), not via global error pages.
+ * 401 Unauthorized (non-auth URLs):
+ *   1. If not already refreshing → call /auth/refresh, then retry original request.
+ *   2. If already refreshing → queue until the active refresh completes, then retry.
+ *   3. If refresh fails → AuthService.refreshToken() handles toast + redirect.
+ *
+ * Other status codes are handled as before:
+ *   403 → /forbidden
+ *   404 → /not-found
+ *   500 → /server-error
+ *   503 → /maintenance
+ *
+ * Auth-flow URLs (login/register/confirm-email/google) skip global handling
+ * so they can show inline errors.
  */
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
+  const authService = inject(AuthService);
   const tokenService = inject(TokenService);
 
   return next(req).pipe(
@@ -30,17 +46,22 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       const isAuthUrl =
         url.includes('/login') ||
         url.includes('/register') ||
+        url.includes('/refresh') ||
         url.includes('/confirm-email') ||
         url.includes('/google/');
 
+      // Auth endpoints handle their own errors locally
       if (isAuthUrl) {
         return throwError(() => error);
       }
 
+      // ─── 401: Attempt silent token refresh ───────────────
       if (status === 401 || errorCode === ErrorCode.Unauthorized) {
-        tokenService.removeToken();
-        router.navigate(['/auth/login']);
-      } else if (status === 403 || errorCode === ErrorCode.Forbidden) {
+        return handle401(req, next, authService, tokenService);
+      }
+
+      // ─── Other error codes: global navigation ────────────
+      if (status === 403 || errorCode === ErrorCode.Forbidden) {
         router.navigate(['/forbidden']);
       } else if (status === 404 || errorCode === ErrorCode.NotFound) {
         router.navigate(['/not-found']);
@@ -57,3 +78,51 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
     })
   );
 };
+
+/**
+ * Handle 401 with a single-flight refresh lock.
+ * Only the first 401 triggers a refresh call; concurrent 401s queue
+ * and replay once the refresh resolves.
+ */
+function handle401(
+  req: HttpRequest<any>,
+  next: HttpHandlerFn,
+  authService: AuthService,
+  tokenService: TokenService
+): Observable<any> {
+  if (!isRefreshing) {
+    isRefreshing = true;
+    refreshTokenSubject.next(null); // Block queued requests
+
+    return authService.refreshToken().pipe(
+      switchMap((res) => {
+        isRefreshing = false;
+        const newToken = res?.data?.accessToken || tokenService.getAccessToken();
+        refreshTokenSubject.next(newToken); // Release queued requests
+        return next(addToken(req, newToken!));
+      }),
+      catchError((err) => {
+        isRefreshing = false;
+        refreshTokenSubject.next(null);
+        // AuthService.refreshToken() already handles toast + redirect
+        return throwError(() => err);
+      })
+    );
+  }
+
+  // Already refreshing — wait for the active refresh to complete
+  return refreshTokenSubject.pipe(
+    filter((token) => token !== null),
+    take(1),
+    switchMap((token) => next(addToken(req, token!)))
+  );
+}
+
+/** Clone a request with the new Bearer token */
+function addToken(req: HttpRequest<any>, token: string): HttpRequest<any> {
+  return req.clone({
+    setHeaders: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+}

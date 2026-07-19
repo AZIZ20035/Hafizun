@@ -11,14 +11,28 @@ export enum ErrorCode {
   ServiceUnavailable = 503,
 }
 
+/**
+ * Unified API response wrapper.
+ *
+ * The backend returns `{ success, message, data, errorCode? }`.
+ * `isSuccess` is kept as an alias for backward compatibility with
+ * existing component code that reads `res.isSuccess`.
+ */
 export interface ApiResponse<T = any> {
-  data: T;
-  isSuccess: boolean;
+  /** Primary success flag from the new API */
+  success: boolean;
   message: string;
-  errorCode: ErrorCode;
-  /** Optional legacy fields for backward compatibility */
+  data: T;
+  errorCode?: ErrorCode | string;
+
+  /**
+   * @deprecated Use `success` instead. Kept for backward compat —
+   * mapped automatically via the getter-style check `res.isSuccess ?? res.success`.
+   */
+  isSuccess?: boolean;
+
+  /** Optional legacy fields */
   status?: number;
-  success?: boolean;
 }
 
 export interface PaginatedResponse<T> {

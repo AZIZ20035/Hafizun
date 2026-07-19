@@ -34,7 +34,8 @@ export class EmailConfirmedComponent implements OnInit {
 
     this.authService.confirmEmail(userId, token).subscribe({
       next: (res) => {
-        if (res?.isSuccess === false) {
+        const isSuccess = res?.success ?? res?.isSuccess;
+        if (isSuccess === false) {
           this.state.set('error');
           this.message.set(res.message || 'تعذر تأكيد البريد الإلكتروني.');
           return;

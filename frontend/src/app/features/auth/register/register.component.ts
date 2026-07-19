@@ -118,7 +118,8 @@ export class RegisterComponent {
     this.authService.register(requestPayload).subscribe({
       next: (res) => {
         this.isLoading.set(false);
-        if (res && res.isSuccess === false) {
+        const isSuccess = res?.success ?? res?.isSuccess;
+        if (res && isSuccess === false) {
           if (res.errorCode === ErrorCode.InternalServerError) {
             this.router.navigate(['/server-error']);
             return;
@@ -141,7 +142,7 @@ export class RegisterComponent {
           }
 
           this.errorMessage.set(
-            res.message || this.getErrorMessageByErrorCode(res.errorCode)
+            res.message || this.getErrorMessageByErrorCode(Number(res.errorCode))
           );
           return;
         }

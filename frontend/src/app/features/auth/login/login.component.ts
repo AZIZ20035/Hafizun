@@ -61,7 +61,7 @@ export class LoginComponent implements OnInit {
     this.authService.exchangeGoogleCode(code).subscribe({
       next: (res: ApiResponse<string>) => {
         this.isLoading.set(false);
-        if (res && res.isSuccess === false) {
+        if (res && (res.isSuccess === false || res.success === false)) {
           this.errorMessage.set(res.message || 'فشل تسجيل الدخول باستخدام Google');
           this.clearQueryParams(['code']);
           return;
@@ -141,7 +141,8 @@ export class LoginComponent implements OnInit {
     this.authService.login(credentials).subscribe({
       next: (res: any) => {
         this.isLoading.set(false);
-        if (res && res.isSuccess === false) {
+        const isSuccess = res?.success ?? res?.isSuccess;
+        if (res && isSuccess === false) {
           if (this.handleUnconfirmedEmail(res, credentials.email)) {
             return;
           }
