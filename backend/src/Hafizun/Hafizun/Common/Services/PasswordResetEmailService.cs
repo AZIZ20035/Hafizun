@@ -49,7 +49,7 @@ namespace Hafizun.Common.Services
                     <p>انقر على الزر أدناه لإعادة تعيين كلمة المرور:</p>
                     <p style="text-align: center; margin: 30px 0;">
                         <a href="{resetLink}"
-                           style="background-color: #4f46e5; color: #ffffff; padding: 12px 28px;
+                           style="background-color: #0ca8284d; color: #ffffff; padding: 12px 28px;
                                   text-decoration: none; border-radius: 6px; font-size: 16px;">
                             إعادة تعيين كلمة المرور
                         </a>

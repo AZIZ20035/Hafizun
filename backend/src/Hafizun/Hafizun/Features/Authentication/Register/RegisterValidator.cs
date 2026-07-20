@@ -1,4 +1,5 @@
-﻿using FluentValidation;
+using FluentValidation;
+using Hafizun.Common.Validation;
 
 namespace Hafizun.Features.Authentication.Register
 {
@@ -23,12 +24,7 @@ namespace Hafizun.Features.Authentication.Register
                 .Matches("^[a-zA-Z0-9_]*$").WithMessage("يمكن لاسم المستخدم أن يحتوي فقط على أحرف، أرقام، أو شرطة سفلية.");
 
             RuleFor(x => x.Password)
-                .NotEmpty().WithMessage("كلمة المرور مطلوبة.")
-                .MinimumLength(8).WithMessage("يجب ألا تقل كلمة المرور عن 8 أحرف.")
-                .Matches("[A-Z]").WithMessage("يجب أن تحتوي كلمة المرور على حرف كبير واحد على الأقل.")
-                .Matches("[a-z]").WithMessage("يجب أن تحتوي كلمة المرور على حرف صغير واحد على الأقل.")
-                .Matches("[0-9]").WithMessage("يجب أن تحتوي كلمة المرور على رقم واحد على الأقل.")
-                .Matches("[^a-zA-Z0-9]").WithMessage("يجب أن تحتوي كلمة المرور على رمز خاص واحد على الأقل.");
+                .StrongPassword();
 
             RuleFor(x => x.PhoneNumber)
                 .Matches(@"^\+?[1-9]\d{1,14}$").WithMessage("صيغة رقم الهاتف غير صحيحة.")

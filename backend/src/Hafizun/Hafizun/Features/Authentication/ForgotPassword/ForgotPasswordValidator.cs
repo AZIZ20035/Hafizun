@@ -2,9 +2,9 @@ using FluentValidation;
 
 namespace Hafizun.Features.Authentication.ForgotPassword
 {
-    public class ForgotPasswordCommandValidator : AbstractValidator<ForgotPasswordCommand>
+    public class ForgotPasswordValidator : AbstractValidator<ForgotPasswordCommand>
     {
-        public ForgotPasswordCommandValidator()
+        public ForgotPasswordValidator()
         {
             RuleFor(x => x.Email)
                 .NotEmpty().WithMessage("أدخل بريدًا صحيحًا")

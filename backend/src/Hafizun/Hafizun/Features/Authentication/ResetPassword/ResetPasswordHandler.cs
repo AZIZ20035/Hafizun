@@ -33,23 +33,20 @@ namespace Hafizun.Features.Authentication.ResetPassword
         {
             var user = await _userManager.FindByEmailAsync(command.Email);
 
-            // Generic error — do not reveal whether the email is registered.
             if (user is null)
             {
                 return RequestResult<string>.Failure(string.Empty, InvalidLinkError, ErrorCode.BadRequest);
             }
 
-            // Let Identity validate the token (expiry, tampering, one-time use).
             var result = await _userManager.ResetPasswordAsync(user, command.Token, command.NewPassword);
 
             if (!result.Succeeded)
             {
-                // Log without leaking token details.
                 _logger.LogWarning("Password reset failed for user {UserId}", user.Id);
                 return RequestResult<string>.Failure(string.Empty, InvalidLinkError, ErrorCode.BadRequest);
             }
 
-            // Revoke all active refresh tokens so existing sessions are invalidated.
+            // Revoke all active refresh tokens
             await _refreshTokenService.RevokeAllUserTokensAsync(user.Id);
             await _context.SaveChangesAsync();
 
