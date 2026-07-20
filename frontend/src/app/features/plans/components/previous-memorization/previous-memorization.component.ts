@@ -29,12 +29,12 @@ export class PreviousMemorizationComponent {
 
   // Juz list from state service
   get juzList() {
-    return this.stateService.juzList;
+    return this.stateService.juzList();
   }
 
   // Surah list from state service
   get surahList() {
-    return this.stateService.surahList;
+    return this.stateService.surahList();
   }
 
   // Currently selected items

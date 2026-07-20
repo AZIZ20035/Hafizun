@@ -54,62 +54,106 @@
       </div>
 
       <!-- Selection Tab Body -->
-      <div class="scroll-region max-h-[380px] overflow-y-auto pr-1 pl-2">
+      <div class="scroll-region min-h-[200px] max-h-[380px] overflow-y-auto pr-1 pl-2 relative">
         
-        <!-- SURAH SELECTOR -->
-        <div *ngIf="activeTab() === 'surah'">
-          <app-surah-selector
-            [surahList]="surahList"
-            [selectedItems]="selectedItems()"
-            (onToggleSurah)="toggleItem($event)"
-          ></app-surah-selector>
+        <!-- Loading State -->
+        <div *ngIf="stateService.metadataLoading()" class="flex flex-col items-center justify-center py-12 text-center">
+          <div class="relative w-10 h-10 mb-3 animate-spin">
+            <div class="absolute inset-0 rounded-full border-4 border-gold/15"></div>
+            <div class="absolute inset-0 rounded-full border-4 border-t-gold border-r-transparent border-b-transparent border-l-transparent"></div>
+          </div>
+          <p class="text-xs font-bold text-gold/80 animate-pulse">جاري تحميل بيانات القرآن الكريم...</p>
         </div>
 
-        <!-- JUZ TAB GRID -->
-        <div *ngIf="activeTab() === 'juz'" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+        <!-- Error State -->
+        <div *ngIf="stateService.metadataError()" class="flex flex-col items-center justify-center py-12 text-center">
+          <div class="w-12 h-12 rounded-full bg-red-500/10 text-red-500 flex items-center justify-center mx-auto mb-4 border border-red-500/20">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+          </div>
+          <p class="text-xs font-black text-red-500 mb-2">فشل تحميل بيانات القرآن الكريم</p>
+          <p class="text-4xs font-bold theme-text-muted mb-4">يرجى التحقق من الاتصال بالشبكة والمحاولة مرة أخرى.</p>
           <button 
-            *ngFor="let juz of juzList"
-            type="button"
-            (click)="toggleItem(juz)"
-            class="flex items-center justify-between p-3.5 rounded-2xl border text-right transition-all duration-200 cursor-pointer active:scale-98 select-none focus-visible:outline-gold"
-            [ngClass]="{
-              'bg-gold/5 dark:bg-gold/10 border-gold/45 shadow-sm': isItemSelected(juz.id),
-              'bg-white/40 dark:bg-charcoal/40 border-gold/10 hover:border-gold/25': !isItemSelected(juz.id)
-            }"
-            [attr.aria-checked]="isItemSelected(juz.id)"
-            role="checkbox"
+            type="button" 
+            (click)="stateService.retryLoadMetadata()" 
+            class="py-1.5 px-4 rounded-xl bg-gold hover:bg-gold-hover text-white text-xs font-extrabold shadow-sm active:scale-95 transition-all cursor-pointer"
           >
-            <div class="flex flex-col">
-              <span class="text-xs font-black theme-text" [ngClass]="{'text-gold dark:text-gold': isItemSelected(juz.id)}">
-                {{ juz.name }}
-              </span>
-              <span class="text-4xs font-bold theme-text-muted mt-0.5">
-                {{ juz.subtitle }}
-              </span>
-            </div>
-            
-            <!-- Circular Toggle Indicator -->
-            <div 
-              class="w-5 h-5 rounded-full flex items-center justify-center border transition-all duration-200"
-              [ngClass]="{
-                'bg-gold border-gold text-white shadow-goldGlow': isItemSelected(juz.id),
-                'border-gold/30 bg-transparent': !isItemSelected(juz.id)
-              }"
-            >
-              <svg *ngIf="isItemSelected(juz.id)" class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-              </svg>
-            </div>
+            إعادة المحاولة
           </button>
         </div>
 
-        <!-- PAGES TAB CONTENT (RTL Page Range Form) -->
-        <div *ngIf="activeTab() === 'pages'" class="w-full">
-          <app-page-range-form
-            [existingItems]="selectedItems()"
-            (onAddPageRange)="onPageRangeAdded($event)"
-          ></app-page-range-form>
+        <!-- Empty State -->
+        <div *ngIf="!stateService.metadataLoading() && !stateService.metadataError() && stateService.metadataEmpty()" class="flex flex-col items-center justify-center py-12 text-center">
+          <div class="w-12 h-12 rounded-full bg-gold/5 flex items-center justify-center text-gold/30 mb-3 border border-gold/10">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+          </div>
+          <p class="text-xs font-bold theme-text-muted">لم يتم العثور على بيانات سور أو أجزاء.</p>
         </div>
+
+        <!-- Normal Content -->
+        <ng-container *ngIf="!stateService.metadataLoading() && !stateService.metadataError() && !stateService.metadataEmpty()">
+          <!-- SURAH SELECTOR -->
+          <div *ngIf="activeTab() === 'surah'">
+            <app-surah-selector
+              [surahList]="surahList"
+              [selectedItems]="selectedItems()"
+              (onToggleSurah)="toggleItem($event)"
+            ></app-surah-selector>
+          </div>
+
+          <!-- JUZ TAB GRID -->
+          <div *ngIf="activeTab() === 'juz'" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+            <button 
+              *ngFor="let juz of juzList"
+              type="button"
+              (click)="toggleItem(juz)"
+              class="flex items-center justify-between p-3.5 rounded-2xl border text-right transition-all duration-200 cursor-pointer active:scale-98 select-none focus-visible:outline-gold"
+              [ngClass]="{
+                'bg-gold/5 dark:bg-gold/10 border-gold/45 shadow-sm': isItemSelected(juz.id),
+                'bg-white/40 dark:bg-charcoal/40 border-gold/10 hover:border-gold/25': !isItemSelected(juz.id)
+              }"
+              [attr.aria-checked]="isItemSelected(juz.id)"
+              role="checkbox"
+            >
+              <div class="flex flex-col">
+                <span class="text-xs font-black theme-text" [ngClass]="{'text-gold dark:text-gold': isItemSelected(juz.id)}">
+                  {{ juz.name }}
+                </span>
+                <span class="text-4xs font-bold theme-text-muted mt-0.5">
+                  {{ juz.subtitle }}
+                </span>
+              </div>
+              
+              <!-- Circular Toggle Indicator -->
+              <div 
+                class="w-5 h-5 rounded-full flex items-center justify-center border transition-all duration-200"
+                [ngClass]="{
+                  'bg-gold border-gold text-white shadow-goldGlow': isItemSelected(juz.id),
+                  'border-gold/30 bg-transparent': !isItemSelected(juz.id)
+                }"
+              >
+                <svg *ngIf="isItemSelected(juz.id)" class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+            </button>
+          </div>
+
+          <!-- PAGES TAB CONTENT (RTL Page Range Form) -->
+          <div *ngIf="activeTab() === 'pages'" class="w-full">
+            <app-page-range-form
+              [existingItems]="selectedItems()"
+              (onAddPageRange)="onPageRangeAdded($event)"
+            ></app-page-range-form>
+          </div>
+        </ng-container>
 
       </div>
     </div>

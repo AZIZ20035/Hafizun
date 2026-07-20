@@ -36,3 +36,36 @@ export interface QuranSurah {
   englishName: string;
   numberOfAyahs: number;
 }
+
+export interface SurahMetadata {
+  id: number;
+  name: string;
+  nameSimple: string;
+  nameArabic: string;
+  revelationOrder: number;
+  revelationPlace: string;
+  versesCount: number;
+  bismillahPre: number;
+  startPage: number;
+  endPage: number;
+  pageCount: number;
+}
+
+export interface JuzMetadata {
+  juzNumber: number;
+  versesCount: number;
+  firstVerseKey: string;
+  lastVerseKey: string;
+  verseMapping: string;
+  startPage: number;
+  endPage: number;
+  pageCount: number;
+  juzNameEn: string;
+  juzNameAr: string;
+}
+
+export interface QuranMetadataResponse {
+  juzs: JuzMetadata[];
+  surahs: SurahMetadata[];
+}
+
