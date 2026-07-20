@@ -15,6 +15,8 @@ import {
   RegisterResponse,
   AuthUser,
   ApiResponse,
+  ForgotPasswordRequest,
+  ResetPasswordRequest,
 } from '@shared/models/auth.model';
 
 @Injectable({
@@ -66,6 +68,22 @@ export class AuthService {
   /** Resend email confirmation link */
   resendConfirmationEmail(email: string): Observable<ApiResponse<string>> {
     return this.api.post<ApiResponse<string>>('confirm-email/resend', { email }).pipe(
+      catchError((err) => throwError(() => err))
+    );
+  }
+
+  // ─── Password Recovery ─────────────────────────────────────
+
+  /** Request password reset link */
+  forgotPassword(data: ForgotPasswordRequest): Observable<ApiResponse<string>> {
+    return this.api.post<ApiResponse<string>>('auth/forgot-password', data).pipe(
+      catchError((err) => throwError(() => err))
+    );
+  }
+
+  /** Reset password using email and token */
+  resetPassword(data: ResetPasswordRequest): Observable<ApiResponse<string>> {
+    return this.api.post<ApiResponse<string>>('auth/reset-password', data).pipe(
       catchError((err) => throwError(() => err))
     );
   }
