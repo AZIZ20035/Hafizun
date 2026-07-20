@@ -7,18 +7,22 @@ using Hafizun.Common.Options;
 using Hafizun.Common.Services;
 using Hafizun.Domain.Entities;
 using Hafizun.Features.Authentication.ConfirmEmail;
+using Hafizun.Features.Authentication.ForgotPassword;
 using Hafizun.Features.Authentication.Login;
 using Hafizun.Features.Authentication.Refresh;
 using Hafizun.Features.Authentication.Register;
 using Hafizun.Features.Authentication.ResendConfirmationEmail;
+using Hafizun.Features.Authentication.ResetPassword;
 using Hafizun.Persistence;
 using MediatR;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using System.Threading.RateLimiting;
 
 namespace Hafizun
 {
@@ -100,10 +104,13 @@ namespace Hafizun
 			builder.Services.AddScoped<RegisterHandler>();
 			builder.Services.AddScoped<LoginHandler>();
 			builder.Services.AddScoped<RefreshHandler>();
+			builder.Services.AddScoped<ForgotPasswordHandler>();
+			builder.Services.AddScoped<ResetPasswordHandler>();
 			builder.Services.AddScoped<IJwtService, JwtService>();
             builder.Services.AddScoped<ITokenHasherService, TokenHasherService>();
 			builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
             builder.Services.AddScoped<IOtpService, OtpService>();
+            builder.Services.AddScoped<IPasswordResetEmailService, PasswordResetEmailService>();
 
             // Hosted Services
             builder.Services.AddHostedService<RefreshTokenCleanupService>();
@@ -149,6 +156,28 @@ namespace Hafizun
                 });
             });
 
+            // Rate limiting — minimal fixed-window policy for forgot-password only.
+            // Allows 5 requests per 15 minutes per IP to prevent email spam abuse.
+            builder.Services.AddRateLimiter(options =>
+            {
+                options.AddFixedWindowLimiter("ForgotPasswordPolicy", limiterOptions =>
+                {
+                    limiterOptions.PermitLimit = 5;
+                    limiterOptions.Window = TimeSpan.FromMinutes(15);
+                    limiterOptions.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+                    limiterOptions.QueueLimit = 0;
+                });
+
+                // Return 429 with a generic body that does not leak email-existence information.
+                options.OnRejected = async (context, cancellationToken) =>
+                {
+                    context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                    await context.HttpContext.Response.WriteAsJsonAsync(
+                        new { IsSuccess = false, message = "تحقق من بريدك، أرسلنا رابط الاستعادة" },
+                        cancellationToken);
+                };
+            });
+
 			builder.Services.AddEndpoints(typeof(Program).Assembly);
 
 			var app = builder.Build();
@@ -169,6 +198,8 @@ namespace Hafizun
 			app.UseHttpsRedirection();
 
             app.UseCors("FrontendPolicy");
+
+            app.UseRateLimiter();
 
 
             app.UseAuthentication();
