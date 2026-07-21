@@ -36,5 +36,11 @@ namespace Hafizun.Domain.Entities
 
 		[Column("juz_name_ar")]
 		public string JuzNameAr { get; set; } = string.Empty;
+
+		[Column("juz_title_ar")]
+		public string JuzTitleAr { get; set; } = string.Empty;
+
+		[Column("juz_title_en")]
+		public string JuzTitleEn { get; set; } = string.Empty;
 	}
 }
