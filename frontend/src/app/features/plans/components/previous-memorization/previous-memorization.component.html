@@ -303,7 +303,7 @@
     </div>
   </ng-container>
 
-  <!-- STATE 2: AI Generating Plan Loader -->
+  <!-- STATE 2: Generating Plan Loader -->
   <ng-container *ngIf="generationStatus() === 'generating'">
     <div class="w-full max-w-lg mx-auto py-12 md:py-20 text-center flex flex-col items-center">
       <!-- Golden Spinner -->
@@ -313,9 +313,9 @@
         <img src="assets/images/auth-brand-icon.png" alt="" class="absolute inset-4 w-12 h-12 object-contain animate-pulse" />
       </div>
 
-      <h2 class="text-lg md:text-xl font-black text-gold mb-3 animate-pulse">جاري تصميم خطتك المخصصة</h2>
+      <h2 class="text-lg md:text-xl font-black text-gold mb-3 animate-pulse">يتم الآن تجهيز خطتك</h2>
       <p class="text-xs md:text-sm font-bold theme-text-muted max-w-xs leading-relaxed">
-        يقوم نظام الذكاء الاصطناعي بتحليل أهدافك، إيقاعك، ومقدار الحفظ اليومي لإنشاء جدول مراجعة وحفظ متوازن لك...
+        نقوم الآن بترتيب وتجهيز الخطة المناسبة لك بناءً على اختياراتك...
       </p>
     </div>
   </ng-container>
@@ -349,14 +349,14 @@
           </span>
         </div>
 
-        <div class="flex items-center justify-between text-xs">
-          <span class="theme-text font-black">أيام الحفظ والمراجعة:</span>
-          <span class="theme-text-muted font-bold">
-            {{ stateService.draft().practiceDays.length }} أيام في الأسبوع
+        <div *ngIf="stateService.formattedPracticeDays() && stateService.draft().goal !== 'review-only'" class="flex items-center justify-between text-xs">
+          <span class="theme-text font-black">أيام الحفظ:</span>
+          <span class="theme-text-muted font-bold text-left max-w-[60%]">
+            {{ stateService.formattedPracticeDays() }}
           </span>
         </div>
 
-        <div class="flex items-center justify-between text-xs">
+        <div *ngIf="(stateService.draft().pagesPerSession || stateService.draft().customPagesValue) && stateService.draft().goal !== 'review-only'" class="flex items-center justify-between text-xs">
           <span class="theme-text font-black">مقدار الحفظ في الجلسة:</span>
           <span class="theme-text-muted font-bold">
             {{ 
@@ -367,7 +367,7 @@
           </span>
         </div>
 
-        <div *ngIf="createdSessionCount() > 0" class="flex items-center justify-between text-xs">
+        <div *ngIf="createdSessionCount() > 0 && stateService.draft().goal !== 'review-only'" class="flex items-center justify-between text-xs">
           <span class="theme-text font-black">إجمالي جلسات الخطة:</span>
           <span class="theme-text-muted font-bold text-gold">
             {{ createdSessionCount() }} جلسة
@@ -381,7 +381,7 @@
           </span>
         </div>
 
-        <div class="flex items-center justify-between text-xs">
+        <div *ngIf="selectedCount() > 0" class="flex items-center justify-between text-xs">
           <span class="theme-text font-black">عدد السور/الأجزاء المتقنة:</span>
           <span class="theme-text-muted font-bold">
             {{ selectedCount() }} عناصر محفوظة

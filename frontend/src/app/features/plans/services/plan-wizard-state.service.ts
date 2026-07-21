@@ -57,6 +57,16 @@ export class PlanWizardStateService {
     { value: 'Friday', label: 'الجمعة' }
   ];
 
+  // Formatted string of selected practice days
+  readonly formattedPracticeDays = computed(() => {
+    const selectedDays = this.draft().practiceDays;
+    if (!selectedDays || selectedDays.length === 0) return '';
+    return selectedDays
+      .map(dayVal => this.availableDays.find(d => d.value === dayVal)?.label)
+      .filter(label => !!label)
+      .join('، ');
+  });
+
   // Dynamic lists from backend
   readonly juzList = signal<QuranSelectionItem[]>([]);
   readonly surahList = signal<QuranSelectionItem[]>([]);
