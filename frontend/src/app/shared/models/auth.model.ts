@@ -57,3 +57,15 @@ export interface LogoutRequest {
 }
 
 export type RegisterResponse = ApiResponse<string>;
+
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+export interface ResetPasswordRequest {
+  email: string;
+  token: string;
+  newPassword: string;
+  confirmPassword: string;
+}
+
