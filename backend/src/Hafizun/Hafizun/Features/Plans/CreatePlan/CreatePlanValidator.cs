@@ -19,13 +19,19 @@ namespace Hafizun.Features.Plans.CreatePlan
                 .Must(days => days.All(d => Enum.IsDefined(typeof(Day), d)))
                 .WithMessage("أحد أيام التحفيظ المحددة غير صحيح.");
 
+            
             // At least one memorization source must be provided
             RuleFor(x => x)
                 .Must(x =>
                     x.MemorizationSurahIds.Count > 0 ||
                     x.MemorizationJuzNumbers.Count > 0 ||
-                    x.MemorizationPageRanges.Count > 0)
-                .WithMessage("يجب تحديد محتوى للتحفيظ (سور، أجزاء، أو نطاق صفحات).");
+                    x.MemorizationPageRanges.Count > 0 ||
+                    x.ReviewSurahIds.Count > 0 ||
+                    x.ReviewJuzNumbers.Count > 0 ||
+                    x.ReviewPageRanges.Count > 0
+            )
+            .WithMessage("يجب تحديد محتوى للحفظ او للمراجعة (سور، أجزاء، أو نطاق صفحات).");
+            
 
             // Validate memorization page ranges
             RuleForEach(x => x.MemorizationPageRanges)
