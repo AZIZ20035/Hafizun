@@ -6,14 +6,13 @@ import {
   FormBuilder,
   FormGroup,
   Validators,
-  AbstractControl,
-  ValidationErrors,
 } from '@angular/forms';
 import { AuthService } from '@core/services/auth.service';
 import { TokenService } from '@core/services/token.service';
 import { ThemeService } from '@core/services/theme.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ErrorCode, RegisterRequest } from '@shared/models/auth.model';
+import { passwordRulesValidator, passwordMatchValidator } from '@shared/validators/password.validators';
 
 @Component({
   selector: 'app-register',
@@ -90,38 +89,13 @@ export class RegisterComponent implements OnInit {
         [Validators.required, Validators.email, Validators.maxLength(150)],
       ],
       phoneNumber: ['', [Validators.pattern(/^\+?[1-9]\d{1,14}$/)]],
-      password: ['', [Validators.required, this.passwordRulesValidator]],
+      password: ['', [Validators.required, passwordRulesValidator]],
       confirmPassword: ['', [Validators.required]],
     },
-    { validators: this.passwordMatchValidator }
+    { validators: passwordMatchValidator() }
   );
 
-  /** Custom validator for password complexity rules matching backend FluentValidation */
-  passwordRulesValidator(control: AbstractControl): ValidationErrors | null {
-    const value = control.value as string;
-    if (!value) return null;
-    if (value.length < 8) {
-      return {
-        minlength: { requiredLength: 8, actualLength: value.length },
-      };
-    }
-    if (!/[A-Z]/.test(value)) return { missingUpperCase: true };
-    if (!/[a-z]/.test(value)) return { missingLowerCase: true };
-    if (!/[0-9]/.test(value)) return { missingNumber: true };
-    if (!/[^a-zA-Z0-9]/.test(value)) return { missingSpecialChar: true };
-    return null;
-  }
 
-  /** Custom cross-field validator for password confirmation */
-  passwordMatchValidator(control: AbstractControl): ValidationErrors | null {
-    const password = control.get('password');
-    const confirmPassword = control.get('confirmPassword');
-    if (password && confirmPassword && password.value !== confirmPassword.value) {
-      confirmPassword.setErrors({ passwordMismatch: true });
-      return { passwordMismatch: true };
-    }
-    return null;
-  }
 
   togglePasswordVisibility(): void {
     this.showPassword.update(v => !v);
