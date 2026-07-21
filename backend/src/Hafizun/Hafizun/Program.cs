@@ -9,6 +9,7 @@ using Hafizun.Domain.Entities;
 using Hafizun.Features.Authentication.ConfirmEmail;
 using Hafizun.Features.Authentication.ForgotPassword;
 using Hafizun.Features.Authentication.Login;
+using Hafizun.Features.Authentication.Logout;
 using Hafizun.Features.Authentication.Refresh;
 using Hafizun.Features.Authentication.Register;
 using Hafizun.Features.Authentication.ResendConfirmationEmail;
@@ -106,11 +107,13 @@ namespace Hafizun
 			builder.Services.AddScoped<RefreshHandler>();
 			builder.Services.AddScoped<ForgotPasswordHandler>();
 			builder.Services.AddScoped<ResetPasswordHandler>();
+			builder.Services.AddScoped<LogoutHandler>();
 			builder.Services.AddScoped<IJwtService, JwtService>();
             builder.Services.AddScoped<ITokenHasherService, TokenHasherService>();
 			builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
             builder.Services.AddScoped<IOtpService, OtpService>();
             builder.Services.AddScoped<IPasswordResetEmailService, PasswordResetEmailService>();
+			builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 
             // Hosted Services
             builder.Services.AddHostedService<RefreshTokenCleanupService>();
@@ -136,6 +139,9 @@ namespace Hafizun
 			})
 			.AddEntityFrameworkStores<AppDbContext>()
 			.AddDefaultTokenProviders();
+
+            // Add Http Context Accessor
+			builder.Services.AddHttpContextAccessor();
 
             builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
             {
