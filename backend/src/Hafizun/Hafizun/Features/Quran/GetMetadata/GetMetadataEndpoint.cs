@@ -10,8 +10,8 @@ namespace Hafizun.Features.Quran.GetMetadata
 		{
 			app.MapGet("api/quran/metadata", async (QuranDbContext context) =>
 			{
-				var juzs = await context.Juzs.Take(2).ToListAsync();
-				var surahs = await context.Surahs.Take(2).ToListAsync();
+				var juzs = await context.Juzs.ToListAsync();
+				var surahs = await context.Surahs.ToListAsync();
 
 				return Results.Ok(new
 				{

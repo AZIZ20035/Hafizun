@@ -93,7 +93,10 @@ namespace Hafizun
 				options.CallbackPath = "/signin-google";
 			});
 
-			builder.Services.AddMediatR(typeof(Program).Assembly); 
+			builder.Services.AddMediatR(typeof(Program).Assembly);
+
+            // Plans feature
+            builder.Services.AddScoped<Hafizun.Features.Plans.CreatePlan.CreatePlanOrchestrator>();
 
 
 			// DI Container Configuration
