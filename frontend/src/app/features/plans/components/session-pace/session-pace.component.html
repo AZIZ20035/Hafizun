@@ -1,4 +1,6 @@
 <div class="flex flex-col items-center w-full select-none max-w-4xl mx-auto">
+  <!-- STATE 1: Pace Selection Form (Idle) -->
+  <ng-container *ngIf="generationStatus() === 'idle'">
   <!-- Top Pages Icon -->
   <div class="w-14 h-14 rounded-2xl bg-gold/10 text-gold flex items-center justify-center mb-6 shadow-sm border border-gold/10 animate-fade-in">
     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -236,18 +238,106 @@
       <span>رجوع</span>
     </button>
 
-    <!-- Next Button -->
+    <!-- Next / Submit Button -->
     <button 
       (click)="goNext()"
       [disabled]="!stateService.isPaceValid()"
       type="button"
-      class="next-btn flex items-center gap-3 py-3 px-8 rounded-2xl bg-charcoal dark:bg-white text-white dark:text-charcoal border border-charcoal dark:border-white font-extrabold hover:bg-gold hover:border-gold hover:text-white dark:hover:bg-gold dark:hover:border-gold transition-all duration-300 disabled:opacity-30 disabled:pointer-events-none active:scale-95 shadow-lg shadow-black/10 cursor-pointer"
+      class="next-btn flex items-center gap-3 py-3 px-8 rounded-2xl transition-all duration-300 disabled:opacity-30 disabled:pointer-events-none active:scale-95 shadow-lg shadow-black/10 cursor-pointer font-extrabold"
+      [ngClass]="{
+        'bg-gold hover:bg-gold-hover text-white border-gold': stateService.draft().goal === 'complete-quran',
+        'bg-charcoal dark:bg-white text-white dark:text-charcoal border-charcoal dark:border-white hover:bg-gold hover:border-gold hover:text-white dark:hover:bg-gold dark:hover:border-gold': stateService.draft().goal !== 'complete-quran'
+      }"
     >
-      <span>التالي</span>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <span>{{ stateService.draft().goal === 'complete-quran' ? 'إنشاء الخطة' : 'التالي' }}</span>
+      <svg *ngIf="stateService.draft().goal !== 'complete-quran'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
         <line x1="19" y1="12" x2="5" y2="12"></line>
         <polyline points="12 19 5 12 12 5"></polyline>
       </svg>
+      <svg *ngIf="stateService.draft().goal === 'complete-quran'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 6 9 17 4 12"></polyline>
+      </svg>
     </button>
   </div>
+  </ng-container>
+
+  <!-- STATE 2: AI Generating Plan Loader -->
+  <ng-container *ngIf="generationStatus() === 'generating'">
+    <div class="w-full max-w-lg mx-auto py-12 md:py-20 text-center flex flex-col items-center">
+      <div class="relative w-20 h-20 mb-8 animate-spin">
+        <div class="absolute inset-0 rounded-full border-4 border-gold/15"></div>
+        <div class="absolute inset-0 rounded-full border-4 border-t-gold border-r-transparent border-b-transparent border-l-transparent"></div>
+        <img src="assets/images/auth-brand-icon.png" alt="" class="absolute inset-4 w-12 h-12 object-contain animate-pulse" />
+      </div>
+
+      <h2 class="text-lg md:text-xl font-black text-gold mb-3 animate-pulse">جاري تصميم خطتك المخصصة</h2>
+      <p class="text-xs md:text-sm font-bold theme-text-muted max-w-xs leading-relaxed">
+        يقوم نظام الذكاء الاصطناعي بتحليل أهدافك، إيقاعك، ومقدار الحفظ اليومي لإنشاء جدول مراجعة وحفظ متوازن لك...
+      </p>
+    </div>
+  </ng-container>
+
+  <!-- STATE 3: Success Screen -->
+  <ng-container *ngIf="generationStatus() === 'success'">
+    <div class="w-full max-w-xl mx-auto rounded-3xl border border-gold/15 bg-white/70 dark:bg-charcoal/70 backdrop-blur-md shadow-2xl p-6 md:p-8 text-center flex flex-col items-center animate-fade-in">
+      <div class="w-16 h-16 rounded-full bg-gold/10 text-gold flex items-center justify-center mb-6 shadow-md border border-gold/20">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+      </div>
+
+      <h2 class="text-xl md:text-2xl font-black theme-text mb-2">تم إنشاء خطتك بنجاح!</h2>
+      <p class="text-xs md:text-sm font-bold theme-text-muted mb-8">لقد تم حفظ وتفعيل مسارك التعليمي المخصص.</p>
+
+      <div class="w-full rounded-2xl bg-gold/5 dark:bg-charcoal-dark border border-gold/5 p-4 text-right mb-8 space-y-3">
+        <h3 class="text-xs font-black text-gold border-b border-gold/10 pb-2 mb-2">ملخص خطتك الجديدة:</h3>
+        
+        <div class="flex items-center justify-between text-xs">
+          <span class="theme-text font-black">الهدف المحدد:</span>
+          <span class="theme-text-muted font-bold">ختم القرآن الكريم</span>
+        </div>
+
+        <div class="flex items-center justify-between text-xs">
+          <span class="theme-text font-black">أيام الحفظ والمراجعة:</span>
+          <span class="theme-text-muted font-bold">
+            {{ stateService.draft().practiceDays.length }} أيام في الأسبوع
+          </span>
+        </div>
+
+        <div class="flex items-center justify-between text-xs">
+          <span class="theme-text font-black">مقدار الحفظ في الجلسة:</span>
+          <span class="theme-text-muted font-bold">
+            {{ 
+              stateService.draft().pagesPerSession === 0 
+                ? (stateService.draft().customPagesValue + ' أوجه')
+                : (stateService.draft().pagesPerSession + ' أوجه')
+            }}
+          </span>
+        </div>
+
+        <div *ngIf="createdSessionCount() > 0" class="flex items-center justify-between text-xs">
+          <span class="theme-text font-black">إجمالي جلسات الخطة:</span>
+          <span class="theme-text-muted font-bold text-gold">
+            {{ createdSessionCount() }} جلسة
+          </span>
+        </div>
+
+        <div *ngIf="createdReviewTaskCount() > 0" class="flex items-center justify-between text-xs">
+          <span class="theme-text font-black">مهام المراجعة المجدولة:</span>
+          <span class="theme-text-muted font-bold">
+            {{ createdReviewTaskCount() }} مهمة
+          </span>
+        </div>
+      </div>
+
+      <button 
+        type="button" 
+        (click)="exitWizard()" 
+        class="w-full py-3.5 px-6 rounded-2xl bg-gold hover:bg-gold-hover text-white text-xs font-extrabold transition-all duration-200 cursor-pointer shadow-md hover:shadow-lg active:scale-98"
+      >
+        الذهاب للوحة التحكم
+      </button>
+    </div>
+  </ng-container>
+
 </div>

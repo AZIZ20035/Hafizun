@@ -367,6 +367,20 @@
           </span>
         </div>
 
+        <div *ngIf="createdSessionCount() > 0" class="flex items-center justify-between text-xs">
+          <span class="theme-text font-black">إجمالي جلسات الخطة:</span>
+          <span class="theme-text-muted font-bold text-gold">
+            {{ createdSessionCount() }} جلسة
+          </span>
+        </div>
+
+        <div *ngIf="createdReviewTaskCount() > 0" class="flex items-center justify-between text-xs">
+          <span class="theme-text font-black">مهام المراجعة المجدولة:</span>
+          <span class="theme-text-muted font-bold">
+            {{ createdReviewTaskCount() }} مهمة
+          </span>
+        </div>
+
         <div class="flex items-center justify-between text-xs">
           <span class="theme-text font-black">عدد السور/الأجزاء المتقنة:</span>
           <span class="theme-text-muted font-bold">

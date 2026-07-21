@@ -1,5 +1,5 @@
 import { Injectable, signal, computed, inject } from '@angular/core';
-import { PlanWizardDraft, PlanGoal, MemorizedItem, QuranSelectionItem } from '../models/plan-wizard.models';
+import { PlanWizardDraft, PlanGoal, MemorizedItem, QuranSelectionItem, CreatePlanRequest } from '../models/plan-wizard.models';
 import { QuranMetadataService } from './quran-metadata.service';
 
 const STORAGE_KEY = 'hafzein_plan_wizard_draft';
@@ -10,6 +10,7 @@ const STORAGE_KEY = 'hafzein_plan_wizard_draft';
 export class PlanWizardStateService {
   // Initial state
   private readonly initialDraft: PlanWizardDraft = {
+    planName: '',
     goal: null,
     practiceDays: [],
     pagesPerSession: null,
@@ -26,7 +27,9 @@ export class PlanWizardStateService {
 
   // Computed properties for step validation
   readonly isGoalValid = computed(() => {
-    return this.draft().goal !== null;
+    const d = this.draft();
+    const isNameValid = d.planName && d.planName.trim().length > 0 && d.planName.length <= 200;
+    return d.goal !== null && isNameValid;
   });
 
   readonly isRhythmValid = computed(() => {
@@ -149,6 +152,11 @@ export class PlanWizardStateService {
     }
   }
 
+  updatePlanName(name: string) {
+    const updated = { ...this.draft(), planName: name };
+    this.saveDraft(updated);
+  }
+
   updateGoal(goal: PlanGoal | null) {
     const updated = { ...this.draft(), goal };
     this.saveDraft(updated);
@@ -245,6 +253,7 @@ export class PlanWizardStateService {
 
   resetWizard() {
     this.saveDraft({
+      planName: '',
       goal: null,
       practiceDays: [],
       pagesPerSession: null,
@@ -253,4 +262,57 @@ export class PlanWizardStateService {
       customGoalSelections: []
     });
   }
+
+  generatePlanRequest(): CreatePlanRequest {
+    const finalDraft = this.draft();
+    const dayMapping: Record<string, number> = {
+      'Sunday': 0, 'Monday': 1, 'Tuesday': 2, 'Wednesday': 3,
+      'Thursday': 4, 'Friday': 5, 'Saturday': 6
+    };
+    
+    let pagesCount = finalDraft.pagesPerSession || 0;
+    if (pagesCount === 0 && finalDraft.customPagesValue) {
+      pagesCount = finalDraft.customPagesValue;
+    }
+    if (pagesCount <= 0) pagesCount = 1;
+
+    const request: CreatePlanRequest = {
+      planName: finalDraft.planName,
+      memorizationSessionDays: finalDraft.practiceDays.map(d => dayMapping[d]).filter(d => d !== undefined),
+      pagesCountPerSession: pagesCount,
+      memorizationSurahIds: [],
+      memorizationJuzNumbers: [],
+      memorizationPageRanges: [],
+      reviewSurahIds: [],
+      reviewJuzNumbers: [],
+      reviewPageRanges: []
+    };
+
+    if (finalDraft.goal !== 'complete-quran') {
+      finalDraft.previousMemorization.forEach(item => {
+        if (item.type === 'surah' && item.number) request.reviewSurahIds.push(item.number);
+        else if (item.type === 'juz' && item.number) request.reviewJuzNumbers.push(item.number);
+        else if (item.type === 'page-range' && item.fromPage && item.toPage) {
+          request.reviewPageRanges.push({ fromPage: item.fromPage, toPage: item.toPage });
+        }
+      });
+    }
+
+    if (finalDraft.goal === 'complete-quran') {
+      request.memorizationPageRanges = [{ fromPage: 1, toPage: 604 }];
+    } else if (finalDraft.goal === 'juz-amma') {
+      request.memorizationJuzNumbers = [30];
+    } else if (finalDraft.goal === 'custom' && finalDraft.customGoalSelections) {
+      finalDraft.customGoalSelections.forEach(item => {
+        if (item.type === 'surah' && item.number) request.memorizationSurahIds.push(item.number);
+        else if (item.type === 'juz' && item.number) request.memorizationJuzNumbers.push(item.number);
+        else if (item.type === 'page-range' && item.fromPage && item.toPage) {
+          request.memorizationPageRanges.push({ fromPage: item.fromPage, toPage: item.toPage });
+        }
+      });
+    }
+
+    return request;
+  }
 }
+

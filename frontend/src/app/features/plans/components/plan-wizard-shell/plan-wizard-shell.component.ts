@@ -147,7 +147,11 @@ export class PlanWizardShellComponent {
     } else if (current === 'pace') {
       this.router.navigate(['/plans/create/rhythm']);
     } else if (current === 'previous-memorization') {
-      this.router.navigate(['/plans/create/pace']);
+      if (this.stateService.draft().goal === 'review-only') {
+        this.router.navigate(['/plans/create/goal']);
+      } else {
+        this.router.navigate(['/plans/create/pace']);
+      }
     }
   }
 }
