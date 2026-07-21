@@ -21,7 +21,15 @@ export class ToastContainerComponent {
   onAction(toastId: number, route?: string[], queryParams?: Record<string, string>): void {
     this.toastService.dismiss(toastId);
     if (route?.length) {
-      this.router.navigate(route, { queryParams });
+      if (route.some((r) => r.includes('check-email'))) {
+        if (typeof window !== 'undefined') {
+          sessionStorage.setItem('check_email_authorized', 'true');
+        }
+      }
+      this.router.navigate(route, {
+        queryParams,
+        state: { allowedCheckEmail: true },
+      });
     }
   }
 }

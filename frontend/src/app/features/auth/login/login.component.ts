@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterLink, Router, ActivatedRoute } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { AuthService } from '@core/services/auth.service';
+import { TokenService } from '@core/services/token.service';
 import { ThemeService } from '@core/services/theme.service';
 import { ToastService } from '@core/services/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -19,6 +20,7 @@ export class LoginComponent implements OnInit {
   readonly themeService = inject(ThemeService);
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
+  private readonly tokenService = inject(TokenService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
@@ -34,6 +36,14 @@ export class LoginComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    if (this.authService.isLoggedIn() || this.tokenService.hasTokens()) {
+      this.router.navigate(['/app/today']);
+      return;
+    }
+    if (typeof window !== 'undefined') {
+      sessionStorage.removeItem('check_email_authorized');
+    }
+
     const code = this.route.snapshot.queryParamMap.get('code');
     const hasCodeParam = this.route.snapshot.queryParamMap.has('code');
 
@@ -150,6 +160,7 @@ export class LoginComponent implements OnInit {
           this.errorMessage.set(this.getArabicErrorMessage(res));
           return;
         }
+        localStorage.removeItem('pending_confirmation_email');
         const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') || '/app/today';
         this.router.navigateByUrl(returnUrl);
       },
@@ -169,16 +180,31 @@ export class LoginComponent implements OnInit {
       return false;
     }
 
-    this.toast.warning('البريد الإلكتروني غير مؤكد. تحقق من صندوق الوارد ثم أكّد حسابك.', {
-      durationMs: 7000,
+    const targetEmail = email?.trim() || localStorage.getItem('pending_confirmation_email') || '';
+    if (targetEmail) {
+      localStorage.setItem('pending_confirmation_email', targetEmail);
+    }
+
+    this.toast.warning('البريد الإلكتروني غير مؤكد. يرجى تأكيد حسابك للتمكن من تسجيل الدخول.', {
+      durationMs: 15000,
+      action: {
+        label: 'الانتقال لصفحة التأكيد',
+        route: ['/auth/check-email'],
+        queryParams: { email: targetEmail },
+      },
     });
     return true;
   }
 
   private isEmailNotConfirmed(payload: any): boolean {
-    if (!payload || typeof payload !== 'object') return false;
+    if (!payload) return false;
 
-    const msg = typeof payload.message === 'string' ? payload.message : '';
+    const msg =
+      typeof payload === 'string'
+        ? payload
+        : typeof payload.message === 'string'
+          ? payload.message
+          : '';
     const lower = msg.toLowerCase();
 
     return (
@@ -186,7 +212,8 @@ export class LoginComponent implements OnInit {
       lower.includes('not confirmed') ||
       lower.includes('not verified') ||
       lower.includes('email is not confirmed') ||
-      (Number(payload.errorCode) === ErrorCode.Forbidden &&
+      (typeof payload === 'object' &&
+        Number(payload.errorCode) === ErrorCode.Forbidden &&
         (msg.includes('بريد') || lower.includes('email') || lower.includes('confirm')))
     );
   }

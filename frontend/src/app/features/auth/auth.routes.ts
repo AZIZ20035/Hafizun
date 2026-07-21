@@ -1,11 +1,13 @@
 import { Routes } from '@angular/router';
 import { AuthLayoutComponent } from './auth-layout/auth-layout.component';
-import { guestChildGuard } from '@core/guards/guest.guard';
+import { guestGuard, guestChildGuard } from '@core/guards/guest.guard';
+import { checkEmailGuard } from '@core/guards/check-email.guard';
 
 export const authRoutes: Routes = [
   {
     // Standalone full-page success/error — intentionally outside AuthLayout
     path: 'email-confirmed',
+    canActivate: [guestGuard],
     loadComponent: () =>
       import('./email-confirmed/email-confirmed.component').then(
         (m) => m.EmailConfirmedComponent
@@ -14,6 +16,7 @@ export const authRoutes: Routes = [
   {
     path: '',
     component: AuthLayoutComponent,
+    canActivate: [guestGuard],
     canActivateChild: [guestChildGuard],
     children: [
       {
@@ -30,6 +33,7 @@ export const authRoutes: Routes = [
       },
       {
         path: 'check-email',
+        canActivate: [checkEmailGuard],
         loadComponent: () =>
           import('./check-email/check-email.component').then(
             (m) => m.CheckEmailComponent

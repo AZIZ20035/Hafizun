@@ -81,31 +81,63 @@
 
 .toast__action {
   align-self: flex-start;
-  min-height: 2.75rem;
-  padding: 0.35rem 0.85rem;
-  border-radius: 0.65rem;
-  border: 1px solid rgba(207, 168, 60, 0.45);
-  background: rgba(207, 168, 60, 0.12);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 3rem;
+  padding: 0.5rem 1.15rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(207, 168, 60, 0.55);
+  background: linear-gradient(135deg, rgba(207, 168, 60, 0.16) 0%, rgba(243, 229, 171, 0.24) 100%);
   color: #aa7c11;
   font-weight: 700;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   cursor: pointer;
-  transition: all 0.25s ease;
+  box-shadow: 0 4px 14px rgba(207, 168, 60, 0.15);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.toast__action-icon {
+  flex-shrink: 0;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .toast__action:hover {
-  background: rgba(207, 168, 60, 0.22);
+  background: linear-gradient(135deg, rgba(207, 168, 60, 0.26) 0%, rgba(243, 229, 171, 0.35) 100%);
   border-color: #cfa83c;
+  box-shadow: 0 6px 20px rgba(207, 168, 60, 0.28);
+  transform: translateY(-2px);
+}
+
+.toast__action:hover .toast__action-icon {
+  transform: translateX(-4px);
 }
 
 .toast__action:active {
-  transform: scale(0.97);
+  transform: translateY(0) scale(0.97);
+  box-shadow: 0 2px 8px rgba(207, 168, 60, 0.15);
 }
 
 .toast__action:focus-visible,
 .toast__close:focus-visible {
   outline: 2px solid #cfa83c;
   outline-offset: 2px;
+}
+
+[data-theme="dark"] .toast__action,
+:host-context([data-theme="dark"]) .toast__action {
+  background: linear-gradient(135deg, rgba(207, 168, 60, 0.22) 0%, rgba(170, 124, 17, 0.32) 100%);
+  border-color: rgba(243, 229, 171, 0.45);
+  color: #f3e5ab;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35), 0 0 16px rgba(207, 168, 60, 0.12);
+}
+
+[data-theme="dark"] .toast__action:hover,
+:host-context([data-theme="dark"]) .toast__action:hover {
+  background: linear-gradient(135deg, rgba(207, 168, 60, 0.32) 0%, rgba(243, 229, 171, 0.28) 100%);
+  border-color: #ffd700;
+  color: #ffd700;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45), 0 0 24px rgba(207, 168, 60, 0.25);
 }
 
 .toast__close {

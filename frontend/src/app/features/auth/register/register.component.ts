@@ -10,6 +10,7 @@ import {
   ValidationErrors,
 } from '@angular/forms';
 import { AuthService } from '@core/services/auth.service';
+import { TokenService } from '@core/services/token.service';
 import { ThemeService } from '@core/services/theme.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ErrorCode, RegisterRequest } from '@shared/models/auth.model';
@@ -25,6 +26,7 @@ export class RegisterComponent implements OnInit {
   readonly themeService = inject(ThemeService);
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
+  private readonly tokenService = inject(TokenService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
@@ -34,6 +36,14 @@ export class RegisterComponent implements OnInit {
   errorMessage = signal<string>('');
 
   ngOnInit(): void {
+    if (this.authService.isLoggedIn() || this.tokenService.hasTokens()) {
+      this.router.navigate(['/app/today']);
+      return;
+    }
+    if (typeof window !== 'undefined') {
+      sessionStorage.removeItem('check_email_authorized');
+    }
+
     const code = this.route.snapshot.queryParamMap.get('code');
     if (code) {
       this.isLoading.set(true);
@@ -172,8 +182,15 @@ export class RegisterComponent implements OnInit {
         }
 
         // Email/password register never returns a session token — always go to check-email.
+        if (requestPayload.email) {
+          localStorage.setItem('pending_confirmation_email', requestPayload.email);
+        }
+        if (typeof window !== 'undefined') {
+          sessionStorage.setItem('check_email_authorized', 'true');
+        }
         this.router.navigate(['/auth/check-email'], {
           queryParams: { email: requestPayload.email },
+          state: { allowedCheckEmail: true },
         });
       },
       error: (err: HttpErrorResponse) => {
