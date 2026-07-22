@@ -90,6 +90,9 @@
       </svg>
       <span class="absolute top-3 left-3 h-2.5 w-2.5 rounded-full bg-gold"></span>
     </a>
-    <a routerLink="/app/profile" class="sidebar-avatar" title="الملف الشخصي">أح</a>
+    <a routerLink="/app/profile" routerLinkActive="ring-2 ring-gold-500 ring-offset-2 ring-offset-charcoal" class="sidebar-avatar overflow-hidden relative group" title="الملف الشخصي">
+      <img *ngIf="profileService.userProfile().avatarUrl" [src]="profileService.userProfile().avatarUrl" [alt]="profileService.userProfile().fullName" class="w-full h-full object-cover" />
+      <span *ngIf="!profileService.userProfile().avatarUrl">{{ profileService.userProfile().initials }}</span>
+    </a>
   </div>
 </aside>

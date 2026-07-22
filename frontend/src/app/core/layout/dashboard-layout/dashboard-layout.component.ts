@@ -4,6 +4,7 @@ import { RouterOutlet, RouterLink } from '@angular/router';
 import { SidebarComponent } from '../sidebar/sidebar.component';
 import { BottomNavComponent } from '../bottom-nav/bottom-nav.component';
 import { ThemeService } from '../../services/theme.service';
+import { UserProfileService } from '@core/services/user-profile.service';
 
 @Component({
   selector: 'app-dashboard-layout',
@@ -13,6 +14,7 @@ import { ThemeService } from '../../services/theme.service';
 })
 export class DashboardLayoutComponent implements OnInit {
   readonly themeService = inject(ThemeService);
+  readonly profileService = inject(UserProfileService);
 
   currentHijriDate = '';
 
@@ -27,7 +29,7 @@ export class DashboardLayoutComponent implements OnInit {
       const formatter = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', options);
       return formatter.format(new Date());
     } catch {
-      // Fallback Arabic date string if Intl calendar features are not fully loaded in client environment
+      // Fallback Arabic date string
       return 'الاثنين، ٢٣ ربيع الأول ١٤٤٨ هـ';
     }
   }
