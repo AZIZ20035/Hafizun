@@ -50,28 +50,30 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         url.includes('/confirm-email') ||
         url.includes('/google/');
 
-      // Auth endpoints handle their own errors locally
+      // ─── Technical & Server Errors: Global Navigation ────────────
+      if (status === 500 || errorCode === ErrorCode.InternalServerError) {
+        console.error('Server error:', error.message);
+        router.navigate(['/server-error']);
+        return throwError(() => error);
+      } else if (status === 503 || status === 0 || errorCode === ErrorCode.ServiceUnavailable) {
+        router.navigate(['/maintenance']);
+        return throwError(() => error);
+      } else if (status === 404 || errorCode === ErrorCode.NotFound) {
+        router.navigate(['/not-found']);
+        return throwError(() => error);
+      } else if (status === 403 || errorCode === ErrorCode.Forbidden) {
+        router.navigate(['/not-found']);
+        return throwError(() => error);
+      }
+
+      // Auth endpoints handle their own validation & credentials errors locally
       if (isAuthUrl) {
         return throwError(() => error);
       }
 
-      // ─── 401: Attempt silent token refresh ───────────────
+      // ─── 401: Attempt silent token refresh (for non-auth URLs) ───────────────
       if (status === 401 || errorCode === ErrorCode.Unauthorized) {
         return handle401(req, next, authService, tokenService);
-      }
-
-      // ─── Other error codes: global navigation ────────────
-      if (status === 403 || errorCode === ErrorCode.Forbidden) {
-        router.navigate(['/forbidden']);
-      } else if (status === 404 || errorCode === ErrorCode.NotFound) {
-        router.navigate(['/not-found']);
-      } else if (status === 500 || errorCode === ErrorCode.InternalServerError) {
-        console.error('Server error:', error.message);
-        router.navigate(['/server-error']);
-      } else if (status === 503 || errorCode === ErrorCode.ServiceUnavailable) {
-        router.navigate(['/maintenance']);
-      } else {
-        console.error('HTTP error:', status, error.message);
       }
 
       return throwError(() => error);

@@ -72,6 +72,19 @@ export class LoginComponent implements OnInit {
       next: (res: LoginResponse) => {
         this.isLoading.set(false);
         if (res && (res.isSuccess === false || res.success === false)) {
+          const errCodeNum = Number(res.errorCode);
+          if (errCodeNum === ErrorCode.InternalServerError) {
+            this.router.navigate(['/server-error']);
+            return;
+          }
+          if (errCodeNum === ErrorCode.ServiceUnavailable) {
+            this.router.navigate(['/maintenance']);
+            return;
+          }
+          if (errCodeNum === ErrorCode.NotFound) {
+            this.router.navigate(['/not-found']);
+            return;
+          }
           this.errorMessage.set(res.message || 'فشل تسجيل الدخول باستخدام Google');
           this.clearQueryParams(['code']);
           return;
@@ -81,6 +94,20 @@ export class LoginComponent implements OnInit {
       },
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);
+        const status = err.status;
+        const code = Number(err.error?.errorCode);
+        if (status === 500 || code === ErrorCode.InternalServerError) {
+          this.router.navigate(['/server-error']);
+          return;
+        }
+        if (status === 503 || status === 0 || code === ErrorCode.ServiceUnavailable) {
+          this.router.navigate(['/maintenance']);
+          return;
+        }
+        if (status === 404 || code === ErrorCode.NotFound) {
+          this.router.navigate(['/not-found']);
+          return;
+        }
         const errorMsg = err.error?.message || err.message || 'فشل تسجيل الدخول باستخدام Google';
         this.errorMessage.set(errorMsg);
         this.clearQueryParams(['code']);
@@ -154,6 +181,19 @@ export class LoginComponent implements OnInit {
         this.isLoading.set(false);
         const isSuccess = res?.success ?? res?.isSuccess;
         if (res && isSuccess === false) {
+          const errCodeNum = Number(res.errorCode);
+          if (errCodeNum === ErrorCode.InternalServerError) {
+            this.router.navigate(['/server-error']);
+            return;
+          }
+          if (errCodeNum === ErrorCode.ServiceUnavailable) {
+            this.router.navigate(['/maintenance']);
+            return;
+          }
+          if (errCodeNum === ErrorCode.NotFound) {
+            this.router.navigate(['/not-found']);
+            return;
+          }
           if (this.handleUnconfirmedEmail(res, credentials.email)) {
             return;
           }
@@ -166,6 +206,20 @@ export class LoginComponent implements OnInit {
       },
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);
+        const status = err.status;
+        const code = Number(err.error?.errorCode);
+        if (status === 500 || code === ErrorCode.InternalServerError) {
+          this.router.navigate(['/server-error']);
+          return;
+        }
+        if (status === 503 || status === 0 || code === ErrorCode.ServiceUnavailable) {
+          this.router.navigate(['/maintenance']);
+          return;
+        }
+        if (status === 404 || code === ErrorCode.NotFound) {
+          this.router.navigate(['/not-found']);
+          return;
+        }
         if (this.handleUnconfirmedEmail(err.error, credentials.email)) {
           return;
         }
