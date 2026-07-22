@@ -128,6 +128,9 @@ namespace Hafizun.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateTime>("NextGenerationDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("PagesCountPerSession")
                         .HasColumnType("int");
 
@@ -160,6 +163,8 @@ namespace Hafizun.Migrations
                         .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("NextGenerationDate");
 
                     b.HasIndex("UserId");
 
