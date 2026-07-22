@@ -19,5 +19,10 @@ namespace Hafizun.Persistence
         }
 
         public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+        public DbSet<Plan> Plans => Set<Plan>();
+
+        public DbSet<PlanMemorizationSession> PlanMemorizationSessions => Set<PlanMemorizationSession>();
+
+        public DbSet<PlanReviewTask> PlanReviewTasks => Set<PlanReviewTask>();
     }
 }

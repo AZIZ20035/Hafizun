@@ -1,0 +1,11 @@
+namespace Hafizun.Common.Constants.Routes
+{
+    public static partial class ApiRoutes
+    {
+        public static class Plans
+        {
+            public const string Base = BaseApi + "/plans";
+            public const string Create = Base;
+        }
+    }
+}
