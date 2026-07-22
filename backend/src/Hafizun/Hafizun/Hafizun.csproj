@@ -8,6 +8,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Remove="Features\Plans\PlanReviewTask\Distant\GenerateWeeklyTasksOrchestrator.cs~RF78a09d.TMP" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Hangfire.AspNetCore" Version="1.8.24" />
+    <PackageReference Include="Hangfire.SqlServer" Version="1.8.24" />
     <PackageReference Include="MediatR" Version="11.0.0" />
     <PackageReference Include="MediatR.Extensions.Microsoft.DependencyInjection" Version="11.0.0" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.Google" Version="10.0.10" />
@@ -28,6 +34,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Folder Include="Common\Hangfire\" />
     <Folder Include="Domain\Enums\" />
   </ItemGroup>
 

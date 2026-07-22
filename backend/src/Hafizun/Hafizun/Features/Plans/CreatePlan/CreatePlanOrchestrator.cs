@@ -1,5 +1,6 @@
 using Hafizun.Features.Plans.PlanMemorizationSession.Commands;
-using Hafizun.Features.Plans.PlanReviewTask.Commands;
+using Hafizun.Features.Plans.PlanReviewTask.Distant.Commands;
+using Hafizun.Persistence;
 using MediatR;
 
 namespace Hafizun.Features.Plans.CreatePlan
@@ -12,40 +13,52 @@ namespace Hafizun.Features.Plans.CreatePlan
     public class CreatePlanOrchestrator
     {
         private readonly IMediator _mediator;
+        private readonly AppDbContext _context;
 
-        public CreatePlanOrchestrator(IMediator mediator)
+        public CreatePlanOrchestrator(IMediator mediator, AppDbContext context)
         {
             _mediator = mediator;
+            _context = context;
         }
 
         public async Task<CreatePlanResponse> OrchestrateAsync(
             CreatePlanCommand command,
             CancellationToken cancellationToken = default)
         {
-            var planResult = await _mediator.Send(command, cancellationToken);
-
-            var reviewTaskIds = await _mediator.Send(new CreateReviewTaskCommand
+            using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+            try
             {
-                PlanId = planResult.PlanId,
-                ResolvedReviewPages = planResult.ResolvedReviewPages
-            }, cancellationToken);
+                var planResult = await _mediator.Send(command, cancellationToken);
 
-            var sessionIds = await _mediator.Send(new CreateMemorizationSessionCommand
+                var reviewTaskIds = await _mediator.Send(new CreateReviewTaskCommand
+                {
+                    PlanId = planResult.PlanId,
+                    ResolvedReviewPages = planResult.ResolvedReviewPages
+                }, cancellationToken);
+
+                var sessionIds = await _mediator.Send(new CreateMemorizationSessionCommand
+                {
+                    PlanId = planResult.PlanId,
+                    ResolvedMemorizationPages = planResult.ResolvedMemorizationPages,
+                    PagesPerSession = planResult.PagesPerSession
+                }, cancellationToken);
+
+                await _context.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+
+                return new CreatePlanResponse
+                {
+                    PlanId = planResult.PlanId,
+                    SessionCount = sessionIds.Count,
+                    ReviewTaskCount = reviewTaskIds.Count,
+                    MemorizationSessionDays = planResult.MemorizationSessionDays
+                };
+            }
+            catch
             {
-                PlanId = planResult.PlanId,
-                ResolvedMemorizationPages = planResult.ResolvedMemorizationPages,
-                PagesPerSession = planResult.PagesPerSession
-            }, cancellationToken);
-
-
-
-            return new CreatePlanResponse
-            {
-                PlanId = planResult.PlanId,
-                SessionCount = sessionIds.Count,
-                ReviewTaskCount = reviewTaskIds.Count,
-                MemorizationSessionDays = planResult.MemorizationSessionDays
-            };
+                await transaction.RollbackAsync(cancellationToken);
+                throw;
+            }
         }
     }
 }
