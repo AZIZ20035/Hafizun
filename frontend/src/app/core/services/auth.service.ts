@@ -155,19 +155,35 @@ export class AuthService {
 
   // ─── Logout ───────────────────────────────────────────────
 
-  /** Call backend logout, clear tokens, redirect to login */
-  logout(): void {
-    const refreshToken = this.tokenService.getRefreshToken();
-
-    // Fire-and-forget the backend logout (invalidate refresh token server-side)
-    if (refreshToken) {
-      this.api.post('logout', { refreshToken }).pipe(
-        catchError(() => of(null))
-      ).subscribe();
+  /**
+   * Call backend logout endpoint (authorized request).
+   * After endpoint responds (success or error), clear session tokens and redirect to login.
+   * If user is not authorized, clear session directly without calling backend.
+   */
+  logout(): Observable<ApiResponse<string> | null> {
+    if (!this.isLoggedIn() || !this.tokenService.getAccessToken()) {
+      this.clearSession();
+      this.router.navigate(['/auth/login']);
+      return of(null);
     }
 
-    this.clearSession();
-    this.router.navigate(['/auth/login']);
+    const logout$ = this.api.post<ApiResponse<string>>('logout', {}).pipe(
+      tap((res) => {
+        const success = res?.success ?? res?.isSuccess ?? true;
+        if (success && res?.message) {
+          this.toast.success(res.message);
+        }
+      }),
+      catchError(() => of(null)),
+      finalize(() => {
+        this.clearSession();
+        this.router.navigate(['/auth/login']);
+      }),
+      shareReplay(1)
+    );
+
+    logout$.subscribe();
+    return logout$;
   }
 
   // ─── Session Initialization (page reload) ─────────────────
