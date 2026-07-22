@@ -8,6 +8,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { AuthService } from '@core/services/auth.service';
+import { TokenService } from '@core/services/token.service';
 import { ThemeService } from '@core/services/theme.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ErrorCode, RegisterRequest } from '@shared/models/auth.model';
@@ -24,6 +25,7 @@ export class RegisterComponent implements OnInit {
   readonly themeService = inject(ThemeService);
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
+  private readonly tokenService = inject(TokenService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
@@ -33,6 +35,14 @@ export class RegisterComponent implements OnInit {
   errorMessage = signal<string>('');
 
   ngOnInit(): void {
+    if (this.authService.isLoggedIn() || this.tokenService.hasTokens()) {
+      this.router.navigate(['/app/today']);
+      return;
+    }
+    if (typeof window !== 'undefined') {
+      sessionStorage.removeItem('check_email_authorized');
+    }
+
     const code = this.route.snapshot.queryParamMap.get('code');
     if (code) {
       this.isLoading.set(true);
@@ -42,6 +52,19 @@ export class RegisterComponent implements OnInit {
           this.isLoading.set(false);
           const isSuccess = res?.success ?? res?.isSuccess;
           if (isSuccess === false) {
+            const errCodeNum = Number(res?.errorCode);
+            if (errCodeNum === ErrorCode.InternalServerError) {
+              this.router.navigate(['/server-error']);
+              return;
+            }
+            if (errCodeNum === ErrorCode.ServiceUnavailable) {
+              this.router.navigate(['/maintenance']);
+              return;
+            }
+            if (errCodeNum === ErrorCode.NotFound) {
+              this.router.navigate(['/not-found']);
+              return;
+            }
             this.errorMessage.set(res?.message || 'فشل التسجيل باستخدام Google.');
             return;
           }
@@ -49,6 +72,20 @@ export class RegisterComponent implements OnInit {
         },
         error: (err: HttpErrorResponse) => {
           this.isLoading.set(false);
+          const status = err.status;
+          const code = Number(err.error?.errorCode);
+          if (status === 500 || code === ErrorCode.InternalServerError) {
+            this.router.navigate(['/server-error']);
+            return;
+          }
+          if (status === 503 || status === 0 || code === ErrorCode.ServiceUnavailable) {
+            this.router.navigate(['/maintenance']);
+            return;
+          }
+          if (status === 404 || code === ErrorCode.NotFound) {
+            this.router.navigate(['/not-found']);
+            return;
+          }
           this.errorMessage.set(err.error?.message || 'فشل التسجيل باستخدام Google.');
         },
       });
@@ -118,50 +155,57 @@ export class RegisterComponent implements OnInit {
         this.isLoading.set(false);
         const isSuccess = res?.success ?? res?.isSuccess;
         if (res && isSuccess === false) {
-          if (res.errorCode === ErrorCode.InternalServerError) {
+          const errCodeNum = Number(res.errorCode);
+          if (errCodeNum === ErrorCode.InternalServerError) {
             this.router.navigate(['/server-error']);
             return;
           }
-          if (res.errorCode === ErrorCode.ServiceUnavailable) {
+          if (errCodeNum === ErrorCode.ServiceUnavailable) {
             this.router.navigate(['/maintenance']);
             return;
           }
-          if (res.errorCode === ErrorCode.NotFound) {
+          if (errCodeNum === ErrorCode.NotFound || errCodeNum === ErrorCode.Forbidden) {
             this.router.navigate(['/not-found']);
             return;
           }
-          if (res.errorCode === ErrorCode.Forbidden) {
-            this.router.navigate(['/forbidden']);
-            return;
-          }
-          if (res.errorCode === ErrorCode.Unauthorized) {
+          if (errCodeNum === ErrorCode.Unauthorized) {
             this.authService.logout();
             return;
           }
 
           this.errorMessage.set(
-            res.message || this.getErrorMessageByErrorCode(Number(res.errorCode))
+            res.message || this.getErrorMessageByErrorCode(errCodeNum)
           );
           return;
         }
 
         // Email/password register never returns a session token — always go to check-email.
+        if (requestPayload.email) {
+          localStorage.setItem('pending_confirmation_email', requestPayload.email);
+        }
+        if (typeof window !== 'undefined') {
+          sessionStorage.setItem('check_email_authorized', 'true');
+        }
         this.router.navigate(['/auth/check-email'], {
           queryParams: { email: requestPayload.email },
+          state: { allowedCheckEmail: true },
         });
       },
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);
         const errorBody = err.error;
-        const code: number = errorBody?.errorCode ?? -1;
+        const code: number = Number(errorBody?.errorCode ?? -1);
 
-        if (
-          err.status === 500 || code === ErrorCode.InternalServerError ||
-          err.status === 503 || code === ErrorCode.ServiceUnavailable ||
-          err.status === 404 || code === ErrorCode.NotFound ||
-          err.status === 403 || code === ErrorCode.Forbidden ||
-          err.status === 401 || code === ErrorCode.Unauthorized
-        ) {
+        if (err.status === 500 || code === ErrorCode.InternalServerError) {
+          this.router.navigate(['/server-error']);
+          return;
+        }
+        if (err.status === 503 || err.status === 0 || code === ErrorCode.ServiceUnavailable) {
+          this.router.navigate(['/maintenance']);
+          return;
+        }
+        if (err.status === 404 || code === ErrorCode.NotFound || err.status === 403) {
+          this.router.navigate(['/not-found']);
           return;
         }
 
@@ -175,10 +219,8 @@ export class RegisterComponent implements OnInit {
           this.errorMessage.set(this.getErrorMessageByErrorCode(errorBody.errorCode));
         } else if (err.status === 409 || err.status === 400) {
           this.errorMessage.set(errorBody?.message || 'البريد الإلكتروني أو اسم المستخدم مسجل بالفعل');
-        } else if (err.status === 0) {
-          this.errorMessage.set('لا يمكن الاتصال بالخادم. تحقق من اتصالك بالإنترنت وتأكد من تشغيل الخادم على https://localhost:5001');
         } else {
-          this.errorMessage.set(errorBody?.message || 'حدث خطأ غير متوقع. حاول مرة أخرى');
+          this.errorMessage.set(errorBody?.message || 'بيانات التسجيل غير صحيحة. يرجى المحاولة مرة أخرى');
         }
       },
     });

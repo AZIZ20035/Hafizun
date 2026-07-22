@@ -1,7 +1,8 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '@core/services/auth.service';
+import { TokenService } from '@core/services/token.service';
 import { ThemeService } from '@core/services/theme.service';
 import { ToastService } from '@core/services/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -13,11 +14,12 @@ import { HttpErrorResponse } from '@angular/common/http';
   templateUrl: './check-email.component.html',
   styleUrl: './check-email.component.css',
 })
-export class CheckEmailComponent implements OnInit {
+export class CheckEmailComponent implements OnInit, OnDestroy {
   readonly themeService = inject(ThemeService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
+  private readonly tokenService = inject(TokenService);
   private readonly toast = inject(ToastService);
 
   email = signal<string>('');
@@ -26,11 +28,35 @@ export class CheckEmailComponent implements OnInit {
   private cooldownTimer: ReturnType<typeof setInterval> | null = null;
 
   ngOnInit(): void {
-    const email = this.route.snapshot.queryParamMap.get('email')?.trim() || '';
+    if (this.authService.isLoggedIn() || this.tokenService.hasTokens()) {
+      this.router.navigate(['/app/today']);
+      return;
+    }
+
+    const currentNav = this.router.getCurrentNavigation();
+    const hasAllowedState =
+      currentNav?.extras?.state?.['allowedCheckEmail'] === true ||
+      (typeof history !== 'undefined' && history.state?.['allowedCheckEmail'] === true);
+
+    const hasAllowedSession =
+      typeof window !== 'undefined' &&
+      sessionStorage.getItem('check_email_authorized') === 'true';
+
+    if (!hasAllowedState && !hasAllowedSession) {
+      this.router.navigate(['/auth/login']);
+      return;
+    }
+
+    let email = this.route.snapshot.queryParamMap.get('email')?.trim() || '';
+    if (!email) {
+      email = localStorage.getItem('pending_confirmation_email')?.trim() ||
+              sessionStorage.getItem('pending_confirmation_email')?.trim() || '';
+    }
     if (!email) {
       this.router.navigate(['/auth/register']);
       return;
     }
+    localStorage.setItem('pending_confirmation_email', email);
     this.email.set(email);
   }
 
@@ -69,5 +95,15 @@ export class CheckEmailComponent implements OnInit {
       }
       this.resendCooldownSec.set(next);
     }, 1000);
+  }
+
+  ngOnDestroy(): void {
+    if (typeof window !== 'undefined') {
+      sessionStorage.removeItem('check_email_authorized');
+    }
+    if (this.cooldownTimer) {
+      clearInterval(this.cooldownTimer);
+      this.cooldownTimer = null;
+    }
   }
 }

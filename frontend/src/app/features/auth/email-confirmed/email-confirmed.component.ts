@@ -1,8 +1,9 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '@core/services/auth.service';
+import { TokenService } from '@core/services/token.service';
 import { ThemeService } from '@core/services/theme.service';
 
 type ConfirmViewState = 'loading' | 'success' | 'error';
@@ -17,12 +18,19 @@ type ConfirmViewState = 'loading' | 'success' | 'error';
 export class EmailConfirmedComponent implements OnInit {
   readonly themeService = inject(ThemeService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
+  private readonly tokenService = inject(TokenService);
 
   state = signal<ConfirmViewState>('loading');
   message = signal<string>('');
 
   ngOnInit(): void {
+    if (this.authService.isLoggedIn() || this.tokenService.hasTokens()) {
+      this.router.navigate(['/app/today']);
+      return;
+    }
+
     const userId = this.route.snapshot.queryParamMap.get('userId')?.trim() || '';
     const token = this.route.snapshot.queryParamMap.get('token')?.trim() || '';
 
@@ -40,6 +48,7 @@ export class EmailConfirmedComponent implements OnInit {
           this.message.set(res.message || 'تعذر تأكيد البريد الإلكتروني.');
           return;
         }
+        localStorage.removeItem('pending_confirmation_email');
         this.state.set('success');
         this.message.set(res?.message || 'تم تأكيد بريدك الإلكتروني بنجاح. يمكنك تسجيل الدخول الآن.');
       },
