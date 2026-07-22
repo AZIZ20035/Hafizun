@@ -1,4 +1,5 @@
 ﻿using Hafizun.Persistence;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace Hafizun.Common.Services
@@ -21,7 +22,18 @@ namespace Hafizun.Common.Services
         {
             while (!stoppingToken.IsCancellationRequested)
             {
-                await CleanupAsync(stoppingToken);
+                try
+                {
+                    await CleanupAsync(stoppingToken);
+                }
+                catch (SqlException ex)
+                {
+                    logger.LogWarning(ex, "Database unavailable. Retrying later.");
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(ex, "Unexpected cleanup error.");
+                }
 
                 await Task.Delay(TimeSpan.FromHours(24), stoppingToken);
             }
