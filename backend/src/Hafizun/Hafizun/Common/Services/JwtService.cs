@@ -28,7 +28,7 @@ namespace Hafizun.Common.Services
                 new Claim(ClaimTypes.NameIdentifier, user.Id),
                 new Claim(ClaimTypes.Name, user.UserName),
                 new Claim(ClaimTypes.Email, user.Email),
-                new Claim("FullName", user.FullName)
+                new Claim("FullName", user.FullName),
             };
 
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.Key));
