@@ -14,6 +14,9 @@ using Hafizun.Features.Authentication.Refresh;
 using Hafizun.Features.Authentication.Register;
 using Hafizun.Features.Authentication.ResendConfirmationEmail;
 using Hafizun.Features.Authentication.ResetPassword;
+using Hafizun.Features.Profile.ChangeProfilePhoto;
+using Hafizun.Features.Profile.ProfileDetails;
+using Hafizun.Features.Profile.ViewProfile;
 using Hafizun.Features.Plans.PlanReviewTask.Distant;
 using Hafizun.Persistence;
 using Hangfire;
@@ -59,6 +62,25 @@ namespace Hafizun
 
 
 
+			// Register Identity......
+			builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
+			{
+				options.Password.RequiredLength = 8;
+				options.Password.RequireNonAlphanumeric = true;
+				options.Password.RequireUppercase = true;
+				options.Password.RequireLowercase = true;
+				options.Password.RequireDigit = true;
+
+				options.Lockout.AllowedForNewUsers = true;
+				options.Lockout.MaxFailedAccessAttempts = 5;
+				options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+
+				options.User.RequireUniqueEmail = true;
+				options.SignIn.RequireConfirmedEmail = true;
+			})
+			.AddEntityFrameworkStores<AppDbContext>()
+			.AddDefaultTokenProviders();
+
 			// Jwt Configuration
             builder.Services.Configure<JwtOptions>(
                 builder.Configuration.GetSection(JwtOptions.SectionName));
@@ -68,7 +90,8 @@ namespace Hafizun
                     .Get<JwtOptions>() ?? throw new InvalidOperationException("JWT configuration is missing.");
             builder.Services.AddAuthentication(options =>
 			{
-				options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme; 
+				options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+                options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme; 
 				options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
 			}).AddJwtBearer(option =>
 			{
@@ -114,7 +137,10 @@ namespace Hafizun
 			builder.Services.AddScoped<ForgotPasswordHandler>();
 			builder.Services.AddScoped<ResetPasswordHandler>();
 			builder.Services.AddScoped<LogoutHandler>();
-			builder.Services.AddScoped<IJwtService, JwtService>();
+			builder.Services.AddScoped<EditProfileHandler>();
+			builder.Services.AddScoped<ViewProfileHandler>();
+			builder.Services.AddScoped<ChangeProfilePhotoHandler>();
+            builder.Services.AddScoped<IJwtService, JwtService>();
             builder.Services.AddScoped<ITokenHasherService, TokenHasherService>();
 			builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
             builder.Services.AddScoped<IOtpService, OtpService>();
@@ -127,24 +153,7 @@ namespace Hafizun
             builder.Services.AddAuthorization();
 			builder.Services.AddMemoryCache();
 
-			// Register Identity......
-			builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
-			{
-				options.Password.RequiredLength = 8;
-				options.Password.RequireNonAlphanumeric = true;
-				options.Password.RequireUppercase = true;
-				options.Password.RequireLowercase = true;
-				options.Password.RequireDigit = true;
-
-				options.Lockout.AllowedForNewUsers = true;
-				options.Lockout.MaxFailedAccessAttempts = 5;
-				options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
-
-				options.User.RequireUniqueEmail = true;
-				options.SignIn.RequireConfirmedEmail = true;
-			})
-			.AddEntityFrameworkStores<AppDbContext>()
-			.AddDefaultTokenProviders();
+			// Register Identity blocked moved before AddAuthentication
 
             // Add Http Context Accessor
 			builder.Services.AddHttpContextAccessor();
@@ -208,8 +217,18 @@ namespace Hafizun
 
 			var app = builder.Build();
 
-			// Configure the HTTP request pipeline.
-			if (app.Environment.IsDevelopment())
+            // Configure wwwroot, uploads directory and static files 
+            var webRootPath = Path.Combine(app.Environment.ContentRootPath, "wwwroot");
+
+            Directory.CreateDirectory(webRootPath);
+
+            Directory.CreateDirectory(
+                Path.Combine(webRootPath, "uploads", "profile-images"));
+
+            app.UseStaticFiles();
+
+            // Configure the HTTP request pipeline.
+            if (app.Environment.IsDevelopment())
 			{
 				app.MapOpenApi();
 				app.UseSwaggerUI(options =>
