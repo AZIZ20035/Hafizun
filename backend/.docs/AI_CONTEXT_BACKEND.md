@@ -1,4 +1,4 @@
-# AI_CONTEXT_BACKEND.md â€” Hafizun Backend Reference
+ï»¿# AI_CONTEXT_BACKEND.md â€” Hafizun Backend Reference
 
 > **Purpose:** Primary AI-readable reference for the Hafizun backend. Read this before starting any backend task. Do not rewrite from assumptions â€” use the codebase as truth.
 >
@@ -114,6 +114,7 @@ src/Hafizun/Hafizun/
 â”‚   â”œâ”€â”€ OAuth/Google/              â† GoogleLogin, GoogleLoginCallback, GoogleRegister,
 â”‚   â”‚                                  GoogleRegisterCallback, Exchange
 â”‚   â”œâ”€â”€ Quran/GetMetadata/         â† GetMetadataEndpoint (anonymous GET /api/quran/metadata)
+	Profile/                   -> ViewProfile, EditProfile, ChangeProfilePhoto endpoints
 â”‚   â”œâ”€â”€ Plans/
 â”‚   â”‚   â”œâ”€â”€ CreatePlan/            â† Full slice (7 files)
 â”‚   â”‚   â”œâ”€â”€ GetAllPlans/           â† EMPTY stub â€” no handler
@@ -380,29 +381,29 @@ public const string Base   = "/api/plans";
 public const string Create = Base;
 ```
 
-### Request Body — `CreatePlanRequest`
+### Request Body ï¿½ `CreatePlanRequest`
 
 ```json
 {
   "planName": "string",                         // required, max 200
   "memorizationSessionDays": [0, 2, 4],         // Day enum values (int), at least 1
   "pagesCountPerSession": 2,                    // > 0
-  "memorizationSurahIds": [1, 2],               // 1–114, optional
-  "memorizationJuzNumbers": [1],                // 1–30, optional
+  "memorizationSurahIds": [1, 2],               // 1ï¿½114, optional
+  "memorizationJuzNumbers": [1],                // 1ï¿½30, optional
   "memorizationPageRanges": [                   // optional
     { "fromPage": 1, "toPage": 10 }
   ],
-  "reviewSurahIds": [36],                       // 1–114, optional
-  "reviewJuzNumbers": [],                       // 1–30, optional
+  "reviewSurahIds": [36],                       // 1ï¿½114, optional
+  "reviewJuzNumbers": [],                       // 1ï¿½30, optional
   "reviewPageRanges": []                        // optional
 }
 ```
 
 `Day` enum integer mapping: Saturday=0, Sunday=1, Monday=2, Tuesday=3, Wednesday=4, Thursday=5, Friday=6
 
-**At least one of** the six content lists (3 memorization + 3 review) **must be non-empty** — enforced by validator.
+**At least one of** the six content lists (3 memorization + 3 review) **must be non-empty** ï¿½ enforced by validator.
 
-### Validator — `CreatePlanValidator : AbstractValidator<CreatePlanCommand>`
+### Validator ï¿½ `CreatePlanValidator : AbstractValidator<CreatePlanCommand>`
 
 | Rule | Behavior |
 |---|---|
@@ -420,7 +421,7 @@ public const string Create = Base;
 
 All error messages are in **Arabic**.
 
-### Handler — `CreatePlanHandler : IRequestHandler<CreatePlanCommand, CreatePlanResult>`
+### Handler ï¿½ `CreatePlanHandler : IRequestHandler<CreatePlanCommand, CreatePlanResult>`
 
 **Step-by-step creation flow:**
 
@@ -434,7 +435,7 @@ All error messages are in **Arabic**.
 4. `_context.Plans.Add(plan)` ? `await _context.SaveChangesAsync()` ? **saves Plan immediately to get Plan.Id**
 5. Return `CreatePlanResult { PlanId, ResolvedMemorizationPages, ResolvedReviewPages, PagesPerSession, MemorizationSessionDays }`
 
-### Orchestrator — `CreatePlanOrchestrator`
+### Orchestrator ï¿½ `CreatePlanOrchestrator`
 
 Wraps all three MediatR sends in a single DB transaction:
 
@@ -447,7 +448,7 @@ BeginTransaction
 Commit  (or Rollback on exception)
 ```
 
-### Session Distribution — `CreateMemorizationSessionHandler`
+### Session Distribution ï¿½ `CreateMemorizationSessionHandler`
 
 ```
 totalPages    = resolvedMemorizationPages.Count
@@ -466,7 +467,7 @@ For i in 0..sessionCount-1:
 
 `OrderIndex` starts from `MAX(existing OrderIndex for planId) + 1` to support future append scenarios.
 
-### Review Task Distribution — `CreateReviewTaskHandler`
+### Review Task Distribution ï¿½ `CreateReviewTaskHandler`
 
 **Always creates exactly 7 FarReview tasks.** Divides review pages evenly:
 
@@ -486,7 +487,7 @@ For i in 0..6:
 
 If `resolvedReviewPages.Count == 0`, returns empty list immediately (no tasks created).
 
-### Response — `CreatePlanResponse`
+### Response ï¿½ `CreatePlanResponse`
 
 ```json
 {
@@ -520,8 +521,8 @@ All rules below are **actually enforced in code** unless noted.
 | At least one memorization day required | `CreatePlanValidator` | Enforced |
 | All selected days must be valid `Day` enum | `CreatePlanValidator` | Enforced |
 | At least one content source (any of 6 lists) | `CreatePlanValidator` | Enforced |
-| Surah IDs: 1–114 | `CreatePlanValidator` | Enforced |
-| Juz numbers: 1–30 | `CreatePlanValidator` | Enforced |
+| Surah IDs: 1ï¿½114 | `CreatePlanValidator` | Enforced |
+| Juz numbers: 1ï¿½30 | `CreatePlanValidator` | Enforced |
 | Page numbers: > 0 and = 604 (Quran page count) | `CreatePlanValidator` | Enforced |
 | Page range: ToPage = FromPage | `CreatePlanValidator` | Enforced |
 | Resolved pages are deduplicated and sorted ascending | `CreatePlanHandler.ResolvePages()` | Enforced |
@@ -601,6 +602,14 @@ Note: 500s use `ProblemDetails` format (from `ExceptionHandlingMiddleware`), NOT
 
 Full `Juz` and `Surah` entity fields are returned (no projection). Frontend maps these to its `QuranSelectionItem` model.
 
+### Profile Endpoints
+
+| Endpoint | Method | Auth | Notes |
+|---|---|---|---|
+| `/api/profile/details` | GET | JWT Bearer | Returns ViewProfileResponse with user details |
+| `/api/profile/edit` | PUT | JWT Bearer | Accepts EditProfileCommand, returns updated EditProfileResponse |
+| `/api/profile/image` | PUT | JWT Bearer | Accepts multipart/form-data for image upload, returns ChangeProfilePhotoResponse |
+
 ### Authentication Endpoints
 
 | Endpoint | Method | Auth | Notes |
@@ -629,7 +638,7 @@ Both feature directories exist under `Features/Plans/` but contain **zero files*
 
 **Risk:** If frontend logic branches on `NearReview`, it will never trigger.
 
-### ?? 7 review tasks is hardcoded — no relationship to `MemorizationSessionDays`
+### ?? 7 review tasks is hardcoded ï¿½ no relationship to `MemorizationSessionDays`
 
 The business intent may be "one review task per day of the week" (7 days). But the number of memorization days selected by the user has **no effect** on session or review task count. Sessions are determined purely by `totalPages / pagesCountPerSession`. Review tasks are always 7.
 
@@ -643,7 +652,7 @@ The number of sessions is `Ceil(resolvedPages / pagesCountPerSession)`. The `Mem
 
 ### ?? `PlanMemorizationSession` has no day-of-week field
 
-Sessions have `OrderIndex` only — no `DayOfWeek` or `ScheduledDate`. The frontend must derive the schedule from `Plan.MemorizationSessionDays` + `OrderIndex` itself. This logic is not documented and may diverge between frontend and backend.
+Sessions have `OrderIndex` only ï¿½ no `DayOfWeek` or `ScheduledDate`. The frontend must derive the schedule from `Plan.MemorizationSessionDays` + `OrderIndex` itself. This logic is not documented and may diverge between frontend and backend.
 
 ### ?? CORS is hardcoded to `http://localhost:4200`
 
@@ -663,7 +672,7 @@ The `MonsterConnection` string includes username/password. This is a security ri
 
 ### ?? `appsettings.json` SMTP password is empty
 
-`"Password": ""` — email functionality requires a real SMTP password. Must be set via user secrets or env var. Not documented in `.env.example`.
+`"Password": ""` ï¿½ email functionality requires a real SMTP password. Must be set via user secrets or env var. Not documented in `.env.example`.
 
 ### ?? Weekly Hangfire job: no idempotency guard
 
@@ -681,15 +690,15 @@ The 5-subfolder OAuth flow (`Exchange`, `GoogleLogin`, `GoogleLoginCallback`, `G
 
 1. Create folder: `Features/<Domain>/<FeatureName>/`
 2. Create files in this order:
-   - `<Name>Command.cs` (or `Query.cs`) — implements `IRequest<TResult>`
-   - `<Name>Handler.cs` — implements `IRequestHandler<TCommand, TResult>`
-   - `<Name>Validator.cs` (if needed) — extends `AbstractValidator<TCommand>`, auto-registered
-   - `<Name>Endpoint.cs` — implements `IEndpoint`, auto-discovered and registered
-   - `<Name>Request.cs` — HTTP body DTO (separate from Command)
-   - `<Name>Response.cs` — HTTP response DTO
+   - `<Name>Command.cs` (or `Query.cs`) ï¿½ implements `IRequest<TResult>`
+   - `<Name>Handler.cs` ï¿½ implements `IRequestHandler<TCommand, TResult>`
+   - `<Name>Validator.cs` (if needed) ï¿½ extends `AbstractValidator<TCommand>`, auto-registered
+   - `<Name>Endpoint.cs` ï¿½ implements `IEndpoint`, auto-discovered and registered
+   - `<Name>Request.cs` ï¿½ HTTP body DTO (separate from Command)
+   - `<Name>Response.cs` ï¿½ HTTP response DTO
 3. Add route constant to `Common/Constants/Routes/ApiRoutes.<FeatureName>.cs` as a partial class
 4. Register handler in `Program.cs` DI if it is NOT a MediatR handler (orchestrators and special handlers need manual `AddScoped`)
-5. MediatR handlers and FluentValidation validators are auto-registered — no `Program.cs` changes needed for those
+5. MediatR handlers and FluentValidation validators are auto-registered ï¿½ no `Program.cs` changes needed for those
 
 ### Before changing plan logic
 
@@ -699,11 +708,11 @@ The 5-subfolder OAuth flow (`Exchange`, `GoogleLogin`, `GoogleLoginCallback`, `G
 - Read `CreateReviewTaskHandler` ? understand the hardcoded 7-task rule and `AvailableAt` progression
 - Check `PlanConfiguration` ? understand which columns are JSON-backed
 - Run a migration if any entity field changes: `Add-Migration <name> -Context AppDbContext`
-- **Never** run migrations against `QuranDbContext` — it has no migrations
+- **Never** run migrations against `QuranDbContext` ï¿½ it has no migrations
 
 ### Before changing an API contract
 
-- Check `CreatePlanRequest.cs` and `CreatePlanResponse.cs` — changes break the Angular frontend
+- Check `CreatePlanRequest.cs` and `CreatePlanResponse.cs` ï¿½ changes break the Angular frontend
 - Search for the contract shape in the Angular project before renaming fields
 - Update Section 11 of this file if contracts change
 
@@ -711,7 +720,7 @@ The 5-subfolder OAuth flow (`Exchange`, `GoogleLogin`, `GoogleLoginCallback`, `G
 
 - Check `Program.cs` Identity options (password policy, lockout settings)
 - Check `JwtOptions` (token lifetime)
-- Check `RequireConfirmedEmail` — turning this off silently allows unconfirmed users to log in
+- Check `RequireConfirmedEmail` ï¿½ turning this off silently allows unconfirmed users to log in
 - Refresh token rotation logic is in `RefreshTokenService` + `RefreshHandler`
 
 ### After any significant change
@@ -736,6 +745,9 @@ The 5-subfolder OAuth flow (`Exchange`, `GoogleLogin`, `GoogleLoginCallback`, `G
 | Email confirmation | ? Implemented | Token-based, 24h lifetime |
 | Logout (refresh revocation) | ? Implemented | |
 | Refresh token cleanup (background) | ? Implemented | Runs every 24h |
+| View Profile Details | ðŸŸ¢ Implemented | `/api/profile/details` |
+| Edit Profile Info | ðŸŸ¢ Implemented | `/api/profile/edit` |
+| Change Profile Photo | ðŸŸ¢ Implemented | `/api/profile/image` |
 | GET /api/quran/metadata | ? Implemented | Anonymous, SQLite-backed |
 | POST /api/plans (create plan) | ? Implemented | Full slice with validation, orchestration, transaction |
 | Session distribution algorithm | ? Implemented | Page-count-driven, remainder to earliest |
@@ -764,15 +776,15 @@ This file is a **living backend reference**. It becomes harmful if left stale.
 
 | Change | Section(s) to update |
 |---|---|
-| New endpoint added | §4 Structure, §5 Lifecycle, §11 Contracts, §14 Status Map |
-| Endpoint contract changed | §11 Contracts, §9 if plan-related |
-| Business rule added or modified | §10 Business Rules |
-| New entity or field added | §6 Persistence, §8 Plan Domain |
-| Mismatch resolved | Remove from §12, update §14 Status Map |
-| Feature completed (was partial) | Update §14 Status Map from ?? to ? |
-| Security issue fixed | Update §12 and §13 |
-| New background job added | §5 Lifecycle, §14 Status Map |
-| Auth behavior changed | §7 Authentication |
+| New endpoint added | ï¿½4 Structure, ï¿½5 Lifecycle, ï¿½11 Contracts, ï¿½14 Status Map |
+| Endpoint contract changed | ï¿½11 Contracts, ï¿½9 if plan-related |
+| Business rule added or modified | ï¿½10 Business Rules |
+| New entity or field added | ï¿½6 Persistence, ï¿½8 Plan Domain |
+| Mismatch resolved | Remove from ï¿½12, update ï¿½14 Status Map |
+| Feature completed (was partial) | Update ï¿½14 Status Map from ?? to ? |
+| Security issue fixed | Update ï¿½12 and ï¿½13 |
+| New background job added | ï¿½5 Lifecycle, ï¿½14 Status Map |
+| Auth behavior changed | ï¿½7 Authentication |
 
 **Who updates:** The person (human or AI agent) completing the task is responsible for updating the relevant sections before marking the task done.
 
@@ -796,12 +808,14 @@ Persistence/Configurations/             ? EF column mappings (JSON columns!)
 ### Critical feature slices
 
 ```
-Features/Plans/CreatePlan/              ? most complex feature — read all 7 files
+Features/Plans/CreatePlan/              ? most complex feature ï¿½ read all 7 files
 Features/Plans/PlanMemorizationSession/Commands/   ? session distribution
 Features/Plans/PlanReviewTask/Distant/Commands/    ? review task creation
 Features/Plans/PlanReviewTask/Distant/             ? Hangfire weekly job
 Features/Authentication/Login/          ? reference for auth flow pattern
 Features/Quran/GetMetadata/             ? reference for simple read endpoint
+Features/Profile/                       -> reference for profile and file upload endpoints
+	Profile/                   -> ViewProfile, EditProfile, ChangeProfilePhoto endpoints
 ```
 
 ### Important DbContexts
@@ -827,12 +841,15 @@ Features/Quran/GetMetadata/             ? reference for simple read endpoint
 | `QuranDbContext` migration | Never run `Add-Migration` for it |
 | Changing JSON-backed list fields without value comparer | Always use `SetValueComparer` in configuration |
 | Adding a new endpoint without route constant | Always add to `ApiRoutes.<Name>.cs` |
-| Forgetting to register orchestrators in DI | Check `Program.cs` — MediatR handlers are auto-registered, orchestrators are NOT |
-| Two `SaveChangesAsync` in plan creation | This is intentional — Plan.Id needed before sessions/tasks |
+| Forgetting to register orchestrators in DI | Check `Program.cs` ï¿½ MediatR handlers are auto-registered, orchestrators are NOT |
+| Two `SaveChangesAsync` in plan creation | This is intentional ï¿½ Plan.Id needed before sessions/tasks |
 | CORS in production | Update `FrontendPolicy` origins before deploying |
 | `NearReview` assumed to work | It is defined but never created |
 | `GetAllPlans`/`GetPlanDetails` assumed to work | They are empty stubs |
 
 ### Sections to update after changes
 
-§4 Structure | §5 Lifecycle | §6 Persistence | §7 Auth | §8 Plan Domain | §9 Create Plan | §10 Rules | §11 Contracts | §12 Risks | §14 Status Map
+ï¿½4 Structure | ï¿½5 Lifecycle | ï¿½6 Persistence | ï¿½7 Auth | ï¿½8 Plan Domain | ï¿½9 Create Plan | ï¿½10 Rules | ï¿½11 Contracts | ï¿½12 Risks | ï¿½14 Status Map
+
+
+
