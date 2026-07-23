@@ -1,7 +1,7 @@
 using Hafizun.Domain.Enums;
 using MediatR;
 
-namespace Hafizun.Features.Plans.PlanReviewTask.Commands
+namespace Hafizun.Features.Plans.PlanReviewTask.Distant.Commands
 {
     public class CreateReviewTaskCommand : IRequest<List<Guid>>
     {

@@ -46,6 +46,7 @@ namespace Hafizun.Features.Plans.CreatePlan
                 cancellationToken);
 
             // ─── Persist the Plan ─────────────────────────────────────────────────────
+            var createdAt = DateTime.UtcNow;
             var plan = new Plan
             {
                 Id = Guid.NewGuid(),
@@ -64,8 +65,9 @@ namespace Hafizun.Features.Plans.CreatePlan
                 ReviewPageNumbers = reviewPages,
 
                 Status = PlanStatus.Active,
-                CreatedAt = DateTime.UtcNow,
-                UpdatedAt = DateTime.UtcNow
+                CreatedAt = createdAt,
+                NextGenerationDate = createdAt.AddDays(7),
+                UpdatedAt = createdAt
             };
 
             _context.Plans.Add(plan);

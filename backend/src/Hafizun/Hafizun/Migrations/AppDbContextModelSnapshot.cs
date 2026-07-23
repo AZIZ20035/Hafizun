@@ -128,6 +128,9 @@ namespace Hafizun.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateTime>("NextGenerationDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("PagesCountPerSession")
                         .HasColumnType("int");
 
@@ -160,6 +163,8 @@ namespace Hafizun.Migrations
                         .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("NextGenerationDate");
 
                     b.HasIndex("UserId");
 
@@ -205,7 +210,16 @@ namespace Hafizun.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("AvailableAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ExpireAt")
                         .HasColumnType("datetime2");
 
                     b.Property<int>("OrderIndex")
@@ -217,6 +231,9 @@ namespace Hafizun.Migrations
 
                     b.Property<Guid>("PlanId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<double?>("Result")
+                        .HasColumnType("float");
 
                     b.Property<string>("ReviewType")
                         .IsRequired()

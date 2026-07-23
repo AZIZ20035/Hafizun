@@ -17,8 +17,11 @@ namespace Hafizun.Domain.Entities
 
         public PlanItemStatus Status { get; set; } = PlanItemStatus.Locked;
         public DateTime? CompletedAt { get; set; }
-
-        // Navigation
-        public Plan Plan { get; set; } = null!;
+        public DateTime? AvailableAt { get; set; }
+        public DateTime? ExpireAt { get; set; }
+		public DateTime CreatedAt { get; set; }
+		public double? Result { get; set; }
+		// Navigation
+		public Plan Plan { get; set; } = null!;
     }
 }

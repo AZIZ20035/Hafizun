@@ -1,8 +1,9 @@
 using Hafizun.Domain.Enums;
 using Hafizun.Persistence;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 
-namespace Hafizun.Features.Plans.PlanReviewTask.Commands
+namespace Hafizun.Features.Plans.PlanReviewTask.Distant.Commands
 {
     /// <summary>
     /// Creates exactly 7 FarReview tasks for the given plan, dividing all resolved review pages among them.
@@ -24,6 +25,14 @@ namespace Hafizun.Features.Plans.PlanReviewTask.Commands
 
             if (pages.Count == 0)
                 return createdIds;
+
+            // Find the maximum OrderIndex for the given PlanId to increment sequentially
+            int maxOrderIndex = await _context.PlanReviewTasks
+                .Where(t => t.PlanId == request.PlanId)
+                .Select(t => (int?)t.OrderIndex)
+                .MaxAsync(cancellationToken) ?? 0;
+
+            var creationTime = DateTime.UtcNow;
 
             int totalPages = pages.Count;
             int taskCount = 7;
@@ -50,17 +59,19 @@ namespace Hafizun.Features.Plans.PlanReviewTask.Commands
                     Id = Guid.NewGuid(),
                     PlanId = request.PlanId,
                     ReviewType = ReviewType.FarReview,
-                    OrderIndex = i + 1,
+                    OrderIndex = maxOrderIndex + i + 1,
                     Pages = taskPages,
                     Status = PlanItemStatus.Locked,
-                    CompletedAt = null
+                    CompletedAt = null,
+                    CreatedAt = creationTime,
+                    AvailableAt = creationTime.AddDays(i),
+                    ExpireAt = creationTime.AddDays(7)
                 };
 
                 _context.PlanReviewTasks.Add(reviewTask);
                 createdIds.Add(reviewTask.Id);
             }
 
-            await _context.SaveChangesAsync(cancellationToken);
             return createdIds;
         }
     }

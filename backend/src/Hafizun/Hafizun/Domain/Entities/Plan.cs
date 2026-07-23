@@ -35,6 +35,7 @@ namespace Hafizun.Domain.Entities
         public PlanStatus Status { get; set; } = PlanStatus.Active;
 
         public DateTime CreatedAt { get; set; }
+        public DateTime NextGenerationDate { get; set; }
         public DateTime UpdatedAt { get; set; }
 
         public AppUser User { get; set; } = null!;
