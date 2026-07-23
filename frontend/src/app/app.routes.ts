@@ -54,6 +54,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/session-setup/session-setup.component').then(m => m.SessionSetupComponent)
       },
       {
+        path: 'faq',
+        loadComponent: () => import('./features/internal-faq/internal-faq.component').then(m => m.InternalFaqComponent)
+      },
+      {
         path: '',
         redirectTo: 'today',
         pathMatch: 'full'
