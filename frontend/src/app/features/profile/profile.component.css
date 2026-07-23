@@ -245,6 +245,18 @@
   box-shadow: 0 0 0 3px rgba(207, 168, 60, 0.2);
 }
 
+.form-input:disabled,
+.form-input:read-only {
+  opacity: 0.65;
+  cursor: not-allowed;
+  background: rgba(0, 0, 0, 0.04);
+}
+
+:host-context([data-theme="dark"]) .form-input:disabled,
+:host-context([data-theme="dark"]) .form-input:read-only {
+  background: rgba(255, 255, 255, 0.04);
+}
+
 /* ── FAQ Accordion Item ── */
 .faq-item {
   border: 1px solid var(--border);
@@ -321,4 +333,98 @@
 @keyframes fadeInUp {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Skeleton Shimmer Loading ── */
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.skeleton-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  border-radius: inherit;
+  background: rgba(250, 249, 245, 0.85);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 2rem;
+  animation: fadeIn 0.25s ease-out forwards;
+}
+
+:host-context([data-theme="dark"]) .skeleton-overlay {
+  background: rgba(13, 13, 13, 0.88);
+}
+
+.skeleton-block {
+  border-radius: 0.75rem;
+  background: linear-gradient(
+    90deg,
+    rgba(207, 168, 60, 0.08) 0%,
+    rgba(207, 168, 60, 0.18) 40%,
+    rgba(207, 168, 60, 0.08) 80%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+:host-context([data-theme="dark"]) .skeleton-block {
+  background: linear-gradient(
+    90deg,
+    rgba(207, 168, 60, 0.06) 0%,
+    rgba(207, 168, 60, 0.14) 40%,
+    rgba(207, 168, 60, 0.06) 80%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+/* Skeleton shape variants */
+.skeleton-avatar {
+  width: 7.5rem;
+  height: 7.5rem;
+  border-radius: 2.25rem;
+}
+
+.skeleton-title {
+  width: 60%;
+  height: 1.75rem;
+}
+
+.skeleton-text {
+  width: 45%;
+  height: 1rem;
+}
+
+.skeleton-text-sm {
+  width: 30%;
+  height: 0.75rem;
+}
+
+/* ── Profile Loading Spinner ── */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.profile-spinner {
+  width: 2rem;
+  height: 2rem;
+  border: 3px solid rgba(207, 168, 60, 0.2);
+  border-top-color: #cfa83c;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.profile-loading-label {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #cfa83c;
+  letter-spacing: 0.02em;
 }

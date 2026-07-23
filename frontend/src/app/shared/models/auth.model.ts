@@ -42,6 +42,7 @@ export interface AuthUser {
   email: string;
   phoneNumber?: string;
   profileImg?: string;
+  createdAt?: string;
 }
 
 export interface GoogleLoginRequest {

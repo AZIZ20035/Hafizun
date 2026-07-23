@@ -1,8 +1,9 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, effect, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '@core/services/auth.service';
 import { UserProfileService, UserPreferences } from '@core/services/user-profile.service';
+import { EditProfileRequest } from '@shared/models/profile.model';
 import { ToastService } from '@core/services/toast.service';
 import { ThemeService } from '@core/services/theme.service';
 
@@ -15,7 +16,7 @@ export type SettingsTab = 'display' | 'account' | 'privacy' | 'help';
   templateUrl: './profile.component.html',
   styleUrls: ['./profile.component.css'],
 })
-export class ProfileComponent {
+export class ProfileComponent implements OnInit {
   readonly authService = inject(AuthService);
   readonly profileService = inject(UserProfileService);
   readonly toast = inject(ToastService);
@@ -30,9 +31,10 @@ export class ProfileComponent {
 
   /** Account Settings Form Data */
   accountForm = {
-    fullName: this.profileService.userProfile().fullName,
-    userName: this.profileService.userProfile().userName,
-    email: this.profileService.userProfile().email,
+    fullName: '',
+    userName: '',
+    email: '',
+    phoneNumber: '',
     currentPassword: '',
     newPassword: '',
     confirmPassword: '',
@@ -43,6 +45,12 @@ export class ProfileComponent {
 
   /** FAQ Accordion Active Index */
   activeFaqIndex = signal<number | null>(0);
+
+  /** Account Saving State */
+  isSavingAccount = signal<boolean>(false);
+
+  /** Profile Photo Upload State */
+  isUploadingPhoto = signal<boolean>(false);
 
   /** FAQ Questions List */
   faqs = [
@@ -72,6 +80,24 @@ export class ProfileComponent {
     'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80',
   ];
 
+  constructor() {
+    // Reactively sync accountForm when backend profile data arrives
+    effect(() => {
+      const profile = this.profileService.userProfile();
+      if (profile.fullName || profile.email) {
+        this.accountForm.fullName = profile.fullName;
+        this.accountForm.userName = profile.userName;
+        this.accountForm.email = profile.email;
+        this.accountForm.phoneNumber = profile.phoneNumber || '';
+      }
+    });
+  }
+
+  ngOnInit(): void {
+    // Fetch fresh profile data from the backend on every page navigation
+    this.profileService.fetchProfile();
+  }
+
   setTab(tab: SettingsTab): void {
     this.activeTab.set(tab);
   }
@@ -93,14 +119,26 @@ export class ProfileComponent {
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      const base64Url = reader.result as string;
-      this.profileService.setAvatar(base64Url);
-      this.toast.success('تم تحديث الصورة الشخصية بنجاح! ✦');
-      this.showAvatarModal.set(false);
-    };
-    reader.readAsDataURL(file);
+    this.isUploadingPhoto.set(true);
+    this.profileService.changeProfilePhoto(file).subscribe({
+      next: (res) => {
+        this.isUploadingPhoto.set(false);
+        const success = res?.success ?? res?.isSuccess;
+        if (success) {
+          this.toast.success(res.message || 'تم تحديث الصورة الشخصية بنجاح! ✦');
+          this.showAvatarModal.set(false);
+        } else {
+          this.toast.error(res.message || 'فشل في تحديث الصورة');
+        }
+        input.value = ''; // Reset input
+      },
+      error: (err) => {
+        this.isUploadingPhoto.set(false);
+        const errorMessage = err?.error?.message || 'حدث خطأ أثناء رفع الصورة';
+        this.toast.error(errorMessage);
+        input.value = ''; // Reset input
+      }
+    });
   }
 
   removeAvatar(): void {
@@ -128,10 +166,35 @@ export class ProfileComponent {
       return;
     }
 
-    this.toast.success('تم تحديث بيانات الحساب والأمان بنجاح');
-    this.accountForm.currentPassword = '';
-    this.accountForm.newPassword = '';
-    this.accountForm.confirmPassword = '';
+    this.isSavingAccount.set(true);
+    
+    const requestData: EditProfileRequest = {
+      FullName: this.accountForm.fullName,
+      UserName: this.accountForm.userName,
+      PhoneNumber: this.accountForm.phoneNumber || null,
+      CurrentPassword: this.accountForm.currentPassword || null,
+      NewPassword: this.accountForm.newPassword || null,
+    };
+
+    this.profileService.editProfile(requestData).subscribe({
+      next: (res) => {
+        this.isSavingAccount.set(false);
+        const success = res?.success ?? res?.isSuccess;
+        if (success) {
+          this.toast.success(res.message || 'تم تحديث بيانات الحساب والأمان بنجاح');
+          this.accountForm.currentPassword = '';
+          this.accountForm.newPassword = '';
+          this.accountForm.confirmPassword = '';
+        } else {
+          this.toast.error(res.message || 'فشل في تحديث البيانات');
+        }
+      },
+      error: (err) => {
+        this.isSavingAccount.set(false);
+        const errorMessage = err?.error?.message || 'حدث خطأ أثناء تحديث البيانات';
+        this.toast.error(errorMessage);
+      }
+    });
   }
 
   savePrivacySettings(): void {
