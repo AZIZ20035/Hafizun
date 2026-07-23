@@ -1,0 +1,287 @@
+You are working inside the EXISTING Hafzein backend codebase.
+
+Your task is NOT to implement a new backend feature now.
+
+Your task is to update the backend project context file:
+
+`AI_CONTEXT_BACKEND.md`
+
+This file is the living AI/team reference for the backend project.
+It must always reflect the CURRENT backend codebase and CURRENT business/contract reality.
+
+You must inspect the recently completed backend task, compare it to the existing backend context file, and then update `AI_CONTEXT_BACKEND.md` so that a future AI agent or team member can understand exactly what changed and what the backend currently does.
+
+==================================================
+PRIMARY GOAL
+==================================================
+
+Update `AI_CONTEXT_BACKEND.md` after the completed backend task so that it remains:
+
+- accurate
+- code-aware
+- architecture-aware
+- contract-aware
+- business-rule-aware
+- trustworthy for future AI agents
+- explicit about what is implemented vs partial vs planned vs unclear
+
+Do NOT leave the file stale.
+Do NOT write vague changelog notes.
+Do NOT append random update bullets at the bottom without integrating them into the correct sections.
+
+Your job is to maintain this file as a living backend source of truth.
+
+==================================================
+WHAT YOU MUST DO FIRST
+==================================================
+
+Before editing `AI_CONTEXT_BACKEND.md`:
+
+1. Inspect the code changes introduced by the completed task
+2. Identify exactly which backend areas were affected
+3. Re-open and read the current `AI_CONTEXT_BACKEND.md`
+4. Compare:
+   - the old documented state
+   - the current actual code state after the task
+5. Update the relevant sections in place
+6. Re-check internal consistency across the file before finishing
+
+Do NOT assume the file is already correct.
+Do NOT assume previous documentation is still valid after the new task.
+
+==================================================
+AREAS YOU MUST CHECK DURING EVERY UPDATE
+==================================================
+
+For every backend task, explicitly verify whether the completed work changed any of the following:
+
+- backend overview / feature scope
+- architecture conventions
+- feature slice structure
+- route mapping / endpoint exposure
+- request/response contracts
+- validators
+- handlers
+- domain entities
+- enums / statuses / value objects
+- DbContexts / persistence behavior
+- business rules
+- authorization requirements
+- RequestResult / EndpointResponse behavior
+- frontend integration assumptions
+- known mismatches / technical debt / open questions
+- status map
+- quick reference section
+
+If any of these changed, update the relevant section in `AI_CONTEXT_BACKEND.md`.
+
+==================================================
+MANDATORY UPDATE RULES
+==================================================
+
+When updating the file:
+
+1. Treat the ACTUAL CODEBASE as the source of truth
+2. Treat the completed task as a reason to re-check impacted sections
+3. Clearly distinguish between:
+   - Implemented
+   - Partial
+   - Planned
+   - Deprecated
+   - Needs verification
+   - Backend-frontend mismatch
+   - Known risk
+4. Remove outdated statements if the task invalidated them
+5. Add new caveats, contract notes, or risks if the task introduced any
+6. Update exact endpoint names, class names, route names, contracts, and flow descriptions if they changed
+7. Preserve the file as an onboarding-quality AI reference, not a loose task log
+8. Keep the document readable, well-structured, and easy to scan
+
+==================================================
+DO NOT DO THESE THINGS
+==================================================
+
+Do NOT:
+- turn `AI_CONTEXT_BACKEND.md` into a raw changelog
+- paste commit-style diffs into the file
+- add vague notes like “handler updated”
+- mark behavior as implemented unless it is truly implemented in code
+- keep contradictory old notes next to new notes
+- document intended product behavior as if backend already enforces it
+- remove valuable existing context just because one task touched one slice
+- rewrite the whole document carelessly when only targeted sections need editing
+- write generic ASP.NET Core or C# tutorials
+
+==================================================
+HOW TO UPDATE THE FILE
+==================================================
+
+Use this workflow:
+
+1. Read the current `AI_CONTEXT_BACKEND.md`
+2. Inspect all files touched by the completed backend task
+3. Identify which documented sections are now outdated
+4. Update those sections in place
+5. If the task introduced a new backend concept, add it to the appropriate section
+6. If the task resolved a previously documented mismatch/risk, revise or remove that warning
+7. If the task introduced a new limitation, ambiguity, or follow-up need, add it to:
+   - `Current Mismatches / Risks / Technical Debt`
+   or the most relevant section
+8. Re-check the `Known Status Map`
+9. Re-check the `Quick Reference Cheat Sheet`
+10. Re-read the whole file for consistency before finishing
+
+==================================================
+SPECIAL RULES FOR BACKEND TASKS
+==================================================
+
+Because this is the Hafzein backend, pay extra attention to the following depending on the completed task:
+
+### A) Endpoint / contract tasks
+If the task changed an endpoint, request, response, validator, or route:
+- update the request lifecycle section if needed
+- update the relevant feature section
+- update contract descriptions
+- update route names / auth requirements / error behavior
+- update frontend dependency notes if the frontend is affected
+
+### B) Plan-domain tasks
+If the task touched plan creation, plan entities, scheduling logic, selections, sessions, or review tasks:
+- update the `Plan Domain Overview`
+- update `Create Custom Plan Feature`
+- update `Business Rules and Domain Rules`
+- update risks/mismatches
+- explicitly document whether frontend assumptions still match backend behavior
+
+### C) Persistence tasks
+If entities, configurations, migrations, or DbContexts changed:
+- update `Persistence and Data Sources`
+- update entity/domain sections
+- mention migration implications if relevant
+- note if data ownership boundaries changed
+
+### D) Auth / security tasks
+If the task touched auth, refresh tokens, roles, authorization, middleware, or user resolution:
+- update `Authentication and Authorization`
+- update any affected endpoint auth notes
+- mention security-sensitive behavior changes
+- document new requirements or risks clearly
+
+### E) Architecture / shared pattern tasks
+If the task touched common contracts, middleware, shared services, request wrappers, or feature patterns:
+- update `Architecture Style`
+- update `Request Lifecycle Pattern`
+- update `How to Safely Add or Modify Backend Features`
+- update `Quick Reference Cheat Sheet` if key entry points changed
+
+==================================================
+SPECIAL MISMATCH DOCUMENTATION RULE
+==================================================
+
+The file must honestly document mismatches between backend behavior and frontend/product expectations.
+
+For example:
+- if frontend expects pages-per-session-driven session counts
+- but backend currently derives distribution from memorization days count
+then this must remain explicitly documented until resolved.
+
+Do NOT hide mismatches.
+Do NOT quietly normalize inconsistencies in the context file.
+Do NOT mark a mismatch as resolved unless the code truly resolves it.
+
+==================================================
+WHEN TO ADD A NEW NOTE VS EDIT AN OLD ONE
+==================================================
+
+- If a relevant section already exists, update it in place
+- If the completed task changed backend reality, replace the outdated description
+- If the task introduced a genuinely new architectural or domain concept, add a new subsection
+- If the task resolved an old warning, revise or remove that warning
+- If the task created follow-up work, document it honestly as:
+  - Partial
+  - Planned
+  - Needs verification
+  - Backend-frontend mismatch
+not as fully complete
+
+==================================================
+CONSISTENCY REQUIREMENT
+==================================================
+
+Before finishing, verify that `AI_CONTEXT_BACKEND.md` is internally consistent:
+
+- endpoint descriptions match actual current endpoints
+- route references match current mapping reality
+- request/response contract descriptions match actual classes
+- plan-domain descriptions match actual entities and current behavior
+- status labels do not contradict one another
+- risk/mismatch items are still valid
+- quick reference entries still point to real files/classes/features
+- deprecated or removed behavior is not still described as active
+
+==================================================
+REQUIRED QUALITY BAR
+==================================================
+
+After the update, `AI_CONTEXT_BACKEND.md` should still allow a future AI agent to answer clearly:
+
+- What does this backend currently do?
+- How is it architected?
+- How are features added in this codebase?
+- What are the main domain entities and contracts?
+- How does custom plan creation currently work?
+- Which business rules are actually enforced in code?
+- Which parts are partial, planned, or backend/frontend mismatches?
+- Where should the next contributor inspect first before changing this area?
+
+If the file does not still answer these questions clearly, improve it.
+
+==================================================
+AREAS THAT OFTEN NEED UPDATING AFTER TASKS
+==================================================
+
+You should especially re-check these sections after many backend tasks:
+
+- `Architecture Style`
+- `Request Lifecycle Pattern`
+- `Persistence and Data Sources`
+- `Plan Domain Overview`
+- `Create Custom Plan Feature`
+- `Business Rules and Domain Rules`
+- `API Contracts Frontend Depends On`
+- `Current Mismatches / Risks / Technical Debt`
+- `Known Status Map`
+- `Quick Reference Cheat Sheet`
+
+==================================================
+IMPORTANT MINDSET
+==================================================
+
+Treat `AI_CONTEXT_BACKEND.md` as a living source of truth for AI-assisted backend development.
+
+That means:
+- accuracy is more important than elegance
+- explicit status labels are better than vague wording
+- actual code reality is more important than plans
+- future AI agents should be able to trust this file before touching the code
+- unresolved ambiguity should be documented, not hidden
+
+==================================================
+FINAL TASK OUTPUT
+==================================================
+
+After updating `AI_CONTEXT_BACKEND.md`, provide a concise summary with:
+
+1. Which sections were updated
+2. Why each section needed updating
+3. What outdated content was corrected or removed
+4. Any newly documented risks / mismatches / follow-ups
+5. Whether the task changed:
+   - endpoint contracts
+   - routes
+   - validators
+   - handlers
+   - persistence behavior
+   - business rules
+   - frontend assumptions
+6. Confirmation that the file now reflects the current backend state
