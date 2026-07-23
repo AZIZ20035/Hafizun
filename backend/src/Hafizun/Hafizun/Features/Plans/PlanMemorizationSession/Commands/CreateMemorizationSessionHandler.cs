@@ -1,6 +1,7 @@
 using Hafizun.Domain.Enums;
 using Hafizun.Persistence;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 
 namespace Hafizun.Features.Plans.PlanMemorizationSession.Commands
 {
@@ -27,6 +28,12 @@ namespace Hafizun.Features.Plans.PlanMemorizationSession.Commands
             if (pages.Count == 0 || pagesPerSession <= 0)
                 return new List<Guid>();
 
+            // Find the maximum OrderIndex for the given PlanId to increment sequentially
+            int maxOrderIndex = await _context.PlanMemorizationSessions
+                .Where(s => s.PlanId == request.PlanId)
+                .Select(s => (int?)s.OrderIndex)
+                .MaxAsync(cancellationToken) ?? 0;
+
             // Distribute pages into sessions
             // Remainder pages are added to the first `remainder` sessions (one extra each)
             int totalPages = pages.Count;
@@ -51,7 +58,7 @@ namespace Hafizun.Features.Plans.PlanMemorizationSession.Commands
                 {
                     Id = Guid.NewGuid(),
                     PlanId = request.PlanId,
-                    OrderIndex = i + 1,
+                    OrderIndex = maxOrderIndex + i + 1,
                     Pages = sessionPages,
                     Status = PlanItemStatus.Locked,
                     CompletedAt = null
@@ -61,7 +68,6 @@ namespace Hafizun.Features.Plans.PlanMemorizationSession.Commands
             }
 
             _context.PlanMemorizationSessions.AddRange(sessions);
-            await _context.SaveChangesAsync(cancellationToken);
 
             return sessions.Select(s => s.Id).ToList();
         }

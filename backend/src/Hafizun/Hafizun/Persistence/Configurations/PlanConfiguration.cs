@@ -30,6 +30,9 @@ namespace Hafizun.Persistence.Configurations
             builder.Property(p => p.CreatedAt)
                    .IsRequired();
 
+            builder.Property(p => p.NextGenerationDate)
+                   .IsRequired();
+
             builder.Property(p => p.UpdatedAt)
                    .IsRequired();
 
@@ -96,6 +99,7 @@ namespace Hafizun.Persistence.Configurations
                    .OnDelete(DeleteBehavior.Cascade);
 
             builder.HasIndex(p => p.UserId);
+            builder.HasIndex(p => p.NextGenerationDate);
         }
     }
 }

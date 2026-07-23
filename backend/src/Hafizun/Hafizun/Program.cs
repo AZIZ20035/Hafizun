@@ -17,7 +17,9 @@ using Hafizun.Features.Authentication.ResetPassword;
 using Hafizun.Features.Profile.ChangeProfilePhoto;
 using Hafizun.Features.Profile.ProfileDetails;
 using Hafizun.Features.Profile.ViewProfile;
+using Hafizun.Features.Plans.PlanReviewTask.Distant;
 using Hafizun.Persistence;
+using Hangfire;
 using MediatR;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -125,6 +127,7 @@ namespace Hafizun
 
             // Plans feature
             builder.Services.AddScoped<Hafizun.Features.Plans.CreatePlan.CreatePlanOrchestrator>();
+            builder.Services.AddScoped<GenerateWeeklyTasksOrchestrator>();
 
 
 			// DI Container Configuration
@@ -198,6 +201,20 @@ namespace Hafizun
 
 			builder.Services.AddEndpoints(typeof(Program).Assembly);
 
+
+			//Configure Hangfire
+			builder.Services.AddHangfire(config =>
+			{
+				config.UseSimpleAssemblyNameTypeSerializer()
+					  .UseRecommendedSerializerSettings()
+					  .UseSqlServerStorage(
+							builder.Configuration.GetConnectionString("MonsterConnection"));
+			});
+
+			builder.Services.AddHangfireServer();
+
+
+
 			var app = builder.Build();
 
             // Configure wwwroot, uploads directory and static files 
@@ -218,6 +235,8 @@ namespace Hafizun
 				{
 					options.SwaggerEndpoint("/openapi/v1.json", "Hafizun API v1");
 				});
+
+				app.UseHangfireDashboard("/hangfire");
 			}
 
 			app.UseMiddleware<ExceptionHandlingMiddleware>();
@@ -232,6 +251,8 @@ namespace Hafizun
 
             app.UseAuthentication();
             app.UseAuthorization();
+
+			app.RegisterHangfireJobs();
 
 			app.MapEndpoints();
 
