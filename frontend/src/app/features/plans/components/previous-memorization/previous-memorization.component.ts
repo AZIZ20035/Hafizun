@@ -5,6 +5,10 @@ import { PlanWizardStateService } from '../../services/plan-wizard-state.service
 import { QuranSelectionItem } from '../../models/plan-wizard.models';
 import { PageRangeFormComponent } from '../page-range-form/page-range-form.component';
 import { SurahSelectorComponent } from '../surah-selector/surah-selector.component';
+import { PlanService } from '../../services/plan.service';
+import { ToastService } from '@core/services/toast.service';
+import { CreatePlanRequest } from '../../models/plan-wizard.models';
+import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({
   selector: 'app-previous-memorization',
@@ -16,6 +20,12 @@ import { SurahSelectorComponent } from '../surah-selector/surah-selector.compone
 export class PreviousMemorizationComponent {
   readonly stateService = inject(PlanWizardStateService);
   readonly router = inject(Router);
+  readonly planService = inject(PlanService);
+  readonly toast = inject(ToastService);
+
+  createdPlanId = signal<string | null>(null);
+  createdSessionCount = signal<number>(0);
+  createdReviewTaskCount = signal<number>(0);
 
   // Active tab state: 'surah' | 'juz' | 'pages'
   activeTab = signal<'surah' | 'juz' | 'pages'>('surah');
@@ -29,12 +39,12 @@ export class PreviousMemorizationComponent {
 
   // Juz list from state service
   get juzList() {
-    return this.stateService.juzList;
+    return this.stateService.juzList();
   }
 
   // Surah list from state service
   get surahList() {
-    return this.stateService.surahList;
+    return this.stateService.surahList();
   }
 
   // Currently selected items
@@ -78,9 +88,13 @@ export class PreviousMemorizationComponent {
     this.stateService.addPreviousMemorization(rangeItem);
   }
 
-  // Navigate back to Session Pace step
+  // Navigate back to previous step
   goBack() {
-    this.router.navigate(['/plans/create/pace']);
+    if (this.stateService.draft().goal === 'review-only') {
+      this.router.navigate(['/plans/create/goal']);
+    } else {
+      this.router.navigate(['/plans/create/pace']);
+    }
   }
 
   // Drawer controls with accessibility focus trap
@@ -139,18 +153,64 @@ export class PreviousMemorizationComponent {
 
   // Final submit handler
   onSubmit() {
-    const finalDraft = this.stateService.draft();
-    console.log('Finalizing Memorization Plan Draft:', finalDraft);
-    this.generationStatus.set('generating');
+    const request = this.stateService.generatePlanRequest();
 
-    setTimeout(() => {
-      this.generationStatus.set('success');
-    }, 2200);
+    // 3. Validation Alignment
+    if (!request.planName || request.planName.trim() === '') {
+      this.toast.error('اسم الخطة مطلوب.');
+      return;
+    }
+    
+    const isReviewOnly = this.stateService.draft().goal === 'review-only';
+
+    if (!isReviewOnly && request.memorizationSessionDays.length === 0) {
+      this.toast.error('يجب اختيار أيام الحفظ والمراجعة.');
+      return;
+    }
+    const hasMemorization = request.memorizationSurahIds.length > 0 || 
+                            request.memorizationJuzNumbers.length > 0 || 
+                            request.memorizationPageRanges.length > 0;
+    
+    // Only strictly validate if it's not review-only (backend might complain anyway, but let's surface it cleanly)
+    if (!hasMemorization && this.stateService.draft().goal !== 'review-only') {
+      this.toast.error('يجب تحديد عنصر واحد على الأقل للحفظ.');
+      return;
+    }
+
+    // 4. Submit
+    this.generationStatus.set('generating');
+    this.planService.createPlan(request).subscribe({
+      next: (res) => {
+        if (res && res.success === false) {
+          this.generationStatus.set('idle');
+          this.toast.error(res.message || 'حدث خطأ أثناء إنشاء الخطة');
+          return;
+        }
+        
+        this.createdPlanId.set(res.data.planId);
+        this.createdSessionCount.set(res.data.sessionCount);
+        this.createdReviewTaskCount.set(res.data.reviewTaskCount);
+        this.toast.success(res.message || 'تم إنشاء الخطة بنجاح');
+        
+        // Show success screen briefly before we allow user to exit
+        this.generationStatus.set('success');
+      },
+      error: (err: HttpErrorResponse) => {
+        this.generationStatus.set('idle');
+        const msg = err.error?.message || err.error?.title || 'تعذر إنشاء الخطة، يرجى المحاولة لاحقاً';
+        this.toast.error(msg);
+      }
+    });
   }
 
   // Close success state and navigate back to plans page
   exitWizard() {
     this.stateService.resetWizard();
-    this.router.navigate(['/app/plans']);
+    const planId = this.createdPlanId();
+    if (planId) {
+      this.router.navigate(['/app/manage-plans']); // Based on available routes, manage-plans seems appropriate for listing/details
+    } else {
+      this.router.navigate(['/app/plans']);
+    }
   }
 }
