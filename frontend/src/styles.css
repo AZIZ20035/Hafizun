@@ -1317,3 +1317,14 @@ body::-webkit-scrollbar,
 .custom-scrollbar.is-scrolling .custom-scrollbar-thumb {
   opacity: 1;
 }
+
+app-goal-selection,
+app-weekly-rhythm,
+app-session-pace,
+app-previous-memorization {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}

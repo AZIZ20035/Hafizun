@@ -1,238 +1,245 @@
-<div class="flex flex-col items-center w-full select-none max-w-4xl mx-auto">
-  <!-- Top Icon Header -->
-  <div class="w-14 h-14 rounded-2xl bg-gold/10 text-gold flex items-center justify-center mb-6 shadow-sm border border-gold/10 animate-fade-in">
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="12" cy="12" r="10"></circle>
-      <circle cx="12" cy="12" r="6"></circle>
-      <circle cx="12" cy="12" r="2"></circle>
-    </svg>
-  </div>
-
-  <h2 class="text-2xl md:text-3xl font-black theme-text text-center">ما هدفك؟</h2>
-  <p class="text-sm font-semibold theme-text-muted mt-2 text-center max-w-lg leading-relaxed mb-8">
-    اختر هدف الحفظ وسنبني لك خطة مخصصة بالذكاء الاصطناعي
-  </p>
-
-  <!-- Plan Name Input Field -->
-  <div class="w-full text-right mb-10 max-w-lg animate-fade-in">
-    <label for="planName" class="block text-sm font-black theme-text mb-3">اسم الخطة</label>
-    <input 
-      id="planName" 
-      type="text" 
-      class="w-full p-4 rounded-xl border bg-white dark:bg-charcoal border-gold/20 focus:border-gold focus:ring-1 focus:ring-gold outline-none transition-all theme-text shadow-sm"
-      placeholder="أدخل اسم الخطة (مثال: خطة حفظ سورة البقرة)"
-      [value]="stateService.draft().planName || ''"
-      (input)="onPlanNameChange($event)"
-      maxlength="200"
-    >
-    <div class="h-6 mt-1.5 px-1">
-      <p *ngIf="stateService.draft().planName?.length === 200" class="text-2xs text-amber-500 font-bold transition-opacity">
-        اسم الخطة يجب ألا يتجاوز 200 حرف
-      </p>
-    </div>
-  </div>
-
-  <!-- 2x2 Grid of Goal Selection Cards -->
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full mt-10">
-    
-    <!-- Option 1: Complete Quran (ختم القرآن) -->
-    <button 
-      (click)="selectGoal('complete-quran')"
-      type="button"
-      class="goal-card group relative flex items-start gap-4 p-5 rounded-2xl border text-right transition-all duration-300 w-full"
-      [ngClass]="{
-        'bg-gold/5 border-gold shadow-goldGlow ring-1 ring-gold': selectedGoal === 'complete-quran',
-        'bg-white/80 dark:bg-charcoal/80 border-gold/10 dark:border-gold/5 hover:border-gold/30 hover:bg-gold/5 dark:hover:bg-gold/5 hover:-translate-y-1 hover:shadow-md': selectedGoal !== 'complete-quran'
-      }"
-      aria-pressed="selectedGoal === 'complete-quran'"
-    >
-      <div 
-        class="w-12 h-12 rounded-xl flex items-center justify-center transition-colors duration-300"
-        [ngClass]="{
-          'bg-gold text-white': selectedGoal === 'complete-quran',
-          'bg-gold/10 text-gold group-hover:bg-gold/20': selectedGoal !== 'complete-quran'
-        }"
-      >
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-        </svg>
-      </div>
-
-      <div class="flex-1 min-w-0 pr-1">
-        <h3 class="font-extrabold text-base md:text-lg theme-text">ختم القرآن</h3>
-        <p class="text-xs md:text-sm font-bold theme-text-muted mt-1 leading-relaxed">حفظ القرآن الكريم كاملاً</p>
-      </div>
-
-      <div 
-        class="w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all duration-200"
-        [ngClass]="{
-          'border-gold bg-gold text-white scale-110': selectedGoal === 'complete-quran',
-          'border-gold/20': selectedGoal !== 'complete-quran'
-        }"
-      >
-        <svg *ngIf="selectedGoal === 'complete-quran'" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-        </svg>
-      </div>
-    </button>
-
-    <!-- Option 2: Juz Amma (جزء عمّ) -->
-    <button 
-      (click)="selectGoal('juz-amma')"
-      type="button"
-      class="goal-card group relative flex items-start gap-4 p-5 rounded-2xl border text-right transition-all duration-300 w-full"
-      [ngClass]="{
-        'bg-gold/5 border-gold shadow-goldGlow ring-1 ring-gold': selectedGoal === 'juz-amma',
-        'bg-white/80 dark:bg-charcoal/80 border-gold/10 dark:border-gold/5 hover:border-gold/30 hover:bg-gold/5 dark:hover:bg-gold/5 hover:-translate-y-1 hover:shadow-md': selectedGoal !== 'juz-amma'
-      }"
-      aria-pressed="selectedGoal === 'juz-amma'"
-    >
-      <div 
-        class="w-12 h-12 rounded-xl flex items-center justify-center transition-colors duration-300"
-        [ngClass]="{
-          'bg-gold text-white': selectedGoal === 'juz-amma',
-          'bg-gold/10 text-gold group-hover:bg-gold/20': selectedGoal !== 'juz-amma'
-        }"
-      >
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
-          <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
-        </svg>
-      </div>
-
-      <div class="flex-1 min-w-0 pr-1">
-        <h3 class="font-extrabold text-base md:text-lg theme-text">جزء عمّ</h3>
-        <p class="text-xs md:text-sm font-bold theme-text-muted mt-1 leading-relaxed">الجزء الثلاثون كاملاً - ٣٧ سورة قصيرة</p>
-      </div>
-
-      <div 
-        class="w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all duration-200"
-        [ngClass]="{
-          'border-gold bg-gold text-white scale-110': selectedGoal === 'juz-amma',
-          'border-gold/20': selectedGoal !== 'juz-amma'
-        }"
-      >
-        <svg *ngIf="selectedGoal === 'juz-amma'" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-        </svg>
-      </div>
-    </button>
-
-    <!-- Option 3: Review Only (مراجعة فقط) -->
-    <button 
-      (click)="selectGoal('review-only')"
-      type="button"
-      class="goal-card group relative flex items-start gap-4 p-5 rounded-2xl border text-right transition-all duration-300 w-full"
-      [ngClass]="{
-        'bg-gold/5 border-gold shadow-goldGlow ring-1 ring-gold': selectedGoal === 'review-only',
-        'bg-white/80 dark:bg-charcoal/80 border-gold/10 dark:border-gold/5 hover:border-gold/30 hover:bg-gold/5 dark:hover:bg-gold/5 hover:-translate-y-1 hover:shadow-md': selectedGoal !== 'review-only'
-      }"
-      aria-pressed="selectedGoal === 'review-only'"
-    >
-      <div 
-        class="w-12 h-12 rounded-xl flex items-center justify-center transition-colors duration-300"
-        [ngClass]="{
-          'bg-gold text-white': selectedGoal === 'review-only',
-          'bg-gold/10 text-gold group-hover:bg-gold/20': selectedGoal !== 'review-only'
-        }"
-      >
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
-        </svg>
-      </div>
-
-      <div class="flex-1 min-w-0 pr-1">
-        <h3 class="font-extrabold text-base md:text-lg theme-text">مراجعة فقط</h3>
-        <p class="text-xs md:text-sm font-bold theme-text-muted mt-1 leading-relaxed">تثبيت وتقوية ما تحفظه</p>
-      </div>
-
-      <div 
-        class="w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all duration-200"
-        [ngClass]="{
-          'border-gold bg-gold text-white scale-110': selectedGoal === 'review-only',
-          'border-gold/20': selectedGoal !== 'review-only'
-        }"
-      >
-        <svg *ngIf="selectedGoal === 'review-only'" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-        </svg>
-      </div>
-    </button>
-
-    <!-- Option 4: Custom (تخصيص) -->
-    <button 
-      (click)="selectGoal('custom')"
-      type="button"
-      class="goal-card group relative flex items-start gap-4 p-5 rounded-2xl border text-right transition-all duration-300 w-full"
-      [ngClass]="{
-        'bg-gold/5 border-gold shadow-goldGlow ring-1 ring-gold': selectedGoal === 'custom',
-        'bg-white/80 dark:bg-charcoal/80 border-gold/10 dark:border-gold/5 hover:border-gold/30 hover:bg-gold/5 dark:hover:bg-gold/5 hover:-translate-y-1 hover:shadow-md': selectedGoal !== 'custom'
-      }"
-      aria-pressed="selectedGoal === 'custom'"
-    >
-      <div 
-        class="w-12 h-12 rounded-xl flex items-center justify-center transition-colors duration-300"
-        [ngClass]="{
-          'bg-gold text-white': selectedGoal === 'custom',
-          'bg-gold/10 text-gold group-hover:bg-gold/20': selectedGoal !== 'custom'
-        }"
-      >
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 20h9"></path>
-          <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
-        </svg>
-      </div>
-
-      <div class="flex-1 min-w-0 pr-1">
-        <h3 class="font-extrabold text-base md:text-lg theme-text">ورد مخصص</h3>
-        <p class="text-xs md:text-sm font-bold theme-text-muted mt-1 leading-relaxed">سورة، جزء، أو نطاق صفحات مخصص</p>
-      </div>
-
-      <div 
-        class="w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all duration-200"
-        [ngClass]="{
-          'border-gold bg-gold text-white scale-110': selectedGoal === 'custom',
-          'border-gold/20': selectedGoal !== 'custom'
-        }"
-      >
-        <svg *ngIf="selectedGoal === 'custom'" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-        </svg>
-      </div>
-    </button>
-
-  </div>
-
-  <!-- Advice Note Panel -->
-  <div class="w-full mt-8 p-4 rounded-2xl bg-amber-500/5 dark:bg-amber-500/10 border border-amber-500/20 flex gap-3 items-center">
-    <div class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-500 dark:text-amber-400 flex items-center justify-center flex-shrink-0">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+<div class="flex flex-col justify-between h-full w-full select-none max-w-4xl mx-auto min-h-0">
+  
+  <!-- Centered Content Area -->
+  <div class="flex-grow flex flex-col items-center justify-center w-full min-h-0 overflow-y-auto py-2">
+    <!-- Top Icon Header -->
+    <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-gold/20 to-gold/5 text-gold flex items-center justify-center mb-3 shadow-sm border border-gold/20 animate-fade-in backdrop-blur-sm">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="12" r="10"></circle>
-        <line x1="12" y1="16" x2="12" y2="12"></line>
-        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+        <circle cx="12" cy="12" r="6"></circle>
+        <circle cx="12" cy="12" r="2"></circle>
       </svg>
     </div>
-    <div class="flex-1 text-right">
-      <span class="font-black text-xs md:text-sm text-amber-600 dark:text-amber-400 block">نصيحة</span>
-      <p class="text-xs md:text-sm font-bold theme-text mt-0.5 leading-relaxed">
-        إذا كنت مبتدئًا، ننصحك بالبدء بجزء عمّ — سور قصيرة تسهّل عليك عادة الحفظ.
-      </p>
+
+    <h2 class="text-2xl md:text-3xl font-black theme-text text-center tracking-tight">ما هدفك؟</h2>
+    <p class="text-sm md:text-base font-semibold theme-text-muted mt-2 text-center max-w-lg leading-relaxed mb-5">
+      اختر هدف الحفظ وسنبني لك خطة مخصصة بالذكاء الاصطناعي
+    </p>
+
+    <!-- Plan Name Input Field -->
+    <div class="w-full text-right mb-5 max-w-lg animate-fade-in relative group">
+      <label for="planName" class="block text-sm font-black theme-text mb-2 ml-1">اسم الخطة</label>
+      <div class="relative">
+        <input 
+          id="planName" 
+          type="text" 
+          class="w-full py-3 px-4 rounded-xl border bg-white/70 dark:bg-charcoal/70 backdrop-blur-sm border-gold/20 focus:border-gold focus:ring-2 focus:ring-gold/30 hover:border-gold/50 outline-none transition-all theme-text shadow-sm text-base"
+          placeholder="أدخل اسم الخطة (مثال: خطة حفظ سورة البقرة)"
+          [value]="stateService.draft().planName || ''"
+          (input)="onPlanNameChange($event)"
+          maxlength="200"
+        >
+      </div>
+      <div class="h-5 mt-1 px-1">
+        <p *ngIf="stateService.draft().planName?.length === 200" class="text-xs text-amber-500 font-bold transition-opacity">
+          اسم الخطة يجب ألا يتجاوز 200 حرف
+        </p>
+      </div>
+    </div>
+
+    <!-- 2x2 Grid of Goal Selection Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full mt-2">
+      
+      <!-- Option 1: Complete Quran (ختم القرآن) -->
+      <button 
+        (click)="selectGoal('complete-quran')"
+        type="button"
+        class="goal-card group relative flex items-center gap-4 p-4 md:p-5 rounded-2xl border text-right transition-all duration-300 w-full overflow-hidden"
+        [ngClass]="{
+          'bg-white/80 dark:bg-charcoal/80 backdrop-blur-md border-gold shadow-goldGlow ring-1 ring-gold': selectedGoal === 'complete-quran',
+          'bg-white/60 dark:bg-charcoal/60 backdrop-blur-md border-gold/10 dark:border-gold/5 hover:border-gold/60 hover:bg-gold/5 hover:-translate-y-0.5 hover:shadow-goldGlow': selectedGoal !== 'complete-quran'
+        }"
+        aria-pressed="selectedGoal === 'complete-quran'"
+      >
+        <div 
+          class="w-12 h-12 rounded-xl flex items-center justify-center transition-colors duration-300 flex-shrink-0 shadow-sm"
+          [ngClass]="{
+            'bg-gradient-to-br from-gold to-gold-600 text-white': selectedGoal === 'complete-quran',
+            'bg-gold/10 text-gold group-hover:bg-gold group-hover:text-white': selectedGoal !== 'complete-quran'
+          }"
+        >
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+          </svg>
+        </div>
+
+        <div class="flex-1 min-w-0">
+          <h3 class="font-extrabold text-base md:text-lg theme-text transition-colors" [ngClass]="{'text-gold': selectedGoal === 'complete-quran'}">ختم القرآن</h3>
+          <p class="text-xs md:text-sm font-bold theme-text-muted mt-0.5 leading-relaxed truncate">حفظ القرآن الكريم كاملاً</p>
+        </div>
+
+        <div 
+          class="w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all duration-300 flex-shrink-0"
+          [ngClass]="{
+            'border-gold bg-gold text-white scale-110 shadow-sm': selectedGoal === 'complete-quran',
+            'border-gold/30 group-hover:border-gold/60': selectedGoal !== 'complete-quran'
+          }"
+        >
+          <svg *ngIf="selectedGoal === 'complete-quran'" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+      </button>
+
+      <!-- Option 2: Juz Amma (جزء عمّ) -->
+      <button 
+        (click)="selectGoal('juz-amma')"
+        type="button"
+        class="goal-card group relative flex items-center gap-4 p-4 md:p-5 rounded-2xl border text-right transition-all duration-300 w-full overflow-hidden"
+        [ngClass]="{
+          'bg-white/80 dark:bg-charcoal/80 backdrop-blur-md border-gold shadow-goldGlow ring-1 ring-gold': selectedGoal === 'juz-amma',
+          'bg-white/60 dark:bg-charcoal/60 backdrop-blur-md border-gold/10 dark:border-gold/5 hover:border-gold/60 hover:bg-gold/5 hover:-translate-y-0.5 hover:shadow-goldGlow': selectedGoal !== 'juz-amma'
+        }"
+        aria-pressed="selectedGoal === 'juz-amma'"
+      >
+        <div 
+          class="w-12 h-12 rounded-xl flex items-center justify-center transition-colors duration-300 flex-shrink-0 shadow-sm"
+          [ngClass]="{
+            'bg-gradient-to-br from-gold to-gold-600 text-white': selectedGoal === 'juz-amma',
+            'bg-gold/10 text-gold group-hover:bg-gold group-hover:text-white': selectedGoal !== 'juz-amma'
+          }"
+        >
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+          </svg>
+        </div>
+
+        <div class="flex-1 min-w-0">
+          <h3 class="font-extrabold text-base md:text-lg theme-text transition-colors" [ngClass]="{'text-gold': selectedGoal === 'juz-amma'}">جزء عمّ</h3>
+          <p class="text-xs md:text-sm font-bold theme-text-muted mt-0.5 leading-relaxed truncate">الجزء ٣٠ كاملًا - ٣٧ سورة قصيرة</p>
+        </div>
+
+        <div 
+          class="w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all duration-300 flex-shrink-0"
+          [ngClass]="{
+            'border-gold bg-gold text-white scale-110 shadow-sm': selectedGoal === 'juz-amma',
+            'border-gold/30 group-hover:border-gold/60': selectedGoal !== 'juz-amma'
+          }"
+        >
+          <svg *ngIf="selectedGoal === 'juz-amma'" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+      </button>
+
+      <!-- Option 3: Review Only (مراجعة فقط) -->
+      <button 
+        (click)="selectGoal('review-only')"
+        type="button"
+        class="goal-card group relative flex items-center gap-4 p-4 md:p-5 rounded-2xl border text-right transition-all duration-300 w-full overflow-hidden"
+        [ngClass]="{
+          'bg-white/80 dark:bg-charcoal/80 backdrop-blur-md border-gold shadow-goldGlow ring-1 ring-gold': selectedGoal === 'review-only',
+          'bg-white/60 dark:bg-charcoal/60 backdrop-blur-md border-gold/10 dark:border-gold/5 hover:border-gold/60 hover:bg-gold/5 hover:-translate-y-0.5 hover:shadow-goldGlow': selectedGoal !== 'review-only'
+        }"
+        aria-pressed="selectedGoal === 'review-only'"
+      >
+        <div 
+          class="w-12 h-12 rounded-xl flex items-center justify-center transition-colors duration-300 flex-shrink-0 shadow-sm"
+          [ngClass]="{
+            'bg-gradient-to-br from-gold to-gold-600 text-white': selectedGoal === 'review-only',
+            'bg-gold/10 text-gold group-hover:bg-gold group-hover:text-white': selectedGoal !== 'review-only'
+          }"
+        >
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
+          </svg>
+        </div>
+
+        <div class="flex-1 min-w-0">
+          <h3 class="font-extrabold text-base md:text-lg theme-text transition-colors" [ngClass]="{'text-gold': selectedGoal === 'review-only'}">مراجعة فقط</h3>
+          <p class="text-xs md:text-sm font-bold theme-text-muted mt-0.5 leading-relaxed truncate">تثبيت وتقوية ما تحفظه</p>
+        </div>
+
+        <div 
+          class="w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all duration-300 flex-shrink-0"
+          [ngClass]="{
+            'border-gold bg-gold text-white scale-110 shadow-sm': selectedGoal === 'review-only',
+            'border-gold/30 group-hover:border-gold/60': selectedGoal !== 'review-only'
+          }"
+        >
+          <svg *ngIf="selectedGoal === 'review-only'" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+      </button>
+
+      <!-- Option 4: Custom (تخصيص) -->
+      <button 
+        (click)="selectGoal('custom')"
+        type="button"
+        class="goal-card group relative flex items-center gap-4 p-4 md:p-5 rounded-2xl border text-right transition-all duration-300 w-full overflow-hidden"
+        [ngClass]="{
+          'bg-white/80 dark:bg-charcoal/80 backdrop-blur-md border-gold shadow-goldGlow ring-1 ring-gold': selectedGoal === 'custom',
+          'bg-white/60 dark:bg-charcoal/60 backdrop-blur-md border-gold/10 dark:border-gold/5 hover:border-gold/60 hover:bg-gold/5 hover:-translate-y-0.5 hover:shadow-goldGlow': selectedGoal !== 'custom'
+        }"
+        aria-pressed="selectedGoal === 'custom'"
+      >
+        <div 
+          class="w-12 h-12 rounded-xl flex items-center justify-center transition-colors duration-300 flex-shrink-0 shadow-sm"
+          [ngClass]="{
+            'bg-gradient-to-br from-gold to-gold-600 text-white': selectedGoal === 'custom',
+            'bg-gold/10 text-gold group-hover:bg-gold group-hover:text-white': selectedGoal !== 'custom'
+          }"
+        >
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+          </svg>
+        </div>
+
+        <div class="flex-1 min-w-0">
+          <h3 class="font-extrabold text-base md:text-lg theme-text transition-colors" [ngClass]="{'text-gold': selectedGoal === 'custom'}">ورد مخصص</h3>
+          <p class="text-xs md:text-sm font-bold theme-text-muted mt-0.5 leading-relaxed truncate">سورة، جزء، أو نطاق صفحات مخصص</p>
+        </div>
+
+        <div 
+          class="w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all duration-300 flex-shrink-0"
+          [ngClass]="{
+            'border-gold bg-gold text-white scale-110 shadow-sm': selectedGoal === 'custom',
+            'border-gold/30 group-hover:border-gold/60': selectedGoal !== 'custom'
+          }"
+        >
+          <svg *ngIf="selectedGoal === 'custom'" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+      </button>
+
+    </div>
+
+    <!-- Advice Note Panel -->
+    <div class="w-full mt-5 p-4 rounded-xl bg-amber-500/5 dark:bg-amber-500/10 border border-amber-500/20 flex gap-4 items-center backdrop-blur-sm shadow-sm">
+      <div class="w-10 h-10 rounded-lg bg-amber-500/10 text-amber-500 dark:text-amber-400 flex items-center justify-center flex-shrink-0">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="16" x2="12" y2="12"></line>
+          <line x1="12" y1="8" x2="12.01" y2="8"></line>
+        </svg>
+      </div>
+      <div class="flex-1 text-right">
+        <span class="font-black text-xs md:text-sm text-amber-600 dark:text-amber-400 block">نصيحة</span>
+        <p class="text-xs md:text-sm font-bold theme-text mt-0.5 leading-relaxed">
+          إذا كنت مبتدئًا، ننصحك بالبدء بجزء عمّ — سور قصيرة تسهّل عليك عادة الحفظ.
+        </p>
+      </div>
     </div>
   </div>
 
   <!-- Bottom CTA Actions -->
-  <div class="w-full flex justify-end mt-10">
+  <div class="w-full flex justify-end mt-4 pt-4 border-t border-gold/10 flex-shrink-0">
     <button 
       (click)="goNext()"
       [disabled]="!stateService.isGoalValid()"
       type="button"
-      class="next-btn flex items-center gap-3 py-3 px-8 rounded-2xl bg-charcoal dark:bg-white text-white dark:text-charcoal border border-charcoal dark:border-white font-extrabold hover:bg-gold hover:border-gold hover:text-white dark:hover:bg-gold dark:hover:border-gold transition-all duration-300 disabled:opacity-30 disabled:pointer-events-none active:scale-95 shadow-lg shadow-black/10 cursor-pointer"
+      class="next-btn flex items-center gap-2 py-3 px-8 rounded-xl bg-charcoal dark:bg-white text-white dark:text-charcoal border-2 border-transparent font-extrabold hover:bg-gold hover:text-white dark:hover:bg-gold transition-all duration-300 disabled:opacity-30 disabled:pointer-events-none active:scale-95 shadow-md hover:shadow-goldGlow cursor-pointer"
     >
-      <span>التالي</span>
+      <span class="text-base">التالي</span>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
         <line x1="19" y1="12" x2="5" y2="12"></line>
         <polyline points="12 19 5 12 12 5"></polyline>
       </svg>
     </button>
   </div>
+
 </div>
