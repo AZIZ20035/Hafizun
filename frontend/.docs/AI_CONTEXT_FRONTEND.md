@@ -274,6 +274,40 @@ goal ──review-only──► previous-memorization ──submit──► succ
 | `CustomGoalDialogComponent` | Full-screen overlay for `custom` goal selections (surah/juz/page range) |
 | `SurahSelectorComponent` | Searchable surah picker (Arabic normalization) |
 | `PageRangeFormComponent` | Pages 1–604, duplicate detection vs existing items |
+| `PlanScheduleGuidanceComponent` | Reusable floating schedule guidance panel for Step 2 (`/rhythm`) & Step 3 (`/pace`) |
+
+### Floating Schedule Guidance (`PlanScheduleGuidanceComponent`)
+
+- **Location:** `src/app/features/plans/components/plan-schedule-guidance/`
+- **Render Host & Layout Architecture:**
+  - Rendered inside `PlanWizardShellComponent` directly inside `main.w-full.max-w-7xl.relative`.
+  - **Desktop ($\ge 1024\text{px}$):** Positioned with `lg:absolute lg:top-0 lg:left-0 lg:w-[280px] xl:w-[310px] z-30`. Anchored in the dedicated left visual margin created by setting the router-outlet wrapper to `max-w-3xl mx-auto` within the `max-w-7xl` shell container, providing a clear 40–80px visual gap from the centered step heading.
+  - **Tablet & Mobile ($< 1024\text{px}$):** Renders in-flow at the top of the step content area (`w-full max-w-md mx-auto mb-6 relative z-20`), sitting above the step title area without obscuring headings, cards, or action controls.
+- **Status:** **Implemented**
+- **Strict Visibility Rules:** Shown ONLY when all conditions below are true:
+  1. Active wizard step is Step 2 (`/rhythm`) or Step 3 (`/pace`).
+  2. At least one practice day is selected (`practiceDays.length > 0`).
+  3. A valid pages-per-session value is selected (`isPaceValid` is true, range 1–20 pages).
+  4. Goal is a memorization goal (`complete-quran`, `juz-amma`, `custom`), **never** `review-only`.
+  5. Total target page count can be accurately resolved.
+  6. Guidance has not been dismissed for current input state.
+- **Target Page Resolution:**
+  - `complete-quran`: 604 pages.
+  - `juz-amma`: 23 pages (Juz 30 range 582–604 resolved from metadata).
+  - `custom`: unique page count computed across `customGoalSelections` with page range deduplication (`Set<number>`).
+- **Calculation Formulas:**
+  - `totalSessions` = $\lceil \text{totalTargetPages} / \text{pagesPerSession} \rceil$
+  - `sessionsPerWeek` = `selectedDaysCount`
+  - `estimatedWeeks` = $\lceil \text{totalSessions} / \text{selectedDaysCount} \rceil$
+- **Copy & Formatting Rules:**
+  - **Title:** Exactly `"تقدير مبدئي لخطة الحفظ"`.
+  - **Body Template:** `"ستنهي خطتك خلال {sessionsText} في حوالي {weeksText}."` (or `"بهذه الوتيرة ستنهي خطتك في نحو {sessionsText} خلال {weeksText}."`).
+  - **Arabic Pluralization:**
+    - Sessions: `1` $\rightarrow$ `"جلسة واحدة"`, `2` $\rightarrow$ `"جلستين"`, `3–10` $\rightarrow$ `"{count} جلسات"`, $>10$ $\rightarrow$ `"{count} جلسة"`.
+    - Weeks: `1` $\rightarrow$ `"أسبوع واحد"`, `2` $\rightarrow$ `"أسبوعين"`, `3–10` $\rightarrow$ `"{count} أسابيع"`, $>10$ $\rightarrow$ `"{count} أسبوعاً"`.
+  - **No Advisory Copy:** All extra advice/CTA copy ("يمكنك زيادة الأيام...") has been removed to keep the card compact, readable, and non-intrusive.
+- **Dismiss/Reopen Behavior:** Accessible close button stores an in-memory input state key (`dismissedKey`). Changing selected days, pages per session, or goal automatically invalidates the key and re-opens the updated suggestion.
+- **Backend Alignment Note:** Presentational wording uses explicit approximate Arabic copy ("تقدير مبدئي لخطة الحفظ", "حوالي") to present the estimate as an onboarding hint rather than a fixed backend schedule contract.
 
 ### Persistence through the flow
 
@@ -606,6 +640,7 @@ If unsure whether a change is “significant,” update the file anyway — stal
 
 - Shell: `PlanWizardShellComponent`
 - Steps: `GoalSelectionComponent`, `WeeklyRhythmComponent`, `SessionPaceComponent`, `PreviousMemorizationComponent`
+- Guidance: `PlanScheduleGuidanceComponent`
 - Overlay: `CustomGoalDialogComponent`
 - Pickers: `SurahSelectorComponent`, `PageRangeFormComponent`
 
