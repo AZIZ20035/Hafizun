@@ -103,7 +103,9 @@ export class PlanWizardStateService {
           type: 'juz' as const,
           number: j.juzNumber,
           name: j.juzNameAr || `الجزء ${j.juzNumber}`,
-          subtitle: j.startPage && j.endPage ? `جزء كامل (ص ${j.startPage} - ${j.endPage})` : 'جزء كامل'
+          subtitle: j.startPage && j.endPage ? `جزء كامل (ص ${j.startPage} - ${j.endPage})` : 'جزء كامل',
+          fromPage: j.startPage,
+          toPage: j.endPage
         }));
 
         // Map backend Surahs
@@ -112,7 +114,9 @@ export class PlanWizardStateService {
           type: 'surah' as const,
           number: s.id,
           name: s.nameArabic || s.nameSimple || s.name,
-          subtitle: s.startPage && s.endPage ? `سورة كاملة (ص ${s.startPage} - ${s.endPage})` : 'سورة كاملة'
+          subtitle: s.startPage && s.endPage ? `سورة كاملة (ص ${s.startPage} - ${s.endPage})` : 'سورة كاملة',
+          fromPage: s.startPage,
+          toPage: s.endPage
         }));
 
         this.juzList.set(mappedJuzs);

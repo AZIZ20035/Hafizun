@@ -1,0 +1,47 @@
+<div *ngIf="guidance() as data"
+  class="schedule-guidance-wrapper lg:absolute lg:top-0 lg:left-0 z-30 w-full lg:w-[280px] xl:w-[310px] px-2 sm:px-0 mb-6 lg:mb-0 pointer-events-auto transition-all duration-300 animate-fade-slide"
+  dir="rtl">
+
+  <div
+    class="schedule-guidance-card rounded-2xl md:rounded-3xl bg-white/95 dark:bg-charcoal/95 backdrop-blur-xl border border-gold/30 dark:border-gold/25 shadow-xl shadow-gold/10 dark:shadow-black/60 p-4 sm:p-5 relative overflow-hidden transition-all duration-300">
+
+    <!-- Ambient subtle gold background glow -->
+    <div class="absolute -top-10 -right-10 w-36 h-36 bg-gold/10 rounded-full blur-2xl pointer-events-none"
+      aria-hidden="true"></div>
+
+    <!-- Header: Icon, Title & Close Button -->
+    <div class="flex items-center justify-between gap-3 mb-2.5">
+      <div class="flex items-center gap-2.5">
+        <!-- Lucide Sparkle/Compass Icon in Gold container -->
+        <div
+          class="w-7 h-7 rounded-xl bg-gold/15 dark:bg-gold/20 text-gold flex items-center justify-center shrink-0 shadow-sm border border-gold/10">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+          </svg>
+        </div>
+        <h3 class="text-sm sm:text-base font-black text-gold tracking-tight">تقدير مبدئي لخطة الحفظ</h3>
+      </div>
+
+      <!-- Touch-friendly Dismiss Button -->
+      <button type="button" (click)="dismiss($event)"
+        class="w-8 h-8 rounded-xl text-charcoal/40 dark:text-white/40 hover:text-gold dark:hover:text-gold hover:bg-gold/10 active:scale-95 transition-all duration-150 cursor-pointer flex items-center justify-center shrink-0"
+        aria-label="إغلاق التقدير المبدئي">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+          stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Body: Single concise & highly readable sentence -->
+    <p class="text-sm sm:text-base font-bold theme-text leading-relaxed">
+      ستنهي خطتك خلال <span class="text-gold font-extrabold">{{ data.sessionsText }}</span> في
+      حوالي <span class="theme-text font-extrabold">{{ data.weeksText }}</span>.
+    </p>
+
+
+  </div>
+</div>
