@@ -168,12 +168,6 @@ export class AuthService {
     }
 
     const logout$ = this.api.post<ApiResponse<string>>('logout', {}).pipe(
-      tap((res) => {
-        const success = res?.success ?? res?.isSuccess ?? true;
-        if (success && res?.message) {
-          this.toast.success(res.message);
-        }
-      }),
       catchError(() => of(null)),
       finalize(() => {
         this.clearSession();
