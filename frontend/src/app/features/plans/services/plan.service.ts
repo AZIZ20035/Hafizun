@@ -1,0 +1,16 @@
+import { Injectable, inject } from '@angular/core';
+import { ApiService } from '@core/http/api.service';
+import { Observable } from 'rxjs';
+import { CreatePlanRequest, CreatePlanResponse } from '../models/plan-wizard.models';
+import { ApiResponse } from '@shared/models/api-response.model';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class PlanService {
+  private readonly api = inject(ApiService);
+
+  createPlan(payload: CreatePlanRequest): Observable<ApiResponse<CreatePlanResponse>> {
+    return this.api.post<ApiResponse<CreatePlanResponse>>('plans', payload);
+  }
+}

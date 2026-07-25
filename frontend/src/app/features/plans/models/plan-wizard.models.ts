@@ -22,6 +22,7 @@ export interface QuranSelectionItem {
 export type MemorizedItem = QuranSelectionItem;
 
 export interface PlanWizardDraft {
+  planName: string;
   goal: PlanGoal | null;
   practiceDays: string[]; // e.g. ['Saturday', 'Sunday', ...]
   pagesPerSession: number | null;
@@ -36,3 +37,54 @@ export interface QuranSurah {
   englishName: string;
   numberOfAyahs: number;
 }
+
+export interface SurahMetadata {
+  id: number;
+  name: string;
+  nameSimple: string;
+  nameArabic: string;
+  revelationOrder: number;
+  revelationPlace: string;
+  versesCount: number;
+  bismillahPre: number;
+  startPage: number;
+  endPage: number;
+  pageCount: number;
+}
+
+export interface JuzMetadata {
+  juzNumber: number;
+  versesCount: number;
+  firstVerseKey: string;
+  lastVerseKey: string;
+  verseMapping: string;
+  startPage: number;
+  endPage: number;
+  pageCount: number;
+  juzNameEn: string;
+  juzNameAr: string;
+}
+
+export interface QuranMetadataResponse {
+  juzs: JuzMetadata[];
+  surahs: SurahMetadata[];
+}
+
+export interface CreatePlanRequest {
+  planName: string;
+  memorizationSessionDays: number[];
+  pagesCountPerSession: number;
+  memorizationSurahIds: number[];
+  memorizationJuzNumbers: number[];
+  memorizationPageRanges: { fromPage: number; toPage: number }[];
+  reviewSurahIds: number[];
+  reviewJuzNumbers: number[];
+  reviewPageRanges: { fromPage: number; toPage: number }[];
+}
+
+export interface CreatePlanResponse {
+  planId: string;
+  sessionCount: number;
+  reviewTaskCount: number;
+}
+

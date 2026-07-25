@@ -20,6 +20,12 @@ export class GoalSelectionComponent {
     return this.stateService.draft().goal;
   }
 
+  // Plan name change handler
+  onPlanNameChange(event: Event) {
+    const input = event.target as HTMLInputElement;
+    this.stateService.updatePlanName(input.value);
+  }
+
   // Set selected goal
   selectGoal(goal: PlanGoal) {
     if (this.selectedGoal === goal) {
@@ -39,7 +45,11 @@ export class GoalSelectionComponent {
   // Action to navigate to the next step
   goNext() {
     if (this.stateService.isGoalValid()) {
-      this.router.navigate(['/plans/create/rhythm']);
+      if (this.selectedGoal === 'review-only') {
+        this.router.navigate(['/plans/create/previous-memorization']);
+      } else {
+        this.router.navigate(['/plans/create/rhythm']);
+      }
     }
   }
 }
