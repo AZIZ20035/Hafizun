@@ -1,6 +1,6 @@
 <nav class="mobile-nav select-none">
   <!-- Today -->
-  <a routerLink="/app/today" routerLinkActive="active">
+  <a routerLink="/app/today" routerLinkActive="active" data-tour="today">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
       <rect x="3" y="4" width="18" height="18" rx="2"/>
       <path d="M16 2v4M8 2v4M3 10h18"/>
@@ -9,7 +9,7 @@
   </a>
 
   <!-- Plans -->
-  <a routerLink="/app/plans" routerLinkActive="active">
+  <a routerLink="/app/plans" routerLinkActive="active" data-tour="plans">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
       <path d="M4 4h9a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4Z"/>
       <path d="M20 4h-1a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h2Z"/>
@@ -18,14 +18,14 @@
   </a>
 
   <!-- Mobile Quick Action Float FAB (Tarteel/Recitation Session Setup) -->
-  <a routerLink="/app/session-setup" class="mobile-nav-fab" title="بدء التسميع">
+  <a routerLink="/app/session-setup" class="mobile-nav-fab" title="بدء التسميع" data-tour="session">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" class="rotate-180">
       <path d="M8 5v14l11-7z"/>
     </svg>
   </a>
 
   <!-- Manage Plans -->
-  <a routerLink="/app/manage-plans" routerLinkActive="active">
+  <a routerLink="/app/manage-plans" routerLinkActive="active" data-tour="manage">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
       <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
       <circle cx="9" cy="7" r="4"/>
@@ -34,7 +34,7 @@
   </a>
 
   <!-- Profile -->
-  <a routerLink="/app/profile" routerLinkActive="active">
+  <a routerLink="/app/profile" routerLinkActive="active" data-tour="profile">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
       <circle cx="12" cy="8" r="4"/>
       <path d="M4 21a8 8 0 0 1 16 0"/>

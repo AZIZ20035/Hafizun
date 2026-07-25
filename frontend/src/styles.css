@@ -194,9 +194,35 @@ body {
   max-width: 100%;
 }
 
+/* Lock scroll while the first-login coachmark tour is active */
+body.tour-active {
+  overflow: hidden;
+}
+
+/* Keep elevated chrome crisp above the blurred dim */
+body.tour-active .app-sidebar,
+body.tour-active .mobile-nav,
+body.tour-active .app-header {
+  z-index: 9500 !important;
+  pointer-events: none;
+}
+
+/* Soft gold emphasis on the live control (no opaque fill) */
+body.tour-active .tour-target-active {
+  border-radius: 0.85rem;
+  outline: 2.5px solid #cfa83c;
+  outline-offset: 4px;
+  color: #cfa83c !important;
+  filter: drop-shadow(0 0 10px rgba(207, 168, 60, 0.45));
+}
+
 @media (min-width: 768px) {
   .app-shell {
     margin-right: var(--sidebar-width);
+  }
+
+  .app-shell--guide {
+    margin-right: 0;
   }
 }
 
