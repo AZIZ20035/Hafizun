@@ -48,7 +48,8 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         url.includes('/register') ||
         url.includes('/refresh') ||
         url.includes('/confirm-email') ||
-        url.includes('/google/');
+        url.includes('/google/') ||
+        url.includes('/logout');
 
       // ─── Technical & Server Errors: Global Navigation ────────────
       if (status === 500 || errorCode === ErrorCode.InternalServerError) {
