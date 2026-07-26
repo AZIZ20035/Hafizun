@@ -3,20 +3,19 @@
 <div class="bg-islamic-pattern" [attr.data-theme]="themeService.theme()" aria-hidden="true"></div>
 <div class="glow-top" [attr.data-theme]="themeService.theme()" aria-hidden="true"></div>
 
-<!-- Bottom Navigation Component (Mobile only) -->
+<!-- Mobile bottom navigation -->
 <app-bottom-nav></app-bottom-nav>
 
 <!-- Coachmark product tour overlay -->
 <app-onboarding-tour-overlay />
 
-<!-- Desktop push layout: sidebar + shell share one row so expand resizes everything -->
 <div class="dashboard-frame" [attr.data-theme]="themeService.theme()">
+  <!-- Desktop sidebar only -->
   <app-sidebar></app-sidebar>
 
   <div class="app-shell">
-    <header class="app-header z-40">
+    <header class="app-header">
       <div class="header-inner">
-        <!-- Start (RTL right): avatar + name + username -->
         <a
           routerLink="/app/profile"
           class="header-user"
@@ -27,7 +26,7 @@
             <img
               *ngIf="profileService.userProfile().avatarUrl"
               [src]="profileService.userProfile().avatarUrl"
-              [alt]=""
+              alt=""
               class="w-full h-full object-cover"
             />
             <span *ngIf="!profileService.userProfile().avatarUrl" class="header-avatar-initials">
@@ -35,36 +34,20 @@
             </span>
           </span>
 
-          <span class="header-user-meta min-w-0">
-            <span class="header-name truncate">
+          <span class="header-user-meta">
+            <span class="header-name">
               {{ profileService.userProfile().fullName || 'مستخدم حافظون' }}
             </span>
-            <span class="header-username truncate" *ngIf="profileService.userProfile().userName">
+            <span class="header-username" *ngIf="profileService.userProfile().userName">
               &#64;{{ profileService.userProfile().userName }}
             </span>
+            <span class="header-date-mobile">{{ currentHijriDate }}</span>
           </span>
         </a>
 
-        <!-- Center: Hijri date -->
-        <p class="header-date-center" aria-label="التاريخ الهجري">
-          {{ currentHijriDate }}
-        </p>
+        <p class="header-date-center" aria-label="التاريخ الهجري">{{ currentHijriDate }}</p>
 
-        <!-- End (RTL left): notifications, theme, settings -->
         <div class="header-actions">
-          <a
-            routerLink="/app/today"
-            class="icon-btn relative"
-            aria-label="الإشعارات"
-            title="الإشعارات"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
-              <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
-            </svg>
-            <span class="header-notif-dot" aria-hidden="true"></span>
-          </a>
-
           <button
             (click)="themeService.toggleTheme()"
             type="button"
@@ -74,7 +57,9 @@
           >
             <svg
               *ngIf="themeService.theme() === 'dark'"
-              class="w-[18px] h-[18px] text-gold-500"
+              width="18"
+              height="18"
+              class="text-gold-500"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -85,7 +70,8 @@
             </svg>
             <svg
               *ngIf="themeService.theme() === 'light'"
-              class="w-[18px] h-[18px]"
+              width="18"
+              height="18"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -96,7 +82,7 @@
             </svg>
           </button>
 
-          <div class="header-settings relative">
+          <div class="header-settings">
             <button
               type="button"
               class="icon-btn"
@@ -105,7 +91,6 @@
               aria-haspopup="menu"
               aria-controls="header-settings-menu"
               aria-label="الإعدادات"
-              title="الإعدادات"
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="3"/>
@@ -113,34 +98,23 @@
               </svg>
             </button>
 
+            <!-- Desktop dropdown only -->
             <div
               *ngIf="settingsMenuOpen()"
               id="header-settings-menu"
-              class="header-menu"
+              class="header-menu header-menu--desktop"
               role="menu"
-              aria-label="قائمة الإعدادات"
               (click)="$event.stopPropagation()"
             >
-              <a
-                routerLink="/app/profile"
-                role="menuitem"
-                class="header-menu-item"
-                (click)="closeSettingsMenu()"
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <a routerLink="/app/profile" role="menuitem" class="header-menu-item" (click)="closeSettingsMenu()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <circle cx="12" cy="8" r="4"/>
                   <path d="M4 21a8 8 0 0 1 16 0"/>
                 </svg>
                 <span>إعدادات الملف الشخصي</span>
               </a>
-
-              <button
-                type="button"
-                role="menuitem"
-                class="header-menu-item header-menu-item--danger"
-                (click)="openLogoutModal()"
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <button type="button" role="menuitem" class="header-menu-item header-menu-item--danger" (click)="openLogoutModal()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
                   <polyline points="16 17 21 12 16 7"/>
                   <line x1="21" y1="12" x2="9" y2="12"/>
@@ -153,51 +127,49 @@
       </div>
     </header>
 
-    <main class="app-main w-full min-w-0 px-6 py-6 pb-28 md:pb-10 flex flex-col min-h-[calc(100vh-72px)]">
+    <main class="app-main">
       <router-outlet></router-outlet>
     </main>
   </div>
 </div>
 
-<!-- Logout confirmation -->
-<div
-  *ngIf="showLogoutModal()"
-  class="fixed inset-0 z-[2000] flex items-center justify-center p-4"
-  role="dialog"
-  aria-modal="true"
-  aria-labelledby="header-logout-title"
->
-  <div class="absolute inset-0 bg-black/50" (click)="closeLogoutModal()"></div>
-  <div
-    class="relative w-full max-w-sm bg-white dark:bg-charcoal rounded-2xl p-5 shadow-2xl border border-gold/15 text-center z-[2001]"
-    (click)="$event.stopPropagation()"
-  >
-    <div class="w-12 h-12 rounded-full bg-red-500/10 text-red-500 flex items-center justify-center mx-auto mb-4">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+<!-- Mobile settings sheet (outside header so it cannot be clipped) -->
+<div *ngIf="settingsMenuOpen()" class="settings-sheet md:hidden" (click)="$event.stopPropagation()">
+  <button type="button" class="settings-sheet-backdrop" (click)="closeSettingsMenu()" aria-label="إغلاق"></button>
+  <div class="settings-sheet-panel" role="menu" aria-label="قائمة الإعدادات">
+    <div class="settings-sheet-handle" aria-hidden="true"></div>
+    <a routerLink="/app/profile" role="menuitem" class="header-menu-item" (click)="closeSettingsMenu()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="12" cy="8" r="4"/>
+        <path d="M4 21a8 8 0 0 1 16 0"/>
+      </svg>
+      <span>إعدادات الملف الشخصي</span>
+    </a>
+    <button type="button" role="menuitem" class="header-menu-item header-menu-item--danger" (click)="openLogoutModal()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
         <polyline points="16 17 21 12 16 7"/>
         <line x1="21" y1="12" x2="9" y2="12"/>
       </svg>
-    </div>
-    <h4 id="header-logout-title" class="text-sm font-black theme-text mb-1">تأكيد تسجيل الخروج</h4>
-    <p class="text-xs font-bold theme-text-muted mb-6 leading-relaxed">
-      هل أنت متأكد من رغبتك في تسجيل الخروج؟
-    </p>
-    <div class="flex items-center gap-2 justify-center">
-      <button
-        type="button"
-        (click)="closeLogoutModal()"
-        class="flex-1 py-2.5 rounded-xl border border-gold/30 text-xs font-extrabold theme-text cursor-pointer min-h-[44px]"
-      >
-        إلغاء
-      </button>
-      <button
-        type="button"
-        (click)="confirmLogout()"
-        class="flex-1 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-white text-xs font-extrabold cursor-pointer min-h-[44px]"
-      >
-        تسجيل الخروج
-      </button>
+      <span>تسجيل الخروج</span>
+    </button>
+  </div>
+</div>
+
+<div
+  *ngIf="showLogoutModal()"
+  class="header-logout-modal"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="header-logout-title"
+>
+  <div class="header-logout-backdrop" (click)="closeLogoutModal()"></div>
+  <div class="header-logout-card" (click)="$event.stopPropagation()">
+    <h4 id="header-logout-title">تأكيد تسجيل الخروج</h4>
+    <p>هل أنت متأكد من رغبتك في تسجيل الخروج؟</p>
+    <div class="header-logout-actions">
+      <button type="button" class="header-logout-cancel" (click)="closeLogoutModal()">إلغاء</button>
+      <button type="button" class="header-logout-confirm" (click)="confirmLogout()">تسجيل الخروج</button>
     </div>
   </div>
 </div>

@@ -49,13 +49,6 @@ export const TOUR_STEPS: TourStep[] = [
     placement: 'auto',
   },
   {
-    id: 'session',
-    selectors: ['[data-tour="session"]'],
-    title: 'بدء التسميع',
-    body: 'الزر الوسطي يبدأ جلسة التسميع. اسمح بالميكروفون ورتّل؛ الذكاء الاصطناعي يصحّح الأخطاء فوراً.',
-    placement: 'auto',
-  },
-  {
     id: 'manage',
     selectors: ['[data-tour="manage"]'],
     title: 'إدارة الخطط',
@@ -107,7 +100,7 @@ export const PLAN_WIZARD_TOUR_STEPS: TourStep[] = [
     id: 'plan-home',
     selectors: ['[data-tour="wizard-home"]'],
     title: 'العودة للوحة التحكم',
-    body: 'هذا الزر يعيدك إلى لوحة الخطط في أي وقت دون فقدان تقدّمك المحفوظ في الجلسة.',
+    body: 'هذا الزر يعيدك إلى لوحة الخطط، لكن أي بيانات اخترتها في خطوات الإنشاء ستُفقد ولن يُحفظ شيء.',
     placement: 'auto',
   },
   {

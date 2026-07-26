@@ -64,9 +64,7 @@ export class DashboardLayoutComponent implements OnInit, AfterViewInit, OnDestro
 
   @HostListener('document:click')
   onDocumentClick(): void {
-    if (this.settingsMenuOpen()) {
-      this.closeSettingsMenu();
-    }
+    if (this.settingsMenuOpen()) this.closeSettingsMenu();
   }
 
   @HostListener('document:keydown.escape')
@@ -112,8 +110,7 @@ export class DashboardLayoutComponent implements OnInit, AfterViewInit, OnDestro
         year: 'numeric',
         weekday: 'long',
       } as Intl.DateTimeFormatOptions;
-      const formatter = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', options);
-      return formatter.format(new Date());
+      return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', options).format(new Date());
     } catch {
       return 'الاثنين، ٢٣ ربيع الأول ١٤٤٨ هـ';
     }

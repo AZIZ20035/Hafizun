@@ -1,40 +1,10 @@
 @if (isActive() && step(); as s) {
   @if (spot(); as hole) {
-    <!-- Blurred dim around the target only — hole stays sharp -->
+    <!-- Single dim layer + masked hole — avoids seam lines between panels -->
     <div
       class="tour-dim"
       [class.tour-dim--light]="themeService.theme() === 'light'"
-      [style.top.px]="0"
-      [style.left.px]="0"
-      [style.right.px]="0"
-      [style.height.px]="hole.top"
-      aria-hidden="true"
-    ></div>
-    <div
-      class="tour-dim"
-      [class.tour-dim--light]="themeService.theme() === 'light'"
-      [style.top.px]="hole.top"
-      [style.left.px]="0"
-      [style.width.px]="hole.left"
-      [style.height.px]="hole.height"
-      aria-hidden="true"
-    ></div>
-    <div
-      class="tour-dim"
-      [class.tour-dim--light]="themeService.theme() === 'light'"
-      [style.top.px]="hole.top"
-      [style.left.px]="hole.left + hole.width"
-      [style.right.px]="0"
-      [style.height.px]="hole.height"
-      aria-hidden="true"
-    ></div>
-    <div
-      class="tour-dim"
-      [class.tour-dim--light]="themeService.theme() === 'light'"
-      [style.top.px]="hole.top + hole.height"
-      [style.left.px]="0"
-      [style.right.px]="0"
-      [style.bottom.px]="0"
+      [style.clip-path]="dimClipPath()"
       aria-hidden="true"
     ></div>
 

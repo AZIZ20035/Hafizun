@@ -52,6 +52,19 @@ export class OnboardingTourOverlayComponent implements OnDestroy {
   readonly arrowSide = signal<TourArrowSide>('none');
   readonly isSheet = signal(false);
 
+  /** Even-odd clip: full viewport minus the spotlight rectangle (no panel seams). */
+  readonly dimClipPath = computed(() => {
+    const hole = this.spot();
+    if (!hole || typeof window === 'undefined') return 'none';
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const l = Math.round(hole.left);
+    const t = Math.round(hole.top);
+    const r = Math.round(hole.left + hole.width);
+    const b = Math.round(hole.top + hole.height);
+    return `path(evenodd, "M0 0H${vw}V${vh}H0Z M${l} ${t}H${r}V${b}H${l}Z")`;
+  });
+
   readonly isCentered = computed(() => {
     const s = this.step();
     return !s?.selectors?.length || s.placement === 'center' || !!s?.isFinal;
