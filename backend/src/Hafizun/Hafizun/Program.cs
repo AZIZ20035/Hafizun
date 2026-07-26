@@ -17,7 +17,7 @@ using Hafizun.Features.Authentication.ResetPassword;
 using Hafizun.Features.Profile.ChangeProfilePhoto;
 using Hafizun.Features.Profile.ProfileDetails;
 using Hafizun.Features.Profile.ViewProfile;
-using Hafizun.Features.Plans.PlanReviewTask.Distant;
+using Hafizun.Features.PlanManagement.PlanReviewTask.Distant;
 using Hafizun.Persistence;
 using Hangfire;
 using MediatR;
@@ -126,8 +126,8 @@ namespace Hafizun
 			builder.Services.AddMediatR(typeof(Program).Assembly);
 
             // Plans feature
-            builder.Services.AddScoped<Hafizun.Features.Plans.CreatePlan.CreatePlanOrchestrator>();
-            builder.Services.AddScoped<Hafizun.Features.Plans.GetPlanDetails.GetPlanDetailsOrchestrator>();
+            builder.Services.AddScoped<Hafizun.Features.PlanManagement.Plan.CreatePlan.CreatePlanOrchestrator>();
+            builder.Services.AddScoped<Hafizun.Features.PlanManagement.Plan.GetPlanDetails.GetPlanDetailsOrchestrator>();
             builder.Services.AddScoped<GenerateWeeklyTasksOrchestrator>();
 
 
