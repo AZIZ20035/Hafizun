@@ -27,6 +27,23 @@
   -webkit-backdrop-filter: blur(6px);
 }
 
+/* Four-panel blur around the spotlight hole — target stays unblurred */
+.tour-dim {
+  position: fixed;
+  z-index: 9000;
+  background: rgba(13, 13, 13, 0.32);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  pointer-events: auto;
+  animation: tour-fade-in 0.25s ease;
+}
+
+.tour-dim--light {
+  background: rgba(26, 26, 26, 0.22);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
 .tour-ring {
   position: fixed;
   z-index: 9600;
