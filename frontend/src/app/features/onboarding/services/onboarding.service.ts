@@ -2,47 +2,54 @@ import { Injectable, computed, inject, signal, PLATFORM_ID } from '@angular/core
 import { isPlatformBrowser } from '@angular/common';
 import {
   OnboardingStorageState,
+  PLAN_WIZARD_TOUR_STEPS,
   TOUR_STEPS,
+  TourKind,
   TourStep,
 } from '../models/onboarding.models';
 
 /**
- * First-login coachmark tour + completion persistence.
+ * Coachmark tours (dashboard + plan wizard) + completion persistence.
  * localStorage now; syncFromApi / persistToApi are hooks for a future backend flag.
  */
 @Injectable({ providedIn: 'root' })
 export class OnboardingService {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly KEY_PREFIX = 'hafizun_onboarding_';
+  private readonly PLAN_KEY_PREFIX = 'hafizun_plan_wizard_tour_';
 
   /**
    * Set to `true` before release so skip/finish are remembered in localStorage.
-   * Keep `false` while developing so the tour can be retested every login.
+   * Keep `false` while developing so the tour can be retested every visit.
    */
   private readonly persistCompletion = false;
 
   private readonly active = signal(false);
   private readonly stepIndex = signal(0);
-  /** Set before navigating to /app/today so the dashboard can start the overlay. */
-  private pendingStart = false;
+  private readonly kind = signal<TourKind>('dashboard');
+  private readonly steps = signal<TourStep[]>(TOUR_STEPS);
+
+  /** Set before navigating so the host layout can start the overlay after paint. */
+  private pendingStart: TourKind | null = null;
 
   readonly isTourActive = this.active.asReadonly();
   readonly currentStepIndex = this.stepIndex.asReadonly();
+  readonly tourKind = this.kind.asReadonly();
 
   readonly currentStep = computed<TourStep | null>(() => {
     if (!this.active()) return null;
-    return TOUR_STEPS[this.stepIndex()] ?? null;
+    return this.steps()[this.stepIndex()] ?? null;
   });
 
-  readonly allSteps = TOUR_STEPS;
+  readonly allSteps = computed(() => this.steps());
 
-  isCompleted(userId: string): boolean {
+  isCompleted(userId: string, tourKind: TourKind = 'dashboard'): boolean {
     if (!this.persistCompletion) return false;
     if (!userId || !this.isBrowser()) return true;
-    return this.readState(userId)?.completed === true;
+    return this.readState(userId, tourKind)?.completed === true;
   }
 
-  markCompleted(userId: string): void {
+  markCompleted(userId: string, tourKind: TourKind = this.kind()): void {
     if (!this.persistCompletion) return;
     if (!userId || !this.isBrowser()) return;
     const state: OnboardingStorageState = {
@@ -51,39 +58,53 @@ export class OnboardingService {
       version: 1,
     };
     try {
-      localStorage.setItem(this.storageKey(userId), JSON.stringify(state));
+      localStorage.setItem(this.storageKey(userId, tourKind), JSON.stringify(state));
     } catch {
       /* ignore */
     }
     void this.persistToApi(userId, state);
   }
 
-  shouldAutoShow(userId: string | null | undefined): boolean {
+  shouldAutoShow(userId: string | null | undefined, tourKind: TourKind = 'dashboard'): boolean {
     if (!this.persistCompletion) return !!userId;
     if (!userId) return false;
-    return !this.isCompleted(userId);
+    return !this.isCompleted(userId, tourKind);
   }
 
-  requestTour(): void {
-    this.pendingStart = true;
+  /** Queue a tour to start after the host layout paints. */
+  requestTour(tourKind: TourKind = 'dashboard'): void {
+    this.pendingStart = tourKind;
   }
 
-  consumePendingTour(): boolean {
+  /** One-shot consume for dashboard/plan hosts. */
+  consumePendingTour(expected?: TourKind): boolean {
     if (!this.pendingStart) return false;
-    this.pendingStart = false;
+    if (expected && this.pendingStart !== expected) return false;
+    this.pendingStart = null;
     return true;
   }
 
-  startTour(): void {
+  peekPendingTour(): TourKind | null {
+    return this.pendingStart;
+  }
+
+  startTour(tourKind: TourKind = 'dashboard'): void {
     if (!this.isBrowser()) return;
+    this.kind.set(tourKind);
+    this.steps.set(tourKind === 'plan-wizard' ? PLAN_WIZARD_TOUR_STEPS : TOUR_STEPS);
     this.stepIndex.set(0);
     this.active.set(true);
     document.body.classList.add('tour-active');
+    if (tourKind === 'plan-wizard') {
+      document.body.classList.add('tour-active--plan-wizard');
+    } else {
+      document.body.classList.remove('tour-active--plan-wizard');
+    }
   }
 
   /** Steps that can currently be shown (DOM-aware). */
   getAvailableSteps(): TourStep[] {
-    return TOUR_STEPS.filter((s) => this.isStepAvailable(s));
+    return this.steps().filter((s) => this.isStepAvailable(s));
   }
 
   getVisibleProgress(): { current: number; total: number } {
@@ -98,8 +119,9 @@ export class OnboardingService {
 
   canGoBack(): boolean {
     if (!this.active()) return false;
+    const list = this.steps();
     let prev = this.stepIndex() - 1;
-    while (prev >= 0 && !this.isStepAvailable(TOUR_STEPS[prev]!)) {
+    while (prev >= 0 && !this.isStepAvailable(list[prev]!)) {
       prev--;
     }
     return prev >= 0;
@@ -107,12 +129,13 @@ export class OnboardingService {
 
   next(): void {
     if (!this.active()) return;
+    const list = this.steps();
     let next = this.stepIndex() + 1;
-    while (next < TOUR_STEPS.length && !this.isStepAvailable(TOUR_STEPS[next]!)) {
+    while (next < list.length && !this.isStepAvailable(list[next]!)) {
       next++;
     }
-    if (next >= TOUR_STEPS.length) {
-      const doneIdx = TOUR_STEPS.findIndex((s) => s.isFinal);
+    if (next >= list.length) {
+      const doneIdx = list.findIndex((s) => s.isFinal);
       if (doneIdx >= 0 && doneIdx !== this.stepIndex()) {
         this.stepIndex.set(doneIdx);
       }
@@ -123,8 +146,9 @@ export class OnboardingService {
 
   back(): void {
     if (!this.active()) return;
+    const list = this.steps();
     let prev = this.stepIndex() - 1;
-    while (prev >= 0 && !this.isStepAvailable(TOUR_STEPS[prev]!)) {
+    while (prev >= 0 && !this.isStepAvailable(list[prev]!)) {
       prev--;
     }
     if (prev < 0) return;
@@ -144,6 +168,7 @@ export class OnboardingService {
     this.stepIndex.set(0);
     if (this.isBrowser()) {
       document.body.classList.remove('tour-active');
+      document.body.classList.remove('tour-active--plan-wizard');
     }
   }
 
@@ -180,7 +205,6 @@ export class OnboardingService {
     if (rect.width < 2 || rect.height < 2) return false;
     if (!el.getClientRects().length) return false;
 
-    // Parent chain display:none (sidebar hidden on mobile)
     let parent: HTMLElement | null = el.parentElement;
     while (parent) {
       const ps = window.getComputedStyle(parent);
@@ -190,13 +214,14 @@ export class OnboardingService {
     return true;
   }
 
-  private storageKey(userId: string): string {
-    return `${this.KEY_PREFIX}${userId}`;
+  private storageKey(userId: string, tourKind: TourKind): string {
+    const prefix = tourKind === 'plan-wizard' ? this.PLAN_KEY_PREFIX : this.KEY_PREFIX;
+    return `${prefix}${userId}`;
   }
 
-  private readState(userId: string): OnboardingStorageState | null {
+  private readState(userId: string, tourKind: TourKind): OnboardingStorageState | null {
     try {
-      const raw = localStorage.getItem(this.storageKey(userId));
+      const raw = localStorage.getItem(this.storageKey(userId, tourKind));
       if (!raw) return null;
       return JSON.parse(raw) as OnboardingStorageState;
     } catch {
