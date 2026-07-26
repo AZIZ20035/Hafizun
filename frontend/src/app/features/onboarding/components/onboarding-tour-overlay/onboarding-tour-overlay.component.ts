@@ -43,6 +43,9 @@ export class OnboardingTourOverlayComponent implements OnDestroy {
   readonly isActive = this.onboarding.isTourActive;
   readonly step = this.onboarding.currentStep;
   readonly stepIndex = this.onboarding.currentStepIndex;
+  readonly tourKind = this.onboarding.tourKind;
+
+  readonly isPlanWizardTour = computed(() => this.tourKind() === 'plan-wizard');
 
   readonly spot = signal<SpotRect | null>(null);
   readonly tooltipStyle = signal<Record<string, string>>({});
@@ -121,7 +124,11 @@ export class OnboardingTourOverlayComponent implements OnDestroy {
   next(): void {
     const step = this.step();
     if (step?.isFinal) {
-      this.finishExplore();
+      if (this.isPlanWizardTour()) {
+        this.finishPlanWizard();
+      } else {
+        this.finishExplore();
+      }
       return;
     }
     this.onboarding.next();
@@ -133,7 +140,9 @@ export class OnboardingTourOverlayComponent implements OnDestroy {
 
   skip(): void {
     this.completeAndStop();
-    this.router.navigateByUrl('/app/today');
+    if (!this.isPlanWizardTour()) {
+      this.router.navigateByUrl('/app/today');
+    }
   }
 
   finishExplore(): void {
@@ -143,12 +152,17 @@ export class OnboardingTourOverlayComponent implements OnDestroy {
 
   finishCreatePlan(): void {
     this.completeAndStop();
+    this.onboarding.requestTour('plan-wizard');
     this.router.navigateByUrl('/plans/create/goal');
+  }
+
+  finishPlanWizard(): void {
+    this.completeAndStop();
   }
 
   private completeAndStop(): void {
     const userId = this.auth.currentUser()?.id;
-    if (userId) this.onboarding.markCompleted(userId);
+    if (userId) this.onboarding.markCompleted(userId, this.onboarding.tourKind());
     this.clearHighlight();
     this.onboarding.finish();
   }
@@ -172,10 +186,12 @@ export class OnboardingTourOverlayComponent implements OnDestroy {
     }
 
     this.skipGuard = 0;
+    el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'auto' });
+    // Re-measure after layout settles from scroll
+    const rect = el.getBoundingClientRect();
     this.applyHighlight(el);
 
     const pad = 8;
-    const rect = el.getBoundingClientRect();
     const spot: SpotRect = {
       top: Math.max(0, rect.top - pad),
       left: Math.max(0, rect.left - pad),
@@ -186,7 +202,17 @@ export class OnboardingTourOverlayComponent implements OnDestroy {
     this.positionTooltip(spot);
 
     // Re-clamp after tooltip paints with real height
-    requestAnimationFrame(() => this.refineTooltipPosition(spot));
+    requestAnimationFrame(() => {
+      const fresh = el.getBoundingClientRect();
+      const nextSpot: SpotRect = {
+        top: Math.max(0, fresh.top - pad),
+        left: Math.max(0, fresh.left - pad),
+        width: fresh.width + pad * 2,
+        height: fresh.height + pad * 2,
+      };
+      this.spot.set(nextSpot);
+      this.refineTooltipPosition(nextSpot);
+    });
   }
 
   private positionTooltip(spot: SpotRect): void {

@@ -1,17 +1,55 @@
 @if (isActive() && step(); as s) {
-  <div
-    class="tour-backdrop"
-    [class.tour-backdrop--light]="themeService.theme() === 'light'"
-    aria-hidden="true"
-  ></div>
-
   @if (spot(); as hole) {
+    <!-- Blurred dim around the target only — hole stays sharp -->
+    <div
+      class="tour-dim"
+      [class.tour-dim--light]="themeService.theme() === 'light'"
+      [style.top.px]="0"
+      [style.left.px]="0"
+      [style.right.px]="0"
+      [style.height.px]="hole.top"
+      aria-hidden="true"
+    ></div>
+    <div
+      class="tour-dim"
+      [class.tour-dim--light]="themeService.theme() === 'light'"
+      [style.top.px]="hole.top"
+      [style.left.px]="0"
+      [style.width.px]="hole.left"
+      [style.height.px]="hole.height"
+      aria-hidden="true"
+    ></div>
+    <div
+      class="tour-dim"
+      [class.tour-dim--light]="themeService.theme() === 'light'"
+      [style.top.px]="hole.top"
+      [style.left.px]="hole.left + hole.width"
+      [style.right.px]="0"
+      [style.height.px]="hole.height"
+      aria-hidden="true"
+    ></div>
+    <div
+      class="tour-dim"
+      [class.tour-dim--light]="themeService.theme() === 'light'"
+      [style.top.px]="hole.top + hole.height"
+      [style.left.px]="0"
+      [style.right.px]="0"
+      [style.bottom.px]="0"
+      aria-hidden="true"
+    ></div>
+
     <div
       class="tour-ring"
       [style.top.px]="hole.top"
       [style.left.px]="hole.left"
       [style.width.px]="hole.width"
       [style.height.px]="hole.height"
+      aria-hidden="true"
+    ></div>
+  } @else {
+    <div
+      class="tour-backdrop"
+      [class.tour-backdrop--light]="themeService.theme() === 'light'"
       aria-hidden="true"
     ></div>
   }
@@ -73,6 +111,12 @@
             <line x1="19" y1="12" x2="5" y2="12"></line>
             <polyline points="12 5 5 12 12 19"></polyline>
           </svg>
+        </button>
+      </div>
+    } @else if (isPlanWizardTour()) {
+      <div class="tour-tooltip__final">
+        <button type="button" class="tour-btn tour-btn--primary tour-btn--block" (click)="finishPlanWizard()">
+          ابدأ إنشاء الخطة
         </button>
       </div>
     } @else {
