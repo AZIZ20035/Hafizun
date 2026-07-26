@@ -1,6 +1,6 @@
 import { Component, OnInit, AfterViewInit, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterOutlet, NavigationEnd } from '@angular/router';
+import { Router, RouterOutlet, RouterLink, NavigationEnd } from '@angular/router';
 import { filter, Subscription } from 'rxjs';
 import { SidebarComponent } from '../sidebar/sidebar.component';
 import { BottomNavComponent } from '../bottom-nav/bottom-nav.component';
@@ -15,6 +15,7 @@ import { OnboardingTourOverlayComponent } from '@features/onboarding/components/
   imports: [
     CommonModule,
     RouterOutlet,
+    RouterLink,
     SidebarComponent,
     BottomNavComponent,
     OnboardingTourOverlayComponent,
@@ -33,7 +34,7 @@ export class DashboardLayoutComponent implements OnInit, AfterViewInit, OnDestro
   ngOnInit() {
     this.currentHijriDate = this.generateHijriDate();
     // Load profile (incl. avatar) as soon as the dashboard shell mounts,
-    // so the sidebar avatar does not wait for visiting /app/profile.
+    // so the header avatar is ready without visiting /app/profile first.
     this.profileService.fetchProfile();
     this.navSub = this.router.events
       .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
@@ -50,7 +51,7 @@ export class DashboardLayoutComponent implements OnInit, AfterViewInit, OnDestro
 
   private tryStartPendingTour(): void {
     if (!this.onboarding.consumePendingTour('dashboard')) return;
-    // Wait for bottom-nav / sidebar to paint before measuring targets
+    // Wait for bottom-nav / sidebar / header to paint before measuring targets
     setTimeout(() => this.onboarding.startTour('dashboard'), 160);
   }
 

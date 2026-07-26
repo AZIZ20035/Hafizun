@@ -3,7 +3,7 @@
 <div class="bg-islamic-pattern" [attr.data-theme]="themeService.theme()" aria-hidden="true"></div>
 <div class="glow-top" [attr.data-theme]="themeService.theme()" aria-hidden="true"></div>
 
-<!-- Sidebar Component (Desktop/Tablet) -->
+<!-- Sidebar Component (Desktop/Tablet) — navigation only -->
 <app-sidebar></app-sidebar>
 
 <!-- Bottom Navigation Component (Mobile only) -->
@@ -14,29 +14,72 @@
 
 <!-- Main Shell Container (shifted on desktop/tablet by right margin) -->
 <div class="app-shell" [attr.data-theme]="themeService.theme()">
-  <!-- Top App Header -->
+  <!-- Top App Header: greeting + profile + utilities -->
   <header class="app-header z-40">
-    <div class="flex items-center justify-between px-6 md:px-10 py-4">
-      <div>
-        <h1 class="text-xl md:text-2xl font-extrabold theme-text flex items-center gap-2">
-          مرحباً بك يا {{ profileService.userProfile().fullName.split(' ')[0] }}
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gold-500" aria-hidden="true">
-            <path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/>
-            <path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"/>
-            <path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/>
-            <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>
-          </svg>
-        </h1>
-        <p class="text-xs md:text-sm font-semibold theme-text-muted mt-1">
-          {{ currentHijriDate }}
-        </p>
-      </div>
+    <div class="flex items-center justify-between gap-4 px-5 md:px-10 py-3.5 md:py-4">
+      <!-- Start (RTL right): avatar + welcome -->
+      <a
+        routerLink="/app/profile"
+        class="header-user group min-w-0"
+        data-tour="profile"
+        aria-label="الملف الشخصي"
+      >
+        <span class="header-avatar" aria-hidden="true">
+          <img
+            *ngIf="profileService.userProfile().avatarUrl"
+            [src]="profileService.userProfile().avatarUrl"
+            [alt]=""
+            class="w-full h-full object-cover"
+          />
+          <span *ngIf="!profileService.userProfile().avatarUrl" class="header-avatar-initials">
+            {{ profileService.userProfile().initials }}
+          </span>
+        </span>
 
-      <div>
+        <span class="min-w-0 text-right">
+          <span class="header-greeting flex items-center gap-1.5 truncate">
+            مرحباً بك يا {{ profileService.userProfile().fullName.split(' ')[0] }}
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="text-gold-500 shrink-0 hidden sm:block"
+              aria-hidden="true"
+            >
+              <path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/>
+              <path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"/>
+              <path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/>
+              <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>
+            </svg>
+          </span>
+          <span class="header-date block truncate">{{ currentHijriDate }}</span>
+        </span>
+      </a>
+
+      <!-- End (RTL left): notifications + theme -->
+      <div class="flex items-center gap-2 shrink-0">
+        <a
+          routerLink="/app/today"
+          class="icon-btn relative"
+          aria-label="الإشعارات"
+          title="الإشعارات"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
+            <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+          </svg>
+          <span class="header-notif-dot" aria-hidden="true"></span>
+        </a>
+
         <button
           (click)="themeService.toggleTheme()"
           type="button"
-          class="icon-btn hover:scale-105 active:scale-95 transition-transform"
+          class="icon-btn"
           aria-label="تبديل الوضع"
           data-tour="theme"
         >
@@ -57,7 +100,7 @@
           </svg>
           <svg
             *ngIf="themeService.theme() === 'light'"
-            class="w-5 h-5 text-charcoal/70"
+            class="w-5 h-5"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
