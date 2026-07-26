@@ -1,5 +1,5 @@
-using Hafizun.Features.PlanManagement.PlanMemorizationSession.Commands;
-using Hafizun.Features.PlanManagement.PlanReviewTask.Distant.Commands;
+using Hafizun.Features.PlanManagement.PlanMemorizationSession.Create;
+using Hafizun.Features.PlanManagement.PlanReviewTask.Distant.Create;
 using Hafizun.Persistence;
 using MediatR;
 

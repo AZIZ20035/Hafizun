@@ -3,7 +3,7 @@ using Hafizun.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
-namespace Hafizun.Features.PlanManagement.PlanMemorizationSession.Commands
+namespace Hafizun.Features.PlanManagement.PlanMemorizationSession.Create
 {
     /// <summary>
     /// Distributes the resolved memorization pages into fixed-size sessions and persists them.
