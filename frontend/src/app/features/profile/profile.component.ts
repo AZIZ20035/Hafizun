@@ -1,5 +1,6 @@
 import { Component, inject, signal, effect, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '@core/services/auth.service';
 import { UserProfileService, UserPreferences } from '@core/services/user-profile.service';
@@ -12,7 +13,7 @@ export type SettingsTab = 'display' | 'account' | 'privacy' | 'help';
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule,RouterLink,FormsModule],
   templateUrl: './profile.component.html',
   styleUrls: ['./profile.component.css'],
 })

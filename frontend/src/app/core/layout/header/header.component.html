@@ -27,7 +27,7 @@
           class="absolute inset-x-0 -bottom-0.5 h-px scale-x-0 group-hover:scale-x-100 transition-transform origin-right rounded-full"
           [ngClass]="pastHero() ? 'bg-gold-600 dark:bg-gold-400' : 'bg-gold-400'"></span>
       </a>
-      <a routerLink="/" fragment="practice-flow" class="relative py-1 transition-colors group"
+      <a routerLink="/how-it-works" class="relative py-1 transition-colors group"
         [ngClass]="pastHero() ? 'hover:text-gold-600 dark:hover:text-gold-400' : 'hover:text-gold-300'">
         كيف يعمل
         <span
@@ -97,7 +97,7 @@
     <div class="flex flex-col gap-5 text-base font-semibold text-white/80">
       <a routerLink="/" fragment="about-us" (click)="closeMenu()" class="hover:text-gold-400 transition-colors">من
         نحن</a>
-      <a routerLink="/" fragment="practice-flow" (click)="closeMenu()" class="hover:text-gold-400 transition-colors">كيف
+      <a routerLink="/how-it-works" (click)="closeMenu()" class="hover:text-gold-400 transition-colors">كيف
         يعمل</a>
       <a routerLink="/" fragment="why-hafizun" (click)="closeMenu()"
         class="hover:text-gold-400 transition-colors">المميزات</a>

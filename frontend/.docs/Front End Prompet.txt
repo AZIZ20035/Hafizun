@@ -1,0 +1,249 @@
+You are working inside the EXISTING Hafzein frontend codebase.
+
+Your task is NOT to implement a product feature now.
+
+Your task is to update the frontend project context file:
+
+`AI_CONTEXT_FRONTEND.md`
+
+This file is the living AI/team reference for the frontend project.
+It must always reflect the CURRENT codebase and CURRENT product/implementation status.
+
+You must inspect the code changes related to the recently completed task, then update `AI_CONTEXT_FRONTEND.md` so that a future AI agent or team member can understand exactly what changed and what the current frontend reality is.
+
+==================================================
+PRIMARY GOAL
+==================================================
+
+Update `AI_CONTEXT_FRONTEND.md` after the completed task so that it remains:
+
+- accurate
+- current
+- implementation-aware
+- useful for future AI agents
+- explicit about what is implemented vs partial vs planned
+
+Do NOT leave the file stale.
+Do NOT write vague changelog notes.
+Do NOT rewrite the entire file carelessly if only some sections changed.
+
+Your job is to intelligently update the relevant sections while preserving the document’s usefulness and internal consistency.
+
+==================================================
+WHAT YOU MUST DO FIRST
+==================================================
+
+Before editing `AI_CONTEXT_FRONTEND.md`:
+
+1. Inspect the code changes introduced by the completed task
+2. Identify exactly which areas of the frontend were affected
+3. Re-open and read the current `AI_CONTEXT_FRONTEND.md`
+4. Compare:
+   - previous documented state
+   - current actual code state after the task
+5. Update only the sections that need updating, but make sure the whole file remains coherent
+
+Do NOT assume the file is already correct.
+Do NOT append random notes at the bottom without integrating them into the right sections.
+
+==================================================
+AREAS YOU MUST CHECK DURING EVERY UPDATE
+==================================================
+
+For every task, explicitly verify whether the completed work changed any of the following:
+
+- project overview / feature scope
+- route structure
+- wizard step flow
+- stepper behavior
+- PlanWizardStateService behavior
+- plan wizard models
+- conditional flows (Full Quran / Juz Amma / Review Only / custom)
+- backend contract assumptions used by frontend
+- API integration notes
+- design system constraints or UI rules
+- new components / removed components / renamed components
+- dark mode behavior
+- mobile/responsive behavior expectations
+- known mismatches / technical debt / open questions
+- implemented vs partial vs planned status labels
+- quick reference section
+
+If any of these changed, update the relevant section in `AI_CONTEXT_FRONTEND.md`.
+
+==================================================
+MANDATORY UPDATE RULES
+==================================================
+
+When updating the file:
+
+1. Treat the CODEBASE as the source of truth
+2. Treat the finished task as a trigger to re-check impacted sections
+3. Clearly distinguish between:
+   - Implemented
+   - Partial
+   - Planned
+   - Deprecated
+   - Needs verification
+   - Backend dependent
+4. Remove outdated statements if the task invalidated them
+5. Add new caveats/risks if the task introduced any
+6. Update route names, component names, service behavior, and flow descriptions if they changed
+7. Keep the file structured and easy to scan
+8. Preserve the purpose of the file as a reusable AI onboarding context
+
+==================================================
+DO NOT DO THESE THINGS
+==================================================
+
+Do NOT:
+- turn the file into a task log
+- paste a giant diff into the file
+- add vague lines like “updated some routes”
+- mark things as implemented unless the code actually implements them
+- keep contradictory old content next to new content
+- document assumptions as facts
+- remove important existing context just because this task touched one section
+- break the structure of the file
+- write generic Angular documentation
+
+==================================================
+HOW TO UPDATE THE FILE
+==================================================
+
+Use this workflow:
+
+1. Read the current `AI_CONTEXT_FRONTEND.md`
+2. Inspect all files affected by the completed task
+3. Identify which documented sections are now outdated
+4. Edit those sections in place
+5. If the task introduced a new important concept, add it to the right section
+6. If the task resolved a previously documented risk/mismatch, update or remove that warning
+7. If the task created a new limitation or open question, add it to:
+   - `Known Technical Debt / Risks / Open Questions`
+   or the most relevant section
+8. Re-check the `Quick Reference` section if important entry points changed
+9. Re-check internal consistency across the full file before finishing
+
+==================================================
+SPECIAL RULES FOR FRONTEND TASKS
+==================================================
+
+Because this is the Hafzein frontend, pay extra attention to these areas:
+
+### A) Wizard-related tasks
+If the completed task touched the plan creation wizard, you MUST re-check and update:
+- current wizard steps
+- route structure
+- stepper behavior
+- visible vs skipped steps
+- Review Only flow
+- Full Quran flow
+- merged/split step behavior
+- validation notes
+- wizard state model
+- API assumptions tied to wizard calculations
+
+### B) UI / design tasks
+If the completed task touched UI:
+- verify whether design rules in context need clarification
+- preserve AGENTS.md-aligned rules
+- update dark mode notes if behavior changed
+- update mobile/responsive notes if layout changed
+- mention any new reusable UI patterns/components
+
+### C) Routing tasks
+If routes changed:
+- update route map
+- update wizard navigation notes
+- remove obsolete route references
+- document redirects or deprecated paths if relevant
+
+### D) State / service tasks
+If state or services changed:
+- update state field descriptions
+- update computed/derived behavior documentation
+- update draft persistence notes
+- update where the source of truth now lives
+
+### E) Integration tasks
+If the completed task changed frontend assumptions about backend:
+- update the backend contract assumptions section
+- note mismatches explicitly
+- do not hide unresolved backend/frontend inconsistencies
+
+==================================================
+REQUIRED QUALITY BAR
+==================================================
+
+After the update, `AI_CONTEXT_FRONTEND.md` should still allow a future AI agent to answer:
+
+- What does the frontend currently do?
+- How is it structured?
+- How does the plan wizard currently work?
+- What flows are conditional?
+- What parts are truly implemented right now?
+- What important rules must not be broken?
+- What known risks or mismatches still exist?
+- Where should the agent look first before editing this area?
+
+If the updated file does not still answer these questions clearly, improve it.
+
+==================================================
+WHEN TO ADD A NEW NOTE VS EDIT AN OLD ONE
+==================================================
+
+- If a section already exists for the topic, update it in place
+- If the task changes the reality of an existing flow, replace the outdated description
+- If the task introduces a genuinely new architectural/product concern, add a new subsection
+- If the task resolves an old warning, revise or remove that warning
+- If the task creates follow-up work, document it as:
+  - Partial
+  - Planned
+  - Needs verification
+  not as fully done
+
+==================================================
+CONSISTENCY REQUIREMENT
+==================================================
+
+Before finishing, verify that `AI_CONTEXT_FRONTEND.md` is internally consistent:
+
+- route descriptions match current route reality
+- wizard step descriptions match current UI flow
+- state model matches current service/model fields
+- status labels are not contradictory
+- risks section does not list something already fixed unless marked resolved
+- quick reference paths still point to the right files/components/services
+- no stale references remain to removed steps/components/routes
+
+==================================================
+FINAL TASK OUTPUT
+==================================================
+
+After updating `AI_CONTEXT_FRONTEND.md`, provide a concise summary with:
+
+1. Which sections were updated
+2. Why each section needed updating
+3. What outdated content was corrected or removed
+4. Any newly documented risks / mismatches / follow-ups
+5. Whether the task changed:
+   - routes
+   - wizard flow
+   - state model
+   - backend assumptions
+   - UI/design guidance
+6. Confirmation that the file now reflects the current frontend state
+
+==================================================
+IMPORTANT MINDSET
+==================================================
+
+Treat `AI_CONTEXT_FRONTEND.md` as a living source of truth for AI-assisted development.
+
+That means:
+- accuracy is more important than sounding polished
+- clarity is more important than length
+- current reality is more important than old plans
+- explicit status labels are better than ambiguous wording
+- future maintainers should trust this file after every update

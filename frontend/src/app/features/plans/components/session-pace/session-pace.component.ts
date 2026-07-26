@@ -2,6 +2,10 @@ import { Component, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { PlanWizardStateService } from '../../services/plan-wizard-state.service';
+import { PlanService } from '../../services/plan.service';
+import { ToastService } from '@core/services/toast.service';
+import { HttpErrorResponse } from '@angular/common/http';
+import { signal } from '@angular/core';
 
 @Component({
   selector: 'app-session-pace',
@@ -13,6 +17,13 @@ import { PlanWizardStateService } from '../../services/plan-wizard-state.service
 export class SessionPaceComponent {
   readonly stateService = inject(PlanWizardStateService);
   readonly router = inject(Router);
+  readonly planService = inject(PlanService);
+  readonly toast = inject(ToastService);
+
+  generationStatus = signal<'idle' | 'generating' | 'success'>('idle');
+  createdPlanId = signal<string | null>(null);
+  createdSessionCount = signal<number>(0);
+  createdReviewTaskCount = signal<number>(0);
 
   // Getter for selected pages count
   get selectedPace(): number | null {
@@ -77,10 +88,59 @@ export class SessionPaceComponent {
     this.router.navigate(['/plans/create/rhythm']);
   }
 
-  // Navigate forward to Previous Memorization step
+  // Navigate forward or submit
   goNext() {
     if (this.stateService.isPaceValid()) {
-      this.router.navigate(['/plans/create/previous-memorization']);
+      if (this.stateService.draft().goal === 'complete-quran') {
+        this.onSubmit();
+      } else {
+        this.router.navigate(['/plans/create/previous-memorization']);
+      }
+    }
+  }
+
+  // Submit plan directly from this step (for Full Quran)
+  onSubmit() {
+    const request = this.stateService.generatePlanRequest();
+
+    if (!request.planName || request.planName.trim() === '') {
+      this.toast.error('اسم الخطة مطلوب.');
+      return;
+    }
+    if (request.memorizationSessionDays.length === 0) {
+      this.toast.error('يجب اختيار أيام الحفظ والمراجعة.');
+      return;
+    }
+
+    this.generationStatus.set('generating');
+    this.planService.createPlan(request).subscribe({
+      next: (res) => {
+        if (res && res.success === false) {
+          this.generationStatus.set('idle');
+          this.toast.error(res.message || 'حدث خطأ أثناء إنشاء الخطة');
+          return;
+        }
+        this.createdPlanId.set(res.data.planId);
+        this.createdSessionCount.set(res.data.sessionCount);
+        this.createdReviewTaskCount.set(res.data.reviewTaskCount);
+        this.toast.success(res.message || 'تم إنشاء الخطة بنجاح');
+        this.generationStatus.set('success');
+      },
+      error: (err: HttpErrorResponse) => {
+        this.generationStatus.set('idle');
+        const msg = err.error?.message || err.error?.title || 'تعذر إنشاء الخطة، يرجى المحاولة لاحقاً';
+        this.toast.error(msg);
+      }
+    });
+  }
+
+  exitWizard() {
+    this.stateService.resetWizard();
+    const planId = this.createdPlanId();
+    if (planId) {
+      this.router.navigate(['/app/manage-plans']);
+    } else {
+      this.router.navigate(['/app/plans']);
     }
   }
 }
