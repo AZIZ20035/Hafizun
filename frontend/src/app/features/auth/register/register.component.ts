@@ -111,7 +111,7 @@ export class RegisterComponent implements OnInit {
           Validators.required,
           Validators.minLength(3),
           Validators.maxLength(50),
-          Validators.pattern(/^[a-zA-Z0-9_]*$/),
+          Validators.pattern(/^[a-zA-Z0-9_\-.@+]*$/),
         ],
       ],
       email: [
@@ -298,7 +298,7 @@ export class RegisterComponent implements OnInit {
     if (fieldName === 'userName') {
       if (control.errors['minlength']) return 'يجب ألا يقل اسم المستخدم عن 3 أحرف.';
       if (control.errors['maxlength']) return 'يجب ألا يتجاوز اسم المستخدم 50 حرفاً.';
-      if (control.errors['pattern']) return 'يمكن لاسم المستخدم أن يحتوي فقط على أحرف، أرقام، أو شرطة سفلية.';
+      if (control.errors['pattern']) return 'يمكن لاسم المستخدم أن يحتوي فقط على أحرف، أرقام، والرموز _ - . @ +';
     }
 
     if (fieldName === 'phoneNumber') {
