@@ -94,7 +94,7 @@ src/app/
 │   ├── guards/              # authGuard, authChildGuard, authMatchGuard, guestChildGuard
 │   ├── http/                # ApiService, auth + error interceptors
 │   ├── layout/              # dashboard-layout, header, sidebar, bottom-nav
-│   ├── services/            # auth, token, theme, toast
+│   ├── services/            # auth, token, theme, toast, user-profile
 │   └── store/               # AppStore (NgRx signals example)
 ├── features/
 │   ├── auth/                # login, register, forgot/reset password, check-email, email-confirmed
@@ -106,7 +106,7 @@ src/app/
 │   └── ...
 └── shared/
     ├── components/          # e.g. toast-container
-    ├── models/              # api-response, auth.model
+    ├── models/              # api-response, auth.model, profile.model
     └── validators/          # password validators
 ```
 
@@ -171,7 +171,7 @@ There is **no** separate `/summary` route; success UI is embedded in `SessionPac
 | `/app/manage-plans` | `ManagePlansComponent` | Placeholder |
 | `/app/tarteel` | `TarteelComponent` | Placeholder |
 | `/app/progress` | `ProgressComponent` | Placeholder |
-| `/app/profile` | `ProfileComponent` | Placeholder |
+| `/app/profile` | `ProfileComponent` | **Implemented** on `feature/profile` branch (full settings UI, profile API, avatar upload); placeholder on other branches |
 | `/app/session-setup` | `SessionSetupComponent` | Placeholder |
 | `/app` | redirect | → `today` |
 
@@ -423,6 +423,27 @@ goal ──review-only──► previous-memorization ──submit──► succ
 | Bearer header | `authInterceptor` on HttpClient (skips login/register/refresh URLs) |
 | Session restore | `APP_INITIALIZER` → `initSession()` |
 
+### Username validation (frontend ↔ backend alignment)
+
+ASP.NET Identity allows these characters in usernames: **upper/lowercase letters, digits, `_`, `-`, `.`, `@`, `+`**.
+
+| Location | Regex | Status |
+|----------|-------|--------|
+| Register form (`register.component.ts`) | `/^[a-zA-Z0-9_\-.@+]*$/` | **Implemented** — aligned with Identity |
+| Profile edit form (`profile.component.html`) | `^[a-zA-Z0-9_\-.@+]*$` (HTML `pattern`) | **Implemented** on `feature/profile` branch |
+
+**Note:** The `@` character in Angular 17+ templates must be escaped as `&#64;` in display text (not in `pattern` attributes) to avoid being parsed as block syntax (`@if`, `@for`).
+
+### Profile API
+
+| Endpoint | Method | Service | Status |
+|----------|--------|---------|--------|
+| `/api/profile/details` | `GET` | `UserProfileService.fetchProfile()` | **Implemented** (on `feature/profile` branch) |
+| `/api/profile/edit` | `PUT` | `UserProfileService.editProfile()` | **Implemented** (on `feature/profile` branch) |
+| `/api/profile/image` | `PUT` | `UserProfileService.changeProfilePhoto()` | **Implemented** (on `feature/profile` branch) |
+
+Models: `ViewProfileResponse`, `EditProfileRequest`, `ProfileState` in `shared/models/profile.model.ts`.
+
 ### Plan creation
 
 ```http
@@ -518,8 +539,13 @@ Service: `features/plans/services/quran-metadata.service.ts`.
 
 ### Dashboard
 
-- All `/app/*` feature components except layout are **stubs**; FAB and sidebar imply features not built.
+- Most `/app/*` feature components are **stubs**; FAB and sidebar imply features not built.
+- **Profile** (`/app/profile`) is fully implemented on `feature/profile` branch with settings tabs (display, account, privacy, help), profile API integration (`UserProfileService`), avatar upload, and account editing. On other branches it remains a placeholder.
 - No API services yet for listing plans, today tasks, tarteel, progress.
+
+### Validation
+
+- Username validation is now aligned with ASP.NET Identity across register and profile forms. Previous regex (`/^[a-zA-Z0-9_]*$/`) was too restrictive — **resolved**.
 
 ### UI / design
 
@@ -612,6 +638,8 @@ If unsure whether a change is “significant,” update the file anyway — stal
 | Create plan API | `src/app/features/plans/services/plan.service.ts` |
 | Auth | `src/app/core/services/auth.service.ts`, `token.service.ts` |
 | HTTP | `src/app/core/http/api.service.ts`, interceptors |
+| Profile | `src/app/core/services/user-profile.service.ts` |
+| Profile models | `src/app/shared/models/profile.model.ts` |
 | Theme | `src/app/core/services/theme.service.ts`, `src/styles.css` |
 
 ### Key services
@@ -622,6 +650,7 @@ If unsure whether a change is “significant,” update the file anyway — stal
 - `AuthService` / `TokenService` — session
 - `ThemeService` — `data-theme` on document
 - `ToastService` — user feedback
+- `UserProfileService` — profile CRUD + avatar + preferences (on `feature/profile` branch)
 
 ### Key routes
 

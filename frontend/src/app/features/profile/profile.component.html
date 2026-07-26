@@ -343,11 +343,11 @@
             <div class="space-y-2">
               <label class="block font-bold text-xs theme-text">اسم المستخدم</label>
               <input type="text" [(ngModel)]="accountForm.userName" name="userName" #userName="ngModel"
-                class="form-input" required minlength="3" maxlength="50" pattern="^[a-zA-Z0-9_]*$" />
+                class="form-input" required minlength="3" maxlength="50" pattern="^[a-zA-Z0-9_\-\.@+]*$" />
               <div *ngIf="userName.invalid && (userName.dirty || userName.touched)" class="text-red-500 text-xs mt-1">
                 <span *ngIf="userName.errors?.['required']">اسم المستخدم مطلوب</span>
                 <span *ngIf="userName.errors?.['minlength']">يجب ألا يقل عن 3 أحرف</span>
-                <span *ngIf="userName.errors?.['pattern']">مسموح فقط بأحرف إنجليزية، أرقام، وشرطة سفلية</span>
+                <span *ngIf="userName.errors?.['pattern']">مسموح فقط بأحرف إنجليزية، أرقام، والرموز _ - . &#64; +</span>
               </div>
             </div>
           </div>
