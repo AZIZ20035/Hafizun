@@ -1,12 +1,258 @@
-<div class="flex flex-col items-center justify-center py-20 text-center select-none">
-  <div class="w-16 h-16 rounded-2xl bg-gold-500/10 text-gold-500 flex items-center justify-center mb-6 shadow-md">
-    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
-      <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 23h8"/>
-    </svg>
+<div class="min-h-screen theme-text select-none flex flex-col justify-between p-4 md:p-6">
+  
+  <!-- Header Bar -->
+  <header class="glass-panel rounded-2xl p-4 flex items-center justify-between shadow-2xl max-w-6xl mx-auto w-full">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gold-500/10 text-gold-600 dark:text-gold-400 flex items-center justify-center border border-gold-500/20 font-bold">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 23h8"/>
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-base font-extrabold theme-text">سورة {{ activeSurah?.nameArabic || 'الملك' }}</h1>
+          <span class="text-xs px-2.5 py-0.5 rounded-full bg-gold-500/15 text-gold-600 dark:text-gold-400 border border-gold-500/20 font-semibold">
+            الآيات {{ activeConfig?.startAyah }} - {{ activeConfig?.endAyah }}
+          </span>
+        </div>
+        <div class="text-xs theme-text-muted">
+          نمط التسميع:
+          <span class="text-gold-600 dark:text-gold-300 font-bold">
+            {{ activeConfig?.mode === 'free' ? 'قراءة حرة' : (activeConfig?.mode === 'test' ? 'تسميع بالغيب' : 'مراجعة') }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Stats: Timer & Score -->
+    <div class="flex items-center gap-4">
+      <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/5 dark:bg-black/40 border border-gray-200 dark:border-white/10">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-gold-600 dark:text-gold-400">
+          <circle cx="12" cy="12" r="10"/>
+          <polyline points="12 6 12 12 16 14"/>
+        </svg>
+        <span class="font-mono text-sm font-bold theme-text">{{ formatTimer(elapsedSeconds) }}</span>
+      </div>
+
+      <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-emerald-600 dark:text-emerald-400">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+          <polyline points="22 4 12 14.01 9 11.01"/>
+        </svg>
+        <span class="font-mono text-sm font-bold text-emerald-600 dark:text-emerald-400">{{ getAccuracyScore() }}% دقة</span>
+      </div>
+    </div>
+
+    <!-- Right Actions -->
+    <div class="flex items-center gap-2">
+      <button
+        (click)="toggleTextVisibility()"
+        [ngClass]="{
+          'bg-gold-500/20 text-gold-700 dark:text-gold-400': !activeConfig?.showText,
+          'bg-black/5 dark:bg-white/[0.04] theme-text': activeConfig?.showText
+        }"
+        class="px-3 py-1.5 rounded-xl border border-gray-200 dark:border-white/10 hover:border-gold-500/40 text-xs font-semibold transition flex items-center gap-1.5"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+        {{ activeConfig?.showText ? 'إخفاء النص' : 'إظهار النص' }}
+      </button>
+
+      <button
+        (click)="finishSession()"
+        class="px-4 py-1.5 rounded-xl bg-rose-500/20 border border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/30 text-xs font-bold transition flex items-center gap-1.5"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="6" y="6" width="12" height="12" rx="2"/>
+        </svg>
+        إنهاء الجلسة
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Quran Text Display Canvas -->
+  <main class="my-6 max-w-5xl mx-auto w-full flex-1 flex items-center justify-center p-4">
+    <div class="w-full glass-panel rounded-3xl p-6 md:p-12 shadow-2xl space-y-8 text-center relative overflow-hidden">
+      
+      <!-- Subtle Pattern Background -->
+      <div class="absolute inset-0 pointer-events-none opacity-5 bg-[radial-gradient(#cfa83c_1px,transparent_1px)] [background-size:24px_24px]"></div>
+
+      <!-- Quran Verses Container -->
+      <div class="relative z-10 leading-[3rem] md:leading-[4rem] text-right dir-rtl font-serif select-text">
+        
+        <ng-container *ngFor="let ayah of ayahs">
+          <span *ngFor="let word of ayah.words; let wIdx = index" class="inline-block mx-1 my-1">
+            <span
+              [ngClass]="getWordClass(ayah.surahId, ayah.ayahNumber, wIdx)"
+              class="px-2 py-1 rounded-xl text-2xl md:text-3xl font-extrabold border border-transparent transition duration-300 inline-flex items-center gap-1"
+            >
+              {{ word.text }}
+            </span>
+          </span>
+
+          <!-- Ayah End Marker Number -->
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-full border border-gold-500/30 bg-gold-500/10 text-gold-600 dark:text-gold-400 text-xs font-mono font-bold mx-2 align-middle">
+            {{ ayah.ayahNumber }}
+          </span>
+        </ng-container>
+
+      </div>
+
+      <!-- Color Legend Indicator Footer -->
+      <div class="pt-6 border-t border-gray-200 dark:border-white/5 flex flex-wrap items-center justify-center gap-6 text-xs font-semibold theme-text-muted">
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+          <span>صحيح</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-rose-500"></span>
+          <span>خطأ في النطق</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+          <span>كلمة ناقصة</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-sky-500"></span>
+          <span>كلمة زائدة</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-gold-400 ring-2 ring-gold-400/40 animate-pulse"></span>
+          <span>موقع التلاوة الحالي</span>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Bottom Equalizer & Audio Control Bar -->
+  <footer class="max-w-6xl mx-auto w-full glass-panel rounded-2xl p-4 space-y-3 shadow-2xl">
+    <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+      
+      <!-- Mic Controls & Live Status -->
+      <div class="flex items-center gap-4">
+        <button
+          (click)="toggleRecording()"
+          [ngClass]="{
+            'bg-gold-500 text-black': !isPaused,
+            'bg-rose-500 text-white': isPaused
+          }"
+          class="w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition"
+        >
+          <svg *ngIf="!isPaused" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 23h8"/>
+          </svg>
+          <svg *ngIf="isPaused" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5v14l11-7z"/>
+          </svg>
+        </button>
+
+        <div>
+          <div class="flex items-center gap-2">
+            <span
+              [ngClass]="{
+                'bg-emerald-500': !isPaused,
+                'bg-amber-500': isPaused
+              }"
+              class="w-2.5 h-2.5 rounded-full animate-ping"
+            ></span>
+            <span class="font-bold text-sm theme-text">
+              {{ !isPaused ? 'جاري استماع التلاوة والتحليل...' : 'التسميع متوقف مؤقتاً' }}
+            </span>
+          </div>
+          <div class="text-xs theme-text-muted">انطق الألفاظ بشكل واضح للحصول على أفضل دقة محاذاة</div>
+        </div>
+      </div>
+
+      <!-- Waveform Equalizer Visualizer -->
+      <div class="flex items-center gap-1.5 h-8 px-4 py-1 bg-black/5 dark:bg-black/40 rounded-xl border border-gray-200 dark:border-white/10">
+        <div
+          *ngFor="let bar of [12, 28, 45, 80, 55, 30, 70, 90, 40, 20, 60, 85, 35, 15]"
+          [style.height.px]="!isPaused ? Math.max(6, Math.min(28, (volumeLevel * bar) / 40)) : 6"
+          class="w-1 bg-gradient-to-t from-gold-600 via-gold-400 to-amber-300 rounded-full transition-all duration-75"
+        ></div>
+      </div>
+
+    </div>
+
+    <!-- Live Recognized Text Ribbon -->
+    <div class="bg-black/5 dark:bg-black/40 border border-gray-200 dark:border-white/5 rounded-xl py-2 px-4 text-xs font-mono theme-text-secondary flex items-center gap-2 overflow-hidden">
+      <span class="text-gold-600 dark:text-gold-400 font-bold shrink-0">النص الملتقط:</span>
+      <span class="truncate">{{ liveTranscript }}</span>
+    </div>
+  </footer>
+
+  <!-- Session Summary Modal -->
+  <div
+    *ngIf="isCompleted && summaryStats"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-fadeIn"
+  >
+    <div class="theme-modal rounded-3xl p-6 md:p-8 max-w-lg w-full space-y-6 text-center shadow-2xl">
+      <div class="w-16 h-16 rounded-full bg-gold-500/10 text-gold-600 dark:text-gold-400 flex items-center justify-center mx-auto border border-gold-500/20">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+          <polyline points="22 4 12 14.01 9 11.01"/>
+        </svg>
+      </div>
+
+      <div>
+        <h2 class="text-2xl font-extrabold theme-text">ملخص جلسة التسميع</h2>
+        <p class="text-xs theme-text-muted mt-1">سورة {{ summaryStats.surahNameArabic }} (الآيات {{ summaryStats.startAyah }} - {{ summaryStats.endAyah }})</p>
+      </div>
+
+      <!-- Score Gauge Badge -->
+      <div class="p-6 rounded-2xl bg-black/5 dark:bg-white/[0.03] border border-gray-200 dark:border-white/10 space-y-2">
+        <div class="text-4xl font-extrabold text-gold-600 dark:text-gold-400 font-mono">{{ summaryStats.accuracyScore }}%</div>
+        <div class="text-xs font-semibold theme-text">نسبة دقة الحفظ والنطق</div>
+      </div>
+
+      <!-- Stats Grid -->
+      <div class="grid grid-cols-3 gap-3 text-center">
+        <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+          <div class="text-lg font-bold text-emerald-600 dark:text-emerald-400 font-mono">{{ summaryStats.correctCount }}</div>
+          <div class="text-[11px] theme-text-muted">صحيحة</div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20">
+          <div class="text-lg font-bold text-rose-600 dark:text-rose-400 font-mono">{{ summaryStats.wrongCount }}</div>
+          <div class="text-[11px] theme-text-muted">أخطاء</div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20">
+          <div class="text-lg font-bold text-amber-600 dark:text-amber-400 font-mono">{{ summaryStats.missingCount }}</div>
+          <div class="text-[11px] theme-text-muted">كلمات منسية</div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="grid grid-cols-2 gap-3 pt-2">
+        <button
+          (click)="restartSession()"
+          class="py-3 rounded-xl bg-gold-500 text-black font-bold text-xs hover:brightness-110 transition flex items-center justify-center gap-1.5"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
+            <path d="M21 3v5h-5"/>
+          </svg>
+          إعادة الجلسة
+        </button>
+
+        <button
+          (click)="goToSetup()"
+          class="py-3 rounded-xl bg-black/5 dark:bg-white/[0.05] border border-gray-200 dark:border-white/10 theme-text font-bold text-xs hover:border-gold-500/40 transition flex items-center justify-center gap-1.5"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 12h18M3 6h18M3 18h18"/>
+          </svg>
+          إعداد جلسة جديدة
+        </button>
+      </div>
+
+    </div>
   </div>
-  <h2 class="text-2xl font-extrabold theme-text">التسميع التفاعلي بالذكاء الاصطناعي</h2>
-  <p class="text-sm font-semibold theme-text-muted mt-2 max-w-sm leading-relaxed">
-    هنا سيقوم الفريق ببناء شاشة تصحيح النطق والتلاوة في الوقت الفعلي.
-  </p>
+
 </div>

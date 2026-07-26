@@ -1291,3 +1291,44 @@ body::-webkit-scrollbar,
 .custom-scrollbar.is-scrolling .custom-scrollbar-thumb {
   opacity: 1;
 }
+
+/* Theme-aware Glass Panel, Input & Modal Helpers */
+.glass-panel {
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="dark"] .glass-panel {
+  background: linear-gradient(180deg, rgba(24, 24, 28, 0.92) 0%, rgba(17, 17, 19, 0.96) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+}
+
+.theme-input {
+  background: rgba(0, 0, 0, 0.03);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+}
+
+[data-theme="dark"] .theme-input {
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.theme-modal {
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+}
+
+[data-theme="dark"] .theme-modal {
+  background: #111115;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+}
