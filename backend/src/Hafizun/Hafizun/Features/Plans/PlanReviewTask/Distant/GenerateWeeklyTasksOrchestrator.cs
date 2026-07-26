@@ -23,34 +23,47 @@ namespace Hafizun.Features.Plans.PlanReviewTask.Distant
 		public async Task<RequestResult<int>> Execute()
 		{
 			DateTime tomorrow = DateTime.UtcNow.AddDays(1);
+			const int batchSize = 100;
+			int totalProcessed = 0;
+
 			var plans = await _context.Plans
-				.Where(x => x.NextGenerationDate < tomorrow && x.Status == PlanStatus.Active && x.User.EmailConfirmed)
+				.Where(x => x.NextGenerationDate < tomorrow &&
+				x.Status == PlanStatus.Active && x.User.EmailConfirmed)
+				.Take(batchSize)
 				.ToListAsync();
-
-			using var transaction = await _context.Database.BeginTransactionAsync();
-			try
+				
+			while (plans.Count != 0)
 			{
-				foreach (var plan in plans)
+				using var transaction = await _context.Database.BeginTransactionAsync();
+				try
 				{
-					var reviewTaskIds = await _mediator.Send(new CreateReviewTaskCommand
+					foreach (var plan in plans)
 					{
-						PlanId = plan.Id,
-						ResolvedReviewPages = plan.ReviewPageNumbers
-					});
+						var reviewTaskIds = await _mediator.Send(new CreateReviewTaskCommand
+						{
+							PlanId = plan.Id,
+							ResolvedReviewPages = plan.ReviewPageNumbers
+						});
 
-					plan.NextGenerationDate = plan.NextGenerationDate.AddDays(7);
+						plan.NextGenerationDate = DateTime.UtcNow.AddDays(7);
+					}
+
+					totalProcessed += await _context.SaveChangesAsync();
+					await transaction.CommitAsync();
+				}
+				catch
+				{
+					await transaction.RollbackAsync();
+					return RequestResult<int>.Failure(default, "Failed to generate weekly tasks.", ErrorCode.InternalServerError);
 				}
 
-				int res = await _context.SaveChangesAsync();
-				await transaction.CommitAsync();
-				return RequestResult<int>.Success(res, "Weekly tasks generated successfully.");
+				plans = await _context.Plans
+					.Where(x => x.NextGenerationDate < tomorrow && x.Status == PlanStatus.Active && x.User.EmailConfirmed)
+					.Take(batchSize)
+					.ToListAsync();
 			}
-			catch
-			{
-				await transaction.RollbackAsync();
-				return RequestResult<int>.Failure(default, "Failed to generate weekly tasks.", ErrorCode.InternalServerError); ;
 
-			}
+			return RequestResult<int>.Success(totalProcessed, "Weekly tasks generated successfully.");
 		}
 
 		
