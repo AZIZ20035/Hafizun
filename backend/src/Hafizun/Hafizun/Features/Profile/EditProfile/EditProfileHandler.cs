@@ -3,6 +3,7 @@ using Hafizun.Common.Enums;
 using Hafizun.Common.Models;
 using Hafizun.Domain.Entities;
 using Hafizun.Features.Profile.EditProfile;
+using Hafizun.Persistence;
 using Microsoft.AspNetCore.Identity;
 
 namespace Hafizun.Features.Profile.ProfileDetails
@@ -11,12 +12,15 @@ namespace Hafizun.Features.Profile.ProfileDetails
     {
         private readonly UserManager<AppUser> userManager;
         private readonly ICurrentUser currentUser;
+        private readonly AppDbContext context;
 
         public EditProfileHandler(UserManager<AppUser> userManager,
-            ICurrentUser currentUser)
+            ICurrentUser currentUser,
+            AppDbContext context)
         {
             this.userManager = userManager;
             this.currentUser = currentUser;
+            this.context = context;
         }
 
         public async Task<RequestResult<EditProfileResponse>> Handle(EditProfileCommand command)
@@ -36,6 +40,15 @@ namespace Hafizun.Features.Profile.ProfileDetails
                     default,
                     "لم يتم العثور على المستخدم.",
                     ErrorCode.NotFound);
+            }
+            var IsUserNameExists = context.Users.Any(x => x.UserName == command.UserName &&
+            !x.IsDeleted && x.Id != userId);
+            if (IsUserNameExists)
+            {
+                return RequestResult<EditProfileResponse>.Failure(
+                    default,
+                    "اسم المستخدم موجود بالفعل.",
+                    ErrorCode.BadRequest);
             }
             user.FullName = command.FullName;
             user.UserName = command.UserName;
