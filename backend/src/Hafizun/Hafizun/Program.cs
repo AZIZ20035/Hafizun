@@ -14,10 +14,16 @@ using Hafizun.Features.Authentication.Refresh;
 using Hafizun.Features.Authentication.Register;
 using Hafizun.Features.Authentication.ResendConfirmationEmail;
 using Hafizun.Features.Authentication.ResetPassword;
+using Hafizun.Features.FreeRecitation.SessionStore;
+using Hafizun.Features.Plans.PlanReviewTask.Distant;
 using Hafizun.Features.Profile.ChangeProfilePhoto;
 using Hafizun.Features.Profile.ProfileDetails;
 using Hafizun.Features.Profile.ViewProfile;
-using Hafizun.Features.Plans.PlanReviewTask.Distant;
+using Hafizun.Features.Quran.GetAyahs;
+using Hafizun.Features.Quran.GetSurahs;
+using Hafizun.Features.Recitation.EndSession;
+using Hafizun.Features.Recitation.Hubs;
+using Hafizun.Features.Recitation.StartSession;
 using Hafizun.Persistence;
 using Hangfire;
 using MediatR;
@@ -140,6 +146,10 @@ namespace Hafizun
 			builder.Services.AddScoped<EditProfileHandler>();
 			builder.Services.AddScoped<ViewProfileHandler>();
 			builder.Services.AddScoped<ChangeProfilePhotoHandler>();
+			builder.Services.AddScoped<GetSurahsHandler>();
+			builder.Services.AddScoped<GetAyahsHandler>();
+			builder.Services.AddScoped<StartSessionHandler>();
+			builder.Services.AddScoped<EndSessionHandler>();
             builder.Services.AddScoped<IJwtService, JwtService>();
             builder.Services.AddScoped<ITokenHasherService, TokenHasherService>();
 			builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
@@ -147,16 +157,21 @@ namespace Hafizun
             builder.Services.AddScoped<IPasswordResetEmailService, PasswordResetEmailService>();
 			builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 
+            builder.Services.AddSingleton<IRecitationSessionStore, MemoryRecitationSessionStore>();
+
             // Hosted Services
             builder.Services.AddHostedService<RefreshTokenCleanupService>();
 
             builder.Services.AddAuthorization();
 			builder.Services.AddMemoryCache();
 
-			// Register Identity blocked moved before AddAuthentication
+            // Add SignalR
+            builder.Services.AddSignalR();
+
+            // Register Identity blocked moved before AddAuthentication
 
             // Add Http Context Accessor
-			builder.Services.AddHttpContextAccessor();
+            builder.Services.AddHttpContextAccessor();
 
             builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
             {
@@ -256,8 +271,10 @@ namespace Hafizun
 
 			app.MapEndpoints();
 
+            // Map SignalR hubs
+            app.MapHub<RecitationHub>("/hubs/recitation");
 
-			app.Run();
+            app.Run();
 		}
 	}
 }

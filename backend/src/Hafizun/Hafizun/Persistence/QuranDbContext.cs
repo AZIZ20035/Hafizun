@@ -12,13 +12,16 @@ namespace Hafizun.Persistence
 
 		public DbSet<Juz> Juzs { get; set; }
 		public DbSet<Surah> Surahs { get; set; }
+        public DbSet<Word> Words { get; set; }
 
-		protected override void OnModelCreating(ModelBuilder modelBuilder)
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
 		{
 			base.OnModelCreating(modelBuilder);
+            modelBuilder.ApplyConfigurationsFromAssembly(typeof(QuranDbContext).Assembly);
 
-			modelBuilder.Entity<Juz>().HasKey(j => j.JuzNumber);
+            modelBuilder.Entity<Juz>().HasKey(j => j.JuzNumber);
 			modelBuilder.Entity<Surah>().HasKey(s => s.Id);
+			modelBuilder.Entity<Word>().HasKey(w => w.Id);
 		}
 	}
 }
