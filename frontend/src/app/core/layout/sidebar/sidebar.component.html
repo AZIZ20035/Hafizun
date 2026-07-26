@@ -1,98 +1,58 @@
-<aside class="app-sidebar select-none">
-  <!-- Brand logo -->
-  <a routerLink="/" class="sidebar-brand" title="حافظون">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-      <path d="M2 12a10 10 0 1 0 20 0"/>
-      <path d="M12 2a7 7 0 0 0 0 14 7 7 0 0 1 0-14Z"/>
-    </svg>
-  </a>
+<aside
+  class="app-sidebar select-none"
+  [class.app-sidebar--expanded]="expanded()"
+  aria-label="التنقل الرئيسي"
+>
+  <div class="sidebar-ornament" aria-hidden="true"></div>
 
-  <!-- Navigation items -->
-  <nav class="flex flex-col gap-4">
-    <!-- Today Page -->
+  <nav class="sidebar-nav" aria-label="أقسام التطبيق">
     <a
-      routerLink="/app/today"
+      *ngFor="let item of navItems"
+      [routerLink]="item.link"
       routerLinkActive="active"
       class="sidebar-link"
-      title="اليوم"
+      [attr.title]="item.label"
+      [attr.aria-label]="item.label"
+      [attr.data-tour]="item.tour"
     >
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-        <rect x="3" y="4" width="18" height="18" rx="2"/>
+      <svg *ngIf="item.icon === 'today'" class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="18" rx="2.5"/>
         <path d="M16 2v4M8 2v4M3 10h18"/>
       </svg>
-    </a>
-
-    <!-- Plans Page -->
-    <a
-      routerLink="/app/plans"
-      routerLinkActive="active"
-      class="sidebar-link"
-      title="الخطط"
-    >
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-        <path d="M4 4h9a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4Z"/>
-        <path d="M20 4h-1a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h2Z"/>
+      <svg *ngIf="item.icon === 'plans'" class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+        <path d="M8 7h8M8 11h6"/>
       </svg>
-    </a>
-
-    <!-- Manage Plans Page -->
-    <a
-      routerLink="/app/manage-plans"
-      routerLinkActive="active"
-      class="sidebar-link"
-      title="إدارة الخطط"
-    >
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-        <circle cx="9" cy="7" r="4"/>
-        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+      <svg *ngIf="item.icon === 'manage'" class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+        <rect x="9" y="3" width="6" height="4" rx="1"/>
+        <path d="M9 12h6M9 16h4"/>
       </svg>
-    </a>
-
-    <!-- Tarteel/Recitation Page -->
-    <a
-      routerLink="/app/tarteel"
-      routerLinkActive="active"
-      class="sidebar-link"
-      title="التلاوة"
-    >
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-        <path d="M2 7a3 3 0 0 1 3-3h5v16H5a3 3 0 0 0-3 3Z"/>
-        <path d="M22 7a3 3 0 0 0-3-3h-5v16h5a3 3 0 0 1 3 3Z"/>
+      <svg *ngIf="item.icon === 'tarteel'" class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
       </svg>
-    </a>
-
-    <!-- Progress page -->
-    <a
-      routerLink="/app/progress"
-      routerLinkActive="active"
-      class="sidebar-link"
-      title="التقدم"
-    >
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+      <svg *ngIf="item.icon === 'progress'" class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M3 3v18h18"/>
-        <path d="M7 14l3-3 3 3 5-6"/>
+        <path d="M7 14l4-4 3 3 5-6"/>
       </svg>
+      <span class="sidebar-link-label">{{ item.label }}</span>
     </a>
   </nav>
 
-  <!-- Footer items -->
-  <div class="mt-auto flex flex-col gap-4">
-    <a
-      routerLink="/app/today"
-      class="sidebar-link relative"
-      title="الإشعارات"
-    >
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-        <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
-        <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
-      </svg>
-      <span class="absolute top-3 left-3 h-2.5 w-2.5 rounded-full bg-gold"></span>
-    </a>
-    <a routerLink="/app/profile" routerLinkActive="ring-2 ring-gold-500 ring-offset-2 ring-offset-charcoal" class="sidebar-avatar overflow-hidden relative group" title="الملف الشخصي">
-      <img *ngIf="profileService.userProfile().avatarUrl" [src]="profileService.userProfile().avatarUrl" [alt]="profileService.userProfile().fullName" class="w-full h-full object-cover" />
-      <span *ngIf="!profileService.userProfile().avatarUrl">{{ profileService.userProfile().initials }}</span>
-    </a>
-  </div>
+  <button
+    type="button"
+    class="sidebar-toggle"
+    (click)="toggleExpanded()"
+    [attr.aria-expanded]="expanded()"
+    [attr.aria-label]="expanded() ? 'طي القائمة' : 'توسيع القائمة'"
+    [title]="expanded() ? 'طي القائمة' : 'توسيع القائمة'"
+  >
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path *ngIf="!expanded()" d="M15 18l-6-6 6-6"/>
+      <path *ngIf="expanded()" d="M9 18l6-6-6-6"/>
+    </svg>
+    <span class="sidebar-toggle-label">{{ expanded() ? 'طي القائمة' : 'توسيع' }}</span>
+  </button>
 </aside>

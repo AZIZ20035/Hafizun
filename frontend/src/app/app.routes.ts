@@ -50,6 +50,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/profile/profile.component').then(m => m.ProfileComponent)
       },
       {
+        path: 'guide',
+        loadComponent: () =>
+          import('./features/onboarding/onboarding.component').then((m) => m.OnboardingComponent),
+      },
+      {
         path: 'session-setup',
         loadComponent: () => import('./features/session-setup/session-setup.component').then(m => m.SessionSetupComponent)
       },

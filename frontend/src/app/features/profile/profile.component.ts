@@ -230,7 +230,8 @@ export class ProfileComponent implements OnInit {
 
   confirmLogout(): void {
     this.showLogoutModal.set(false);
-    this.toast.show('جاري تسجيل الخروج...');
-    this.authService.logout();
+    this.authService.logout().subscribe(() => {
+      this.toast.success('تم تسجيل الخروج بنجاح');
+    });
   }
 }

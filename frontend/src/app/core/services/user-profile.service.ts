@@ -124,9 +124,13 @@ export class UserProfileService {
               data: res.data,
             });
 
-            // Update avatar from backend if user hasn't set a custom one
-            if (!this.avatarUrl() && res.data.profileImageUrl) {
-              this.avatarUrl.set(res.data.profileImageUrl);
+            // Keep sidebar/header avatar in sync with backend photo
+            if (res.data.profileImageUrl) {
+              const normalized = this.normalizeImageUrl(res.data.profileImageUrl);
+              // Prefer backend photo over a stale local placeholder when no custom upload is stored
+              if (!this.loadStoredAvatar() && normalized) {
+                this.avatarUrl.set(normalized);
+              }
             }
           } else {
             this.profileState.set({
@@ -210,18 +214,28 @@ export class UserProfileService {
         const success = res?.success ?? res?.isSuccess;
         if (success && res.data?.profilePhotoUrl) {
           // Append timestamp to bust browser cache
-          const urlWithCacheBuster = res.data.profilePhotoUrl.includes('?') 
+          const urlWithCacheBuster = res.data.profilePhotoUrl.includes('?')
             ? `${res.data.profilePhotoUrl}&t=${Date.now()}`
             : `${res.data.profilePhotoUrl}?t=${Date.now()}`;
 
-          // Update the backend profile signal data with the new image URL
+          const normalized = this.normalizeImageUrl(urlWithCacheBuster);
+
+          // Update backend profile cache when we already have details
           this.profileState.update((state) => ({
             ...state,
-            data: state.data ? { ...state.data, profileImageUrl: urlWithCacheBuster } : null,
+            data: state.data
+              ? { ...state.data, profileImageUrl: urlWithCacheBuster }
+              : state.data,
+            error: null,
           }));
 
-          // Clear any local custom avatar so the backend photo takes precedence
-          this.setAvatar(null);
+          // Update the live avatar signal immediately (sidebar + profile)
+          if (normalized) {
+            this.avatarUrl.set(normalized);
+            if (typeof window !== 'undefined') {
+              localStorage.removeItem(this.AVATAR_KEY);
+            }
+          }
         }
       })
     );

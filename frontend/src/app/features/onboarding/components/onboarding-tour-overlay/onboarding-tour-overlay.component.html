@@ -1,0 +1,103 @@
+@if (isActive() && step(); as s) {
+  @if (spot(); as hole) {
+    <!-- Single dim layer + masked hole — avoids seam lines between panels -->
+    <div
+      class="tour-dim"
+      [class.tour-dim--light]="themeService.theme() === 'light'"
+      [style.clip-path]="dimClipPath()"
+      aria-hidden="true"
+    ></div>
+
+    <div
+      class="tour-ring"
+      [style.top.px]="hole.top"
+      [style.left.px]="hole.left"
+      [style.width.px]="hole.width"
+      [style.height.px]="hole.height"
+      aria-hidden="true"
+    ></div>
+  } @else {
+    <div
+      class="tour-backdrop"
+      [class.tour-backdrop--light]="themeService.theme() === 'light'"
+      aria-hidden="true"
+    ></div>
+  }
+
+  <div
+    #tooltipEl
+    class="tour-tooltip"
+    [class.tour-tooltip--dark]="themeService.theme() === 'dark'"
+    [class.tour-tooltip--center]="isCentered()"
+    [class.tour-tooltip--sheet]="isSheet()"
+    [class.tour-arrow--left]="arrowSide() === 'left'"
+    [class.tour-arrow--right]="arrowSide() === 'right'"
+    [class.tour-arrow--top]="arrowSide() === 'top'"
+    [class.tour-arrow--bottom]="arrowSide() === 'bottom'"
+    [ngStyle]="isCentered() ? null : tooltipStyle()"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="tour-title"
+  >
+    @if (!isCentered() && !isSheet() && arrowSide() !== 'none') {
+      <span class="tour-caret" aria-hidden="true"></span>
+    }
+
+    <div class="tour-tooltip__head">
+      <div class="tour-dots" aria-hidden="true">
+        @for (dot of progressDots(); track dot.index) {
+          <span
+            class="tour-dot"
+            [class.tour-dot--active]="dot.active"
+            [class.tour-dot--done]="dot.done"
+          ></span>
+        }
+      </div>
+      <button type="button" class="tour-skip" (click)="skip()" aria-label="تخطي الدليل">
+        تخطي
+      </button>
+    </div>
+
+    <p class="tour-tooltip__step-label">
+      الخطوة {{ progress().current }} من {{ progress().total }}
+    </p>
+
+    <h2 id="tour-title" class="tour-tooltip__title">{{ s.title }}</h2>
+    <p class="tour-tooltip__body">{{ s.body }}</p>
+
+    @if (!s.isFinal) {
+      <div class="tour-tooltip__actions">
+        <button
+          type="button"
+          class="tour-btn tour-btn--ghost"
+          (click)="back()"
+          [disabled]="!canGoBack()"
+        >
+          رجوع
+        </button>
+        <button type="button" class="tour-btn tour-btn--primary" (click)="next()">
+          التالي
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 5 5 12 12 19"></polyline>
+          </svg>
+        </button>
+      </div>
+    } @else if (isPlanWizardTour()) {
+      <div class="tour-tooltip__final">
+        <button type="button" class="tour-btn tour-btn--primary tour-btn--block" (click)="finishPlanWizard()">
+          ابدأ إنشاء الخطة
+        </button>
+      </div>
+    } @else {
+      <div class="tour-tooltip__final">
+        <button type="button" class="tour-btn tour-btn--primary tour-btn--block" (click)="finishExplore()">
+          ابدأ الاستكشاف
+        </button>
+        <button type="button" class="tour-btn tour-btn--outline tour-btn--block" (click)="finishCreatePlan()">
+          أنشئ خطتك
+        </button>
+      </div>
+    }
+  </div>
+}

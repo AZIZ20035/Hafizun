@@ -1,29 +1,15 @@
-<div class="wizard-layout min-h-screen relative flex flex-col justify-between overflow-x-hidden" [attr.data-theme]="themeService.theme()">
+<div class="wizard-layout h-[100dvh] relative flex flex-col justify-between overflow-hidden" [attr.data-theme]="themeService.theme()">
   <!-- Decorative background layers -->
   <div class="mesh-bg" aria-hidden="true"></div>
   <div class="bg-islamic-pattern" aria-hidden="true"></div>
   <div class="glow-top" aria-hidden="true"></div>
 
   <!-- Header Section (Floating pill) -->
-  <header class="w-full max-w-[900px] mx-auto px-4 pt-4 md:pt-6 z-30 relative select-none">
-    <div class="w-full rounded-2xl md:rounded-full border border-gold/15 dark:border-gold/5 bg-white/60 dark:bg-charcoal/60 backdrop-blur-md shadow-md px-4 py-3 md:py-2.5 flex flex-col md:flex-row items-center justify-between gap-4">
+  <header class="w-full max-w-[900px] mx-auto px-4 pt-2 md:pt-4 z-30 relative select-none flex-shrink-0">
+    <div class="w-full rounded-2xl md:rounded-full border border-gold/15 dark:border-gold/5 bg-white/60 dark:bg-charcoal/60 backdrop-blur-md shadow-md px-4 py-2 flex flex-col md:flex-row items-center justify-between gap-3">
       
-      <!-- Right Part (RTL start): Back Button and Brand Logo -->
+      <!-- Right Part (RTL start): Brand Logo -->
       <div class="flex items-center gap-3 w-full md:w-auto justify-between md:justify-start">
-        <button 
-          *ngIf="canGoBack()" 
-          (click)="goBack()" 
-          class="flex items-center gap-2 py-1.5 px-3 rounded-xl bg-white/80 dark:bg-charcoal/80 border border-gold/10 hover:border-gold/30 hover:bg-gold/5 text-xs font-bold theme-text transition-all duration-200 active:scale-95 cursor-pointer shadow-sm"
-          aria-label="الرجوع للخطوة السابقة"
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="text-gold">
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-            <polyline points="12 19 19 12 12 5"></polyline>
-          </svg>
-          <span>رجوع</span>
-        </button>
-        <span *ngIf="!canGoBack()" class="w-[58px] hidden md:block"></span> <!-- visual balance placeholder -->
-
         <a routerLink="/" class="flex items-center gap-2 select-none group" aria-label="حافظين — الصفحة الرئيسية">
           <img src="assets/images/auth-brand-icon.png" alt="شعار حافظين" class="w-7 h-7 object-contain transition-transform group-hover:rotate-[15deg] duration-300" />
           <span class="text-base font-black tracking-tight theme-text">حافظين</span>
@@ -35,7 +21,7 @@
         <div class="flex items-center justify-between w-full relative px-2">
           
           <!-- Step 1: Goal (الهدف) -->
-          <div class="flex flex-col items-center z-10">
+          <div class="flex flex-col items-center z-10" data-tour="wizard-step-goal">
             <div 
               class="w-8 h-8 rounded-full flex items-center justify-center border-2 transition-all duration-300 font-extrabold text-xs"
               [ngClass]="{
@@ -69,7 +55,7 @@
           </div>
 
           <!-- Step 2: Rhythm (الأيام) -->
-          <div *ngIf="stateService.draft().goal !== 'review-only'" class="flex flex-col items-center z-10">
+          <div *ngIf="stateService.draft().goal !== 'review-only'" class="flex flex-col items-center z-10" data-tour="wizard-step-days">
             <div 
               class="w-8 h-8 rounded-full flex items-center justify-center border-2 transition-all duration-300 font-extrabold text-xs"
               [ngClass]="{
@@ -103,7 +89,7 @@
           </div>
 
           <!-- Step 3: Pace (المقدار) -->
-          <div *ngIf="stateService.draft().goal !== 'review-only'" class="flex flex-col items-center z-10">
+          <div *ngIf="stateService.draft().goal !== 'review-only'" class="flex flex-col items-center z-10" data-tour="wizard-step-pace">
             <div 
               class="w-8 h-8 rounded-full flex items-center justify-center border-2 transition-all duration-300 font-extrabold text-xs"
               [ngClass]="{
@@ -137,7 +123,7 @@
           </div>
 
           <!-- Step 4: Memorization (المراجعة) -->
-          <div *ngIf="stateService.draft().goal !== 'complete-quran'" class="flex flex-col items-center z-10">
+          <div *ngIf="stateService.draft().goal !== 'complete-quran'" class="flex flex-col items-center z-10" data-tour="wizard-step-review">
             <div 
               class="w-8 h-8 rounded-full flex items-center justify-center border-2 transition-all duration-300 font-extrabold text-xs"
               [ngClass]="{
@@ -166,7 +152,7 @@
       </div>
 
       <!-- Left Part (RTL end): Theme Toggle Switcher -->
-      <div class="flex items-center gap-3 md:w-auto">
+      <div class="flex items-center gap-2 md:w-auto">
         <button
           (click)="themeService.toggleTheme()"
           type="button"
@@ -206,29 +192,98 @@
             />
           </svg>
         </button>
+
+        <!-- Home/Exit Button -->
+        <button
+          type="button"
+          (click)="requestLeaveToHome()"
+          data-tour="wizard-home"
+          class="icon-btn flex items-center justify-center hover:scale-105 active:scale-95 transition-transform p-2 rounded-xl bg-white/80 dark:bg-charcoal/80 border border-gold/10 hover:border-gold/30 cursor-pointer text-charcoal/70 dark:text-white/80"
+          aria-label="العودة للرئيسية"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+          </svg>
+        </button>
       </div>
 
     </div>
   </header>
 
   <!-- Main Wizard Content Shell -->
-  <main class="flex-grow flex flex-col items-center justify-between px-4 py-4 md:py-8 z-10 relative w-full">
+  <main
+    class="wizard-main flex-grow flex flex-col items-center justify-between px-4 py-2 md:py-4 z-10 relative w-full overflow-y-auto overflow-x-hidden"
+    [class.wizard-main--preview-pad]="!stateService.customGoalOverlayOpen()"
+  >
     <div class="w-full max-w-7xl relative flex-1 flex flex-col">
-      <!-- Floating Schedule Guidance Suggestion (Upper-left visual placement) -->
-      <app-plan-schedule-guidance></app-plan-schedule-guidance>
+      <!-- Live plan preview: side card (desktop) / sticky strip (mobile) -->
+      <app-plan-preview-card *ngIf="!stateService.customGoalOverlayOpen()"></app-plan-preview-card>
 
       <!-- Animated Routing Outlet Wrapper -->
-      <div [@routeAnimations]="routeAnimationValue()" class="w-full max-w-3xl mx-auto flex-1 transition-all duration-300">
+      <div
+        [@routeAnimations]="routeAnimationValue()"
+        class="wizard-outlet w-full max-w-3xl mx-auto flex-1 transition-all duration-300"
+      >
         <router-outlet #outlet="outlet"></router-outlet>
       </div>
     </div>
   </main>
 
   <!-- Footer -->
-  <footer class="w-full py-4 text-center z-10 relative border-t border-gold/5 bg-white/10 dark:bg-charcoal/10 backdrop-blur-sm">
-    <p class="text-xs font-bold theme-text-muted">© {{ currentYear }} حافظين — رفيقك الذكي لحفظ القرآن الكريم</p>
+  <footer class="w-full py-2 text-center z-10 relative border-t border-gold/5 bg-white/10 dark:bg-charcoal/10 backdrop-blur-sm flex-shrink-0">
+    <p class="text-3xs md:text-2xs font-bold theme-text-muted">© {{ currentYear }} حافظين — رفيقك الذكي لحفظ القرآن الكريم</p>
   </footer>
 
   <!-- Viewport Level Custom Goal Modal -->
   <app-custom-goal-dialog *ngIf="stateService.customGoalOverlayOpen()"></app-custom-goal-dialog>
+
+  <!-- Same coachmark overlay as the first-login dashboard guide -->
+  <app-onboarding-tour-overlay />
+
+  <!-- Leave wizard confirmation -->
+  <div
+    *ngIf="showLeaveConfirm()"
+    class="fixed inset-0 z-[2000] flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="leave-wizard-title"
+  >
+    <div class="absolute inset-0 bg-black/50" (click)="cancelLeave()"></div>
+
+    <div
+      class="relative w-full max-w-sm bg-white dark:bg-charcoal rounded-2xl p-5 shadow-2xl border border-gold/15 text-center z-[2001]"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="w-12 h-12 rounded-full bg-amber-500/10 text-amber-500 flex items-center justify-center mx-auto mb-4">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+      </div>
+
+      <h4 id="leave-wizard-title" class="text-sm font-black theme-text mb-1">مغادرة إنشاء الخطة؟</h4>
+      <p class="text-xs font-bold theme-text-muted mb-6 leading-relaxed">
+        سيتم تجاهل أي تغييرات محفوظة ولن تتمكن من استعادتها.
+      </p>
+
+      <div class="flex items-center gap-2 justify-center">
+        <button
+          type="button"
+          (click)="cancelLeave()"
+          class="flex-1 py-2.5 rounded-xl bg-gold text-white text-xs font-extrabold cursor-pointer min-h-[44px]"
+        >
+          البقاء هنا
+        </button>
+        <button
+          type="button"
+          (click)="confirmLeaveAndDiscard()"
+          class="flex-1 py-2.5 rounded-xl border border-red-500/20 hover:border-red-500/40 bg-red-500/5 text-red-500 text-xs font-bold cursor-pointer min-h-[44px]"
+        >
+          تجاهل والعودة
+        </button>
+      </div>
+    </div>
+  </div>
 </div>

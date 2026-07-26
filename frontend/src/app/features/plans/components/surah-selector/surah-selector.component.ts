@@ -19,6 +19,14 @@ export class SurahSelectorComponent {
   searchQuery = signal<string>('');
   suggestionsOpen = signal<boolean>(false);
   activeSuggestionIndex = signal<number>(-1);
+  showAllSurahs = signal<boolean>(false);
+
+  // Popular surahs for quick selection (Fatihah, Baqarah, Imran, Kahf, Yaseen, Rahman, Waqi'a, Mulk)
+  get popularSurahs() {
+    const popularIds = ['1', '2', '3', '18', '36', '55', '56', '67'];
+    return this.surahList.filter(s => popularIds.includes(s.id));
+  }
+
 
   // Normalizes Arabic characters for search comparison
   normalizeArabic(text: string): string {

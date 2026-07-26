@@ -6,6 +6,7 @@ import { AuthService } from '@core/services/auth.service';
 import { TokenService } from '@core/services/token.service';
 import { ThemeService } from '@core/services/theme.service';
 import { ToastService } from '@core/services/toast.service';
+import { OnboardingService } from '@features/onboarding/services/onboarding.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ErrorCode, ApiResponse, LoginResponse } from '@shared/models/auth.model';
 
@@ -24,6 +25,7 @@ export class LoginComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
+  private readonly onboardingService = inject(OnboardingService);
 
   showPassword = signal<boolean>(false);
   isLoading = signal<boolean>(false);
@@ -90,7 +92,7 @@ export class LoginComponent implements OnInit {
           return;
         }
         const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') || '/app/today';
-        this.router.navigateByUrl(returnUrl);
+        this.router.navigateByUrl(this.resolvePostAuthUrl(returnUrl));
       },
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);
@@ -113,6 +115,16 @@ export class LoginComponent implements OnInit {
         this.clearQueryParams(['code']);
       },
     });
+  }
+
+  /** First-time users → dashboard + coachmark tour; otherwise honor returnUrl / Today. */
+  private resolvePostAuthUrl(returnUrl: string): string {
+    const userId = this.authService.currentUser()?.id;
+    if (this.onboardingService.shouldAutoShow(userId)) {
+      this.onboardingService.requestTour();
+      return '/app/today';
+    }
+    return returnUrl || '/app/today';
   }
 
   private translateErrorToArabic(engError: string): string {
@@ -202,7 +214,7 @@ export class LoginComponent implements OnInit {
         }
         localStorage.removeItem('pending_confirmation_email');
         const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') || '/app/today';
-        this.router.navigateByUrl(returnUrl);
+        this.router.navigateByUrl(this.resolvePostAuthUrl(returnUrl));
       },
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);

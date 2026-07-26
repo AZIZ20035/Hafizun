@@ -10,6 +10,7 @@ import {
 import { AuthService } from '@core/services/auth.service';
 import { TokenService } from '@core/services/token.service';
 import { ThemeService } from '@core/services/theme.service';
+import { OnboardingService } from '@features/onboarding/services/onboarding.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ErrorCode, RegisterRequest } from '@shared/models/auth.model';
 import { passwordRulesValidator, passwordMatchValidator } from '@shared/validators/password.validators';
@@ -28,6 +29,7 @@ export class RegisterComponent implements OnInit {
   private readonly tokenService = inject(TokenService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly onboardingService = inject(OnboardingService);
 
   showPassword = signal<boolean>(false);
   showConfirmPassword = signal<boolean>(false);
@@ -68,7 +70,8 @@ export class RegisterComponent implements OnInit {
             this.errorMessage.set(res?.message || 'فشل التسجيل باستخدام Google.');
             return;
           }
-          this.router.navigate(['/plans/create/goal']);
+          this.onboardingService.requestTour();
+          this.router.navigate(['/app/today']);
         },
         error: (err: HttpErrorResponse) => {
           this.isLoading.set(false);

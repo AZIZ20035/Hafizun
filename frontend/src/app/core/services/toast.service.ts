@@ -21,6 +21,7 @@ export interface Toast {
 })
 export class ToastService {
   private nextId = 1;
+  private readonly maxVisible = 3;
   private readonly timers = new Map<number, ReturnType<typeof setTimeout>>();
 
   readonly toasts = signal<Toast[]>([]);
@@ -33,21 +34,34 @@ export class ToastService {
       action?: ToastAction;
     } = {}
   ): void {
+    const variant = options.variant ?? 'info';
+    const duplicate = this.toasts().find(
+      (toast) => toast.message === message && toast.variant === variant
+    );
+    if (duplicate) {
+      this.restartTimer(duplicate.id, options.durationMs ?? duplicate.durationMs);
+      return;
+    }
+
     const id = this.nextId++;
     const toast: Toast = {
       id,
       message,
-      variant: options.variant ?? 'info',
-      durationMs: options.durationMs ?? 5500,
+      variant,
+      durationMs: options.durationMs ?? (options.action ? 7000 : 4200),
       action: options.action,
     };
 
-    this.toasts.update((list) => [...list, toast]);
+    this.toasts.update((list) => {
+      const next = [...list, toast];
+      const overflow = next.length - this.maxVisible;
+      if (overflow <= 0) return next;
 
-    if (toast.durationMs > 0) {
-      const timer = setTimeout(() => this.dismiss(id), toast.durationMs);
-      this.timers.set(id, timer);
-    }
+      next.slice(0, overflow).forEach((oldToast) => this.clearTimer(oldToast.id));
+      return next.slice(overflow);
+    });
+
+    this.restartTimer(id, toast.durationMs);
   }
 
   success(message: string, options: Omit<Parameters<ToastService['show']>[1], 'variant'> = {}): void {
@@ -63,11 +77,22 @@ export class ToastService {
   }
 
   dismiss(id: number): void {
-    const timer = this.timers.get(id);
-    if (timer) {
-      clearTimeout(timer);
-      this.timers.delete(id);
-    }
+    this.clearTimer(id);
     this.toasts.update((list) => list.filter((t) => t.id !== id));
+  }
+
+  private restartTimer(id: number, durationMs: number): void {
+    this.clearTimer(id);
+    if (durationMs <= 0) return;
+
+    const timer = setTimeout(() => this.dismiss(id), durationMs);
+    this.timers.set(id, timer);
+  }
+
+  private clearTimer(id: number): void {
+    const timer = this.timers.get(id);
+    if (!timer) return;
+    clearTimeout(timer);
+    this.timers.delete(id);
   }
 }

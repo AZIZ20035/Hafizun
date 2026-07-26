@@ -1,10 +1,11 @@
-<div class="surah-selector-wrapper flex flex-col gap-5 relative">
-  <!-- Search input container -->
-  <div class="relative w-full max-w-md mx-auto z-50">
-    <div class="relative flex items-center">
+<div class="surah-selector-wrapper flex flex-col gap-5 relative w-full">
+  
+  <!-- Modern Search Input Container -->
+  <div class="relative w-full max-w-xl mx-auto z-50">
+    <div class="relative flex items-center shadow-sm hover:shadow-md transition-shadow rounded-2xl">
       <!-- Search Icon (RTL Right side) -->
-      <span class="absolute right-3.5 text-gold/60 pointer-events-none">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <span class="absolute right-4 text-gold/60 pointer-events-none">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="11" cy="11" r="8"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
@@ -21,8 +22,8 @@
         (input)="onSearchInput($event)"
         (focus)="onSearchFocus()"
         (keydown)="onKeyDown($event)"
-        placeholder="ابحث عن سورة بالاسم..."
-        class="w-full pr-10 pl-10 py-2.5 rounded-xl border border-gold/20 bg-white dark:bg-charcoal theme-text font-bold text-sm focus:border-gold focus:outline-none transition-colors"
+        placeholder="ابحث عن سورة بالاسم (مثل: البقرة، الكهف)..."
+        class="w-full pr-12 pl-12 py-3.5 rounded-2xl border-2 border-gold/15 bg-white/90 dark:bg-charcoal/90 theme-text font-black text-sm md:text-base focus:border-gold focus:ring-4 focus:ring-gold/10 focus:outline-none transition-all placeholder:text-gray-400 dark:placeholder:text-gray-500 backdrop-blur-md"
       />
 
       <!-- Close/Clear Icon if query exists -->
@@ -30,10 +31,10 @@
         *ngIf="searchQuery().length > 0"
         type="button"
         (click)="searchQuery.set(''); closeSuggestions()"
-        class="absolute left-3.5 p-1 rounded-lg text-gold/40 hover:text-gold hover:bg-gold/5 cursor-pointer"
+        class="absolute left-4 p-1 rounded-lg text-gold/40 hover:text-gold hover:bg-gold/10 cursor-pointer transition-colors"
         aria-label="مسح البحث"
       >
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
           <line x1="18" y1="6" x2="6" y2="18"></line>
           <line x1="6" y1="6" x2="18" y2="18"></line>
         </svg>
@@ -45,10 +46,10 @@
       *ngIf="suggestionsOpen()"
       id="surah-suggestions-list"
       role="listbox"
-      class="absolute top-full right-0 left-0 mt-1.5 max-h-[220px] overflow-y-auto bg-white dark:bg-charcoal border border-gold/15 dark:border-gold/5 rounded-2xl shadow-xl z-[999] py-1.5 scroll-region"
+      class="absolute top-full right-0 left-0 mt-2 max-h-[260px] overflow-y-auto bg-white dark:bg-charcoal border border-gold/20 rounded-2xl shadow-2xl z-[999] py-2 scroll-region"
     >
-      <div *ngIf="filteredSurahs().length === 0" class="px-4 py-3 text-center text-xs font-bold theme-text-muted">
-        لا توجد سورة مطابقة
+      <div *ngIf="filteredSurahs().length === 0" class="px-4 py-4 text-center text-sm font-bold theme-text-muted">
+        لا توجد سورة مطابقة لهذا الاسم
       </div>
 
       <button
@@ -58,64 +59,137 @@
         [attr.aria-selected]="activeSuggestionIndex() === i"
         [id]="'suggestion-item-' + i"
         (click)="selectSurah(surah)"
-        class="w-full text-right px-4 py-2 text-xs md:text-sm font-bold theme-text flex items-center justify-between border-b border-gold/5 last:border-b-0 cursor-pointer transition-colors"
+        class="w-full text-right px-5 py-3 text-sm md:text-base font-bold theme-text flex items-center justify-between border-b border-gold/5 last:border-b-0 cursor-pointer transition-all duration-200"
         [ngClass]="{
-          'bg-gold/5 dark:bg-gold/10': activeSuggestionIndex() === i,
-          'hover:bg-gold/5 dark:hover:bg-gold/5': activeSuggestionIndex() !== i,
+          'bg-gold/10 dark:bg-gold/15 pl-4': activeSuggestionIndex() === i,
+          'hover:bg-gold/5 dark:hover:bg-gold/10 hover:pl-4': activeSuggestionIndex() !== i,
           'suggestion-item': true,
           'active-hover': activeSuggestionIndex() === i
         }"
       >
         <div class="flex flex-col">
-          <span class="font-black text-xs md:text-sm" [ngClass]="{'text-gold': isItemSelected(surah.id)}">
+          <span class="font-black text-sm md:text-base transition-colors" [ngClass]="{'text-gold': isItemSelected(surah.id)}">
             {{ surah.name }}
           </span>
-          <span class="text-4xs theme-text-muted mt-0.5">{{ surah.subtitle }}</span>
+          <span class="text-3xs md:text-2xs theme-text-muted mt-1">{{ surah.subtitle }}</span>
         </div>
         
-        <span *ngIf="isItemSelected(surah.id)" class="text-gold text-3xs font-black">
+        <span *ngIf="isItemSelected(surah.id)" class="text-gold text-2xs font-black bg-gold/10 px-2 py-1 rounded-md">
           ✓ محددة
         </span>
       </button>
     </div>
   </div>
 
-  <!-- Surah Grid List -->
-  <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-    <button 
-      *ngFor="let surah of surahList"
-      type="button"
-      [id]="'surah-card-' + surah.id"
-      (click)="onToggleSurah.emit(surah)"
-      class="surah-card-item flex items-center justify-between p-3.5 rounded-2xl border text-right transition-all duration-300 cursor-pointer active:scale-98 select-none focus-visible:outline-gold"
-      [ngClass]="{
-        'bg-gold/5 dark:bg-gold/10 border-gold/45 shadow-sm': isItemSelected(surah.id),
-        'bg-white/40 dark:bg-charcoal/40 border-gold/10 hover:border-gold/25': !isItemSelected(surah.id)
-      }"
-      [attr.aria-checked]="isItemSelected(surah.id)"
-      role="checkbox"
-    >
-      <div class="flex flex-col">
-        <span class="text-xs font-black theme-text" [ngClass]="{'text-gold dark:text-gold': isItemSelected(surah.id)}">
-          {{ surah.name }}
-        </span>
-        <span class="text-4xs font-bold theme-text-muted mt-0.5">
-          {{ surah.subtitle }}
-        </span>
+  <!-- Selected Surahs Chips (Inline) -->
+  <div *ngIf="selectedItems.length > 0" class="w-full max-w-xl mx-auto flex flex-col gap-2.5 animate-fade-in p-4 rounded-2xl bg-white/50 dark:bg-charcoal/50 border border-gold/20 shadow-sm">
+    <p class="text-xs font-black theme-text border-b border-gold/10 pb-2 flex justify-between items-center">
+      <span>السور التي حددتها ({{ selectedItems.length }})</span>
+      <span class="text-gold text-3xs font-extrabold px-2 py-0.5 rounded-full bg-gold/10">يمكنك المتابعة الآن</span>
+    </p>
+    <div class="flex flex-wrap gap-2 mt-1 max-h-[160px] overflow-y-auto pr-1">
+      <div *ngFor="let s of selectedItems" class="flex items-center gap-1.5 py-1.5 pl-2 pr-3.5 rounded-full bg-gold border border-gold-dark text-white text-xs font-bold shadow-md transform hover:-translate-y-0.5 transition-all">
+        <span>{{ s.name }}</span>
+        <button type="button" (click)="onToggleSurah.emit(s)" class="hover:bg-white/30 p-1 rounded-full transition-colors cursor-pointer" aria-label="إزالة">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
       </div>
-      
-      <!-- Circular Toggle Indicator -->
-      <div 
-        class="w-5 h-5 rounded-full flex items-center justify-center border transition-all duration-200"
+    </div>
+  </div>
+
+  <!-- Quick Suggestions / Popular (Shown when list is closed) -->
+  <div *ngIf="!showAllSurahs()" class="flex flex-col gap-4 mt-2 animate-fade-in text-center max-w-xl mx-auto">
+    <p class="text-xs font-bold theme-text-muted">أو اختر سريعاً من السور الشائعة:</p>
+    <div class="flex flex-wrap justify-center gap-2.5">
+      <button 
+        *ngFor="let s of popularSurahs" 
+        type="button"
+        (click)="onToggleSurah.emit(s)" 
         [ngClass]="{
-          'bg-gold border-gold text-white shadow-goldGlow': isItemSelected(surah.id),
-          'border-gold/30 bg-transparent': !isItemSelected(surah.id)
+          'bg-gold text-white border-gold shadow-md': isItemSelected(s.id),
+          'bg-white/80 dark:bg-charcoal/80 text-gold border-gold/20 hover:bg-gold/10 hover:border-gold/40': !isItemSelected(s.id)
         }"
+        class="py-2 px-4 rounded-xl border text-xs font-extrabold transition-all duration-200 cursor-pointer active:scale-95"
       >
-        <svg *ngIf="isItemSelected(surah.id)" class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-        </svg>
-      </div>
-    </button>
+        <div class="flex items-center gap-2">
+          <span>{{ s.name }}</span>
+          <svg *ngIf="isItemSelected(s.id)" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+        </div>
+      </button>
+    </div>
+    
+    <div class="mt-4 flex justify-center">
+      <button 
+        type="button"
+        (click)="showAllSurahs.set(true)" 
+        class="flex items-center gap-2 text-xs font-black text-gold hover:text-gold-hover transition-colors py-2 px-4 rounded-lg hover:bg-gold/5 cursor-pointer"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>
+        استعراض جميع سور القرآن (١١٤ سورة)
+      </button>
+    </div>
+  </div>
+
+  <!-- Full Surah Grid List (Only show if showAllSurahs is true) -->
+  <div *ngIf="showAllSurahs()" class="animate-fade-in mt-2 flex flex-col gap-4 w-full">
+    <div class="flex justify-between items-center px-2">
+      <h3 class="text-sm font-black theme-text">فهرس سور القرآن الكريم</h3>
+      <button 
+        type="button"
+        (click)="showAllSurahs.set(false)" 
+        class="text-xs font-bold text-red-500 hover:bg-red-500/10 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        إغلاق الفهرس
+      </button>
+    </div>
+    
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+      <button 
+        *ngFor="let surah of surahList"
+        type="button"
+        [id]="'surah-card-' + surah.id"
+        (click)="onToggleSurah.emit(surah)"
+        class="surah-card-item flex items-center justify-between p-3.5 rounded-2xl border text-right transition-all duration-300 cursor-pointer active:scale-98 select-none focus-visible:outline-gold"
+        [ngClass]="{
+          'bg-gold/5 dark:bg-gold/10 border-gold/45 shadow-sm': isItemSelected(surah.id),
+          'bg-white/40 dark:bg-charcoal/40 border-gold/10 hover:border-gold/25': !isItemSelected(surah.id)
+        }"
+        [attr.aria-checked]="isItemSelected(surah.id)"
+        role="checkbox"
+      >
+        <div class="flex flex-col">
+          <span class="text-xs font-black theme-text" [ngClass]="{'text-gold dark:text-gold': isItemSelected(surah.id)}">
+            {{ surah.name }}
+          </span>
+          <span class="text-4xs font-bold theme-text-muted mt-0.5">
+            {{ surah.subtitle }}
+          </span>
+        </div>
+        
+        <!-- Circular Toggle Indicator -->
+        <div 
+          class="w-5 h-5 rounded-full flex items-center justify-center border transition-all duration-200"
+          [ngClass]="{
+            'bg-gold border-gold text-white shadow-goldGlow': isItemSelected(surah.id),
+            'border-gold/30 bg-transparent': !isItemSelected(surah.id)
+          }"
+        >
+          <svg *ngIf="isItemSelected(surah.id)" class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+      </button>
+    </div>
+    
+    <div class="text-center mt-4 mb-2">
+      <button 
+        type="button"
+        (click)="showAllSurahs.set(false)" 
+        class="py-2.5 px-6 rounded-xl border border-gold text-gold font-bold hover:bg-gold hover:text-white transition-colors cursor-pointer"
+      >
+        إخفاء الفهرس الكامل
+      </button>
+    </div>
   </div>
 </div>

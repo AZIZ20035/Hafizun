@@ -1,7 +1,7 @@
 <header #headerRef class="fixed inset-x-0 z-50 flex justify-center px-4 transition-all duration-500"
   [class.top-4]="pastHero()" [class.top-6]="!pastHero()">
   <nav
-    class="w-full max-w-5xl flex items-center justify-between px-6 py-4 rounded-[2rem] border transition-all duration-500"
+    class="relative w-full max-w-5xl flex items-center justify-between px-6 py-4 rounded-[2rem] border transition-all duration-500"
     [ngClass]="pastHero()
       ? 'bg-white/85 dark:bg-charcoal/85 backdrop-blur-2xl border-gold-500/15 dark:border-gold-500/10 shadow-[0_2px_20px_rgba(0,0,0,0.07),0_0_0_1px_rgba(212,175,55,0.06)]'
       : 'bg-black/25 backdrop-blur-md border-white/20 shadow-[0_8px_32px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.1)]'"
@@ -17,8 +17,8 @@
           [ngClass]="pastHero() ? 'text-gold-600 dark:text-gold-400' : 'text-gold-400'">AI</span></span>
     </a>
 
-    <!-- ── Desktop nav links ── -->
-    <div class="hidden md:flex items-center gap-8 text-sm font-semibold transition-colors duration-500"
+    <!-- ── Desktop nav links (truly centered in the bar) ── -->
+    <div class="hidden md:flex absolute left-1/2 -translate-x-1/2 items-center gap-8 text-sm font-semibold transition-colors duration-500"
       [ngClass]="pastHero() ? 'text-charcoal/60 dark:text-white/70' : 'text-white/85'">
       <a routerLink="/" fragment="about-us" class="relative py-1 transition-colors group"
         [ngClass]="pastHero() ? 'hover:text-gold-600 dark:hover:text-gold-400' : 'hover:text-gold-300'">
@@ -45,9 +45,6 @@
 
     <!-- ── Desktop CTA ── -->
     <div class="hidden md:flex items-center gap-4">
-      <a routerLink="/auth/login" class="text-sm font-semibold transition-colors duration-500"
-        [ngClass]="pastHero() ? 'text-charcoal/70 hover:text-charcoal dark:text-white/70 dark:hover:text-white' : 'text-white/75 hover:text-white'">تسجيل
-        الدخول</a>
       <a routerLink="/auth/register"
         class="rounded-full px-6 py-2.5 text-sm font-bold text-charcoal hover:scale-105 transition-all" [ngClass]="pastHero()
           ? 'bg-gold-500 hover:bg-gold-400 shadow-md'
@@ -121,7 +118,6 @@
         </svg>
       </button>
 
-      <a routerLink="/auth/login" (click)="closeMenu()" class="hover:text-white transition-colors">تسجيل الدخول</a>
       <a routerLink="/auth/register" (click)="closeMenu()"
         class="rounded-full bg-gold-500 py-3 font-bold text-charcoal hover:bg-gold-400 transition-colors shadow-lg">
         أنشئ خطة مجانية

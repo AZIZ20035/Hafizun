@@ -1,13 +1,17 @@
-import { Component, inject, computed } from '@angular/core';
+import { Component, AfterViewInit, OnDestroy, inject, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterOutlet, RouterLink, NavigationEnd } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs/operators';
+import { Subscription } from 'rxjs';
 import { ThemeService } from '@core/services/theme.service';
+import { AuthService } from '@core/services/auth.service';
+import { OnboardingService } from '@features/onboarding/services/onboarding.service';
+import { OnboardingTourOverlayComponent } from '@features/onboarding/components/onboarding-tour-overlay/onboarding-tour-overlay.component';
 import { PlanWizardStateService } from '../../services/plan-wizard-state.service';
 import { trigger, transition, style, query, animate, group } from '@angular/animations';
 import { CustomGoalDialogComponent } from '../custom-goal-dialog/custom-goal-dialog.component';
-import { PlanScheduleGuidanceComponent } from '../plan-schedule-guidance/plan-schedule-guidance.component';
+import { PlanPreviewCardComponent } from '../plan-preview-card/plan-preview-card.component';
 
 export const slideInAnimation = trigger('routeAnimations', [
   transition(':increment', [
@@ -63,18 +67,30 @@ export const slideInAnimation = trigger('routeAnimations', [
 @Component({
   selector: 'app-plan-wizard-shell',
   standalone: true,
-  imports: [CommonModule, RouterOutlet, RouterLink, CustomGoalDialogComponent, PlanScheduleGuidanceComponent],
+  imports: [
+    CommonModule,
+    RouterOutlet,
+    RouterLink,
+    CustomGoalDialogComponent,
+    PlanPreviewCardComponent,
+    OnboardingTourOverlayComponent,
+  ],
   templateUrl: './plan-wizard-shell.component.html',
   styleUrl: './plan-wizard-shell.component.css',
   animations: [slideInAnimation]
 })
-export class PlanWizardShellComponent {
+export class PlanWizardShellComponent implements AfterViewInit, OnDestroy {
   readonly router = inject(Router);
   readonly themeService = inject(ThemeService);
   readonly stateService = inject(PlanWizardStateService);
+  private readonly onboarding = inject(OnboardingService);
+  private readonly auth = inject(AuthService);
   readonly currentYear = new Date().getFullYear();
 
-  // Get current active route name
+  private navSub?: Subscription;
+  private tourStarted = false;
+  readonly showLeaveConfirm = signal(false);
+
   private readonly routerEvents = toSignal(
     this.router.events.pipe(
       filter((event) => event instanceof NavigationEnd),
@@ -83,7 +99,6 @@ export class PlanWizardShellComponent {
     { initialValue: this.router.url }
   );
 
-  // Compute active step index for animations and stepper styling
   readonly currentRouteName = computed(() => {
     const url = this.routerEvents();
     if (url.includes('/previous-memorization')) return 'previous-memorization';
@@ -107,8 +122,6 @@ export class PlanWizardShellComponent {
     }
   });
 
-  // Calculate status of the four step markers
-  // Status: 'completed' | 'current' | 'upcoming'
   readonly step1Status = computed<'completed' | 'current' | 'upcoming'>(() => {
     const routeName = this.currentRouteName();
     if (routeName === 'goal') return 'current';
@@ -135,24 +148,54 @@ export class PlanWizardShellComponent {
     return 'upcoming';
   });
 
-  // Check if back button is visible (visible on steps 2, 3, 4)
-  readonly canGoBack = computed(() => {
-    return this.currentRouteName() !== 'goal';
-  });
+  ngAfterViewInit(): void {
+    this.navSub = this.router.events
+      .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
+      .subscribe(() => this.tryStartPlanTour());
 
-  // Handle back button click
-  goBack() {
-    const current = this.currentRouteName();
-    if (current === 'rhythm') {
-      this.router.navigate(['/plans/create/goal']);
-    } else if (current === 'pace') {
-      this.router.navigate(['/plans/create/rhythm']);
-    } else if (current === 'previous-memorization') {
-      if (this.stateService.draft().goal === 'review-only') {
-        this.router.navigate(['/plans/create/goal']);
-      } else {
-        this.router.navigate(['/plans/create/pace']);
-      }
+    this.tryStartPlanTour();
+  }
+
+  ngOnDestroy(): void {
+    this.navSub?.unsubscribe();
+    if (this.onboarding.tourKind() === 'plan-wizard' && this.onboarding.isTourActive()) {
+      this.onboarding.stopTour();
     }
+  }
+
+  requestLeaveToHome(): void {
+    if (this.stateService.hasDraftProgress()) {
+      this.showLeaveConfirm.set(true);
+      return;
+    }
+    this.leaveToHome();
+  }
+
+  cancelLeave(): void {
+    this.showLeaveConfirm.set(false);
+  }
+
+  confirmLeaveAndDiscard(): void {
+    this.showLeaveConfirm.set(false);
+    this.stateService.resetWizard();
+    this.leaveToHome();
+  }
+
+  private leaveToHome(): void {
+    this.router.navigate(['/app/plans']);
+  }
+
+  private tryStartPlanTour(): void {
+    if (this.onboarding.isTourActive()) return;
+
+    const pending = this.onboarding.consumePendingTour('plan-wizard');
+    const userId = this.auth.currentUser()?.id;
+    const auto = !this.tourStarted && this.onboarding.shouldAutoShow(userId, 'plan-wizard');
+
+    if (!pending && !auto) return;
+
+    this.tourStarted = true;
+    // Wait for goal step + preview to paint before measuring targets
+    setTimeout(() => this.onboarding.startTour('plan-wizard'), 220);
   }
 }
