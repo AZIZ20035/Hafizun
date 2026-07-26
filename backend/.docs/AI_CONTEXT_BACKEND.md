@@ -2,7 +2,7 @@
 
 > **Purpose:** Primary AI-readable reference for the Hafizun backend. Read this before starting any backend task. Do not rewrite from assumptions — use the codebase as truth.
 >
-> **Last inspected:** 2026-07-23 | **Runtime:** .NET 10 / ASP.NET Core Minimal APIs
+> **Last inspected:** 2026-07-26 | **Runtime:** .NET 10 / ASP.NET Core Minimal APIs
 
 ---
 
@@ -24,8 +24,8 @@ Hafizun is an Arabic Quran memorization-planning app. The backend is a RESTful A
 | Authentication (register, login, refresh, logout, forgot/reset password, email confirm) | Implemented |
 | Google OAuth (login + register flow) | Implemented |
 | Quran metadata serving | Implemented |
-| Plan creation (custom plan with sessions + review tasks) | Implemented |
-| Get all plans / get plan details | Empty stubs (no handler code) |
+| Plan creation (custom plan with sessions + review tasks under PlanManagement/Plan) | Implemented |
+| Get all plans / get plan details (read endpoints under PlanManagement/Plan) | Implemented |
 | Weekly review task regeneration (Hangfire) | Implemented |
 
 ---
@@ -72,15 +72,16 @@ Hafizun is an Arabic Quran memorization-planning app. The backend is a RESTful A
 
 ```
 Features/
-  Plans/
-    CreatePlan/
-      CreatePlanRequest.cs       ← HTTP body DTO
-      CreatePlanCommand.cs       ← MediatR command + PageRangeInput + CreatePlanResult
-      CreatePlanValidator.cs     ← AbstractValidator<CreatePlanCommand>
-      CreatePlanHandler.cs       ← IRequestHandler<CreatePlanCommand, CreatePlanResult>
-      CreatePlanOrchestrator.cs  ← 3-step orchestrator (not MediatR handler)
-      CreatePlanEndpoint.cs      ← IEndpoint, maps POST /api/plans
-      CreatePlanResponse.cs      ← HTTP response DTO
+  PlanManagement/
+    Plan/
+      CreatePlan/
+        CreatePlanRequest.cs       ← HTTP body DTO
+        CreatePlanCommand.cs       ← MediatR command + PageRangeInput + CreatePlanResult
+        CreatePlanValidator.cs     ← AbstractValidator<CreatePlanCommand>
+        CreatePlanHandler.cs       ← IRequestHandler<CreatePlanCommand, CreatePlanResult>
+        CreatePlanOrchestrator.cs  ← 3-step orchestrator (not MediatR handler)
+        CreatePlanEndpoint.cs      ← IEndpoint, maps POST /api/plans
+        CreatePlanResponse.cs      ← HTTP response DTO
 ```
 
 Auth features follow a simpler pattern: `Command → Handler → Endpoint` (no orchestrator).
@@ -113,16 +114,17 @@ src/Hafizun/Hafizun/
 │   │                                  ResendConfirmationEmail, ForgotPassword, ResetPassword
 │   ├── OAuth/Google/              ← GoogleLogin, GoogleLoginCallback, GoogleRegister,
 │   │                                  GoogleRegisterCallback, Exchange
+│   ├── Profile/                   ← ViewProfile, EditProfile, ChangeProfilePhoto endpoints
 │   ├── Quran/GetMetadata/         ← GetMetadataEndpoint (anonymous GET /api/quran/metadata)
-	Profile/                   -> ViewProfile, EditProfile, ChangeProfilePhoto endpoints
-│   ├── Plans/
-│   │   ├── CreatePlan/            ← Full slice (7 files)
-│   │   ├── GetAllPlans/           ← Full slice (4 files) — GET /api/plans
-│   │   ├── GetPlanDetails/        ← Full slice (6 files) — GET /api/plans/{id}
+│   ├── PlanManagement/
+│   │   ├── Plan/
+│   │   │   ├── CreatePlan/        ← Full slice (7 files) — POST /api/plans
+│   │   │   ├── GetAllPlans/       ← Full slice (4 files) — GET /api/plans
+│   │   │   └── GetPlanDetails/    ← Full slice (6 files) — GET /api/plans/{id}
 │   │   ├── PlanMemorizationSession/Commands/ ← CreateMemorizationSessionCommand/Handler
 │   │   ├── PlanMemorizationSession/GetByPlanId/ ← GetPlanMemorizationSessionsQuery/Handler/Response
 │   │   ├── PlanReviewTask/Distant/ ← CreateReviewTaskCommand/Handler,
-│   │   │                                   GenerateWeeklyTasksOrchestrator, WeeklyTasksJob
+│   │   │                           GenerateWeeklyTasksOrchestrator, WeeklyTasksJob
 │   │   └── PlanReviewTask/GetByPlanId/ ← GetPlanReviewTasksQuery/Handler/Response
 │   └── CheckHealth/               ← (health check endpoint)
 ├── Persistence/
@@ -360,6 +362,7 @@ enum ReviewType     { NearReview, FarReview }
 
 ### Notable Design Decisions
 
+- **Feature & Namespace Architecture (`PlanManagement`):** The plan domain is organized under `Hafizun.Features.PlanManagement`. Core HTTP-facing plan slices (`CreatePlan`, `GetAllPlans`, `GetPlanDetails`) live under the `Plan/` subfolder (`Hafizun.Features.PlanManagement.Plan.*`), while cross-cutting supporting domains (`PlanMemorizationSession` and `PlanReviewTask`) reside directly under `PlanManagement/` as internal supporting orchestration and Hangfire jobs. Inside `CreatePlanHandler`, `Plan` domain entity instantiation is fully qualified (`new Hafizun.Domain.Entities.Plan`) to avoid namespace conflict with the `Plan` subfolder name.
 - `Plan.MemorizationPageNumbers` stores the **resolved** page list (after expanding Surah/Juz inputs). The original `SurahIds` and `JuzNumbers` are also stored separately as audit data.
 - `Plan.ReviewPageNumbers` is used both at creation time (passed to `CreateReviewTaskHandler`) and at Hangfire job time (`GenerateWeeklyTasksOrchestrator` reads `plan.ReviewPageNumbers` to regenerate tasks).
 - There is **no `PlanSelection` entity** in the codebase — a prior design concept, not implemented.
@@ -630,10 +633,10 @@ Full `Juz` and `Surah` entity fields are returned (no projection). Frontend maps
 
 ### ✅ RESOLVED: `GetAllPlans` and `GetPlanDetails` implemented
 
-Both features are now fully implemented under `Features/Plans/GetAllPlans/` and `Features/Plans/GetPlanDetails/`.
-Supporting internal queries live under `PlanMemorizationSession/GetByPlanId/` and `PlanReviewTask/GetByPlanId/`.
+Both features are fully implemented under `Features/PlanManagement/Plan/GetAllPlans/` and `Features/PlanManagement/Plan/GetPlanDetails/`.
+Supporting internal queries live directly under `Features/PlanManagement/PlanMemorizationSession/GetByPlanId/` and `Features/PlanManagement/PlanReviewTask/GetByPlanId/`.
 
-**Status:** Implemented (2026-07-25).
+**Status:** Implemented and Refactored into PlanManagement namespace (2026-07-26).
 
 ### ?? `NearReview` task type is unreachable
 
@@ -756,8 +759,8 @@ The 5-subfolder OAuth flow (`Exchange`, `GoogleLogin`, `GoogleLoginCallback`, `G
 | Session distribution algorithm | ? Implemented | Page-count-driven, remainder to earliest |
 | Review task creation (7 FarReview) | ? Implemented | Hardcoded 7 tasks |
 | Weekly review task regeneration (Hangfire) | ? Implemented | Midnight EGY time |
-| GET /api/plans (list user plans) | ✅ Implemented | `GetAllPlans` slice — JWT Bearer, returns summary list |
-| GET /api/plans/{id} (plan details) | ✅ Implemented | `GetPlanDetails` slice — JWT Bearer, orchestrated response |
+| GET /api/plans (list user plans) | ✅ Implemented | `GetAllPlans` slice under PlanManagement/Plan — JWT Bearer, returns summary list |
+| GET /api/plans/{id} (plan details) | ✅ Implemented | `GetPlanDetails` slice under PlanManagement/Plan — JWT Bearer, orchestrated response |
 | NearReview task type | ? Not implemented | Enum exists, never assigned |
 | Day-of-week assignment to sessions | ? Not implemented | Backend stores days list, sessions have no day field |
 | Plan update/edit | ? Not planned | No endpoint or handler |
@@ -767,7 +770,7 @@ The 5-subfolder OAuth flow (`Exchange`, `GoogleLogin`, `GoogleLoginCallback`, `G
 | CORS for production | ?? Needs work | Hardcoded localhost:4200 |
 | Connection string security | ?? Risk | Plaintext SQL credentials in appsettings.json |
 | Hangfire dashboard auth | ?? Dev only | No auth guard |
-| GetAllPlans / GetPlanDetails contracts | ?? Frontend-dependent | Must be designed with frontend |
+| GetAllPlans / GetPlanDetails contracts | ✅ Implemented | Established under PlanManagement/Plan |
 
 ---
 
@@ -779,15 +782,15 @@ This file is a **living backend reference**. It becomes harmful if left stale.
 
 | Change | Section(s) to update |
 |---|---|
-| New endpoint added | �4 Structure, �5 Lifecycle, �11 Contracts, �14 Status Map |
-| Endpoint contract changed | �11 Contracts, �9 if plan-related |
-| Business rule added or modified | �10 Business Rules |
-| New entity or field added | �6 Persistence, �8 Plan Domain |
-| Mismatch resolved | Remove from �12, update �14 Status Map |
-| Feature completed (was partial) | Update �14 Status Map from ?? to ? |
-| Security issue fixed | Update �12 and �13 |
-| New background job added | �5 Lifecycle, �14 Status Map |
-| Auth behavior changed | �7 Authentication |
+| New endpoint added | 4 Structure, 5 Lifecycle, 11 Contracts, 14 Status Map |
+| Endpoint contract changed | 11 Contracts, 9 if plan-related |
+| Business rule added or modified | 10 Business Rules |
+| New entity or field added | 6 Persistence, 8 Plan Domain |
+| Mismatch resolved | Remove from 12, update 14 Status Map |
+| Feature completed (was partial) | Update 14 Status Map |
+| Security issue fixed | Update 12 and 13 |
+| New background job added | 5 Lifecycle, 14 Status Map |
+| Auth behavior changed | 7 Authentication |
 
 **Who updates:** The person (human or AI agent) completing the task is responsible for updating the relevant sections before marking the task done.
 
@@ -811,14 +814,15 @@ Persistence/Configurations/             ? EF column mappings (JSON columns!)
 ### Critical feature slices
 
 ```
-Features/Plans/CreatePlan/              ? most complex feature � read all 7 files
-Features/Plans/PlanMemorizationSession/Commands/   ? session distribution
-Features/Plans/PlanReviewTask/Distant/Commands/    ? review task creation
-Features/Plans/PlanReviewTask/Distant/             ? Hangfire weekly job
-Features/Authentication/Login/          ? reference for auth flow pattern
-Features/Quran/GetMetadata/             ? reference for simple read endpoint
-Features/Profile/                       -> reference for profile and file upload endpoints
-	Profile/                   -> ViewProfile, EditProfile, ChangeProfilePhoto endpoints
+Features/PlanManagement/Plan/CreatePlan/                  - most complex feature — read all 7 files
+Features/PlanManagement/Plan/GetAllPlans/                 - list user plans read slice
+Features/PlanManagement/Plan/GetPlanDetails/              - plan details read slice
+Features/PlanManagement/PlanMemorizationSession/Commands/ - session distribution
+Features/PlanManagement/PlanReviewTask/Distant/Commands/  - review task creation
+Features/PlanManagement/PlanReviewTask/Distant/           - Hangfire weekly job
+Features/Authentication/Login/                            - reference for auth flow pattern
+Features/Quran/GetMetadata/                               - reference for simple read endpoint
+Features/Profile/                                         - reference for profile and file upload endpoints
 ```
 
 ### Important DbContexts
@@ -848,7 +852,7 @@ Features/Profile/                       -> reference for profile and file upload
 | Two `SaveChangesAsync` in plan creation | This is intentional � Plan.Id needed before sessions/tasks |
 | CORS in production | Update `FrontendPolicy` origins before deploying |
 | `NearReview` assumed to work | It is defined but never created |
-| `GetAllPlans`/`GetPlanDetails` assumed to work | They are empty stubs |
+| Type ambiguity between Plan entity and Plan folder | In PlanManagement/Plan slices, instantiate the domain entity via fully-qualified Hafizun.Domain.Entities.Plan |
 
 ### Sections to update after changes
 
