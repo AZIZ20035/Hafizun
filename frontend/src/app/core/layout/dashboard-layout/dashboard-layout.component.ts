@@ -32,6 +32,9 @@ export class DashboardLayoutComponent implements OnInit, AfterViewInit, OnDestro
 
   ngOnInit() {
     this.currentHijriDate = this.generateHijriDate();
+    // Load profile (incl. avatar) as soon as the dashboard shell mounts,
+    // so the sidebar avatar does not wait for visiting /app/profile.
+    this.profileService.fetchProfile();
     this.navSub = this.router.events
       .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
       .subscribe(() => this.tryStartPendingTour());
@@ -46,9 +49,9 @@ export class DashboardLayoutComponent implements OnInit, AfterViewInit, OnDestro
   }
 
   private tryStartPendingTour(): void {
-    if (!this.onboarding.consumePendingTour()) return;
+    if (!this.onboarding.consumePendingTour('dashboard')) return;
     // Wait for bottom-nav / sidebar to paint before measuring targets
-    setTimeout(() => this.onboarding.startTour(), 160);
+    setTimeout(() => this.onboarding.startTour('dashboard'), 160);
   }
 
   private generateHijriDate(): string {
