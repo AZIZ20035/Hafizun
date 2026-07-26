@@ -21,9 +21,8 @@ using Hafizun.Features.Profile.ProfileDetails;
 using Hafizun.Features.Profile.ViewProfile;
 using Hafizun.Features.Quran.GetAyahs;
 using Hafizun.Features.Quran.GetSurahs;
-using Hafizun.Features.Recitation.EndSession;
+using Hafizun.Features.Recitation.Asr;
 using Hafizun.Features.Recitation.Hubs;
-using Hafizun.Features.Recitation.StartSession;
 using Hafizun.Persistence;
 using Hangfire;
 using MediatR;
@@ -61,6 +60,8 @@ namespace Hafizun
 
 			// register the options of emailSettings 
 			builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection(EmailSettings.SectionName));
+			builder.Services.Configure<RecitationAsrOptions>(
+				builder.Configuration.GetSection(RecitationAsrOptions.SectionName));
             builder.Services.AddScoped<IEmailService, SmtpEmailService>();
             builder.Services.AddScoped<IEmailConfirmationService, EmailConfirmationService>();
             builder.Services.AddScoped<ConfirmEmailHandler>();
@@ -120,13 +121,22 @@ namespace Hafizun
 			})
 			.AddGoogle(options =>
 			{
-				options.ClientId = Environment.GetEnvironmentVariable("GOOGLE_CLIENT_ID")
-					?? throw new InvalidOperationException("GOOGLE_CLIENT_ID is missing.");
+				//options.ClientId = Environment.GetEnvironmentVariable("GOOGLE_CLIENT_ID")
+				//	?? throw new InvalidOperationException("GOOGLE_CLIENT_ID is missing.");
 
-				options.ClientSecret = Environment.GetEnvironmentVariable("GOOGLE_CLIENT_SECRET")
-					?? throw new InvalidOperationException("GOOGLE_CLIENT_SECRET is missing.");
+				//options.ClientSecret = Environment.GetEnvironmentVariable("GOOGLE_CLIENT_SECRET")
+				//	?? throw new InvalidOperationException("GOOGLE_CLIENT_SECRET is missing.");
 
-				options.CallbackPath = "/signin-google";
+
+                options.ClientId = builder.Configuration["GOOGLE_CLIENT_ID"]
+                     ?? throw new InvalidOperationException("GOOGLE_CLIENT_ID is missing.");
+
+                options.ClientSecret = builder.Configuration["GOOGLE_CLIENT_SECRET"]
+                    ?? throw new InvalidOperationException("GOOGLE_CLIENT_SECRET is missing.");
+
+                options.CallbackPath = "/signin-google";
+
+                options.CallbackPath = "/signin-google";
 			});
 
 			builder.Services.AddMediatR(typeof(Program).Assembly);
@@ -148,8 +158,6 @@ namespace Hafizun
 			builder.Services.AddScoped<ChangeProfilePhotoHandler>();
 			builder.Services.AddScoped<GetSurahsHandler>();
 			builder.Services.AddScoped<GetAyahsHandler>();
-			builder.Services.AddScoped<StartSessionHandler>();
-			builder.Services.AddScoped<EndSessionHandler>();
             builder.Services.AddScoped<IJwtService, JwtService>();
             builder.Services.AddScoped<ITokenHasherService, TokenHasherService>();
 			builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
@@ -158,6 +166,7 @@ namespace Hafizun
 			builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 
             builder.Services.AddSingleton<IRecitationSessionStore, MemoryRecitationSessionStore>();
+			builder.Services.AddSingleton<IPythonAsrClientFactory, PythonAsrClientFactory>();
 
             // Hosted Services
             builder.Services.AddHostedService<RefreshTokenCleanupService>();
