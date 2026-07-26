@@ -16,19 +16,6 @@
   .wizard-main--preview-pad {
     padding-bottom: 1rem;
   }
-
-  /* Keep step content clear of the side preview card */
-  .wizard-outlet--with-preview {
-    margin-inline-start: auto;
-    margin-inline-end: auto;
-    padding-inline-start: 0;
-  }
-}
-
-@media (min-width: 1180px) {
-  .wizard-outlet--with-preview {
-    padding-inline-start: 2rem;
-  }
 }
 
 .shadow-goldGlow {

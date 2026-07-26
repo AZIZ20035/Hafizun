@@ -232,11 +232,10 @@
       <!-- Live plan preview: side card (desktop) / sticky strip (mobile) -->
       <app-plan-preview-card *ngIf="!stateService.customGoalOverlayOpen()"></app-plan-preview-card>
 
-      <!-- Animated Routing Outlet Wrapper (offset on desktop for side preview) -->
+      <!-- Animated Routing Outlet Wrapper -->
       <div
         [@routeAnimations]="routeAnimationValue()"
         class="wizard-outlet w-full max-w-3xl mx-auto flex-1 transition-all duration-300"
-        [class.wizard-outlet--with-preview]="!stateService.customGoalOverlayOpen()"
       >
         <router-outlet #outlet="outlet"></router-outlet>
       </div>
