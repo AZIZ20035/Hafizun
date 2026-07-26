@@ -1,0 +1,179 @@
+<aside
+  class="plan-preview"
+  dir="rtl"
+  aria-label="معاينة الخطة"
+  [class.plan-preview--collapsed]="isCollapsed()"
+  [class.plan-preview--dragging]="isDragging()"
+  [style]="cardStyle()"
+>
+  <!-- ╔══════════════════════════════════════╗ -->
+  <!-- ║  Desktop floating card               ║ -->
+  <!-- ╚══════════════════════════════════════╝ -->
+  <div class="plan-preview__card plan-preview__card--panel" data-tour="plan-preview">
+    <div class="plan-preview__glow" aria-hidden="true"></div>
+
+    <!-- ── Drag handle / Header ── -->
+    <header
+      class="plan-preview__header plan-preview__drag-handle"
+      (mousedown)="onDragMouseDown($event)"
+      (touchstart)="onDragTouchStart($event)"
+    >
+      <!-- Icon -->
+      <div class="plan-preview__icon" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="16" y1="13" x2="8" y2="13"></line>
+          <line x1="16" y1="17" x2="8" y2="17"></line>
+        </svg>
+      </div>
+
+      <!-- Title block -->
+      <div class="plan-preview__titles">
+        <h3 class="plan-preview__title">معاينة خطتك</h3>
+        <p class="plan-preview__subtitle" *ngIf="!isCollapsed()">تتحدّث مع كل اختيار</p>
+
+        <!-- Collapsed summary line -->
+        <p class="plan-preview__collapsed-info" *ngIf="isCollapsed()">
+          <span *ngIf="planName(); else noName">{{ planName() }}</span>
+          <ng-template #noName><span class="plan-preview__collapsed-empty">خطة جديدة</span></ng-template>
+          <span *ngIf="goalLabel()"> · {{ goalLabel() }}</span>
+        </p>
+      </div>
+
+      <!-- Progress badge -->
+      <span
+        class="plan-preview__badge"
+        [attr.aria-label]="'اكتمال ' + filledCount() + ' من ' + totalSlots()"
+      >{{ filledCount() }}/{{ totalSlots() }}</span>
+
+      <!-- Drag grip dots -->
+      <span class="plan-preview__grip" aria-hidden="true">
+        <span></span><span></span><span></span>
+        <span></span><span></span><span></span>
+      </span>
+
+      <!-- Collapse / expand toggle -->
+      <button
+        type="button"
+        class="plan-preview__toggle"
+        (click)="toggleCollapse()"
+        [attr.aria-label]="isCollapsed() ? 'توسيع المعاينة' : 'طي المعاينة'"
+        aria-live="polite"
+      >
+        <svg
+          width="14" height="14"
+          viewBox="0 0 24 24"
+          fill="none" stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="plan-preview__toggle-icon"
+          [class.plan-preview__toggle-icon--open]="!isCollapsed()"
+        >
+          <!-- Chevron up when expanded, down when collapsed -->
+          <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+      </button>
+    </header>
+
+    <!-- ── Expandable body ── -->
+    <div class="plan-preview__body" [class.plan-preview__body--collapsed]="isCollapsed()">
+      <dl class="plan-preview__rows">
+
+        <div class="plan-preview__row" [class.plan-preview__row--filled]="!!planName()">
+          <dt>اسم الخطة</dt>
+          <dd [class.plan-preview__placeholder]="!planName()">
+            {{ planName() || 'لم يُحدَّد بعد' }}
+          </dd>
+        </div>
+
+        <div class="plan-preview__row" [class.plan-preview__row--filled]="!!goalLabel()">
+          <dt>الهدف</dt>
+          <dd [class.plan-preview__placeholder]="!goalLabel()">
+            {{ goalLabel() || 'اختر هدفاً' }}
+          </dd>
+        </div>
+
+        <div
+          class="plan-preview__row"
+          [class.plan-preview__row--filled]="!!daysLabel()"
+          *ngIf="draft().goal !== 'review-only'"
+        >
+          <dt>الأيام</dt>
+          <dd [class.plan-preview__placeholder]="!daysLabel()">
+            <span>{{ daysLabel() || 'اختر أيام الحفظ' }}</span>
+            <span class="plan-preview__meta" *ngIf="daysDetail()">{{ daysDetail() }}</span>
+          </dd>
+        </div>
+
+        <div
+          class="plan-preview__row"
+          [class.plan-preview__row--filled]="!!paceLabel()"
+          *ngIf="draft().goal !== 'review-only'"
+        >
+          <dt>الورد</dt>
+          <dd [class.plan-preview__placeholder]="!paceLabel()">
+            {{ paceLabel() || 'حدد مقدار الجلسة' }}
+          </dd>
+        </div>
+
+        <div
+          class="plan-preview__row"
+          [class.plan-preview__row--filled]="!!estimate()"
+          *ngIf="draft().goal !== 'review-only'"
+        >
+          <dt>المدة المتوقعة</dt>
+          <dd [class.plan-preview__placeholder]="!estimate()">
+            {{ estimate()?.durationText || 'تظهر بعد اختيار الأيام والورد' }}
+          </dd>
+        </div>
+
+        <div
+          class="plan-preview__row"
+          [class.plan-preview__row--filled]="!!sessionsLabel()"
+          *ngIf="draft().goal !== 'review-only'"
+        >
+          <dt>الجلسات المتوقعة</dt>
+          <dd [class.plan-preview__placeholder]="!sessionsLabel()">
+            {{ sessionsLabel() || 'تظهر بعد اكتمال البيانات' }}
+          </dd>
+        </div>
+
+        <div class="plan-preview__row plan-preview__row--filled" *ngIf="draft().goal === 'review-only'">
+          <dt>نوع الخطة</dt>
+          <dd>مراجعة وتثبيت الحفظ</dd>
+        </div>
+
+      </dl>
+
+      <div class="plan-preview__highlight" *ngIf="highlightLine() as line">
+        <span class="plan-preview__highlight-dot" aria-hidden="true"></span>
+        <p>{{ line }}</p>
+      </div>
+
+      <p class="plan-preview__helper" *ngIf="helperText() as helper">{{ helper }}</p>
+    </div><!-- /body -->
+
+  </div><!-- /panel -->
+
+
+  <!-- ╔══════════════════════════════════════╗ -->
+  <!-- ║  Mobile sticky bottom strip         ║ -->
+  <!-- ╚══════════════════════════════════════╝ -->
+  <div class="plan-preview__strip" data-tour="plan-preview" [class.plan-preview__strip--rich]="!!highlightLine()">
+    <div class="plan-preview__strip-main">
+      <span class="plan-preview__strip-label">معاينة</span>
+      <span class="plan-preview__strip-name" [class.is-empty]="!planName()">
+        {{ planName() || 'خطة جديدة' }}
+      </span>
+      <span class="plan-preview__strip-sep" aria-hidden="true" *ngIf="goalLabel()">·</span>
+      <span class="plan-preview__strip-goal" *ngIf="goalLabel()">{{ goalLabel() }}</span>
+    </div>
+    <p class="plan-preview__strip-line" *ngIf="highlightLine() as line">{{ line }}</p>
+    <p class="plan-preview__strip-sessions" *ngIf="sessionsLabel()">{{ sessionsLabel() }} · الجلسات المتوقعة</p>
+    <p class="plan-preview__strip-helper" *ngIf="helperText() as helper">{{ helper }}</p>
+  </div>
+
+</aside>

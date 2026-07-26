@@ -1,5 +1,13 @@
 export type PlanGoal = 'complete-quran' | 'juz-amma' | 'review-only' | 'custom';
 
+/** Shared Arabic labels for plan goals (cards, preview, success). */
+export const PLAN_GOAL_LABELS: Record<PlanGoal, string> = {
+  'complete-quran': 'ختم القرآن',
+  'juz-amma': 'جزء عمّ',
+  'review-only': 'مراجعة فقط',
+  custom: 'ورد مخصص',
+};
+
 export type SessionPace = 1 | 2 | 3 | 'custom';
 
 export type QuranSelectionType = 'surah' | 'juz' | 'page-range';

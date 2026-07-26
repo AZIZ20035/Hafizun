@@ -10,6 +10,7 @@ import {
 import { AuthService } from '@core/services/auth.service';
 import { TokenService } from '@core/services/token.service';
 import { ThemeService } from '@core/services/theme.service';
+import { OnboardingService } from '@features/onboarding/services/onboarding.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ErrorCode, RegisterRequest } from '@shared/models/auth.model';
 import { passwordRulesValidator, passwordMatchValidator } from '@shared/validators/password.validators';
@@ -28,6 +29,7 @@ export class RegisterComponent implements OnInit {
   private readonly tokenService = inject(TokenService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly onboardingService = inject(OnboardingService);
 
   showPassword = signal<boolean>(false);
   showConfirmPassword = signal<boolean>(false);
@@ -68,7 +70,8 @@ export class RegisterComponent implements OnInit {
             this.errorMessage.set(res?.message || 'فشل التسجيل باستخدام Google.');
             return;
           }
-          this.router.navigate(['/plans/create/goal']);
+          this.onboardingService.requestTour();
+          this.router.navigate(['/app/today']);
         },
         error: (err: HttpErrorResponse) => {
           this.isLoading.set(false);
@@ -108,7 +111,7 @@ export class RegisterComponent implements OnInit {
           Validators.required,
           Validators.minLength(3),
           Validators.maxLength(50),
-          Validators.pattern(/^[a-zA-Z0-9_]*$/),
+          Validators.pattern(/^[a-zA-Z0-9_\-.@+]*$/),
         ],
       ],
       email: [
@@ -295,7 +298,7 @@ export class RegisterComponent implements OnInit {
     if (fieldName === 'userName') {
       if (control.errors['minlength']) return 'يجب ألا يقل اسم المستخدم عن 3 أحرف.';
       if (control.errors['maxlength']) return 'يجب ألا يتجاوز اسم المستخدم 50 حرفاً.';
-      if (control.errors['pattern']) return 'يمكن لاسم المستخدم أن يحتوي فقط على أحرف، أرقام، أو شرطة سفلية.';
+      if (control.errors['pattern']) return 'يمكن لاسم المستخدم أن يحتوي فقط على أحرف، أرقام، والرموز _ - . @ +';
     }
 
     if (fieldName === 'phoneNumber') {

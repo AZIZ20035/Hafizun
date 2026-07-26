@@ -266,7 +266,8 @@ export class PlanWizardStateService {
   }
 
   resetWizard() {
-    this.saveDraft({
+    this.customGoalOverlayOpen.set(false);
+    this.draft.set({
       planName: '',
       goal: null,
       practiceDays: [],
@@ -275,6 +276,27 @@ export class PlanWizardStateService {
       previousMemorization: [],
       customGoalSelections: []
     });
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      try {
+        sessionStorage.removeItem(STORAGE_KEY);
+      } catch (e) {
+        console.error('Error clearing draft from sessionStorage:', e);
+      }
+    }
+  }
+
+  /** True when the user has entered any wizard progress worth discarding. */
+  hasDraftProgress(): boolean {
+    const d = this.draft();
+    return !!(
+      (d.planName && d.planName.trim().length > 0) ||
+      d.goal !== null ||
+      d.practiceDays.length > 0 ||
+      d.pagesPerSession !== null ||
+      d.customPagesValue !== null ||
+      d.previousMemorization.length > 0 ||
+      (d.customGoalSelections && d.customGoalSelections.length > 0)
+    );
   }
 
   generatePlanRequest(): CreatePlanRequest {

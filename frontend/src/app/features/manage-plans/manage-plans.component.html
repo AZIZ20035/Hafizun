@@ -1,12 +1,22 @@
 <div class="flex flex-col items-center justify-center py-20 text-center select-none">
-  <div class="w-16 h-16 rounded-2xl bg-gold-500/10 text-gold-500 flex items-center justify-center mb-6 shadow-md">
+  <div class="w-16 h-16 rounded-2xl bg-gold/10 text-gold flex items-center justify-center mb-6 shadow-md border border-gold/20">
     <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="12" cy="12" r="3"/>
       <path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/>
     </svg>
   </div>
   <h2 class="text-2xl font-extrabold theme-text">إدارة الخطط والمسارات</h2>
-  <p class="text-sm font-semibold theme-text-muted mt-2 max-w-sm leading-relaxed">
-    هنا سيقوم الفريق ببناء شاشة إدارة وتخصيص خطط الحفظ الموجودة.
+  <p class="text-sm font-semibold theme-text-muted mt-2 mb-8 max-w-sm leading-relaxed">
+    هنا سيقوم الفريق ببناء شاشة إدارة وتخصيص خطط الحفظ الموجودة. 
+    يمكنك البدء بإنشاء خطتك الأولى الآن!
   </p>
+  
+  <a routerLink="/plans/create" 
+     class="flex items-center gap-2 py-3 px-8 rounded-xl bg-gold hover:bg-gold-hover text-white text-base font-extrabold transition-all duration-300 shadow-md hover:shadow-goldGlow active:scale-95 cursor-pointer border-2 border-transparent">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="12" y1="5" x2="12" y2="19"></line>
+      <line x1="5" y1="12" x2="19" y2="12"></line>
+    </svg>
+    إنشاء خطة جديدة
+  </a>
 </div>

@@ -14,6 +14,11 @@ export class WeeklyRhythmComponent {
   readonly stateService = inject(PlanWizardStateService);
   readonly router = inject(Router);
 
+  getDayIndexArabic(num: number): string {
+    const arabicIndices = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع'];
+    return arabicIndices[num - 1] || '';
+  }
+
   // Getter for available weekdays
   get days() {
     return this.stateService.availableDays;
