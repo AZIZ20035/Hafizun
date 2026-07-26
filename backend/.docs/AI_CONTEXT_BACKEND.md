@@ -1,4 +1,4 @@
-﻿# AI_CONTEXT_BACKEND.md — Hafizun Backend Reference
+# AI_CONTEXT_BACKEND.md — Hafizun Backend Reference
 
 > **Purpose:** Primary AI-readable reference for the Hafizun backend. Read this before starting any backend task. Do not rewrite from assumptions — use the codebase as truth.
 >
@@ -117,11 +117,13 @@ src/Hafizun/Hafizun/
 	Profile/                   -> ViewProfile, EditProfile, ChangeProfilePhoto endpoints
 │   ├── Plans/
 │   │   ├── CreatePlan/            ← Full slice (7 files)
-│   │   ├── GetAllPlans/           ← EMPTY stub — no handler
-│   │   ├── GetPlanDetails/        ← EMPTY stub — no handler
+│   │   ├── GetAllPlans/           ← Full slice (4 files) — GET /api/plans
+│   │   ├── GetPlanDetails/        ← Full slice (6 files) — GET /api/plans/{id}
 │   │   ├── PlanMemorizationSession/Commands/ ← CreateMemorizationSessionCommand/Handler
-│   │   └── PlanReviewTask/Distant/ ← CreateReviewTaskCommand/Handler,
-│   │                                   GenerateWeeklyTasksOrchestrator, WeeklyTasksJob
+│   │   ├── PlanMemorizationSession/GetByPlanId/ ← GetPlanMemorizationSessionsQuery/Handler/Response
+│   │   ├── PlanReviewTask/Distant/ ← CreateReviewTaskCommand/Handler,
+│   │   │                                   GenerateWeeklyTasksOrchestrator, WeeklyTasksJob
+│   │   └── PlanReviewTask/GetByPlanId/ ← GetPlanReviewTasksQuery/Handler/Response
 │   └── CheckHealth/               ← (health check endpoint)
 ├── Persistence/
 │   ├── AppDbContext.cs            ← IdentityDbContext<AppUser> + RefreshTokens, Plans, Sessions, ReviewTasks
@@ -626,11 +628,12 @@ Full `Juz` and `Surah` entity fields are returned (no projection). Frontend maps
 
 ## 12. Current Mismatches / Risks / Technical Debt
 
-### ?? CRITICAL: `GetAllPlans` and `GetPlanDetails` are empty stubs
+### ✅ RESOLVED: `GetAllPlans` and `GetPlanDetails` implemented
 
-Both feature directories exist under `Features/Plans/` but contain **zero files**. No handler, no endpoint, no response. The frontend cannot retrieve plans. This is a high-priority gap.
+Both features are now fully implemented under `Features/Plans/GetAllPlans/` and `Features/Plans/GetPlanDetails/`.
+Supporting internal queries live under `PlanMemorizationSession/GetByPlanId/` and `PlanReviewTask/GetByPlanId/`.
 
-**Status:** Not implemented.
+**Status:** Implemented (2026-07-25).
 
 ### ?? `NearReview` task type is unreachable
 
@@ -753,8 +756,8 @@ The 5-subfolder OAuth flow (`Exchange`, `GoogleLogin`, `GoogleLoginCallback`, `G
 | Session distribution algorithm | ? Implemented | Page-count-driven, remainder to earliest |
 | Review task creation (7 FarReview) | ? Implemented | Hardcoded 7 tasks |
 | Weekly review task regeneration (Hangfire) | ? Implemented | Midnight EGY time |
-| GET /api/plans (list user plans) | ? Not implemented | Empty stub directory |
-| GET /api/plans/{id} (plan details) | ? Not implemented | Empty stub directory |
+| GET /api/plans (list user plans) | ✅ Implemented | `GetAllPlans` slice — JWT Bearer, returns summary list |
+| GET /api/plans/{id} (plan details) | ✅ Implemented | `GetPlanDetails` slice — JWT Bearer, orchestrated response |
 | NearReview task type | ? Not implemented | Enum exists, never assigned |
 | Day-of-week assignment to sessions | ? Not implemented | Backend stores days list, sessions have no day field |
 | Plan update/edit | ? Not planned | No endpoint or handler |
