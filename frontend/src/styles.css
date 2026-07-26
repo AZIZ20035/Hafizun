@@ -207,6 +207,37 @@ body.tour-active .app-header {
   pointer-events: none;
 }
 
+/* Plan wizard chrome during plan-create guide — lift exact targets above dim */
+body.tour-active--plan-wizard [data-tour="wizard-home"],
+body.tour-active--plan-wizard [data-tour="wizard-step-goal"],
+body.tour-active--plan-wizard [data-tour="wizard-step-days"],
+body.tour-active--plan-wizard [data-tour="wizard-step-pace"],
+body.tour-active--plan-wizard [data-tour="wizard-step-review"],
+body.tour-active--plan-wizard [data-tour="plan-name"],
+body.tour-active--plan-wizard [data-tour="goal-options"],
+body.tour-active--plan-wizard [data-tour="plan-preview"] {
+  z-index: 9500 !important;
+}
+
+body.tour-active--plan-wizard [data-tour="wizard-home"],
+body.tour-active--plan-wizard [data-tour="wizard-step-goal"],
+body.tour-active--plan-wizard [data-tour="wizard-step-days"],
+body.tour-active--plan-wizard [data-tour="wizard-step-pace"],
+body.tour-active--plan-wizard [data-tour="wizard-step-review"],
+body.tour-active--plan-wizard [data-tour="plan-name"],
+body.tour-active--plan-wizard [data-tour="goal-options"] {
+  position: relative;
+}
+
+body.tour-active--plan-wizard .wizard-layout > header {
+  z-index: 9500 !important;
+  pointer-events: none;
+}
+
+body.tour-active--plan-wizard .wizard-layout > header .tour-target-active {
+  pointer-events: none;
+}
+
 /* Soft gold emphasis on the live control (no opaque fill) */
 body.tour-active .tour-target-active {
   border-radius: 0.85rem;

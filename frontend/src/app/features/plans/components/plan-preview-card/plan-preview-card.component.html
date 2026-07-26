@@ -9,7 +9,7 @@
   <!-- ╔══════════════════════════════════════╗ -->
   <!-- ║  Desktop floating card               ║ -->
   <!-- ╚══════════════════════════════════════╝ -->
-  <div class="plan-preview__card plan-preview__card--panel">
+  <div class="plan-preview__card plan-preview__card--panel" data-tour="plan-preview">
     <div class="plan-preview__glow" aria-hidden="true"></div>
 
     <!-- ── Drag handle / Header ── -->
@@ -162,7 +162,7 @@
   <!-- ╔══════════════════════════════════════╗ -->
   <!-- ║  Mobile sticky bottom strip         ║ -->
   <!-- ╚══════════════════════════════════════╝ -->
-  <div class="plan-preview__strip" [class.plan-preview__strip--rich]="!!highlightLine()">
+  <div class="plan-preview__strip" data-tour="plan-preview" [class.plan-preview__strip--rich]="!!highlightLine()">
     <div class="plan-preview__strip-main">
       <span class="plan-preview__strip-label">معاينة</span>
       <span class="plan-preview__strip-name" [class.is-empty]="!planName()">
