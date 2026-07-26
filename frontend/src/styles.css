@@ -61,7 +61,8 @@ textarea,
   --marble: #faf9f5;
   --gold: #cfa83c;
   --gold-light: #f3e5ab;
-  --sidebar-width: 88px;
+  --sidebar-width-collapsed: 84px;
+  --sidebar-width-expanded: 220px;
 }
 
 [data-theme="dark"] {
@@ -80,7 +81,17 @@ textarea,
   --kiswah: #0d0d0d;
   --gold: #cfa83c;
   --gold-light: #f3e5ab;
-  --sidebar-width: 84px;
+  --sidebar-width-collapsed: 84px;
+  --sidebar-width-expanded: 220px;
+}
+
+/* Sidebar width lives only on <html> so theme scopes cannot override expand/collapse */
+:root {
+  --sidebar-width: var(--sidebar-width-collapsed);
+}
+
+html.sidebar-expanded {
+  --sidebar-width: var(--sidebar-width-expanded);
 }
 
 body {
@@ -181,17 +192,62 @@ body {
 }
 
 /* ==========================================================================
-   Layout Shell offsets
+   Layout Shell — push frame (sidebar + content share one row)
    ========================================================================== */
 
-.app-shell {
+.dashboard-frame {
   position: relative;
   z-index: 10;
   display: flex;
-  flex-direction: column;
+  flex-direction: row; /* RTL: sidebar (first) sits on the right */
+  align-items: stretch;
+  width: 100%;
   min-height: 100vh;
   min-width: 0;
-  max-width: 100%;
+}
+
+.app-shell {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 100vh;
+  min-width: 0;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  box-sizing: border-box;
+  transition: none;
+}
+
+/* Host participates in the push layout (desktop) */
+app-sidebar {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  app-sidebar {
+    display: block;
+    flex: 0 0 var(--sidebar-width, 84px);
+    width: var(--sidebar-width, 84px);
+    max-width: var(--sidebar-width, 84px);
+    min-width: var(--sidebar-width, 84px);
+    align-self: stretch;
+    transition:
+      flex-basis 0.28s ease,
+      width 0.28s ease,
+      max-width 0.28s ease,
+      min-width 0.28s ease;
+  }
+
+  /* Explicit expanded sizes — do not rely on theme-scoped variables */
+  app-sidebar.sidebar-host--expanded {
+    flex-basis: 220px;
+    width: 220px;
+    max-width: 220px;
+    min-width: 220px;
+  }
 }
 
 /* Lock scroll while the first-login coachmark tour is active */
@@ -247,16 +303,6 @@ body.tour-active .tour-target-active {
   filter: drop-shadow(0 0 10px rgba(207, 168, 60, 0.45));
 }
 
-@media (min-width: 768px) {
-  .app-shell {
-    margin-right: var(--sidebar-width);
-  }
-
-  .app-shell--guide {
-    margin-right: 0;
-  }
-}
-
 .app-main {
   flex: 1;
   min-width: 0;
@@ -264,85 +310,183 @@ body.tour-active .tour-target-active {
 }
 
 /* ==========================================================================
-   Fixed Sidebar Styles — navigation icons only
+   Sidebar — in-flow column (pushes shell; never overlays header)
    ========================================================================== */
 
 .app-sidebar {
-  position: fixed;
-  right: 0;
+  position: sticky;
   top: 0;
-  bottom: 0;
-  z-index: 50;
-  width: var(--sidebar-width);
-  display: none;
+  z-index: 20;
+  width: 100%;
+  height: 100vh;
+  max-height: 100dvh;
+  display: flex;
   flex-direction: column;
-  align-items: center;
-  padding: 1.25rem 0 1.5rem;
+  align-items: stretch;
+  padding: 1rem 0.55rem 1.25rem;
   background: var(--bg-sidebar);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
   border-left: 1px solid var(--border-strong);
-  box-shadow: 0 0 40px rgba(207, 168, 60, 0.06);
-}
-
-@media (min-width: 768px) {
-  .app-sidebar {
-    display: flex;
-  }
+  box-shadow: none;
+  overflow: hidden;
+  isolation: isolate;
+  box-sizing: border-box;
 }
 
 [data-theme="light"] .app-sidebar {
   backdrop-filter: blur(40px);
   border-left-color: rgba(207, 168, 60, 0.18);
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.96);
 }
 
-.sidebar-brand {
-  display: grid;
-  place-items: center;
-  width: 3rem;
-  height: 3rem;
-  border-radius: 0.9rem;
-  background: linear-gradient(145deg, #1a1a1a 0%, #0d0d0d 100%);
+/* Islamic geometric ornament — top of sidebar (gold tint) */
+.sidebar-ornament {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 7.5rem;
+  pointer-events: none;
+  z-index: 0;
+  background-image: url('/assets/images/islamic-geometric-pattern.png');
+  background-repeat: no-repeat;
+  background-position: top center;
+  background-size: 140% auto;
+  opacity: 0.55;
+  /* Black line-art → brand gold (#cfa83c) */
+  filter: brightness(0) saturate(100%) invert(72%) sepia(45%) saturate(650%) hue-rotate(6deg) brightness(95%) contrast(92%);
+  mask-image: linear-gradient(to bottom, #000 35%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent 100%);
+}
+
+.app-sidebar--expanded .sidebar-ornament {
+  height: 8.5rem;
+  background-size: 100% auto;
+  opacity: 0.6;
+}
+
+[data-theme="dark"] .sidebar-ornament {
+  opacity: 0.45;
+  filter: brightness(0) saturate(100%) invert(78%) sepia(42%) saturate(700%) hue-rotate(5deg) brightness(105%) contrast(95%);
+  mask-image: linear-gradient(to bottom, #000 40%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent 100%);
+}
+
+.sidebar-toggle {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-top: auto;
+  align-self: center;
+  border-radius: 0.85rem;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-stat);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, width 0.28s ease;
+  flex-shrink: 0;
+}
+
+.app-sidebar--expanded .sidebar-toggle {
+  width: 100%;
+  justify-content: flex-start;
+  padding-inline: 0.95rem;
+  align-self: stretch;
+}
+
+.sidebar-toggle:hover {
   color: var(--gold);
-  box-shadow: 0 8px 20px -6px rgba(13, 13, 13, 0.35);
-  margin-bottom: 1.75rem;
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  background: rgba(207, 168, 60, 0.12);
+  border-color: rgba(207, 168, 60, 0.35);
 }
 
-.sidebar-brand:hover {
-  transform: translateY(-1px) scale(1.04);
-  box-shadow: 0 12px 24px -8px rgba(207, 168, 60, 0.35);
+.sidebar-toggle:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }
 
+.sidebar-toggle-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0;
+  max-width: 0;
+  overflow: hidden;
+  transition: opacity 0.2s ease, max-width 0.28s ease;
+}
+
+.app-sidebar--expanded .sidebar-toggle-label {
+  opacity: 1;
+  max-width: 8rem;
+}
+
+/* Vertically center the nav group in remaining space */
 .sidebar-nav {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0.65rem;
   width: 100%;
-  padding: 0 0.65rem;
+  flex: 1;
+  min-height: 0;
+  padding: 0.5rem 0;
 }
 
 .sidebar-link {
   position: relative;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  width: 100%;
+  min-height: 3.15rem;
+  padding: 0.55rem;
   border-radius: 14px;
   color: var(--text-muted);
   background: transparent;
   border: 1px solid transparent;
+  text-decoration: none;
   transition:
     color 0.2s ease,
     background 0.2s ease,
     border-color 0.2s ease,
-    box-shadow 0.2s ease,
-    transform 0.2s ease;
+    box-shadow 0.2s ease;
 }
 
-/* Soft gold wash — readable in light mode, no harsh black block */
+.app-sidebar--expanded .sidebar-link {
+  justify-content: flex-start;
+  gap: 0.75rem;
+  padding-inline: 0.85rem;
+}
+
+.sidebar-icon {
+  width: 1.65rem;
+  height: 1.65rem;
+  flex-shrink: 0;
+  display: block;
+}
+
+.sidebar-link-label {
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+  display: none;
+}
+
+.app-sidebar--expanded .sidebar-link-label {
+  display: inline;
+}
+
+/* Soft gold wash — readable in light mode */
 .sidebar-link:hover {
   color: var(--gold);
   background: rgba(207, 168, 60, 0.12);
@@ -364,19 +508,17 @@ body.tour-active .tour-target-active {
 .sidebar-link.active::before {
   content: '';
   position: absolute;
-  right: -0.65rem;
+  right: 0;
   top: 50%;
   transform: translateY(-50%);
   width: 3px;
-  height: 1.35rem;
-  border-radius: 999px;
+  height: 1.5rem;
+  border-radius: 999px 0 0 999px;
   background: var(--gold);
 }
 
-[data-theme="dark"] .sidebar-brand {
-  background: linear-gradient(145deg, #1a1a1a 0%, #0d0d0d 100%);
-  color: #cfa83c;
-  box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.55);
+[data-theme="dark"] .sidebar-toggle {
+  background: rgba(255, 255, 255, 0.04);
 }
 
 [data-theme="dark"] .sidebar-link:hover {
@@ -463,6 +605,9 @@ body.tour-active .tour-target-active {
   position: sticky;
   top: 0;
   z-index: 40;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   background: var(--bg-header);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
@@ -474,16 +619,32 @@ body.tour-active .tour-target-active {
   box-shadow: 0 1px 3px rgba(207, 168, 60, 0.06);
 }
 
-/* Header profile cluster (avatar + greeting) */
+.header-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.45rem 1.1rem;
+  min-height: 3.75rem;
+}
+
+@media (min-width: 768px) {
+  .header-inner {
+    padding: 0.5rem 1.75rem;
+    min-height: 4rem;
+  }
+}
+
+/* Start: avatar + name + username */
 .header-user {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.7rem;
   min-width: 0;
+  justify-self: start;
   text-decoration: none;
   border-radius: 1rem;
-  padding: 0.2rem 0.35rem 0.2rem 0.2rem;
-  margin-inline-end: -0.2rem;
+  padding: 0.15rem 0.3rem 0.15rem 0.15rem;
   transition: background 0.2s ease;
 }
 
@@ -499,71 +660,187 @@ body.tour-active .tour-target-active {
 .header-avatar {
   display: grid;
   place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 0.9rem;
+  width: 3.15rem;
+  height: 3.15rem;
+  border-radius: 999px;
   overflow: hidden;
   flex-shrink: 0;
   background: linear-gradient(145deg, #aa7c11, #cfa83c);
   color: #0d0d0d;
   font-weight: 800;
-  font-size: 0.8rem;
-  box-shadow: 0 4px 12px rgba(207, 168, 60, 0.3);
-  border: 2px solid rgba(255, 255, 255, 0.65);
+  font-size: 0.9rem;
+  box-shadow: 0 4px 14px rgba(207, 168, 60, 0.32);
+  border: 2.5px solid rgba(255, 255, 255, 0.75);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
+@media (min-width: 768px) {
+  .header-avatar {
+    width: 3.5rem;
+    height: 3.5rem;
+    font-size: 1rem;
+  }
+}
+
 .header-user:hover .header-avatar {
-  transform: scale(1.04);
-  box-shadow: 0 6px 16px rgba(207, 168, 60, 0.4);
+  transform: scale(1.03);
+  box-shadow: 0 6px 16px rgba(207, 168, 60, 0.42);
 }
 
 .header-avatar-initials {
   line-height: 1;
 }
 
-.header-greeting {
+.header-user-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+  min-width: 0;
+}
+
+.header-name {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+@media (min-width: 768px) {
+  .header-name {
+    font-size: 1.05rem;
+  }
+}
+
+.header-username {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  line-height: 1.2;
+  direction: ltr;
+  text-align: right;
+}
+
+@media (min-width: 768px) {
+  .header-username {
+    font-size: 0.78rem;
+  }
+}
+
+/* Center date */
+.header-date-center {
+  justify-self: center;
+  margin: 0;
+  text-align: center;
   font-size: 1.05rem;
   font-weight: 800;
   color: var(--text-primary);
-  line-height: 1.35;
+  white-space: nowrap;
+  max-width: 42vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-inline: 0.25rem;
+  letter-spacing: -0.01em;
 }
 
 @media (min-width: 768px) {
-  .header-greeting {
+  .header-date-center {
     font-size: 1.35rem;
+    max-width: none;
   }
 }
 
-.header-date {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  margin-top: 0.15rem;
+@media (min-width: 1024px) {
+  .header-date-center {
+    font-size: 1.5rem;
+  }
 }
 
-@media (min-width: 768px) {
-  .header-date {
-    font-size: 0.875rem;
+@media (max-width: 640px) {
+  .header-date-center {
+    display: none;
   }
+}
+
+/* End actions */
+.header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  justify-self: end;
 }
 
 .header-notif-dot {
   position: absolute;
-  top: 0.55rem;
-  left: 0.55rem;
-  width: 0.5rem;
-  height: 0.5rem;
+  top: 0.45rem;
+  left: 0.45rem;
+  width: 0.45rem;
+  height: 0.45rem;
   border-radius: 999px;
   background: var(--gold);
   box-shadow: 0 0 0 2px var(--bg-header, #fff);
 }
 
+.header-settings {
+  position: relative;
+}
+
+.header-menu {
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  left: 0;
+  min-width: 12.5rem;
+  padding: 0.4rem;
+  border-radius: 0.95rem;
+  background: var(--bg-stat);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+  backdrop-filter: blur(16px);
+  z-index: 60;
+}
+
+[data-theme="dark"] .header-menu {
+  background: rgba(24, 24, 28, 0.96);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
+.header-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.7rem 0.75rem;
+  border-radius: 0.7rem;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  text-align: right;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.header-menu-item:hover {
+  background: rgba(207, 168, 60, 0.12);
+  color: var(--gold);
+}
+
+.header-menu-item--danger {
+  color: #dc2626;
+}
+
+.header-menu-item--danger:hover {
+  background: rgba(220, 38, 38, 0.1);
+  color: #dc2626;
+}
+
 .icon-btn {
   position: relative;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 0.85rem;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 0.75rem;
   background: var(--bg-stat);
   border: 1px solid var(--border-strong);
   display: grid;
