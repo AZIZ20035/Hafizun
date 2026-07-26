@@ -562,6 +562,7 @@
 /* ── Reduced motion ──────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   .plan-preview__card--panel,
+  .plan-preview__body,
   .plan-preview__toggle-icon,
   .plan-preview__row,
   .plan-preview__strip {
