@@ -125,6 +125,22 @@ export class TokenService {
           payload['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress'] ||
           payload['email'] ||
           '',
+        profileImg:
+          payload['ProfileImageUrl'] ||
+          payload['profileImageUrl'] ||
+          payload['profileImg'] ||
+          payload['picture'] ||
+          payload['avatar'] ||
+          undefined,
+        phoneNumber:
+          payload['PhoneNumber'] ||
+          payload['phoneNumber'] ||
+          payload['phone_number'] ||
+          undefined,
+        createdAt:
+          payload['CreatedAt'] ||
+          payload['createdAt'] ||
+          undefined,
       };
     } catch {
       return null;

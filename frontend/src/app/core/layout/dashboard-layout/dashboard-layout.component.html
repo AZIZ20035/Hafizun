@@ -27,7 +27,10 @@
               *ngIf="profileService.userProfile().avatarUrl"
               [src]="profileService.userProfile().avatarUrl"
               alt=""
-              class="w-full h-full object-cover"
+              class="header-avatar-img"
+              referrerpolicy="no-referrer"
+              decoding="async"
+              (error)="profileService.clearBrokenAvatar()"
             />
             <span *ngIf="!profileService.userProfile().avatarUrl" class="header-avatar-initials">
               {{ profileService.userProfile().initials }}

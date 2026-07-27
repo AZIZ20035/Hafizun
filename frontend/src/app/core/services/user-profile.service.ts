@@ -37,6 +37,10 @@ export class UserProfileService {
   /** Custom uploaded profile avatar image (Base64 or URL) */
   avatarUrl = signal<string | null>(this.loadStoredAvatar());
 
+  /** After a failed <img> load, hide avatar until a new URL is set */
+  private avatarSuppressed = signal(false);
+  private lastFailedAvatarUrl = signal<string | null>(null);
+
   /** User preferences state */
   preferences = signal<UserPreferences>(this.loadStoredPreferences());
 
@@ -56,7 +60,7 @@ export class UserProfileService {
   /** Combined profile state computed from backend API data → JWT claims fallback → defaults */
   userProfile = computed(() => {
     const user = this.authService.currentUser();
-    const avatar = this.avatarUrl();
+    const storedAvatar = this.avatarUrl();
     const backend = this.profileState().data;
 
     // Backend API data takes priority over JWT claims
@@ -71,9 +75,31 @@ export class UserProfileService {
       ? this.formatJoinedDate(rawJoinedDate)
       : '';
 
-    // Avatar priority: custom user-set avatar > backend profileImageUrl > JWT profileImg
-    const rawAvatar = avatar || backend?.profileImageUrl || user?.profileImg || null;
-    const resolvedAvatar = this.normalizeImageUrl(rawAvatar);
+    // Avatar priority:
+    // 1) Pending local data-URL upload
+    // 2) Backend profile photo (source of truth after login)
+    // 3) Stored custom/preset URL
+    // 4) JWT claim
+    const backendAvatar = this.normalizeImageUrl(backend?.profileImageUrl);
+    const jwtAvatar = this.normalizeImageUrl(user?.profileImg);
+    const localAvatar = this.normalizeImageUrl(storedAvatar);
+
+    let resolvedAvatar: string | null = null;
+    if (localAvatar?.startsWith('data:image/')) {
+      resolvedAvatar = localAvatar;
+    } else {
+      resolvedAvatar = backendAvatar || localAvatar || jwtAvatar;
+    }
+
+    if (this.avatarSuppressed()) {
+      resolvedAvatar = null;
+    } else if (
+      resolvedAvatar &&
+      this.lastFailedAvatarUrl() &&
+      this.urlsMatch(resolvedAvatar, this.lastFailedAvatarUrl()!)
+    ) {
+      resolvedAvatar = null;
+    }
 
     return {
       id: user?.id || '',
@@ -127,9 +153,25 @@ export class UserProfileService {
             // Keep sidebar/header avatar in sync with backend photo
             if (res.data.profileImageUrl) {
               const normalized = this.normalizeImageUrl(res.data.profileImageUrl);
-              // Prefer backend photo over a stale local placeholder when no custom upload is stored
-              if (!this.loadStoredAvatar() && normalized) {
-                this.avatarUrl.set(normalized);
+              if (normalized) {
+                const failed = this.lastFailedAvatarUrl();
+                if (failed && this.urlsMatch(normalized, failed)) {
+                  // Same broken URL — keep initials fallback
+                  this.avatarSuppressed.set(true);
+                  this.avatarUrl.set(null);
+                } else {
+                  this.avatarSuppressed.set(false);
+                  this.avatarUrl.set(normalized);
+                }
+                if (typeof window !== 'undefined') {
+                  localStorage.removeItem(this.AVATAR_KEY);
+                }
+              }
+            } else {
+              // No backend photo — don't keep a broken local URL around
+              this.avatarUrl.set(null);
+              if (typeof window !== 'undefined') {
+                localStorage.removeItem(this.AVATAR_KEY);
               }
             }
           } else {
@@ -191,6 +233,8 @@ export class UserProfileService {
 
   /** Update custom profile image */
   setAvatar(imageUrl: string | null): void {
+    this.lastFailedAvatarUrl.set(null);
+    this.avatarSuppressed.set(false);
     this.avatarUrl.set(imageUrl);
     if (typeof window !== 'undefined') {
       if (imageUrl) {
@@ -231,6 +275,8 @@ export class UserProfileService {
 
           // Update the live avatar signal immediately (sidebar + profile)
           if (normalized) {
+            this.lastFailedAvatarUrl.set(null);
+            this.avatarSuppressed.set(false);
             this.avatarUrl.set(normalized);
             if (typeof window !== 'undefined') {
               localStorage.removeItem(this.AVATAR_KEY);
@@ -239,6 +285,28 @@ export class UserProfileService {
         }
       })
     );
+  }
+
+  /** Clear broken / unreachable avatar so UI can fall back to initials */
+  clearBrokenAvatar(): void {
+    const failed =
+      this.normalizeImageUrl(this.avatarUrl()) ||
+      this.normalizeImageUrl(this.profileState().data?.profileImageUrl) ||
+      null;
+
+    this.lastFailedAvatarUrl.set(failed);
+    this.avatarSuppressed.set(true);
+    this.avatarUrl.set(null);
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem(this.AVATAR_KEY);
+    }
+    this.profileState.update((state) => {
+      if (!state.data) return state;
+      return {
+        ...state,
+        data: { ...state.data, profileImageUrl: '' },
+      };
+    });
   }
 
   // ─── Preferences ──────────────────────────────────────────
@@ -292,19 +360,49 @@ export class UserProfileService {
     }
   }
 
+  private urlsMatch(a: string, b: string): boolean {
+    const strip = (u: string) => u.trim().split('?')[0].replace(/\/+$/, '').toLowerCase();
+    return strip(a) === strip(b);
+  }
+
   private normalizeImageUrl(url: string | null | undefined): string | null {
-    if (!url) return null;
-    if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:image/')) {
-      return url; // Already an absolute URL or base64
+    if (url == null) return null;
+
+    let cleaned = String(url).trim().replace(/\\/g, '/');
+    if (
+      !cleaned ||
+      cleaned === 'null' ||
+      cleaned === 'undefined' ||
+      cleaned === 'string' ||
+      cleaned === '-'
+    ) {
+      return null;
     }
-    
-    // Convert backslashes to forward slashes just in case
-    const normalizedPath = url.replace(/\\/g, '/');
-    const pathWithSlash = normalizedPath.startsWith('/') ? normalizedPath : `/${normalizedPath}`;
-    
-    // Extract base server URL from environment.apiUrl (remove /api)
+
+    // data: / blob: URLs stay as-is
+    if (cleaned.startsWith('data:image/') || cleaned.startsWith('blob:')) {
+      return cleaned;
+    }
+
+    // Absolute http(s) — keep host, just normalize separators already done
+    if (/^https?:\/\//i.test(cleaned)) {
+      return cleaned;
+    }
+
+    // Protocol-relative
+    if (cleaned.startsWith('//')) {
+      return `https:${cleaned}`;
+    }
+
+    // Strip ASP.NET content-root prefixes
+    cleaned = cleaned
+      .replace(/^~\/?/, '')
+      .replace(/^wwwroot\/?/i, '')
+      .replace(/^content\/?/i, '');
+
+    const pathWithSlash = cleaned.startsWith('/') ? cleaned : `/${cleaned}`;
     const baseUrl = environment.apiUrl.replace(/\/api\/?$/, '');
-    
+
     return `${baseUrl}${pathWithSlash}`;
   }
 }

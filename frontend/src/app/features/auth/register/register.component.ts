@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, Router, ActivatedRoute } from '@angular/router';
 import {
@@ -34,7 +34,11 @@ export class RegisterComponent implements OnInit {
   showPassword = signal<boolean>(false);
   showConfirmPassword = signal<boolean>(false);
   isLoading = signal<boolean>(false);
+  isGoogleLoading = signal<boolean>(false);
   errorMessage = signal<string>('');
+
+  /** Either auth action in progress — disables both buttons. */
+  readonly isBusy = computed(() => this.isLoading() || this.isGoogleLoading());
 
   ngOnInit(): void {
     if (this.authService.isLoggedIn() || this.tokenService.hasTokens()) {
@@ -47,11 +51,11 @@ export class RegisterComponent implements OnInit {
 
     const code = this.route.snapshot.queryParamMap.get('code');
     if (code) {
-      this.isLoading.set(true);
+      this.isGoogleLoading.set(true);
       this.errorMessage.set('');
       this.authService.exchangeGoogleCode(code).subscribe({
         next: (res) => {
-          this.isLoading.set(false);
+          this.isGoogleLoading.set(false);
           const isSuccess = res?.success ?? res?.isSuccess;
           if (isSuccess === false) {
             const errCodeNum = Number(res?.errorCode);
@@ -74,7 +78,7 @@ export class RegisterComponent implements OnInit {
           this.router.navigate(['/app/today']);
         },
         error: (err: HttpErrorResponse) => {
-          this.isLoading.set(false);
+          this.isGoogleLoading.set(false);
           const status = err.status;
           const code = Number(err.error?.errorCode);
           if (status === 500 || code === ErrorCode.InternalServerError) {
@@ -136,6 +140,7 @@ export class RegisterComponent implements OnInit {
   }
 
   onSubmit(): void {
+    if (this.isBusy()) return;
     if (this.registerForm.invalid) {
       this.registerForm.markAllAsTouched();
       return;
@@ -230,8 +235,10 @@ export class RegisterComponent implements OnInit {
   }
 
   onGoogleSignup(): void {
-    window.location.href =
-      'https://localhost:5001/api/google/register';
+    if (this.isBusy()) return;
+    this.isGoogleLoading.set(true);
+    this.errorMessage.set('');
+    window.location.href = 'https://localhost:5001/api/google/register';
   }
 
   /** Password strength meter (0–4) */
