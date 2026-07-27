@@ -39,6 +39,7 @@
   <ItemGroup>
     <Folder Include="Common\Hangfire\" />
     <Folder Include="Domain\Enums\" />
+    <Folder Include="Features\Quran\GetJuzSurahs\" />
   </ItemGroup>
 
 </Project>
