@@ -64,22 +64,49 @@ export class RecitationApiError extends Error {
     this.name = 'RecitationApiError';
   }
 
-  static fromHttp(err: unknown, fallback = 'تعذر بدء جلسة التسميع.'): RecitationApiError {
+  /** User-facing downtime message — stay on screen, toast only */
+  static readonly serverUnavailableMessage =
+    'الخادم غير متاح حالياً. حاول مرة أخرى خلال دقائق.';
+
+  static fromHttp(err: unknown, fallback = RecitationApiError.serverUnavailableMessage): RecitationApiError {
     if (err instanceof RecitationApiError) return err;
 
     if (err instanceof HttpErrorResponse) {
+      if (
+        err.status === 503 ||
+        err.status === 0 ||
+        err.status === 500 ||
+        err.status >= 500
+      ) {
+        return new RecitationApiError(RecitationApiError.serverUnavailableMessage, err.status, err.status);
+      }
+
       const body = err.error as ApiResponse<unknown> | string | null;
       const message =
         (typeof body === 'object' && body && 'message' in body && typeof body.message === 'string'
           ? body.message
           : null) ||
-        (err.status === 503
-          ? 'خدمة التعرف على الصوت غير متاحة حالياً. حاول مرة أخرى بعد قليل.'
-          : err.status === 401
-            ? 'انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى.'
-            : fallback);
+        (err.status === 401
+          ? 'انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى.'
+          : fallback);
 
       return new RecitationApiError(message, err.status, err.status);
+    }
+
+    if (err instanceof Error && err.message) {
+      const msg = err.message.toLowerCase();
+      if (
+        msg.includes('failed to fetch') ||
+        msg.includes('network') ||
+        msg.includes('negotiation') ||
+        msg.includes('err_connection') ||
+        msg.includes('timeout') ||
+        msg.includes('hub') ||
+        msg.includes('websocket')
+      ) {
+        return new RecitationApiError(RecitationApiError.serverUnavailableMessage);
+      }
+      return new RecitationApiError(fallback);
     }
 
     return new RecitationApiError(fallback);

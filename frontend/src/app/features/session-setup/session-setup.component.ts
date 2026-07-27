@@ -32,6 +32,9 @@ export class SessionSetupComponent implements OnInit, OnDestroy {
 
   showMicModal: boolean = false;
   micStatus: 'testing' | 'connected' | 'error' = 'testing';
+  /** Backend REST + SignalR handshake status (runs on confirm) */
+  hubStatus: 'idle' | 'connecting' | 'connected' | 'error' = 'idle';
+  hubStatusMessage = '';
   volumeLevel: number = 0;
   volumeSub?: Subscription;
   isStartingSession = false;
@@ -434,6 +437,9 @@ export class SessionSetupComponent implements OnInit, OnDestroy {
   async openMicCheckModal(): Promise<void> {
     this.showMicModal = true;
     this.micStatus = 'testing';
+    this.hubStatus = 'idle';
+    this.hubStatusMessage = '';
+    this.isStartingSession = false;
     document.body.style.overflow = 'hidden';
     document.body.classList.add('modal-open');
 
@@ -478,6 +484,8 @@ export class SessionSetupComponent implements OnInit, OnDestroy {
     if (!targetSurah || !this.isValidRange || this.isStartingSession) return;
 
     this.isStartingSession = true;
+    this.hubStatus = 'connecting';
+    this.hubStatusMessage = 'جاري بدء الجلسة والاتصال بالخادم...';
 
     try {
       await this.sessionService.startLiveSession({
@@ -488,6 +496,13 @@ export class SessionSetupComponent implements OnInit, OnDestroy {
         showText: this.showText,
       });
 
+      this.hubStatus = 'connected';
+      this.hubStatusMessage = 'تم الاتصال بالجلسة بنجاح';
+      this.toast.success('تم الاتصال بالجلسة بنجاح. جاري فتح التلاوة...', { durationMs: 2500 });
+
+      // Brief moment so the user sees the success state on the modal
+      await new Promise((r) => setTimeout(r, 450));
+
       this.closeMicCheckModal();
       const root = document.documentElement;
       if (!document.fullscreenElement && root.requestFullscreen) {
@@ -496,7 +511,9 @@ export class SessionSetupComponent implements OnInit, OnDestroy {
       await this.router.navigate(['/session']);
     } catch (err) {
       const apiErr = RecitationApiError.fromHttp(err);
-      this.toast.error(apiErr.message, { durationMs: 5000 });
+      this.hubStatus = 'error';
+      this.hubStatusMessage = apiErr.message;
+      this.toast.error(apiErr.message, { durationMs: 5500 });
     } finally {
       this.isStartingSession = false;
     }

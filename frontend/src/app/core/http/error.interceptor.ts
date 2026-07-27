@@ -31,6 +31,8 @@ const refreshTokenSubject = new BehaviorSubject<string | null>(null);
  *
  * Auth-flow URLs (login/register/confirm-email/google) skip global handling
  * so they can show inline errors.
+ * Recitation URLs (`/recitation/`) also skip global navigation and surface
+ * downtime via toast on the session-setup screen instead of /maintenance.
  */
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
@@ -51,24 +53,29 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         url.includes('/google/') ||
         url.includes('/logout');
 
+      // Recitation start/end handle downtime locally (toast) — never bounce to /maintenance
+      const isRecitationUrl = url.includes('/recitation/');
+
       // ─── Technical & Server Errors: Global Navigation ────────────
-      if (status === 500 || errorCode === ErrorCode.InternalServerError) {
-        console.error('Server error:', error.message);
-        router.navigate(['/server-error']);
-        return throwError(() => error);
-      } else if (status === 503 || status === 0 || errorCode === ErrorCode.ServiceUnavailable) {
-        router.navigate(['/maintenance']);
-        return throwError(() => error);
-      } else if (status === 404 || errorCode === ErrorCode.NotFound) {
-        router.navigate(['/not-found']);
-        return throwError(() => error);
-      } else if (status === 403 || errorCode === ErrorCode.Forbidden) {
-        router.navigate(['/not-found']);
-        return throwError(() => error);
+      if (!isAuthUrl && !isRecitationUrl) {
+        if (status === 500 || errorCode === ErrorCode.InternalServerError) {
+          console.error('Server error:', error.message);
+          router.navigate(['/server-error']);
+          return throwError(() => error);
+        } else if (status === 503 || status === 0 || errorCode === ErrorCode.ServiceUnavailable) {
+          router.navigate(['/maintenance']);
+          return throwError(() => error);
+        } else if (status === 404 || errorCode === ErrorCode.NotFound) {
+          router.navigate(['/not-found']);
+          return throwError(() => error);
+        } else if (status === 403 || errorCode === ErrorCode.Forbidden) {
+          router.navigate(['/not-found']);
+          return throwError(() => error);
+        }
       }
 
       // Auth endpoints handle their own validation & credentials errors locally
-      if (isAuthUrl) {
+      if (isAuthUrl || isRecitationUrl) {
         return throwError(() => error);
       }
 

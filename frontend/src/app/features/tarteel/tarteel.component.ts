@@ -20,6 +20,8 @@ import {
 import { RecitationAudioService } from '../../core/services/recitation-audio.service';
 import { QuranAyahData, QuranDataService, Surah } from '../../core/services/quran-data.service';
 import { ThemeService } from '../../core/services/theme.service';
+import { ToastService } from '../../core/services/toast.service';
+import { RecitationApiError } from '../../core/services/recitation-api.service';
 
 @Component({
   selector: 'app-tarteel',
@@ -52,6 +54,10 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
   ayahEnter = true;
   summaryStats: SessionSummaryStats | null = null;
 
+  /** True while LeaveSession + DELETE end + hub.stop are running */
+  isEndingSession = false;
+  endingMessage = '';
+
   /** Wave bar multipliers for mic visualizer */
   readonly voiceBars = [0.45, 0.75, 1.15, 0.65, 1.4, 0.9, 1.25, 0.8, 1.35, 0.55, 1.05];
 
@@ -64,6 +70,7 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
     public themeService: ThemeService,
     private quranDataService: QuranDataService,
     private router: Router,
+    private toast: ToastService,
   ) {}
 
   ngOnInit(): void {
@@ -183,16 +190,34 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   async endSession(): Promise<void> {
-    this.summaryStats = await this.sessionService.endLiveSession();
-    this.audioService.stopRecording();
-    this.showPauseModal = false;
+    if (this.isEndingSession) return;
+
+    this.isEndingSession = true;
+    this.endingMessage = 'جاري إنهاء الجلسة وإغلاق الاتصال...';
     this.showMenuDropdown = false;
-    this.showMistakesSheet = false;
-    this.showCloseConfirmModal = false;
+    this.audioService.stopRecording();
+
+    try {
+      this.summaryStats = await this.sessionService.endLiveSession();
+      this.showPauseModal = false;
+      this.showMistakesSheet = false;
+      this.showCloseConfirmModal = false;
+      this.toast.success('تم إنهاء الجلسة بنجاح', { durationMs: 2500 });
+    } catch (err) {
+      const apiErr = RecitationApiError.fromHttp(err, 'تعذر إنهاء الجلسة بالكامل. تم إغلاق الواجهة محلياً.');
+      this.toast.error(apiErr.message, { durationMs: 4500 });
+      // Still mark local session complete so the user is not stuck
+      this.summaryStats = this.sessionService.calculateSummaryStats();
+      this.showPauseModal = false;
+      this.showCloseConfirmModal = false;
+    } finally {
+      this.isEndingSession = false;
+      this.endingMessage = '';
+    }
   }
 
   async restartSession(): Promise<void> {
-    if (!this.activeConfig) return;
+    if (!this.activeConfig || this.isEndingSession) return;
     try {
       await this.sessionService.startLiveSession(this.activeConfig);
       this.audioService.startRecording();
@@ -200,26 +225,46 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
       this.showPauseModal = false;
       this.showCloseConfirmModal = false;
       this.lastAyahNumber = null;
-    } catch {
-      // startLiveSession already tears down on failure
+      this.toast.success('تم إعادة بدء الجلسة', { durationMs: 2000 });
+    } catch (err) {
+      const apiErr = RecitationApiError.fromHttp(err, 'تعذر إعادة بدء الجلسة.');
+      this.toast.error(apiErr.message, { durationMs: 4500 });
     }
   }
 
   /** Top-bar X — ask before leaving */
   requestClose(): void {
+    if (this.isEndingSession) return;
     this.showMenuDropdown = false;
     this.showCloseConfirmModal = true;
   }
 
   cancelClose(): void {
+    if (this.isEndingSession) return;
     this.showCloseConfirmModal = false;
   }
 
   async confirmClose(): Promise<void> {
-    this.showCloseConfirmModal = false;
+    if (this.isEndingSession) return;
+
+    this.isEndingSession = true;
+    this.endingMessage = 'جاري إنهاء الجلسة والخروج...';
     this.audioService.stopRecording();
-    await this.sessionService.abandonSession();
-    void this.exitFullscreen(true);
+
+    try {
+      await this.sessionService.abandonSession();
+      this.toast.success('تم إنهاء الجلسة', { durationMs: 2000 });
+      this.showCloseConfirmModal = false;
+      void this.exitFullscreen(true);
+    } catch (err) {
+      const apiErr = RecitationApiError.fromHttp(err, 'تعذر إغلاق الاتصال بالكامل.');
+      this.toast.error(apiErr.message, { durationMs: 4000 });
+      this.showCloseConfirmModal = false;
+      void this.exitFullscreen(true);
+    } finally {
+      this.isEndingSession = false;
+      this.endingMessage = '';
+    }
   }
 
   goToSetup(): void {
