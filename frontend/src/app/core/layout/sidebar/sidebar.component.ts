@@ -22,7 +22,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
     { link: '/app/today', label: 'اليوم', tour: 'today', icon: 'today' },
     { link: '/app/plans', label: 'الخطط', tour: 'plans', icon: 'plans' },
     { link: '/app/manage-plans', label: 'إدارة الخطط', tour: 'manage', icon: 'manage' },
-    { link: '/app/tarteel', label: 'التلاوة', tour: 'tarteel', icon: 'tarteel' },
+    { link: '/app/session-setup', label: 'التلاوة الحرة', tour: 'tarteel', icon: 'tarteel' },
     { link: '/app/progress', label: 'التقدم', tour: 'progress', icon: 'progress' },
   ] as const;
 

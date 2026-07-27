@@ -20,6 +20,13 @@ export const routes: Routes = [
       import('./features/plans/plans.routes').then((m) => m.plansRoutes),
   },
   {
+    // Fullscreen recitation portal (no dashboard chrome) — F11-style immersion
+    path: 'session',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/tarteel/tarteel.component').then((m) => m.TarteelComponent),
+  },
+  {
     path: 'app',
     component: DashboardLayoutComponent,
     canActivate: [authGuard],
@@ -39,7 +46,8 @@ export const routes: Routes = [
       },
       {
         path: 'tarteel',
-        loadComponent: () => import('./features/tarteel/tarteel.component').then(m => m.TarteelComponent)
+        redirectTo: '/app/session-setup',
+        pathMatch: 'full',
       },
       {
         path: 'progress',
