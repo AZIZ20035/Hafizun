@@ -11,10 +11,12 @@ namespace Hafizun.Features.Recitation.EndSession
 		public void MapEndpoint(IEndpointRouteBuilder app)
 		{
 			app.MapDelete(ApiRoutes.Recitation.EndSession, async (
-				[AsParameters] EndSessionCommand command,
+				string sessionId,
 				IMediator mediator,
 				FluentValidation.IValidator<EndSessionCommand> validator) =>
 			{
+				var command = new EndSessionCommand { SessionId = sessionId };
+
 				var validationResult = await validator.ValidateAsync(command);
 				if (!validationResult.IsValid)
 				{

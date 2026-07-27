@@ -50,6 +50,12 @@ namespace Hafizun
 			// Add services to the container.
 
 			// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+			// Strict numbers so OpenAPI emits type:integer (not integer|string), which breaks Swagger UI required validation.
+			builder.Services.ConfigureHttpJsonOptions(options =>
+			{
+				options.SerializerOptions.NumberHandling =
+					System.Text.Json.Serialization.JsonNumberHandling.Strict;
+			});
 			builder.Services.AddOpenApi();
 
 			// Register DbContext
@@ -119,6 +125,24 @@ namespace Hafizun
 
                     ClockSkew = TimeSpan.Zero
                 };
+
+				// SignalR WebSockets/SSE cannot send Authorization headers; the JS client
+				// puts the JWT in ?access_token=... — read it here for hub auth.
+				option.Events = new JwtBearerEvents
+				{
+					OnMessageReceived = context =>
+					{
+						var accessToken = context.Request.Query["access_token"];
+						var path = context.HttpContext.Request.Path;
+						if (!string.IsNullOrEmpty(accessToken) &&
+						    path.StartsWithSegments("/hubs"))
+						{
+							context.Token = accessToken;
+						}
+
+						return Task.CompletedTask;
+					}
+				};
 			})
 			.AddGoogle(options =>
 			{
@@ -199,7 +223,8 @@ namespace Hafizun
                 {
                     policy.WithOrigins("http://localhost:4200")
                           .AllowAnyHeader()
-                          .AllowAnyMethod();
+                          .AllowAnyMethod()
+                          .AllowCredentials(); // required for browser SignalR
                 });
             });
 
