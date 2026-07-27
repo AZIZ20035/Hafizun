@@ -7,6 +7,7 @@
             public const string Base = BaseApi + "/quran";
             public const string GetSurahs = Base + "/surahs";
             public const string GetAyahs = GetSurahs + "/{surahNumber:int}/ayahs";
+            public const string GetJuzSurahs = Base + "/juz/{juzNumber:int}/surahs";
         }
     }
 }

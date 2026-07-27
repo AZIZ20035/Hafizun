@@ -20,6 +20,7 @@ using Hafizun.Features.Profile.ChangeProfilePhoto;
 using Hafizun.Features.Profile.ProfileDetails;
 using Hafizun.Features.Profile.ViewProfile;
 using Hafizun.Features.Quran.GetAyahs;
+using Hafizun.Features.Quran.GetJuzSurahs;
 using Hafizun.Features.Quran.GetSurahs;
 using Hafizun.Features.Recitation.Asr;
 using Hafizun.Features.Recitation.Hubs;
@@ -158,6 +159,7 @@ namespace Hafizun
 			builder.Services.AddScoped<ChangeProfilePhotoHandler>();
 			builder.Services.AddScoped<GetSurahsHandler>();
 			builder.Services.AddScoped<GetAyahsHandler>();
+			builder.Services.AddScoped<GetJuzSurahsHandler>();
             builder.Services.AddScoped<IJwtService, JwtService>();
             builder.Services.AddScoped<ITokenHasherService, TokenHasherService>();
 			builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
