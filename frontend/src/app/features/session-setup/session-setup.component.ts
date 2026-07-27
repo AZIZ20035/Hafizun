@@ -4,7 +4,9 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { RecitationSessionService, SessionMode } from '../../core/services/recitation-session.service';
 import { RecitationAudioService } from '../../core/services/recitation-audio.service';
+import { RecitationApiError } from '../../core/services/recitation-api.service';
 import { QuranDataService, Surah } from '../../core/services/quran-data.service';
+import { ToastService } from '../../core/services/toast.service';
 import { Subscription } from 'rxjs';
 
 interface JuzItem {
@@ -32,6 +34,7 @@ export class SessionSetupComponent implements OnInit, OnDestroy {
   micStatus: 'testing' | 'connected' | 'error' = 'testing';
   volumeLevel: number = 0;
   volumeSub?: Subscription;
+  isStartingSession = false;
 
   // View State
   activeTab: 'surah' | 'juz' = 'surah';
@@ -117,7 +120,8 @@ export class SessionSetupComponent implements OnInit, OnDestroy {
     private sessionService: RecitationSessionService,
     private audioService: RecitationAudioService,
     private quranDataService: QuranDataService,
-    private router: Router
+    private router: Router,
+    private toast: ToastService,
   ) {}
 
   ngOnInit(): void {
@@ -469,24 +473,32 @@ export class SessionSetupComponent implements OnInit, OnDestroy {
     document.body.classList.remove('modal-open');
   }
 
-  confirmAndStartRecitation(): void {
+  async confirmAndStartRecitation(): Promise<void> {
     const targetSurah = this.selectedModalSurah || this.getSelectedSurah();
-    if (!targetSurah || !this.isValidRange) return;
+    if (!targetSurah || !this.isValidRange || this.isStartingSession) return;
 
-    this.sessionService.startSession({
-      surahId: targetSurah.id,
-      startAyah: this.startAyah,
-      endAyah: this.endAyah,
-      mode: this.selectedMode,
-      showText: this.showText,
-    });
+    this.isStartingSession = true;
 
-    this.closeMicCheckModal();
-    // Request F11-style fullscreen from this user gesture (survives navigation)
-    const root = document.documentElement;
-    if (!document.fullscreenElement && root.requestFullscreen) {
-      void root.requestFullscreen().catch(() => undefined);
+    try {
+      await this.sessionService.startLiveSession({
+        surahId: targetSurah.id,
+        startAyah: this.startAyah,
+        endAyah: this.endAyah,
+        mode: this.selectedMode,
+        showText: this.showText,
+      });
+
+      this.closeMicCheckModal();
+      const root = document.documentElement;
+      if (!document.fullscreenElement && root.requestFullscreen) {
+        void root.requestFullscreen().catch(() => undefined);
+      }
+      await this.router.navigate(['/session']);
+    } catch (err) {
+      const apiErr = RecitationApiError.fromHttp(err);
+      this.toast.error(apiErr.message, { durationMs: 5000 });
+    } finally {
+      this.isStartingSession = false;
     }
-    this.router.navigate(['/session']);
   }
 }

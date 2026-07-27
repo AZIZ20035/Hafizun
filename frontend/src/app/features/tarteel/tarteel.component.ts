@@ -109,6 +109,10 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
     this.audioService.stopRecording();
     this.subs.unsubscribe();
     void this.exitFullscreen(false);
+    // Safety net if user leaves without confirmClose
+    if (this.sessionService.backendSessionId) {
+      void this.sessionService.abandonSession();
+    }
   }
 
   @HostListener('document:fullscreenchange')
@@ -178,8 +182,8 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  endSession(): void {
-    this.summaryStats = this.sessionService.endSession();
+  async endSession(): Promise<void> {
+    this.summaryStats = await this.sessionService.endLiveSession();
     this.audioService.stopRecording();
     this.showPauseModal = false;
     this.showMenuDropdown = false;
@@ -187,14 +191,18 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
     this.showCloseConfirmModal = false;
   }
 
-  restartSession(): void {
+  async restartSession(): Promise<void> {
     if (!this.activeConfig) return;
-    this.sessionService.startSession(this.activeConfig);
-    this.audioService.startRecording();
-    this.summaryStats = null;
-    this.showPauseModal = false;
-    this.showCloseConfirmModal = false;
-    this.lastAyahNumber = null;
+    try {
+      await this.sessionService.startLiveSession(this.activeConfig);
+      this.audioService.startRecording();
+      this.summaryStats = null;
+      this.showPauseModal = false;
+      this.showCloseConfirmModal = false;
+      this.lastAyahNumber = null;
+    } catch {
+      // startLiveSession already tears down on failure
+    }
   }
 
   /** Top-bar X — ask before leaving */
@@ -207,9 +215,10 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
     this.showCloseConfirmModal = false;
   }
 
-  confirmClose(): void {
+  async confirmClose(): Promise<void> {
     this.showCloseConfirmModal = false;
     this.audioService.stopRecording();
+    await this.sessionService.abandonSession();
     void this.exitFullscreen(true);
   }
 

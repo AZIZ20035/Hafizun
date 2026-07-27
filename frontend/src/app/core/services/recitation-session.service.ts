@@ -1,6 +1,9 @@
-import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { Injectable, inject } from '@angular/core';
+import { BehaviorSubject, Observable, firstValueFrom } from 'rxjs';
 import { QuranAyahData, QuranDataService, QuranWordToken } from './quran-data.service';
+import { RecitationApiError, RecitationApiService } from './recitation-api.service';
+import { RecitationHubService } from './recitation-hub.service';
+import { TokenService } from './token.service';
 
 export type SessionMode = 'free' | 'test' | 'revision';
 
@@ -38,6 +41,11 @@ export interface SessionSummaryStats {
   providedIn: 'root',
 })
 export class RecitationSessionService {
+  private readonly quranDataService = inject(QuranDataService);
+  private readonly recitationApi = inject(RecitationApiService);
+  private readonly recitationHub = inject(RecitationHubService);
+  private readonly tokenService = inject(TokenService);
+
   private activeConfigSubject = new BehaviorSubject<SessionConfig | null>(null);
   activeConfig$: Observable<SessionConfig | null> = this.activeConfigSubject.asObservable();
 
@@ -65,39 +73,82 @@ export class RecitationSessionService {
   private liveTranscriptSubject = new BehaviorSubject<string>('');
   liveTranscript$: Observable<string> = this.liveTranscriptSubject.asObservable();
 
-  private timerInterval: any = null;
-  private simulationInterval: any = null;
+  private backendSessionIdSubject = new BehaviorSubject<string | null>(null);
+  backendSessionId$: Observable<string | null> = this.backendSessionIdSubject.asObservable();
 
-  constructor(private quranDataService: QuranDataService) {}
+  private timerInterval: ReturnType<typeof setInterval> | null = null;
+  private simulationInterval: ReturnType<typeof setInterval> | null = null;
+  private teardownInFlight: Promise<void> | null = null;
 
-  startSession(config: SessionConfig): void {
+  get backendSessionId(): string | null {
+    return this.backendSessionIdSubject.value;
+  }
+
+  /**
+   * Recommended order:
+   * 1) Load ayahs locally
+   * 2) POST /api/recitation/session/start → sessionId
+   * 3) SignalR connect → JoinSession(sessionId)
+   */
+  async startLiveSession(config: SessionConfig): Promise<void> {
     this.stopSimulation();
     this.stopTimer();
 
+    // Tear down any previous backend session first
+    await this.teardownBackendSession();
+
     this.activeConfigSubject.next(config);
 
-    this.quranDataService.getSurahAyahsFromApi(config.surahId, config.startAyah, config.endAyah).subscribe((ayahsData) => {
-      this.ayahsSubject.next(ayahsData);
+    const ayahsData = await firstValueFrom(
+      this.quranDataService.getSurahAyahsFromApi(config.surahId, config.startAyah, config.endAyah),
+    );
 
-      const allTokens: QuranWordToken[] = [];
-      ayahsData.forEach((a) => allTokens.push(...a.words));
+    this.ayahsSubject.next(ayahsData);
 
-      const initialEvaluated: EvaluatedWord[] = allTokens.map((token, index) => ({
-        token,
-        status: index === 0 ? 'current' : 'pending',
-      }));
+    const allTokens: QuranWordToken[] = [];
+    ayahsData.forEach((a) => allTokens.push(...a.words));
 
-      this.evaluatedWordsSubject.next(initialEvaluated);
-      this.currentIndexSubject.next(0);
+    const initialEvaluated: EvaluatedWord[] = allTokens.map((token, index) => ({
+      token,
+      status: index === 0 ? 'current' : 'pending',
+    }));
+
+    this.evaluatedWordsSubject.next(initialEvaluated);
+    this.currentIndexSubject.next(0);
+    this.isCompletedSubject.next(false);
+    this.elapsedTimeSubject.next(0);
+    this.liveTranscriptSubject.next('جاري بدء الجلسة والاتصال بالخادم...');
+
+    try {
+      const { sessionId } = await this.recitationApi.startSession({
+        surahNumber: config.surahId,
+        startAyah: config.startAyah,
+        endAyah: config.endAyah,
+      });
+
+      this.backendSessionIdSubject.next(sessionId);
+
+      const token = this.tokenService.getAccessToken();
+      await this.recitationHub.connect(token);
+      await this.recitationHub.joinSession(sessionId);
+
       this.isLiveSubject.next(true);
       this.isPausedSubject.next(false);
-      this.isCompletedSubject.next(false);
-      this.elapsedTimeSubject.next(0);
-      this.liveTranscriptSubject.next('جاري التسميع واستقبال الصوت...');
-
+      this.liveTranscriptSubject.next('الجلسة متصلة — جاهز للتسميع');
       this.startTimer();
-      this.startSimulationEngine();
-    });
+
+      // Local demo coloring stays off while hub is live (no transcript events yet).
+      // this.startSimulationEngine();
+    } catch (err) {
+      await this.teardownBackendSession();
+      this.resetLocalSessionState();
+      throw RecitationApiError.fromHttp(err);
+    }
+  }
+
+  /** @deprecated Prefer startLiveSession — kept for local-only fallbacks */
+  startSession(config: SessionConfig): void {
+    void this.startLiveSession(config);
   }
 
   pauseSession(): void {
@@ -111,10 +162,14 @@ export class RecitationSessionService {
     if (!this.isLiveSubject.value) return;
     this.isPausedSubject.next(false);
     this.startTimer();
-    this.liveTranscriptSubject.next('جاري التسميع واكتشاف الألفاظ...');
+    this.liveTranscriptSubject.next('جاري التسميع...');
   }
 
-  endSession(): SessionSummaryStats {
+  /**
+   * End local UI session and close backend resources:
+   * LeaveSession → DELETE end → hub.stop()
+   */
+  async endLiveSession(): Promise<SessionSummaryStats> {
     this.stopTimer();
     this.stopSimulation();
 
@@ -122,7 +177,29 @@ export class RecitationSessionService {
     this.isPausedSubject.next(false);
     this.isCompletedSubject.next(true);
 
-    return this.calculateSummaryStats();
+    const stats = this.calculateSummaryStats();
+    await this.teardownBackendSession();
+    return stats;
+  }
+
+  endSession(): SessionSummaryStats {
+    this.stopTimer();
+    this.stopSimulation();
+    this.isLiveSubject.next(false);
+    this.isPausedSubject.next(false);
+    this.isCompletedSubject.next(true);
+    const stats = this.calculateSummaryStats();
+    void this.teardownBackendSession();
+    return stats;
+  }
+
+  async abandonSession(): Promise<void> {
+    this.stopTimer();
+    this.stopSimulation();
+    this.isLiveSubject.next(false);
+    this.isPausedSubject.next(false);
+    await this.teardownBackendSession();
+    this.resetLocalSessionState();
   }
 
   toggleShowText(): void {
@@ -133,6 +210,59 @@ export class RecitationSessionService {
         showText: !current.showText,
       });
     }
+  }
+
+  private async teardownBackendSession(): Promise<void> {
+    if (this.teardownInFlight) {
+      return this.teardownInFlight;
+    }
+
+    this.teardownInFlight = (async () => {
+      const sessionId = this.backendSessionIdSubject.value ?? this.recitationHub.currentSessionId;
+
+      try {
+        if (sessionId) {
+          await this.recitationHub.leaveSession(sessionId);
+        }
+      } catch (err) {
+        console.warn('[RecitationSession] LeaveSession failed', err);
+      }
+
+      try {
+        if (sessionId) {
+          await this.recitationApi.endSession(sessionId);
+        }
+      } catch (err) {
+        console.warn('[RecitationSession] endSession REST failed', err);
+      }
+
+      try {
+        await this.recitationHub.disconnect();
+      } catch (err) {
+        console.warn('[RecitationSession] hub disconnect failed', err);
+      }
+
+      this.backendSessionIdSubject.next(null);
+    })();
+
+    try {
+      await this.teardownInFlight;
+    } finally {
+      this.teardownInFlight = null;
+    }
+  }
+
+  private resetLocalSessionState(): void {
+    this.activeConfigSubject.next(null);
+    this.ayahsSubject.next([]);
+    this.evaluatedWordsSubject.next([]);
+    this.currentIndexSubject.next(0);
+    this.isLiveSubject.next(false);
+    this.isPausedSubject.next(false);
+    this.isCompletedSubject.next(false);
+    this.elapsedTimeSubject.next(0);
+    this.liveTranscriptSubject.next('');
+    this.backendSessionIdSubject.next(null);
   }
 
   private startTimer(): void {
@@ -154,7 +284,6 @@ export class RecitationSessionService {
   private startSimulationEngine(): void {
     this.stopSimulation();
 
-    // Auto-advance simulated speech recognition to demonstrate live coloring feedback
     this.simulationInterval = setInterval(() => {
       if (this.isPausedSubject.value || !this.isLiveSubject.value) return;
 
@@ -162,11 +291,10 @@ export class RecitationSessionService {
       const curIdx = this.currentIndexSubject.value;
 
       if (curIdx >= words.length) {
-        this.endSession();
+        void this.endLiveSession();
         return;
       }
 
-      // Simulate recognition decision for current word
       const chance = Math.random();
       if (chance < 0.82) {
         words[curIdx].status = 'correct';
@@ -186,7 +314,6 @@ export class RecitationSessionService {
 
       this.evaluatedWordsSubject.next(words);
 
-      // Update simulated live transcript preview
       const recognizedSoFar = words
         .slice(0, nextIdx)
         .map((w) => w.token.text)
