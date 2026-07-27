@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { ApiService } from '@core/http/api.service';
 import { Observable } from 'rxjs';
 import { CreatePlanRequest, CreatePlanResponse } from '../models/plan-wizard.models';
+import { PlanSummary } from '../models/plan.models';
 import { ApiResponse } from '@shared/models/api-response.model';
 
 @Injectable({
@@ -12,5 +13,9 @@ export class PlanService {
 
   createPlan(payload: CreatePlanRequest): Observable<ApiResponse<CreatePlanResponse>> {
     return this.api.post<ApiResponse<CreatePlanResponse>>('plans', payload);
+  }
+
+  getAllPlans(): Observable<ApiResponse<PlanSummary[]>> {
+    return this.api.get<ApiResponse<PlanSummary[]>>('plans');
   }
 }

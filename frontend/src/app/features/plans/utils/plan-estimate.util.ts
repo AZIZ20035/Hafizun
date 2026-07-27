@@ -137,7 +137,7 @@ function formatDuration(weeks: number, months: number): string {
   return `~${toArabicDigits(months)} شهراً`;
 }
 
-function formatArabicWeeks(count: number): string {
+export function formatArabicWeeks(count: number): string {
   if (count === 1) return 'أسبوع واحد';
   if (count === 2) return 'أسبوعين';
   if (count >= 3 && count <= 10) return `${toArabicDigits(count)} أسابيع`;
