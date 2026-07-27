@@ -91,7 +91,7 @@
           <button type="button" class="dropdown-item" role="menuitem" (click)="resume()">متابعة الجلسة</button>
           <button type="button" class="dropdown-item" role="menuitem" (click)="pause()">إيقاف مؤقت</button>
           <div class="dropdown-divider"></div>
-          <button type="button" class="dropdown-item danger" role="menuitem" (click)="endSession()">إنهاء الجلسة</button>
+          <button type="button" class="dropdown-item danger" role="menuitem" (click)="endSession()" [disabled]="isEndingSession">إنهاء الجلسة</button>
         </div>
       </div>
     </div>
@@ -279,32 +279,47 @@
 </ng-template>
 
 <!-- Close confirmation -->
-<div *ngIf="showCloseConfirmModal" class="modal-overlay" (click)="cancelClose()">
+<div *ngIf="showCloseConfirmModal" class="modal-overlay" (click)="!isEndingSession && cancelClose()">
   <div class="modal-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="close-title">
     <h2 id="close-title">إنهاء الجلسة؟</h2>
     <p class="muted">هل تريد الخروج من جلسة الترتيل الآن؟ يمكنك البدء من جديد لاحقاً من إعداد الجلسة.</p>
     <div class="modal-actions">
-      <button type="button" class="btn-gold" (click)="cancelClose()">البقاء في الجلسة</button>
-      <button type="button" class="btn-danger" (click)="confirmClose()">إنهاء الجلسة والخروج</button>
+      <button type="button" class="btn-gold" (click)="cancelClose()" [disabled]="isEndingSession">البقاء في الجلسة</button>
+      <button type="button" class="btn-danger" (click)="confirmClose()" [disabled]="isEndingSession">
+        <span *ngIf="isEndingSession" class="btn-spinner" aria-hidden="true"></span>
+        <span>{{ isEndingSession ? 'جاري الإنهاء...' : 'إنهاء الجلسة والخروج' }}</span>
+      </button>
     </div>
   </div>
 </div>
 
 <!-- Pause modal -->
-<div *ngIf="showPauseModal && !isCompleted" class="modal-overlay" (click)="resume()">
+<div *ngIf="showPauseModal && !isCompleted && !isEndingSession" class="modal-overlay" (click)="resume()">
   <div class="modal-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="pause-title">
     <h2 id="pause-title">الجلسة متوقفة مؤقتاً</h2>
     <p class="muted">يمكنك المتابعة الآن، أو إنهاء الجلسة والعودة للإعداد.</p>
     <div class="modal-actions">
       <button type="button" class="btn-gold" (click)="resume()">متابعة الجلسة</button>
       <button type="button" class="btn-ghost" (click)="showPauseModal = false">إغلاق</button>
-      <button type="button" class="btn-danger" (click)="endSession()">إنهاء الجلسة</button>
+      <button type="button" class="btn-danger" (click)="endSession()" [disabled]="isEndingSession">
+        <span *ngIf="isEndingSession" class="btn-spinner" aria-hidden="true"></span>
+        <span>{{ isEndingSession ? 'جاري الإنهاء...' : 'إنهاء الجلسة' }}</span>
+      </button>
     </div>
   </div>
 </div>
 
+<!-- Ending session progress overlay -->
+<div *ngIf="isEndingSession" class="modal-overlay ending-overlay" role="status" aria-live="polite" aria-busy="true">
+  <div class="modal-card ending-card" (click)="$event.stopPropagation()">
+    <div class="ending-spinner" aria-hidden="true"></div>
+    <h2>جاري إنهاء الجلسة</h2>
+    <p class="muted">{{ endingMessage || 'يرجى الانتظار بينما نغلق الاتصال مع الخادم...' }}</p>
+  </div>
+</div>
+
 <!-- Summary modal -->
-<div *ngIf="isCompleted && summaryStats" class="modal-overlay">
+<div *ngIf="isCompleted && summaryStats && !isEndingSession" class="modal-overlay">
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="summary-title">
     <div class="summary-icon" aria-hidden="true">
       <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
