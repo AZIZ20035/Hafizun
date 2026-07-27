@@ -49,7 +49,7 @@ namespace Hafizun.Features.Recitation.Asr
 					if (message.GetProperty("type").GetString() == "session_ready")
 					{
 						SessionId = message.GetProperty("session_id").GetString();
-						return;
+                        return;
 					}
 				}
 

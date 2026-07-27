@@ -24,6 +24,8 @@ using Hafizun.Features.Quran.GetJuzSurahs;
 using Hafizun.Features.Quran.GetSurahs;
 using Hafizun.Features.Recitation.Asr;
 using Hafizun.Features.Recitation.Hubs;
+using Hafizun.Features.Recitation.Services;
+using Hafizun.Features.Recitation.Stores;
 using Hafizun.Persistence;
 using Hangfire;
 using MediatR;
@@ -191,8 +193,11 @@ namespace Hafizun
             builder.Services.AddScoped<IPasswordResetEmailService, PasswordResetEmailService>();
 			builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 
+            // Recitation feature
             builder.Services.AddSingleton<IRecitationSessionStore, MemoryRecitationSessionStore>();
 			builder.Services.AddSingleton<IPythonAsrClientFactory, PythonAsrClientFactory>();
+            builder.Services.AddScoped<IRecitationStreamingService, RecitationStreamingService>();
+            builder.Services.AddSingleton<IStreamingConnectionStore, MemoryStreamingConnectionStore>();
 
             // Hosted Services
             builder.Services.AddHostedService<RefreshTokenCleanupService>();
