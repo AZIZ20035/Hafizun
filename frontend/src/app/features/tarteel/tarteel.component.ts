@@ -1,4 +1,12 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  ElementRef,
+  HostListener,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -7,135 +15,301 @@ import {
   RecitationSessionService,
   SessionConfig,
   SessionSummaryStats,
+  WordStatus,
 } from '../../core/services/recitation-session.service';
 import { RecitationAudioService } from '../../core/services/recitation-audio.service';
 import { QuranAyahData, QuranDataService, Surah } from '../../core/services/quran-data.service';
+import { ThemeService } from '../../core/services/theme.service';
 
 @Component({
   selector: 'app-tarteel',
   standalone: true,
   imports: [CommonModule],
   templateUrl: './tarteel.component.html',
+  styleUrl: './tarteel.component.css',
 })
-export class TarteelComponent implements OnInit, OnDestroy {
-  Math = Math;
+export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
+  @ViewChild('portalRoot', { static: true }) portalRoot!: ElementRef<HTMLElement>;
+
   activeConfig: SessionConfig | null = null;
   activeSurah: Surah | undefined = undefined;
   ayahs: QuranAyahData[] = [];
   evaluatedWords: EvaluatedWord[] = [];
-  currentIndex: number = 0;
+  currentWordIndex = 0;
 
-  isLive: boolean = false;
-  isPaused: boolean = false;
-  isCompleted: boolean = false;
+  isLive = false;
+  isPaused = false;
+  isCompleted = false;
 
-  elapsedSeconds: number = 0;
-  volumeLevel: number = 0;
-  liveTranscript: string = '';
+  elapsedSeconds = 0;
+  volumeLevel = 0;
 
+  showPauseModal = false;
+  showMenuDropdown = false;
+  showMistakesSheet = false;
+  showCloseConfirmModal = false;
+  isFullscreen = false;
+  ayahEnter = true;
   summaryStats: SessionSummaryStats | null = null;
 
+  /** Wave bar multipliers for mic visualizer */
+  readonly voiceBars = [0.45, 0.75, 1.15, 0.65, 1.4, 0.9, 1.25, 0.8, 1.35, 0.55, 1.05];
+
+  private lastAyahNumber: number | null = null;
   private subs = new Subscription();
 
   constructor(
     public sessionService: RecitationSessionService,
     public audioService: RecitationAudioService,
+    public themeService: ThemeService,
     private quranDataService: QuranDataService,
-    private router: Router
+    private router: Router,
   ) {}
 
   ngOnInit(): void {
     this.subs.add(
       this.sessionService.activeConfig$.subscribe((config) => {
         if (!config) {
-          this.sessionService.startSession({
-            surahId: 67,
-            startAyah: 1,
-            endAyah: 5,
-            mode: 'free',
-            showText: true,
-          });
+          this.router.navigate(['/app/session-setup']);
           return;
         }
         this.activeConfig = config;
         this.activeSurah = this.quranDataService.getSurahById(config.surahId);
-      })
+      }),
+    );
+
+    this.subs.add(this.sessionService.ayahs$.subscribe((a) => (this.ayahs = a)));
+
+    this.subs.add(
+      this.sessionService.evaluatedWords$.subscribe((words) => {
+        this.evaluatedWords = words;
+      }),
     );
 
     this.subs.add(
-      this.sessionService.ayahs$.subscribe((a) => (this.ayahs = a))
+      this.sessionService.currentIndex$.subscribe((idx) => {
+        this.currentWordIndex = idx;
+        this.triggerAyahEnterIfNeeded();
+      }),
     );
-
-    this.subs.add(
-      this.sessionService.evaluatedWords$.subscribe((w) => (this.evaluatedWords = w))
-    );
-
-    this.subs.add(
-      this.sessionService.currentIndex$.subscribe((idx) => (this.currentIndex = idx))
-    );
-
-    this.subs.add(
-      this.sessionService.isLive$.subscribe((l) => (this.isLive = l))
-    );
-
-    this.subs.add(
-      this.sessionService.isPaused$.subscribe((p) => (this.isPaused = p))
-    );
-
-    this.subs.add(
-      this.sessionService.isCompleted$.subscribe((c) => (this.isCompleted = c))
-    );
-
-    this.subs.add(
-      this.sessionService.elapsedTime$.subscribe((t) => (this.elapsedSeconds = t))
-    );
-
-    this.subs.add(
-      this.sessionService.liveTranscript$.subscribe((t) => (this.liveTranscript = t))
-    );
-
-    this.subs.add(
-      this.audioService.volumeLevel$.subscribe((v) => (this.volumeLevel = v))
-    );
+    this.subs.add(this.sessionService.isLive$.subscribe((v) => (this.isLive = v)));
+    this.subs.add(this.sessionService.isPaused$.subscribe((v) => (this.isPaused = v)));
+    this.subs.add(this.sessionService.isCompleted$.subscribe((v) => (this.isCompleted = v)));
+    this.subs.add(this.sessionService.elapsedTime$.subscribe((t) => (this.elapsedSeconds = t)));
+    this.subs.add(this.audioService.volumeLevel$.subscribe((v) => (this.volumeLevel = v)));
 
     this.audioService.startRecording();
+  }
+
+  ngAfterViewInit(): void {
+    void this.enterFullscreen();
   }
 
   ngOnDestroy(): void {
     this.audioService.stopRecording();
     this.subs.unsubscribe();
+    void this.exitFullscreen(false);
   }
 
-  toggleRecording(): void {
-    if (this.isPaused) {
-      this.sessionService.resumeSession();
-      this.audioService.startRecording();
-    } else {
-      this.sessionService.pauseSession();
-      this.audioService.stopRecording();
+  @HostListener('document:fullscreenchange')
+  onFullscreenChange(): void {
+    this.isFullscreen = !!document.fullscreenElement;
+  }
+
+  // ─── Fullscreen ──────────────────────────────────────────────────────────
+  async enterFullscreen(): Promise<void> {
+    if (document.fullscreenElement) {
+      this.isFullscreen = true;
+      return;
+    }
+    const el = this.portalRoot?.nativeElement ?? document.documentElement;
+    try {
+      await el.requestFullscreen();
+      this.isFullscreen = true;
+    } catch {
+      // Gesture may be required; CSS portal still covers the viewport
+      this.isFullscreen = false;
     }
   }
 
-  toggleTextVisibility(): void {
-    this.sessionService.toggleShowText();
+  async exitFullscreen(navigateAway = true): Promise<void> {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      }
+    } catch {
+      /* ignore */
+    }
+    this.isFullscreen = false;
+    if (navigateAway) {
+      this.audioService.stopRecording();
+      this.router.navigate(['/app/session-setup']);
+    }
   }
 
-  finishSession(): void {
+  async toggleFullscreen(): Promise<void> {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    } else {
+      await this.enterFullscreen();
+    }
+  }
+
+  // ─── Session Controls ────────────────────────────────────────────────────
+  pause(): void {
+    this.sessionService.pauseSession();
+    this.audioService.stopRecording();
+    this.showPauseModal = true;
+    this.showMenuDropdown = false;
+  }
+
+  resume(): void {
+    this.sessionService.resumeSession();
+    this.audioService.startRecording();
+    this.showPauseModal = false;
+    this.showMenuDropdown = false;
+  }
+
+  toggleMic(): void {
+    if (this.isPaused) {
+      this.resume();
+    } else {
+      this.pause();
+    }
+  }
+
+  endSession(): void {
     this.summaryStats = this.sessionService.endSession();
     this.audioService.stopRecording();
+    this.showPauseModal = false;
+    this.showMenuDropdown = false;
+    this.showMistakesSheet = false;
+    this.showCloseConfirmModal = false;
   }
 
   restartSession(): void {
-    if (this.activeConfig) {
-      this.sessionService.startSession(this.activeConfig);
-      this.audioService.startRecording();
-      this.summaryStats = null;
-    }
+    if (!this.activeConfig) return;
+    this.sessionService.startSession(this.activeConfig);
+    this.audioService.startRecording();
+    this.summaryStats = null;
+    this.showPauseModal = false;
+    this.showCloseConfirmModal = false;
+    this.lastAyahNumber = null;
+  }
+
+  /** Top-bar X — ask before leaving */
+  requestClose(): void {
+    this.showMenuDropdown = false;
+    this.showCloseConfirmModal = true;
+  }
+
+  cancelClose(): void {
+    this.showCloseConfirmModal = false;
+  }
+
+  confirmClose(): void {
+    this.showCloseConfirmModal = false;
+    this.audioService.stopRecording();
+    void this.exitFullscreen(true);
   }
 
   goToSetup(): void {
-    this.audioService.stopRecording();
-    this.router.navigate(['/app/session-setup']);
+    this.requestClose();
+  }
+
+  voiceBarHeight(factor: number): number {
+    if (this.isPaused) return 12;
+    return Math.max(12, Math.min(100, this.volumeLevel * factor * 0.9 + 12));
+  }
+
+  // ─── UI Helpers ──────────────────────────────────────────────────────────
+  toggleTheme(): void {
+    this.themeService.toggleTheme();
+  }
+
+  toggleMenu(): void {
+    this.showMenuDropdown = !this.showMenuDropdown;
+  }
+
+  toggleMistakesSheet(): void {
+    this.showMistakesSheet = !this.showMistakesSheet;
+  }
+
+  closeMistakesSheet(): void {
+    this.showMistakesSheet = false;
+  }
+
+  advanceWord(status: WordStatus = 'correct'): void {
+    if (!this.evaluatedWords.length) return;
+    const idx = this.currentWordIndex;
+    if (idx >= this.evaluatedWords.length) return;
+
+    const words = [...this.evaluatedWords];
+    words[idx] = { ...words[idx], status };
+
+    const nextIdx = idx + 1;
+    if (nextIdx < words.length) {
+      words[nextIdx] = { ...words[nextIdx], status: 'current' };
+      (this.sessionService as any).currentIndexSubject.next(nextIdx);
+    } else {
+      (this.sessionService as any).currentIndexSubject.next(words.length);
+    }
+    (this.sessionService as any).evaluatedWordsSubject.next(words);
+  }
+
+  private triggerAyahEnterIfNeeded(): void {
+    const n = this.currentAyahNumber;
+    if (this.lastAyahNumber !== null && this.lastAyahNumber !== n) {
+      this.ayahEnter = false;
+      requestAnimationFrame(() => {
+        this.ayahEnter = true;
+      });
+    }
+    this.lastAyahNumber = n;
+  }
+
+  // ─── Computed ────────────────────────────────────────────────────────────
+  get currentAyah(): QuranAyahData | undefined {
+    return this.ayahs.find((a) => a.ayahNumber === this.currentAyahNumber);
+  }
+
+  get nextAyah(): QuranAyahData | undefined {
+    const cur = this.currentAyahNumber;
+    return this.ayahs.find((a) => a.ayahNumber === cur + 1);
+  }
+
+  get currentAyahNumber(): number {
+    const word = this.evaluatedWords[this.currentWordIndex];
+    return word?.token?.ayahNumber ?? this.activeConfig?.startAyah ?? 1;
+  }
+
+  get progressPercent(): number {
+    if (!this.evaluatedWords.length) return 0;
+    return Math.min(100, Math.round((this.currentWordIndex / this.evaluatedWords.length) * 100));
+  }
+
+  get recitedCount(): number {
+    return this.evaluatedWords.filter((w) => w.status === 'correct').length;
+  }
+
+  get errorsCount(): number {
+    return this.evaluatedWords.filter(
+      (w) => w.status === 'wrong' || w.status === 'missing' || w.status === 'extra',
+    ).length;
+  }
+
+  get errorWords(): EvaluatedWord[] {
+    return this.evaluatedWords.filter((w) => w.status === 'wrong' || w.status === 'missing');
+  }
+
+  getWordStatus(surahId: number, ayahNum: number, wordIndex: number): WordStatus {
+    const w = this.evaluatedWords.find(
+      (x) =>
+        x.token.surahId === surahId &&
+        x.token.ayahNumber === ayahNum &&
+        x.token.wordIndex === wordIndex,
+    );
+    return w?.status ?? 'pending';
   }
 
   formatTimer(seconds: number): string {
@@ -144,36 +318,15 @@ export class TarteelComponent implements OnInit, OnDestroy {
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   }
 
-  getAccuracyScore(): number {
-    if (!this.evaluatedWords.length) return 100;
-    const evaluated = this.evaluatedWords.filter((w) => w.status !== 'pending' && w.status !== 'current');
-    if (!evaluated.length) return 100;
-    const correct = evaluated.filter((w) => w.status === 'correct').length;
-    return Math.round((correct / evaluated.length) * 100);
+  toAr(num: number | string | undefined | null): string {
+    if (num === null || num === undefined) return '';
+    const d = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+    return num.toString().replace(/\d/g, (c) => d[+c]);
   }
 
-  getEvaluatedWord(surahId: number, ayahNum: number, wordIndex: number): EvaluatedWord | undefined {
-    return this.evaluatedWords.find(
-      (w) =>
-        w.token.surahId === surahId &&
-        w.token.ayahNumber === ayahNum &&
-        w.token.wordIndex === wordIndex
-    );
-  }
-
-  getWordClass(surahId: number, ayahNum: number, wordIndex: number): Record<string, boolean> {
-    const evalW = this.getEvaluatedWord(surahId, ayahNum, wordIndex);
-    const showText = this.activeConfig?.showText ?? true;
-    const status = evalW?.status || 'pending';
-
-    return {
-      'opacity-30 blur-sm': !showText && status === 'pending',
-      'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/40': status === 'correct',
-      'bg-rose-500/20 text-rose-700 dark:text-rose-300 border-rose-500/40': status === 'wrong',
-      'bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/40': status === 'missing',
-      'bg-sky-500/20 text-sky-700 dark:text-sky-300 border-sky-500/40': status === 'extra',
-      'ring-2 ring-gold-500 bg-gold-500/15 theme-text font-extrabold': status === 'current',
-      'theme-text': status === 'pending',
-    };
+  /** qpc-hafs: Arabic-Indic digits alone render as the circled ayah ornament (no U+06DD). */
+  ayahEndMarker(n: number): string {
+    return this.toAr(n);
   }
 }
+

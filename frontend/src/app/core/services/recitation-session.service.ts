@@ -75,27 +75,29 @@ export class RecitationSessionService {
     this.stopTimer();
 
     this.activeConfigSubject.next(config);
-    const ayahsData = this.quranDataService.getAyahsData(config.surahId, config.startAyah, config.endAyah);
-    this.ayahsSubject.next(ayahsData);
 
-    const allTokens: QuranWordToken[] = [];
-    ayahsData.forEach((a) => allTokens.push(...a.words));
+    this.quranDataService.getSurahAyahsFromApi(config.surahId, config.startAyah, config.endAyah).subscribe((ayahsData) => {
+      this.ayahsSubject.next(ayahsData);
 
-    const initialEvaluated: EvaluatedWord[] = allTokens.map((token, index) => ({
-      token,
-      status: index === 0 ? 'current' : 'pending',
-    }));
+      const allTokens: QuranWordToken[] = [];
+      ayahsData.forEach((a) => allTokens.push(...a.words));
 
-    this.evaluatedWordsSubject.next(initialEvaluated);
-    this.currentIndexSubject.next(0);
-    this.isLiveSubject.next(true);
-    this.isPausedSubject.next(false);
-    this.isCompletedSubject.next(false);
-    this.elapsedTimeSubject.next(0);
-    this.liveTranscriptSubject.next('جاري التسميع واستقبال الصوت...');
+      const initialEvaluated: EvaluatedWord[] = allTokens.map((token, index) => ({
+        token,
+        status: index === 0 ? 'current' : 'pending',
+      }));
 
-    this.startTimer();
-    this.startSimulationEngine();
+      this.evaluatedWordsSubject.next(initialEvaluated);
+      this.currentIndexSubject.next(0);
+      this.isLiveSubject.next(true);
+      this.isPausedSubject.next(false);
+      this.isCompletedSubject.next(false);
+      this.elapsedTimeSubject.next(0);
+      this.liveTranscriptSubject.next('جاري التسميع واستقبال الصوت...');
+
+      this.startTimer();
+      this.startSimulationEngine();
+    });
   }
 
   pauseSession(): void {
