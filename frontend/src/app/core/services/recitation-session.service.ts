@@ -1,7 +1,8 @@
 import { Injectable, inject } from '@angular/core';
-import { BehaviorSubject, Observable, firstValueFrom } from 'rxjs';
+import { BehaviorSubject, Observable, Subscription, firstValueFrom } from 'rxjs';
 import { QuranAyahData, QuranDataService, QuranWordToken } from './quran-data.service';
 import { RecitationApiError, RecitationApiService } from './recitation-api.service';
+import { RecitationAudioService } from './recitation-audio.service';
 import { RecitationHubService } from './recitation-hub.service';
 import { TokenService } from './token.service';
 
@@ -43,6 +44,7 @@ export interface SessionSummaryStats {
 export class RecitationSessionService {
   private readonly quranDataService = inject(QuranDataService);
   private readonly recitationApi = inject(RecitationApiService);
+  private readonly recitationAudio = inject(RecitationAudioService);
   private readonly recitationHub = inject(RecitationHubService);
   private readonly tokenService = inject(TokenService);
 
@@ -79,6 +81,19 @@ export class RecitationSessionService {
   private timerInterval: ReturnType<typeof setInterval> | null = null;
   private simulationInterval: ReturnType<typeof setInterval> | null = null;
   private teardownInFlight: Promise<void> | null = null;
+
+  // ─── Audio Streaming State ──────────────────────────────────────────
+
+  /** Subscription to RecitationAudioService.pcmChunk$ that forwards chunks to SignalR. */
+  private audioChunkSub: Subscription | null = null;
+
+  private readonly isStreamingSubject = new BehaviorSubject<boolean>(false);
+  /** True while audio chunks are being forwarded to the backend. */
+  readonly isStreaming$: Observable<boolean> = this.isStreamingSubject.asObservable();
+
+  private readonly chunksSentSubject = new BehaviorSubject<number>(0);
+  /** Running count of audio chunks sent to the backend in the current session. */
+  readonly chunksSent$: Observable<number> = this.chunksSentSubject.asObservable();
 
   get backendSessionId(): string | null {
     return this.backendSessionIdSubject.value;
@@ -130,7 +145,10 @@ export class RecitationSessionService {
 
       const token = this.tokenService.getAccessToken();
       await this.recitationHub.connect(token);
-      await this.recitationHub.joinSession(sessionId);
+
+      // ─── Start audio streaming pipeline ──────────────────────────
+      await this.recitationHub.startStreaming(sessionId);
+      this.startAudioChunkForwarding();
 
       this.isLiveSubject.next(true);
       this.isPausedSubject.next(false);
@@ -218,14 +236,16 @@ export class RecitationSessionService {
     }
 
     this.teardownInFlight = (async () => {
-      const sessionId = this.backendSessionIdSubject.value ?? this.recitationHub.currentSessionId;
+      // Stop audio chunk forwarding first
+      this.stopAudioChunkForwarding();
 
+      const sessionId = this.backendSessionIdSubject.value;
+
+      // Stop streaming before leaving the session
       try {
-        if (sessionId) {
-          await this.recitationHub.leaveSession(sessionId);
-        }
+        await this.recitationHub.stopStreaming();
       } catch (err) {
-        console.warn('[RecitationSession] LeaveSession failed', err);
+        console.warn('[RecitationSession] StopStreaming failed', err);
       }
 
       try {
@@ -263,6 +283,39 @@ export class RecitationSessionService {
     this.elapsedTimeSubject.next(0);
     this.liveTranscriptSubject.next('');
     this.backendSessionIdSubject.next(null);
+    this.isStreamingSubject.next(false);
+    this.chunksSentSubject.next(0);
+  }
+
+  // ─── Audio Chunk Forwarding ──────────────────────────────────────────
+
+  /**
+   * Subscribe to RecitationAudioService.pcmChunk$ and forward each
+   * chunk to the backend via SignalR SendAudioChunk.
+   */
+  private startAudioChunkForwarding(): void {
+    this.stopAudioChunkForwarding();
+    this.chunksSentSubject.next(0);
+    this.isStreamingSubject.next(true);
+
+    this.audioChunkSub = this.recitationAudio.pcmChunk$.subscribe((chunk) => {
+      // Don't send chunks while paused
+      if (this.isPausedSubject.value) return;
+
+      void this.recitationHub.sendAudioChunk(chunk);
+      this.chunksSentSubject.next(this.chunksSentSubject.value + 1);
+    });
+  }
+
+  /**
+   * Unsubscribe from the audio chunk pipeline.
+   */
+  private stopAudioChunkForwarding(): void {
+    if (this.audioChunkSub) {
+      this.audioChunkSub.unsubscribe();
+      this.audioChunkSub = null;
+    }
+    this.isStreamingSubject.next(false);
   }
 
   private startTimer(): void {

@@ -18,6 +18,13 @@
       </div>
     </div>
 
+    <!-- Streaming status indicator -->
+    <div class="streaming-indicator" *ngIf="isStreaming" aria-live="polite">
+      <span class="streaming-dot" aria-hidden="true"></span>
+      <span class="streaming-label">جاري البث</span>
+      <span class="streaming-chunks" aria-label="عدد الأجزاء المرسلة">{{ toAr(chunksSent) }}</span>
+    </div>
+
     <div class="topbar-center">
       <div class="session-pill">
         <span>الآية {{ toAr(currentAyahNumber) }} / {{ toAr(activeConfig?.endAyah) }}</span>

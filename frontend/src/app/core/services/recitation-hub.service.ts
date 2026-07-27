@@ -12,7 +12,9 @@ export type HubConnectionState = 'disconnected' | 'connecting' | 'connected' | '
 export class RecitationHubService {
   private readonly tokenService = inject(TokenService);
   private connection: signalR.HubConnection | null = null;
-  private joinedSessionId: string | null = null;
+
+  /** Session ID that was passed to StartStreaming (null when not streaming). */
+  private streamingSessionId: string | null = null;
 
   private readonly stateSubject = new BehaviorSubject<HubConnectionState>('disconnected');
   readonly state$ = this.stateSubject.asObservable();
@@ -27,8 +29,9 @@ export class RecitationHubService {
     return this.connection?.state === signalR.HubConnectionState.Connected;
   }
 
-  get currentSessionId(): string | null {
-    return this.joinedSessionId;
+  /** True between a successful StartStreaming and StopStreaming. */
+  get isStreaming(): boolean {
+    return this.streamingSessionId !== null;
   }
 
   /**
@@ -68,18 +71,18 @@ export class RecitationHubService {
     this.connection.onreconnecting(() => this.stateSubject.next('reconnecting'));
     this.connection.onreconnected(async () => {
       this.stateSubject.next('connected');
-      // Re-join group after reconnect if we had a session
-      if (this.joinedSessionId) {
+      // Resume streaming after reconnect if it was active
+      if (this.streamingSessionId) {
         try {
-          await this.connection?.invoke('JoinSession', this.joinedSessionId);
+          await this.connection?.invoke('StartStreaming', this.streamingSessionId);
         } catch (err) {
-          console.error('[RecitationHub] re-join failed', err);
+          console.error('[RecitationHub] re-start streaming failed', err);
         }
       }
     });
     this.connection.onclose(() => {
       this.stateSubject.next('disconnected');
-      this.joinedSessionId = null;
+      this.streamingSessionId = null;
     });
 
     // No server→client transcript events yet — hooks reserved for next backend phase.
@@ -96,42 +99,73 @@ export class RecitationHubService {
     }
   }
 
-  async joinSession(sessionId: string): Promise<void> {
+  // ─── Streaming Methods ──────────────────────────────────────────────────
+
+  /**
+   * Tell the backend to begin accepting audio chunks for the given session.
+   * Must be called after connect().
+   */
+  async startStreaming(sessionId: string): Promise<void> {
     if (!sessionId) {
-      throw new Error('sessionId is required for JoinSession');
+      throw new Error('sessionId is required for StartStreaming');
     }
     if (!this.connection || this.connection.state !== signalR.HubConnectionState.Connected) {
-      throw new Error('SignalR hub is not connected. Call connect() before JoinSession.');
+      throw new Error('SignalR hub is not connected. Call connect() before StartStreaming.');
     }
 
-    await this.connection.invoke('JoinSession', sessionId);
-    this.joinedSessionId = sessionId;
+    await this.connection.invoke('StartStreaming', sessionId);
+    this.streamingSessionId = sessionId;
   }
 
-  async leaveSession(sessionId?: string | null): Promise<void> {
-    const id = sessionId ?? this.joinedSessionId;
-    if (!id || !this.connection) {
-      this.joinedSessionId = null;
+  /**
+   * Send a single audio chunk to the backend.
+   * Uses `.send()` (fire-and-forget, no server ack) for performance —
+   * chunks arrive every ~200 ms and we don't want to wait for a response.
+   */
+  async sendAudioChunk(audio: Uint8Array): Promise<void> {
+    if (!this.connection || this.connection.state !== signalR.HubConnectionState.Connected) {
+      return; // Silently drop if disconnected — reconnect handler will resume
+    }
+
+    try {
+      const base64Audio = this.uint8ToBase64(audio);
+      await this.connection.send('SendAudioChunk', base64Audio);
+    } catch (err) {
+      console.warn('[RecitationHub] sendAudioChunk failed', err);
+    }
+  }
+
+  private uint8ToBase64(bytes: Uint8Array): string {
+    let binary = '';
+    const len = bytes.byteLength;
+    for (let i = 0; i < len; i++) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    return window.btoa(binary);
+  }
+
+  /**
+   * Tell the backend to stop accepting audio chunks.
+   */
+  async stopStreaming(): Promise<void> {
+    if (!this.connection || this.connection.state !== signalR.HubConnectionState.Connected) {
+      this.streamingSessionId = null;
       return;
     }
 
-    if (this.connection.state === signalR.HubConnectionState.Connected) {
-      try {
-        await this.connection.invoke('LeaveSession', id);
-      } catch (err) {
-        console.warn('[RecitationHub] LeaveSession failed', err);
-      }
-    }
-
-    if (this.joinedSessionId === id) {
-      this.joinedSessionId = null;
+    try {
+      await this.connection.invoke('StopStreaming');
+    } catch (err) {
+      console.warn('[RecitationHub] StopStreaming failed', err);
+    } finally {
+      this.streamingSessionId = null;
     }
   }
 
   async disconnect(): Promise<void> {
     const conn = this.connection;
     this.connection = null;
-    this.joinedSessionId = null;
+    this.streamingSessionId = null;
 
     if (!conn) {
       this.stateSubject.next('disconnected');

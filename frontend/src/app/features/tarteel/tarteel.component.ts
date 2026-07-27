@@ -52,6 +52,10 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
   ayahEnter = true;
   summaryStats: SessionSummaryStats | null = null;
 
+  /** Audio streaming state */
+  isStreaming = false;
+  chunksSent = 0;
+
   /** Wave bar multipliers for mic visualizer */
   readonly voiceBars = [0.45, 0.75, 1.15, 0.65, 1.4, 0.9, 1.25, 0.8, 1.35, 0.55, 1.05];
 
@@ -97,6 +101,10 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
     this.subs.add(this.sessionService.isCompleted$.subscribe((v) => (this.isCompleted = v)));
     this.subs.add(this.sessionService.elapsedTime$.subscribe((t) => (this.elapsedSeconds = t)));
     this.subs.add(this.audioService.volumeLevel$.subscribe((v) => (this.volumeLevel = v)));
+
+    // Audio streaming indicators
+    this.subs.add(this.sessionService.isStreaming$.subscribe((v) => (this.isStreaming = v)));
+    this.subs.add(this.sessionService.chunksSent$.subscribe((v) => (this.chunksSent = v)));
 
     this.audioService.startRecording();
   }
