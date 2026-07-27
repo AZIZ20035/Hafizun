@@ -50,6 +50,12 @@ namespace Hafizun
 			// Add services to the container.
 
 			// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+			// Strict numbers so OpenAPI emits type:integer (not integer|string), which breaks Swagger UI required validation.
+			builder.Services.ConfigureHttpJsonOptions(options =>
+			{
+				options.SerializerOptions.NumberHandling =
+					System.Text.Json.Serialization.JsonNumberHandling.Strict;
+			});
 			builder.Services.AddOpenApi();
 
 			// Register DbContext
