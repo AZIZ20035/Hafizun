@@ -34,3 +34,49 @@ export const PLAN_STATUS_LABELS: Record<PlanStatus, string> = {
   [PlanStatus.Completed]: 'مكتملة',
   [PlanStatus.Cancelled]: 'ملغاة',
 };
+
+export enum PlanItemStatus {
+  Locked = 0,
+  Available = 1,
+  Completed = 2
+}
+
+export enum ReviewType {
+  NearReview = 0,
+  FarReview = 1
+}
+
+export interface PlanMemorizationSession {
+  sessionId: string;
+  orderIndex: number;
+  pages: number[];
+  status: PlanItemStatus;
+  completedAt?: string;
+}
+
+export interface PlanReviewTask {
+  taskId: string;
+  orderIndex: number;
+  reviewType: ReviewType;
+  pages: number[];
+  status: PlanItemStatus;
+  availableAt?: string;
+  expireAt?: string;
+  completedAt?: string;
+  result?: number;
+}
+
+export interface GetPlanDetailsResponse {
+  planId: string;
+  planName: string;
+  status: PlanStatus;
+  createdAt: string;
+  nextGenerationDate: string;
+  updatedAt: string;
+  memorizationSessionDays: Day[];
+  pagesCountPerSession: number;
+  memorizationPageNumbers: number[];
+  reviewPageNumbers: number[];
+  memorizationSessions: PlanMemorizationSession[];
+  reviewTasks: PlanReviewTask[];
+}
