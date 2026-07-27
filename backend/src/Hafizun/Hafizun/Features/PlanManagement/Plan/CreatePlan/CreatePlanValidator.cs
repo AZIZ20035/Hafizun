@@ -14,12 +14,22 @@ namespace Hafizun.Features.PlanManagement.Plan.CreatePlan
             RuleFor(x => x.PagesCountPerSession)
                 .GreaterThan(0).WithMessage("يجب أن يكون عدد الصفحات في الجلسة أكبر من صفر.");
 
-            RuleFor(x => x.MemorizationSessionDays)
-                .NotEmpty().WithMessage("يجب اختيار يوم واحد على الأقل لجلسات التحفيظ.")
-                .Must(days => days.All(d => Enum.IsDefined(typeof(Day), d)))
-                .WithMessage("أحد أيام التحفيظ المحددة غير صحيح.");
+            //RuleFor(x => x.MemorizationSessionDays)
+            //    .NotEmpty().WithMessage("يجب اختيار يوم واحد على الأقل لجلسات التحفيظ.")
+            //    .Must(days => days.All(d => Enum.IsDefined(typeof(Day), d)))
+            //    .WithMessage("أحد أيام التحفيظ المحددة غير صحيح.");
 
-            
+            RuleFor(x => x.MemorizationSessionDays)
+            .NotEmpty().WithMessage("يجب اختيار يوم واحد على الأقل لجلسات التحفيظ.")
+            .When(x =>
+                (x.MemorizationSurahIds?.Any() == true) ||
+                (x.MemorizationJuzNumbers?.Any() == true) ||
+                (x.MemorizationPageRanges?.Any() == true))
+            .Must(days => days.All(d => Enum.IsDefined(typeof(Day), d)))
+            .WithMessage("أحد أيام التحفيظ المحددة غير صحيح.");
+
+
+
             // At least one memorization source must be provided
             RuleFor(x => x)
                 .Must(x =>
