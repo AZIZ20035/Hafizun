@@ -58,13 +58,25 @@
       <span class="breadcrumb-current">{{ plan.planName }}</span>
     </div>
 
-    <button class="start-today-btn" (click)="startSession('today')">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" class="play-icon">
-        <polygon points="5 3 19 12 5 21 5 3"></polygon>
-      </svg>
-      <span>ابدأ جلسة اليوم</span>
-    </button>
+    <div class="top-actions-group">
+      <button type="button" class="delete-plan-btn" (click)="openDeleteModal()" title="حذف الخطة">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+        </svg>
+        <span>حذف الخطة</span>
+      </button>
+
+      <button class="start-today-btn" (click)="startSession('today')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" class="play-icon">
+          <polygon points="5 3 19 12 5 21 5 3"></polygon>
+        </svg>
+        <span>ابدأ جلسة اليوم</span>
+      </button>
+    </div>
   </div>
+
 
   <!-- Hero Summary Card -->
   <div class="hero-card">
@@ -515,6 +527,62 @@
     </div>
   </div>
 
+  }
+
+  <!-- Delete Confirmation Modal -->
+  @if (isDeleteModalOpen) {
+  <div class="delete-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title"
+    (keydown)="onModalKeyDown($event)" tabindex="-1">
+    <div class="delete-modal-backdrop" (click)="closeDeleteModal()"></div>
+
+    <div class="delete-modal-box">
+      <div class="delete-modal-icon-wrapper">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          <line x1="10" y1="11" x2="10" y2="17"></line>
+          <line x1="14" y1="11" x2="14" y2="17"></line>
+        </svg>
+      </div>
+
+      <h3 id="delete-modal-title" class="delete-modal-title">تأكيد حذف الخطة</h3>
+      <p class="delete-modal-message">
+        هل أنت متأكد من حذف خطة "{{ plan?.planName }}"؟ سيتم إزالة جميع الجلسات والمهام المرتبطة بها .
+      </p>
+
+      @if (deleteError) {
+      <div class="delete-modal-error">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <span>{{ deleteError }}</span>
+      </div>
+      }
+
+      <div class="delete-modal-actions">
+        <button type="button" class="cancel-delete-btn" [disabled]="isDeleting" (click)="closeDeleteModal()">
+          إلغاء
+        </button>
+
+        <button type="button" class="confirm-delete-btn" [disabled]="isDeleting" (click)="confirmDeletePlan()">
+          @if (isDeleting) {
+          <span class="btn-spinner"></span>
+          <span>جاري الحذف...</span>
+          } @else {
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          </svg>
+          <span>نعم، احذف الخطة</span>
+          }
+        </button>
+      </div>
+    </div>
+  </div>
   }
 
 </div>

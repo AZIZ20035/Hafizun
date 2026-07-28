@@ -89,3 +89,10 @@ export interface GetPlanDetailsResponse {
   memorizationSessions: PlanMemorizationSession[];
   reviewTasks: PlanReviewTask[];
 }
+
+export interface DeletePlanResponse {
+  planId: string;
+  deletedSessionsCount: number;
+  deletedReviewTasksCount: number;
+}
+

@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { ApiService } from '@core/http/api.service';
 import { Observable } from 'rxjs';
 import { CreatePlanRequest, CreatePlanResponse } from '../models/plan-wizard.models';
-import { PlanSummary, GetPlanDetailsResponse, PagedPlansResponse } from '../models/plan.models';
+import { PlanSummary, GetPlanDetailsResponse, PagedPlansResponse, DeletePlanResponse } from '../models/plan.models';
 import { ApiResponse } from '@shared/models/api-response.model';
 import { HttpParams } from '@angular/common/http';
 
@@ -55,4 +55,9 @@ export class PlanService {
   getPlanById(id: string): Observable<ApiResponse<GetPlanDetailsResponse>> {
     return this.api.get<ApiResponse<GetPlanDetailsResponse>>(`plans/${id}`);
   }
+
+  deletePlan(id: string): Observable<ApiResponse<DeletePlanResponse>> {
+    return this.api.delete<ApiResponse<DeletePlanResponse>>(`plans/${id}`);
+  }
 }
+

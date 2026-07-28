@@ -62,6 +62,12 @@ export class PlanDetailsComponent implements OnInit {
   isLoading = true;
   error: string | null = null;
 
+  // Delete Plan modal state
+  isDeleteModalOpen = false;
+  isDeleting = false;
+  deleteError: string | null = null;
+
+
   // Temporary mockup data for fields not yet ready in the backend
   // keeping them centrally located as requested in Phase 1
   readonly tempFields = {
@@ -447,8 +453,53 @@ export class PlanDetailsComponent implements OnInit {
     }
   }
 
+  // Delete Plan action handlers
+  openDeleteModal(): void {
+    if (!this.plan || this.isDeleting) return;
+    this.deleteError = null;
+    this.isDeleteModalOpen = true;
+  }
+
+  closeDeleteModal(): void {
+    if (this.isDeleting) return;
+    this.isDeleteModalOpen = false;
+    this.deleteError = null;
+  }
+
+  confirmDeletePlan(): void {
+    if (!this.planId || this.isDeleting) return;
+    this.isDeleting = true;
+    this.deleteError = null;
+
+    this.planService.deletePlan(this.planId).subscribe({
+      next: (res) => {
+        const isSuccess = res.isSuccess ?? res.success;
+        if (isSuccess) {
+          this.isDeleteModalOpen = false;
+          this.isDeleting = false;
+          this.router.navigate(['/app/plans']);
+        } else {
+          this.isDeleting = false;
+          this.deleteError = res.message || 'تعذر حذف الخطة. يرجى المحاولة مرة أخرى.';
+        }
+      },
+      error: (err) => {
+        console.error('Failed to delete plan:', err);
+        this.isDeleting = false;
+        this.deleteError = err?.error?.message || 'حدث خطأ أثناء الاتصال بالخادم عند محاولة حذف الخطة.';
+      }
+    });
+  }
+
+  onModalKeyDown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      this.closeDeleteModal();
+    }
+  }
+
   // Session click / start handler placeholder
   startSession(sessionId: string): void {
     console.log(`Start session triggered for ID: ${sessionId}. This is a presentational Phase 1 action.`);
   }
 }
+
