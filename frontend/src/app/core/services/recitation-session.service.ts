@@ -5,6 +5,7 @@ import { RecitationApiError, RecitationApiService } from './recitation-api.servi
 import { RecitationAudioService } from './recitation-audio.service';
 import { RecitationHubService } from './recitation-hub.service';
 import { TokenService } from './token.service';
+import { ToastService } from './toast.service';
 
 export type SessionMode = 'free' | 'test' | 'revision';
 
@@ -47,6 +48,7 @@ export class RecitationSessionService {
   private readonly recitationAudio = inject(RecitationAudioService);
   private readonly recitationHub = inject(RecitationHubService);
   private readonly tokenService = inject(TokenService);
+  private readonly toast = inject(ToastService);
 
   private activeConfigSubject = new BehaviorSubject<SessionConfig | null>(null);
   activeConfig$: Observable<SessionConfig | null> = this.activeConfigSubject.asObservable();
@@ -73,7 +75,16 @@ export class RecitationSessionService {
   elapsedTime$: Observable<number> = this.elapsedTimeSubject.asObservable();
 
   private liveTranscriptSubject = new BehaviorSubject<string>('');
+  /** @deprecated Prefer liveText$ / committedText$ for ASR display */
   liveTranscript$: Observable<string> = this.liveTranscriptSubject.asObservable();
+
+  /** Current PartialTranscript only (replace, never append). */
+  private liveTextSubject = new BehaviorSubject<string>('');
+  liveText$: Observable<string> = this.liveTextSubject.asObservable();
+
+  /** FinalTranscript lines appended here. */
+  private committedTextSubject = new BehaviorSubject<string>('');
+  committedText$: Observable<string> = this.committedTextSubject.asObservable();
 
   private backendSessionIdSubject = new BehaviorSubject<string | null>(null);
   backendSessionId$: Observable<string | null> = this.backendSessionIdSubject.asObservable();
@@ -138,6 +149,8 @@ export class RecitationSessionService {
     this.isCompletedSubject.next(false);
     this.elapsedTimeSubject.next(0);
     this.liveTranscriptSubject.next('جاري بدء الجلسة والاتصال بالخادم...');
+    this.liveTextSubject.next('');
+    this.committedTextSubject.next('');
 
     try {
       const { sessionId } = await this.recitationApi.startSession({
@@ -288,6 +301,8 @@ export class RecitationSessionService {
     this.isCompletedSubject.next(false);
     this.elapsedTimeSubject.next(0);
     this.liveTranscriptSubject.next('');
+    this.liveTextSubject.next('');
+    this.committedTextSubject.next('');
     this.backendSessionIdSubject.next(null);
     this.isStreamingSubject.next(false);
     this.chunksSentSubject.next(0);
@@ -299,27 +314,39 @@ export class RecitationSessionService {
     this.unbindHubEvents();
     this.hubEventsSub = new Subscription();
 
+    // Partial = replace live line only (full current draft)
     this.hubEventsSub.add(
       this.recitationHub.partialTranscript$.subscribe((text) => {
-        if (text) this.liveTranscriptSubject.next(text);
+        const line = text ?? '';
+        this.liveTextSubject.next(line);
+        this.liveTranscriptSubject.next(line);
       }),
     );
 
+    // Final = append once, then clear live line
     this.hubEventsSub.add(
       this.recitationHub.finalTranscript$.subscribe((text) => {
-        if (text) this.liveTranscriptSubject.next(text);
+        const line = (text ?? '').trim();
+        if (line) {
+          const prev = this.committedTextSubject.value;
+          this.committedTextSubject.next(prev ? `${prev}\n${line}` : line);
+        }
+        this.liveTextSubject.next('');
+        this.liveTranscriptSubject.next(this.committedTextSubject.value);
       }),
     );
 
     this.hubEventsSub.add(
       this.recitationHub.asrError$.subscribe((message) => {
-        this.liveTranscriptSubject.next(message || 'خطأ في التعرف على الصوت');
+        const msg = message || 'خطأ في التعرف على الصوت';
+        console.error('[ASR]', msg);
+        this.toast.error(msg, { durationMs: 4500 });
       }),
     );
 
     this.hubEventsSub.add(
       this.recitationHub.asrSessionEnd$.subscribe(() => {
-        this.liveTranscriptSubject.next('انتهى بث التعرف على الصوت');
+        this.liveTextSubject.next('');
       }),
     );
   }

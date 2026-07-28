@@ -138,6 +138,29 @@
         </div>
       </ng-container>
 
+      <!-- Realtime ASR transcript (hub events only — no word matching yet) -->
+      <section class="asr-transcript" aria-live="polite" aria-label="النص المسموع لحظياً">
+        <header class="asr-transcript-head">
+          <span class="asr-transcript-title">النص المسموع</span>
+          <span class="asr-transcript-hint" *ngIf="isStreaming && !committedText && !liveText">تحدث ليظهر النص هنا</span>
+          <span class="asr-transcript-hint asr-transcript-hint--live" *ngIf="liveText">جاري الاستماع...</span>
+        </header>
+
+        <div class="asr-transcript-body" dir="rtl" lang="ar">
+          <div
+            class="asr-committed font-quran"
+            *ngIf="committedText"
+            style="white-space: pre-wrap"
+          >{{ committedText }}</div>
+
+          <div class="asr-live font-quran" *ngIf="liveText">{{ liveText }}</div>
+
+          <p class="asr-empty" *ngIf="!committedText && !liveText">
+            لم يُستلم نص بعد — ابدأ التلاوة بوضوح
+          </p>
+        </div>
+      </section>
+
       <!-- Recitation control bar -->
       <footer class="rec-bar" [class.rec-bar--live]="!isPaused" [class.rec-bar--paused]="isPaused">
         <div class="rec-bar-glow" aria-hidden="true"></div>

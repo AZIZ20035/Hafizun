@@ -391,7 +391,7 @@
 }
 
 .ayah-slot {
-  flex: 1;
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -402,6 +402,120 @@
   margin: 0 auto;
   padding: 4px 0 8px;
   overflow: hidden;
+}
+
+/* ─── Live ASR transcript panel ───────────────────── */
+.asr-transcript {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto 10px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(207, 168, 60, 0.22);
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 10px 28px rgba(170, 124, 17, 0.06);
+  backdrop-filter: blur(12px);
+  max-height: min(28vh, 220px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+:host-context([data-theme='dark']) .asr-transcript {
+  background: rgba(18, 18, 18, 0.88);
+  border-color: rgba(207, 168, 60, 0.18);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.asr-transcript-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.asr-transcript-title {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #aa7c11;
+  letter-spacing: 0.02em;
+}
+
+:host-context([data-theme='dark']) .asr-transcript-title {
+  color: #f3e5ab;
+}
+
+.asr-transcript-hint {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: rgba(26, 26, 26, 0.45);
+}
+
+:host-context([data-theme='dark']) .asr-transcript-hint {
+  color: rgba(250, 249, 245, 0.45);
+}
+
+.asr-transcript-hint--live {
+  color: #cfa83c;
+}
+
+.asr-transcript-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: right;
+}
+
+.asr-committed {
+  font-size: clamp(1.05rem, 2.4vw, 1.35rem);
+  line-height: 1.9;
+  color: #1a1a1a;
+  font-weight: 600;
+}
+
+:host-context([data-theme='dark']) .asr-committed {
+  color: #faf9f5;
+}
+
+.asr-live {
+  font-size: clamp(1.05rem, 2.4vw, 1.35rem);
+  line-height: 1.9;
+  color: #aa7c11;
+  font-style: italic;
+  font-weight: 500;
+  opacity: 0.92;
+  border-inline-start: 2px solid rgba(207, 168, 60, 0.45);
+  padding-inline-start: 10px;
+}
+
+:host-context([data-theme='dark']) .asr-live {
+  color: #f3e5ab;
+  border-inline-start-color: rgba(207, 168, 60, 0.35);
+}
+
+.asr-empty {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: rgba(26, 26, 26, 0.4);
+  text-align: center;
+  padding: 8px 0;
+}
+
+:host-context([data-theme='dark']) .asr-empty {
+  color: rgba(250, 249, 245, 0.4);
+}
+
+@media (min-width: 768px) {
+  .asr-transcript {
+    max-height: min(26vh, 240px);
+    padding: 14px 18px;
+  }
 }
 
 .ayah-card {

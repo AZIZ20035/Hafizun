@@ -61,6 +61,10 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
   isEndingSession = false;
   endingMessage = '';
 
+  /** Realtime ASR transcript (hub-only, no word matching yet) */
+  committedText = '';
+  liveText = '';
+
   /** Wave bar multipliers for mic visualizer */
   readonly voiceBars = [0.45, 0.75, 1.15, 0.65, 1.4, 0.9, 1.25, 0.8, 1.35, 0.55, 1.05];
 
@@ -111,6 +115,10 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
     // Audio streaming indicators
     this.subs.add(this.sessionService.isStreaming$.subscribe((v) => (this.isStreaming = v)));
     this.subs.add(this.sessionService.chunksSent$.subscribe((v) => (this.chunksSent = v)));
+
+    // Realtime ASR transcript
+    this.subs.add(this.sessionService.committedText$.subscribe((t) => (this.committedText = t)));
+    this.subs.add(this.sessionService.liveText$.subscribe((t) => (this.liveText = t)));
 
     this.audioService.startRecording();
   }
