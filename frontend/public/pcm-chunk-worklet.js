@@ -1,30 +1,22 @@
 /**
  * PCM Chunk AudioWorklet Processor
  *
- * Accumulates incoming 128-sample render quanta into a buffer.
- * When the buffer reaches the target size (~200ms worth of samples),
- * posts the Float32 samples to the main thread and resets.
- *
- * Expected sample rate: 16 000 Hz
- * Target chunk duration: ~200ms → 3200 samples
- *
- * Output format: Float32Array (PCM Float32 Little Endian when
- * transferred as Uint8Array on the main-thread side).
+ * Accumulates mono Float32 samples (~20 ms at the AudioContext rate).
+ * Main thread resamples to 16 kHz if needed, then SignalR send(float samples).
  */
 class PcmChunkProcessor extends AudioWorkletProcessor {
   constructor(options) {
     super();
 
-    // Allow override via processorOptions, default 3200 (~200ms at 16kHz)
+    // Default ~20 ms at 16 kHz; caller overrides for actual context rate
     const chunkSize =
-      (options.processorOptions && options.processorOptions.chunkSize) || 3200;
+      (options.processorOptions && options.processorOptions.chunkSize) || 320;
 
     this._chunkSize = chunkSize;
     this._buffer = new Float32Array(chunkSize);
     this._writeIndex = 0;
     this._active = true;
 
-    // Listen for stop signal from main thread
     this.port.onmessage = (event) => {
       if (event.data === 'stop') {
         this._active = false;
@@ -34,15 +26,15 @@ class PcmChunkProcessor extends AudioWorkletProcessor {
 
   process(inputs) {
     if (!this._active) {
-      return false; // Signal the worklet to stop
+      return false;
     }
 
     const input = inputs[0];
     if (!input || !input[0]) {
-      return true; // No input data yet, keep alive
+      return true;
     }
 
-    const channelData = input[0]; // Mono channel 0
+    const channelData = input[0];
     let readIndex = 0;
 
     while (readIndex < channelData.length) {
@@ -50,18 +42,15 @@ class PcmChunkProcessor extends AudioWorkletProcessor {
       const available = channelData.length - readIndex;
       const toCopy = Math.min(remaining, available);
 
-      // Copy samples into accumulation buffer
       this._buffer.set(
         channelData.subarray(readIndex, readIndex + toCopy),
-        this._writeIndex
+        this._writeIndex,
       );
 
       this._writeIndex += toCopy;
       readIndex += toCopy;
 
-      // Buffer full — send chunk to main thread
       if (this._writeIndex >= this._chunkSize) {
-        // Transfer a copy so the internal buffer can be reused
         const chunk = this._buffer.slice(0);
         this.port.postMessage(chunk, [chunk.buffer]);
         this._writeIndex = 0;

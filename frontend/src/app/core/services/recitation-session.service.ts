@@ -86,6 +86,7 @@ export class RecitationSessionService {
 
   /** Subscription to RecitationAudioService.pcmChunk$ that forwards chunks to SignalR. */
   private audioChunkSub: Subscription | null = null;
+  private hubEventsSub: Subscription | null = null;
 
   private readonly isStreamingSubject = new BehaviorSubject<boolean>(false);
   /** True while audio chunks are being forwarded to the backend. */
@@ -100,14 +101,18 @@ export class RecitationSessionService {
   }
 
   /**
-   * Recommended order:
-   * 1) Load ayahs locally
-   * 2) POST /api/recitation/session/start → sessionId
-   * 3) SignalR connect → JoinSession(sessionId)
+   * Required order:
+   * 1) POST /api/recitation/session/start → sessionId
+   * 2) SignalR connect (JWT)
+   * 3) StartStreaming(sessionId)
+   * 4) SendAudioChunk(Float32Array) via non-blocking send — never before step 3
+   *    16 kHz mono, ~20–40 ms chunks (no long buffering / no await per chunk)
+   * 5) StopStreaming → DELETE end → connection.stop()
    */
   async startLiveSession(config: SessionConfig): Promise<void> {
     this.stopSimulation();
     this.stopTimer();
+    this.unbindHubEvents();
 
     // Tear down any previous backend session first
     await this.teardownBackendSession();
@@ -144,9 +149,14 @@ export class RecitationSessionService {
       this.backendSessionIdSubject.next(sessionId);
 
       const token = this.tokenService.getAccessToken();
-      await this.recitationHub.connect(token);
+      if (!token) {
+        throw new RecitationApiError('يجب تسجيل الدخول قبل بدء جلسة التسميع.', 401, 401);
+      }
 
-      // ─── Start audio streaming pipeline ──────────────────────────
+      await this.recitationHub.connect(token);
+      this.bindHubEvents();
+
+      // Must succeed before any SendAudioChunk
       await this.recitationHub.startStreaming(sessionId);
       this.startAudioChunkForwarding();
 
@@ -154,9 +164,6 @@ export class RecitationSessionService {
       this.isPausedSubject.next(false);
       this.liveTranscriptSubject.next('الجلسة متصلة — جاهز للتسميع');
       this.startTimer();
-
-      // Local demo coloring stays off while hub is live (no transcript events yet).
-      // this.startSimulationEngine();
     } catch (err) {
       await this.teardownBackendSession();
       this.resetLocalSessionState();
@@ -185,7 +192,7 @@ export class RecitationSessionService {
 
   /**
    * End local UI session and close backend resources:
-   * LeaveSession → DELETE end → hub.stop()
+   * StopStreaming → DELETE end → hub.stop()
    */
   async endLiveSession(): Promise<SessionSummaryStats> {
     this.stopTimer();
@@ -236,12 +243,11 @@ export class RecitationSessionService {
     }
 
     this.teardownInFlight = (async () => {
-      // Stop audio chunk forwarding first
       this.stopAudioChunkForwarding();
+      this.unbindHubEvents();
 
       const sessionId = this.backendSessionIdSubject.value;
 
-      // Stop streaming before leaving the session
       try {
         await this.recitationHub.stopStreaming();
       } catch (err) {
@@ -289,9 +295,45 @@ export class RecitationSessionService {
 
   // ─── Audio Chunk Forwarding ──────────────────────────────────────────
 
+  private bindHubEvents(): void {
+    this.unbindHubEvents();
+    this.hubEventsSub = new Subscription();
+
+    this.hubEventsSub.add(
+      this.recitationHub.partialTranscript$.subscribe((text) => {
+        if (text) this.liveTranscriptSubject.next(text);
+      }),
+    );
+
+    this.hubEventsSub.add(
+      this.recitationHub.finalTranscript$.subscribe((text) => {
+        if (text) this.liveTranscriptSubject.next(text);
+      }),
+    );
+
+    this.hubEventsSub.add(
+      this.recitationHub.asrError$.subscribe((message) => {
+        this.liveTranscriptSubject.next(message || 'خطأ في التعرف على الصوت');
+      }),
+    );
+
+    this.hubEventsSub.add(
+      this.recitationHub.asrSessionEnd$.subscribe(() => {
+        this.liveTranscriptSubject.next('انتهى بث التعرف على الصوت');
+      }),
+    );
+  }
+
+  private unbindHubEvents(): void {
+    if (this.hubEventsSub) {
+      this.hubEventsSub.unsubscribe();
+      this.hubEventsSub = null;
+    }
+  }
+
   /**
-   * Subscribe to RecitationAudioService.pcmChunk$ and forward each
-   * chunk to the backend via SignalR SendAudioChunk.
+   * Forward mic Float32 chunks only after StartStreaming has succeeded.
+   * Uses non-blocking hub.send — never await per chunk.
    */
   private startAudioChunkForwarding(): void {
     this.stopAudioChunkForwarding();
@@ -299,17 +341,16 @@ export class RecitationSessionService {
     this.isStreamingSubject.next(true);
 
     this.audioChunkSub = this.recitationAudio.pcmChunk$.subscribe((chunk) => {
-      // Don't send chunks while paused
       if (this.isPausedSubject.value) return;
+      if (!this.recitationHub.isStreaming) return;
 
-      void this.recitationHub.sendAudioChunk(chunk);
-      this.chunksSentSubject.next(this.chunksSentSubject.value + 1);
+      const sent = this.recitationHub.sendAudioChunk(chunk);
+      if (sent) {
+        this.chunksSentSubject.next(this.chunksSentSubject.value + 1);
+      }
     });
   }
 
-  /**
-   * Unsubscribe from the audio chunk pipeline.
-   */
   private stopAudioChunkForwarding(): void {
     if (this.audioChunkSub) {
       this.audioChunkSub.unsubscribe();

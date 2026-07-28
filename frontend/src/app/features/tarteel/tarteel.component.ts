@@ -57,7 +57,7 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Audio streaming state */
   isStreaming = false;
   chunksSent = 0;
-  /** True while LeaveSession + DELETE end + hub.stop are running */
+  /** True while StopStreaming + DELETE end + hub.stop are running */
   isEndingSession = false;
   endingMessage = '';
 
