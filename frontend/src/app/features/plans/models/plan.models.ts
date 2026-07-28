@@ -26,6 +26,15 @@ export interface PlanSummary {
   completedMemorizationSessionCount: number;
   reviewTaskCount: number;
   completedReviewTaskCount: number;
+  remainingWeeks: number;
+}
+
+export interface PagedPlansResponse {
+  items: PlanSummary[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
 }
 
 export const PLAN_STATUS_LABELS: Record<PlanStatus, string> = {
