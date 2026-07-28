@@ -25,7 +25,7 @@ namespace Hafizun.Features.PlanManagement.PlanReviewTask.GetByPlanId
         {
             return await _context.PlanReviewTasks
                 .AsNoTracking()
-                .Where(t => t.PlanId == request.PlanId)
+                .Where(t => t.PlanId == request.PlanId && !t.IsDeleted)
                 .OrderBy(t => t.OrderIndex)
                 .Select(t => new GetPlanReviewTasksResponse
                 {

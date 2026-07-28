@@ -120,11 +120,14 @@ src/Hafizun/Hafizun/
 │   │   ├── Plan/
 │   │   │   ├── CreatePlan/        ← Full slice (7 files) — POST /api/plans
 │   │   │   ├── GetAllPlans/       ← Full slice (4 files) — GET /api/plans
-│   │   │   └── GetPlanDetails/    ← Full slice (6 files) — GET /api/plans/{id}
+│   │   │   ├── GetPlanDetails/    ← Full slice (6 files) — GET /api/plans/{id}
+│   │   │   └── DeletePlan/        ← Full slice (6 files) — DELETE /api/plans/{id}
 │   │   ├── PlanMemorizationSession/Commands/ ← CreateMemorizationSessionCommand/Handler
 │   │   ├── PlanMemorizationSession/GetByPlanId/ ← GetPlanMemorizationSessionsQuery/Handler/Response
+│   │   ├── PlanMemorizationSession/Delete/    ← DeleteMemorizationSessionsCommand/Handler
 │   │   ├── PlanReviewTask/Distant/ ← CreateReviewTaskCommand/Handler,
 │   │   │                           GenerateWeeklyTasksOrchestrator, WeeklyTasksJob
+│   │   │   └── Delete/             ← DeleteReviewTasksCommand/Handler
 │   │   └── PlanReviewTask/GetByPlanId/ ← GetPlanReviewTasksQuery/Handler/Response
 │   └── CheckHealth/               ← (health check endpoint)
 ├── Persistence/
@@ -311,6 +314,8 @@ ReviewSurahIds          List<int> (JSON) — original input, preserved
 ReviewJuzNumbers        List<int> (JSON) — original input, preserved
 ReviewPageNumbers       List<int> (JSON) — resolved review page list
 Status                  PlanStatus (stored as string)
+IsDeleted               bool (default: false)
+DeletedAt               DateTime? (UTC, null if not deleted)
 CreatedAt               DateTime UTC
 NextGenerationDate      DateTime UTC (CreatedAt + 7 days initially; +7 days per weekly cycle)
 UpdatedAt               DateTime UTC
@@ -327,6 +332,8 @@ PlanId      Guid FK → Plan (cascade delete)
 OrderIndex  int (unique per plan — enforced by unique index)
 Pages       List<int> (JSON) — page numbers in this session
 Status      PlanItemStatus (stored as string; default: Locked)
+IsDeleted   bool (default: false)
+DeletedAt   DateTime? (UTC)
 CompletedAt DateTime? (null until user marks complete)
 --- Navigation ---
 Plan        Plan
@@ -340,6 +347,8 @@ ReviewType  ReviewType (stored as string; currently always FarReview)
 OrderIndex  int (unique per plan)
 Pages       List<int> (JSON)
 Status      PlanItemStatus (default: Locked)
+IsDeleted   bool (default: false)
+DeletedAt   DateTime? (UTC)
 CompletedAt DateTime?
 AvailableAt DateTime? (set to CreatedAt + i days, i = task index 0–6)
 ExpireAt    DateTime? (set to CreatedAt + 7 days)
@@ -595,6 +604,32 @@ interface CreatePlanResponse {
 ```
 Note: 500s use `ProblemDetails` format (from `ExceptionHandlingMiddleware`), NOT `EndpointResponse`.
 
+### DELETE /api/plans/{id} (Delete Plan)
+
+**Request:**
+No body. Path parameter: `{id}` (GUID)
+
+**Response (200 OK):**
+```typescript
+interface DeletePlanResponse {
+  planId: string;
+  deletedSessionsCount: number;
+  deletedReviewTasksCount: number;
+}
+```
+Wrapped in `EndpointResponse<DeletePlanResponse>`.
+
+**Error (404 Not Found):**
+Returned if the plan does not exist, belongs to another user, or has already been soft deleted.
+```json
+{
+  "data": "",
+  "isSuccess": false,
+  "message": "الخطة غير موجودة أو تم حذفها بالفعل.",
+  "errorCode": 404
+}
+```
+
 ### GET /api/quran/metadata (Anonymous)
 
 **Response (200 OK):**
@@ -771,6 +806,7 @@ The 5-subfolder OAuth flow (`Exchange`, `GoogleLogin`, `GoogleLoginCallback`, `G
 | Connection string security | ?? Risk | Plaintext SQL credentials in appsettings.json |
 | Hangfire dashboard auth | ?? Dev only | No auth guard |
 | GetAllPlans / GetPlanDetails contracts | ✅ Implemented | Established under PlanManagement/Plan |
+| Soft Delete plans (DELETE /api/plans/{id}) | 🟢 Implemented | Transactional cascade soft-delete (sessions + review tasks + plans) |
 
 ---
 

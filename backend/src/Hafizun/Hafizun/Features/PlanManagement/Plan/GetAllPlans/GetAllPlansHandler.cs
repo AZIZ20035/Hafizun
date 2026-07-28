@@ -32,7 +32,7 @@ namespace Hafizun.Features.PlanManagement.Plan.GetAllPlans
             // 1. Fetch raw projected query from DB for the user
             var rawPlans = await _context.Plans
                 .AsNoTracking()
-                .Where(p => p.UserId == request.UserId)
+                .Where(p => p.UserId == request.UserId && !p.IsDeleted)
                 .Select(p => new
                 {
                     PlanId = p.Id,
@@ -42,13 +42,13 @@ namespace Hafizun.Features.PlanManagement.Plan.GetAllPlans
                     MemorizationSessionDays = p.MemorizationSessionDays,
                     MemorizedPagesCount = p.MemorizationPageNumbers.Count,
 
-                    MemorizationSessionCount = p.MemorizationSessions.Count,
+                    MemorizationSessionCount = p.MemorizationSessions.Count(s => !s.IsDeleted),
                     CompletedMemorizationSessionCount = p.MemorizationSessions
-                        .Count(s => s.Status == PlanItemStatus.Completed),
+                        .Count(s => s.Status == PlanItemStatus.Completed && !s.IsDeleted),
 
-                    ReviewTaskCount = p.ReviewTasks.Count,
+                    ReviewTaskCount = p.ReviewTasks.Count(t => !t.IsDeleted),
                     CompletedReviewTaskCount = p.ReviewTasks
-                        .Count(t => t.Status == PlanItemStatus.Completed)
+                        .Count(t => t.Status == PlanItemStatus.Completed && !t.IsDeleted)
                 })
                 .ToListAsync(cancellationToken);
 

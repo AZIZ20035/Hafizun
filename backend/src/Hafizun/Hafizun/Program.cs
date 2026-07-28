@@ -128,6 +128,7 @@ namespace Hafizun
             // Plans feature
             builder.Services.AddScoped<Hafizun.Features.PlanManagement.Plan.CreatePlan.CreatePlanOrchestrator>();
             builder.Services.AddScoped<Hafizun.Features.PlanManagement.Plan.GetPlanDetails.GetPlanDetailsOrchestrator>();
+            builder.Services.AddScoped<Hafizun.Features.PlanManagement.Plan.DeletePlan.DeletePlanOrchestrator>();
             builder.Services.AddScoped<GenerateWeeklyTasksOrchestrator>();
 
 

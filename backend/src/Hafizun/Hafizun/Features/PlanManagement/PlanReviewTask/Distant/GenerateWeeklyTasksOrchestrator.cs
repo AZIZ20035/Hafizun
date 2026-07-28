@@ -24,7 +24,7 @@ namespace Hafizun.Features.PlanManagement.PlanReviewTask.Distant
 		{
 			DateTime tomorrow = DateTime.UtcNow.AddDays(1);
 			var plans = await _context.Plans
-				.Where(x => x.NextGenerationDate < tomorrow && x.Status == PlanStatus.Active && x.User.EmailConfirmed)
+				.Where(x => !x.IsDeleted && x.NextGenerationDate < tomorrow && x.Status == PlanStatus.Active && x.User.EmailConfirmed)
 				.ToListAsync();
 
 			using var transaction = await _context.Database.BeginTransactionAsync();
