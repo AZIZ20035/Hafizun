@@ -1,8 +1,12 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { PlanService } from '../services/plan.service';
-import { GetPlanDetailsResponse, PlanItemStatus, PlanStatus, PLAN_STATUS_LABELS } from '../models/plan.models';
+import { QuranMetadataService } from '../services/quran-metadata.service';
+import { GetPlanDetailsResponse, PlanItemStatus, PlanStatus, PLAN_STATUS_LABELS, PlanReviewTask, ReviewType } from '../models/plan.models';
+import { SurahMetadata } from '../models/plan-wizard.models';
 import { formatArabicWeeks } from '../utils/plan-estimate.util';
 
 export interface MappedSession {
@@ -16,6 +20,25 @@ export interface MappedSession {
   prevDayName?: string;
 }
 
+export interface MappedReviewTask {
+  taskId: string;
+  orderIndex: number;
+  sequenceNumber: number;
+  pages: number[];
+  startPage: number;
+  endPage: number;
+  status: PlanItemStatus;
+  statusLabel: 'completed' | 'active' | 'locked';
+  surahNames: string;
+  pageRangeText: string;
+  
+  // Temp fields for Phase 2 (Items 3 & 4)
+  tempLevelClass: string;
+  tempLevelLabel: string;
+  tempStatusLabel: string;
+  tempDurationLabel: string;
+}
+
 @Component({
   selector: 'app-plan-details',
   standalone: true,
@@ -27,10 +50,15 @@ export class PlanDetailsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly planService = inject(PlanService);
+  private readonly quranMetadataService = inject(QuranMetadataService);
 
   planId: string | null = null;
   plan: GetPlanDetailsResponse | null = null;
   mappedSessions: MappedSession[] = [];
+  nearReviewTasks: MappedReviewTask[] = [];
+  farReviewTasks: MappedReviewTask[] = [];
+  private surahsMetadata: SurahMetadata[] = [];
+  
   isLoading = true;
   error: string | null = null;
 
@@ -43,6 +71,24 @@ export class PlanDetailsComponent implements OnInit {
     averageErrorsPerSession: 1.2,
     averageErrorsLabel: 'تحسن مستمر',
     timelineItemMastery: 98
+  };
+
+  // Temporary data for Phase 2 (Items 1, 2, 3, 4)
+  readonly phase2TempData = {
+    nearReview: {
+      streakDays: 14,
+      streakText: 'مستمر ١٤ يوماً'
+    },
+    farReview: {
+      streakDays: 7,
+      streakText: 'مستمر ٧ أيام'
+    },
+    taskDetails: [
+      { levelLabel: 'مستوى ضعيف', levelClass: 'level-weak', statusLabel: 'التالي في الطابور', durationLabel: '٥ د' },
+      { levelLabel: 'مستوى متوسط', levelClass: 'level-medium', statusLabel: 'مستحقة غداً', durationLabel: '٦ د' },
+      { levelLabel: 'قوي جداً', levelClass: 'level-strong', statusLabel: 'التالي في الطابور', durationLabel: '١٠ د' },
+      { levelLabel: 'قوي جداً', levelClass: 'level-strong', statusLabel: 'مستحقة لاحقاً', durationLabel: '٨ د' }
+    ]
   };
 
   ngOnInit(): void {
@@ -58,14 +104,31 @@ export class PlanDetailsComponent implements OnInit {
   loadPlanDetails(id: string): void {
     this.isLoading = true;
     this.error = null;
-    this.planService.getPlanById(id).subscribe({
-      next: (response) => {
-        const isSuccess = response.isSuccess ?? response.success;
-        if (isSuccess && response.data) {
-          this.plan = response.data;
-          this.mapSessions(response.data);
+    
+    forkJoin({
+      plan: this.planService.getPlanById(id),
+      metadata: this.quranMetadataService.getQuranMetadata().pipe(
+        catchError(err => {
+          console.error('Failed to load Quran metadata:', err);
+          return of({ surahs: [], juzs: [] });
+        })
+      )
+    }).subscribe({
+      next: (result) => {
+        const planResponse = result.plan;
+        const isSuccess = planResponse.isSuccess ?? planResponse.success;
+        if (isSuccess && planResponse.data) {
+          this.plan = planResponse.data;
+          this.surahsMetadata = result.metadata?.surahs || [];
+          
+          this.mapSessions(planResponse.data);
+          
+          // Map and group review tasks
+          const rawReviewTasks = planResponse.data.reviewTasks || [];
+          const mappedTasks = this.mapReviewTasks(rawReviewTasks, this.surahsMetadata);
+          this.groupReviewTasks(mappedTasks, rawReviewTasks);
         } else {
-          this.error = response.message || 'تعذر تحميل تفاصيل الخطة.';
+          this.error = planResponse.message || 'تعذر تحميل تفاصيل الخطة.';
         }
         this.isLoading = false;
       },
@@ -75,6 +138,112 @@ export class PlanDetailsComponent implements OnInit {
         this.isLoading = false;
       }
     });
+  }
+
+  private mapReviewTasks(rawTasks: PlanReviewTask[], surahs: SurahMetadata[]): MappedReviewTask[] {
+    return (rawTasks || []).map((t, index) => {
+      let startPage = 0;
+      let endPage = 0;
+      if (t.pages && t.pages.length > 0) {
+        startPage = Math.min(...t.pages);
+        endPage = Math.max(...t.pages);
+      }
+
+      let surahNames = '';
+      if (surahs && surahs.length > 0 && startPage > 0 && endPage > 0) {
+        const overlapping = surahs.filter(s => s.startPage <= endPage && s.endPage >= startPage);
+        if (overlapping.length > 0) {
+          surahNames = overlapping.map(s => s.nameArabic || s.name).join(' • ');
+        }
+      }
+
+      if (!surahNames) {
+        surahNames = startPage > 0 ? `الصفحات ${this.toArabicDigits(startPage)} - ${this.toArabicDigits(endPage)}` : 'ورد غير محدد';
+      } else {
+        if (!surahNames.startsWith('سورة') && !surahNames.startsWith('جزء')) {
+          surahNames = `سورة ${surahNames}`;
+        }
+      }
+
+      let pageRangeText = '';
+      if (startPage > 0) {
+        if (startPage === endPage) {
+          pageRangeText = `الورد صفحة ${this.toArabicDigits(startPage)}`;
+        } else {
+          pageRangeText = `الورد من الصفحة ${this.toArabicDigits(startPage)} إلى الصفحة ${this.toArabicDigits(endPage)}`;
+        }
+      } else {
+        pageRangeText = 'ورد بدون صفحات محددة';
+      }
+
+      let statusLabel: 'completed' | 'active' | 'locked' = 'locked';
+      if (t.status === PlanItemStatus.Completed || (t.status as any) === 'Completed' || (t.status as any) === 2) {
+        statusLabel = 'completed';
+      } else if (t.status === PlanItemStatus.Available || (t.status as any) === 'Available' || (t.status as any) === 1) {
+        statusLabel = 'active';
+      }
+
+      const tempTaskIndex = index % this.phase2TempData.taskDetails.length;
+      const tempDetail = this.phase2TempData.taskDetails[tempTaskIndex];
+
+      return {
+        taskId: t.taskId,
+        orderIndex: t.orderIndex,
+        sequenceNumber: index + 1,
+        pages: t.pages || [],
+        startPage,
+        endPage,
+        status: t.status,
+        statusLabel,
+        surahNames,
+        pageRangeText,
+        tempLevelClass: tempDetail.levelClass,
+        tempLevelLabel: tempDetail.levelLabel,
+        tempStatusLabel: tempDetail.statusLabel,
+        tempDurationLabel: tempDetail.durationLabel
+      };
+    });
+  }
+
+  private groupReviewTasks(mappedTasks: MappedReviewTask[], rawTasks: PlanReviewTask[]): void {
+    this.nearReviewTasks = [];
+    this.farReviewTasks = [];
+    
+    mappedTasks.forEach((mt, idx) => {
+      const rawTask = rawTasks[idx];
+      if (rawTask) {
+        const typeVal = rawTask.reviewType;
+        const isNear = typeVal === ReviewType.NearReview || 
+                       (typeVal as any) === 0 || 
+                       String(typeVal || '').toLowerCase().includes('near');
+                       
+        const isFar = typeVal === ReviewType.FarReview || 
+                      (typeVal as any) === 1 || 
+                      String(typeVal || '').toLowerCase().includes('far');
+
+        if (isNear) {
+          this.nearReviewTasks.push({
+            ...mt,
+            sequenceNumber: this.nearReviewTasks.length + 1
+          });
+        } else if (isFar) {
+          this.farReviewTasks.push({
+            ...mt,
+            sequenceNumber: this.farReviewTasks.length + 1
+          });
+        } else {
+          console.warn(`Unrecognized review task type for task ${rawTask.taskId}: ${typeVal}. Defaulting to near review.`);
+          this.nearReviewTasks.push({
+            ...mt,
+            sequenceNumber: this.nearReviewTasks.length + 1
+          });
+        }
+      }
+    });
+  }
+
+  toArabicDigits(val: number): string {
+    return String(val).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
   }
 
   retryLoad(): void {
