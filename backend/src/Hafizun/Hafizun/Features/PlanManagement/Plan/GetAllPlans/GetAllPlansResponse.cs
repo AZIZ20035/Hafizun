@@ -26,5 +26,7 @@ namespace Hafizun.Features.PlanManagement.Plan.GetAllPlans
 
         public int ReviewTaskCount { get; init; }
         public int CompletedReviewTaskCount { get; init; }
+
+        public int RemainingWeeks { get; init; }
     }
 }
