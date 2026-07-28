@@ -1,75 +1,178 @@
-﻿using Hafizun.Features.Recitation.Services;
+﻿using System.Buffers.Binary;
+using System.Security.Claims;
+using Hafizun.Features.FreeRecitation.SessionStore;
+using Hafizun.Features.Recitation.Services;
 using Hafizun.Features.Recitation.Stores;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+
 namespace Hafizun.Features.Recitation.Hubs
 {
-    public class RecitationHub : Hub
-    {
-        private readonly IStreamingConnectionStore connectionStore;
-        private readonly IRecitationStreamingService streamingService;
+	[Authorize]
+	public class RecitationHub : Hub
+	{
+		private readonly IStreamingConnectionStore connectionStore;
+		private readonly IRecitationStreamingService streamingService;
+		private readonly IRecitationSessionStore sessionStore;
+		private readonly ILogger<RecitationHub> logger;
 
-        public RecitationHub(IStreamingConnectionStore connectionStore,
-            IRecitationStreamingService streamingService)
-        {
-            this.connectionStore = connectionStore;
-            this.streamingService = streamingService;
-        }
+		public RecitationHub(
+			IStreamingConnectionStore connectionStore,
+			IRecitationStreamingService streamingService,
+			IRecitationSessionStore sessionStore,
+			ILogger<RecitationHub> logger)
+		{
+			this.connectionStore = connectionStore;
+			this.streamingService = streamingService;
+			this.sessionStore = sessionStore;
+			this.logger = logger;
+		}
 
-        public async Task StartStreaming(string sessionId)
-        {
-            await streamingService.StartStreamingAsync(sessionId);
-            await connectionStore.AddAsync(Context.ConnectionId, sessionId);
-            await Groups.AddToGroupAsync(Context.ConnectionId, sessionId);
-        }
+		public async Task StartStreaming(string sessionId)
+		{
+			logger.LogInformation(
+				"StartStreaming called: session={SessionId}, connection={ConnectionId}, user={User}",
+				sessionId,
+				Context.ConnectionId,
+				Context.UserIdentifier);
 
-        public async Task SendAudioChunk(byte[] audio)
-        {
-            try
-            {
-                Console.WriteLine($"Received audio chunk: {audio.Length} bytes");
-                var sessionId = await connectionStore.GetSessionIdAsync(Context.ConnectionId);
-                
-                if (sessionId == null)
-                    throw new HubException("Streaming session not found.");
+			await EnsureSessionOwnerAsync(sessionId);
+			await streamingService.StartStreamingAsync(sessionId);
+			await connectionStore.AddAsync(Context.ConnectionId, sessionId);
+			await Groups.AddToGroupAsync(Context.ConnectionId, sessionId);
 
-                await streamingService.SendAudioChunkAsync(sessionId,audio);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine(ex);
-                throw;
-            }
-        }
+			logger.LogInformation("StartStreaming ready: session={SessionId}", sessionId);
+		}
 
-        public async Task StopStreaming()
-        {
-            var sessionId = await connectionStore.GetSessionIdAsync(Context.ConnectionId);
+		/// <summary>
+		/// Preferred for JS clients (JSON protocol): send Float32Array / number[] samples.
+		/// </summary>
+		public Task SendAudioChunk(float[] samples) =>
+			ForwardPcmAsync(Float32ToPcmBytes(samples));
 
-            if (sessionId is null)
-            {
-                return;
-            }
+		/// <summary>
+		/// Alternative: base64-encoded pcm_f32le bytes.
+		/// </summary>
+		public Task SendAudioChunkBase64(string base64Pcm)
+		{
+			if (string.IsNullOrWhiteSpace(base64Pcm))
+				throw new HubException("Audio chunk is empty.");
 
-            await streamingService.StopStreamingAsync(sessionId);
-            await connectionStore.RemoveAsync(Context.ConnectionId);
-            await Groups.RemoveFromGroupAsync(Context.ConnectionId,sessionId);
-        }
+			byte[] audio;
+			try
+			{
+				audio = Convert.FromBase64String(base64Pcm);
+			}
+			catch (FormatException)
+			{
+				throw new HubException("Audio chunk must be valid base64 pcm_f32le.");
+			}
 
-        public override async Task OnDisconnectedAsync(Exception? exception)
-        {
-            var sessionId = await connectionStore.GetSessionIdAsync(Context.ConnectionId);
-            if (sessionId is not null)
-            {
-                await streamingService.StopStreamingAsync(sessionId);
-                await connectionStore.RemoveAsync(Context.ConnectionId);
-            }
-            Console.WriteLine("================================");
-            Console.WriteLine("SignalR Disconnected");
-            Console.WriteLine(exception?.Message);
-            Console.WriteLine(exception?.GetType().Name);
-            Console.WriteLine(exception?.StackTrace);
-            Console.WriteLine("================================");
-            await base.OnDisconnectedAsync(exception);
-        }
-    }
+			return ForwardPcmAsync(audio);
+		}
+
+		public async Task StopStreaming()
+		{
+			var sessionId = await connectionStore.GetSessionIdAsync(Context.ConnectionId);
+			if (sessionId is null)
+				return;
+
+			await streamingService.StopStreamingAsync(sessionId);
+			await connectionStore.RemoveAsync(Context.ConnectionId);
+			await Groups.RemoveFromGroupAsync(Context.ConnectionId, sessionId);
+		}
+
+		public override async Task OnDisconnectedAsync(Exception? exception)
+		{
+			var sessionId = await connectionStore.GetSessionIdAsync(Context.ConnectionId);
+			if (sessionId is not null)
+			{
+				try
+				{
+					await streamingService.StopStreamingAsync(sessionId);
+				}
+				catch (Exception ex)
+				{
+					logger.LogDebug(ex, "StopStreaming on disconnect failed.");
+				}
+
+				await connectionStore.RemoveAsync(Context.ConnectionId);
+				try
+				{
+					await Groups.RemoveFromGroupAsync(Context.ConnectionId, sessionId);
+				}
+				catch
+				{
+					// ignore
+				}
+			}
+
+			if (exception is not null)
+			{
+				logger.LogWarning(exception, "SignalR disconnected with error.");
+			}
+
+			await base.OnDisconnectedAsync(exception);
+		}
+
+		private async Task ForwardPcmAsync(byte[] audio)
+		{
+			if (audio is null || audio.Length == 0)
+				throw new HubException("Audio chunk is empty.");
+
+			var sessionId = await connectionStore.GetSessionIdAsync(Context.ConnectionId);
+			if (sessionId is null)
+				throw new HubException("Streaming session not found. Call StartStreaming first (also after reconnect).");
+
+			await EnsureSessionOwnerAsync(sessionId);
+
+			try
+			{
+				logger.LogInformation(
+					"ASP received audio chunk: session={SessionId}, bytes={ByteCount}, connection={ConnectionId}",
+					sessionId,
+					audio.Length,
+					Context.ConnectionId);
+
+				await streamingService.SendAudioChunkAsync(sessionId, audio);
+			}
+			catch (ArgumentException ex)
+			{
+				throw new HubException(ex.Message);
+			}
+			catch (Exception ex)
+			{
+				logger.LogError(ex, "SendAudioChunk failed for connection {ConnectionId}", Context.ConnectionId);
+				throw new HubException("Failed to forward audio to ASR.");
+			}
+		}
+
+		private static byte[] Float32ToPcmBytes(float[]? samples)
+		{
+			if (samples is null || samples.Length == 0)
+				throw new HubException("Audio chunk is empty.");
+
+			var bytes = new byte[samples.Length * sizeof(float)];
+			for (var i = 0; i < samples.Length; i++)
+			{
+				BinaryPrimitives.WriteSingleLittleEndian(bytes.AsSpan(i * 4, 4), samples[i]);
+			}
+
+			return bytes;
+		}
+
+		private async Task EnsureSessionOwnerAsync(string sessionId)
+		{
+			var userId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
+			if (string.IsNullOrEmpty(userId))
+				throw new HubException("Unauthorized.");
+
+			var session = await sessionStore.GetAsync(sessionId);
+			if (session is null)
+				throw new HubException("Session not found.");
+
+			if (!string.Equals(session.UserId, userId, StringComparison.Ordinal))
+				throw new HubException("You do not own this session.");
+		}
+	}
 }

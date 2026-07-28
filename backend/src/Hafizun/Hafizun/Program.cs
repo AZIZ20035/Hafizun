@@ -196,7 +196,7 @@ namespace Hafizun
             // Recitation feature
             builder.Services.AddSingleton<IRecitationSessionStore, MemoryRecitationSessionStore>();
 			builder.Services.AddSingleton<IPythonAsrClientFactory, PythonAsrClientFactory>();
-            builder.Services.AddScoped<IRecitationStreamingService, RecitationStreamingService>();
+            builder.Services.AddSingleton<IRecitationStreamingService, RecitationStreamingService>();
             builder.Services.AddSingleton<IStreamingConnectionStore, MemoryStreamingConnectionStore>();
 
             // Hosted Services
@@ -205,8 +205,12 @@ namespace Hafizun
             builder.Services.AddAuthorization();
 			builder.Services.AddMemoryCache();
 
-            // Add SignalR
-            builder.Services.AddSignalR();
+            // Add SignalR — larger binary audio chunks (JSON base64 inflates size)
+            builder.Services.AddSignalR(options =>
+			{
+				options.MaximumReceiveMessageSize = 256 * 1024;
+				options.EnableDetailedErrors = builder.Environment.IsDevelopment();
+			});
 
             // Register Identity blocked moved before AddAuthentication
 

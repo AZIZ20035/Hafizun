@@ -18,5 +18,11 @@ namespace Hafizun.Common.Options
 		public int SampleRate { get; set; } = 16000;
 
 		public int HandshakeTimeoutSeconds { get; set; } = 15;
+
+		/// <summary>Keepalive ping interval to Python (seconds).</summary>
+		public int PingIntervalSeconds { get; set; } = 20;
+
+		/// <summary>Max accepted PCM chunk size from SignalR (bytes). Must be divisible by 4.</summary>
+		public int MaxPcmChunkBytes { get; set; } = 128 * 1024;
 	}
 }
