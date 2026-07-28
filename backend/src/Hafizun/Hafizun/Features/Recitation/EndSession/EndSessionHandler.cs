@@ -3,6 +3,8 @@ using Hafizun.Common.Enums;
 using Hafizun.Common.Models;
 using Hafizun.Domain.Entities;
 using Hafizun.Features.FreeRecitation.SessionStore;
+using Hafizun.Features.Recitation.Services;
+using Hafizun.Features.Recitation.Stores;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
 
@@ -13,15 +15,21 @@ namespace Hafizun.Features.Recitation.EndSession
 		private readonly ICurrentUser currentUser;
 		private readonly UserManager<AppUser> userManager;
 		private readonly IRecitationSessionStore sessionStore;
+		private readonly IRecitationStreamingService streamingService;
+		private readonly IStreamingConnectionStore connectionStore;
 
 		public EndSessionHandler(
 			ICurrentUser currentUser,
 			UserManager<AppUser> userManager,
-			IRecitationSessionStore sessionStore)
+			IRecitationSessionStore sessionStore,
+			IRecitationStreamingService streamingService,
+			IStreamingConnectionStore connectionStore)
 		{
 			this.currentUser = currentUser;
 			this.userManager = userManager;
 			this.sessionStore = sessionStore;
+			this.streamingService = streamingService;
+			this.connectionStore = connectionStore;
 		}
 
 		public async Task<RequestResult<string>> Handle(
@@ -55,12 +63,16 @@ namespace Hafizun.Features.Recitation.EndSession
 					ErrorCode.NotFound);
 			}
 
-			if (session.AsrClient is not null)
+			if (!string.Equals(session.UserId, userId, StringComparison.Ordinal))
 			{
-				await session.AsrClient.DisposeAsync();
-				session.AsrClient = null;
+				return RequestResult<string>.Failure(
+					"",
+					"غير مسموح بإنهاء هذه الجلسة.",
+					ErrorCode.Forbidden);
 			}
 
+			await streamingService.StopStreamingAsync(command.SessionId, cancellationToken);
+			await connectionStore.RemoveBySessionIdAsync(command.SessionId);
 			await sessionStore.RemoveAsync(command.SessionId);
 
 			return RequestResult<string>.Success(

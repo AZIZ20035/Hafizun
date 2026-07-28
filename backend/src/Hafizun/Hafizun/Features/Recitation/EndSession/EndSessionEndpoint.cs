@@ -40,6 +40,13 @@ namespace Hafizun.Features.Recitation.EndSession
 								res.Data, res.message, res.ErrorCode),
 							statusCode: StatusCodes.Status401Unauthorized);
 					}
+					else if (res.ErrorCode == ErrorCode.Forbidden)
+					{
+						return Results.Json(
+							EndpointResponse<string>.Failure(
+								res.Data, res.message, res.ErrorCode),
+							statusCode: StatusCodes.Status403Forbidden);
+					}
 					else if (res.ErrorCode == ErrorCode.NotFound)
 					{
 						return Results.NotFound(

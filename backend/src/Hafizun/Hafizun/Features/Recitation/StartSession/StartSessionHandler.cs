@@ -5,7 +5,6 @@ using Hafizun.Domain.Entities;
 using Hafizun.Features.FreeRecitation.Enums;
 using Hafizun.Features.FreeRecitation.Models;
 using Hafizun.Features.FreeRecitation.SessionStore;
-using Hafizun.Features.Recitation.Asr;
 using Hafizun.Persistence;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
@@ -19,20 +18,17 @@ namespace Hafizun.Features.Recitation.StartSession
 		private readonly IRecitationSessionStore sessionStore;
 		private readonly ICurrentUser currentUser;
 		private readonly UserManager<AppUser> userManager;
-		private readonly IPythonAsrClientFactory asrClientFactory;
 
 		public StartSessionHandler(
 			QuranDbContext context,
 			IRecitationSessionStore sessionStore,
 			ICurrentUser currentUser,
-			UserManager<AppUser> userManager,
-			IPythonAsrClientFactory asrClientFactory)
+			UserManager<AppUser> userManager)
 		{
 			this.context = context;
 			this.sessionStore = sessionStore;
 			this.currentUser = currentUser;
 			this.userManager = userManager;
-			this.asrClientFactory = asrClientFactory;
 		}
 
 		public async Task<RequestResult<StartSessionResponse>> Handle(
@@ -82,6 +78,7 @@ namespace Hafizun.Features.Recitation.StartSession
 			var session = new SessionState
 			{
 				SessionId = sessionId,
+				UserId = userId,
 				Cursor = 0,
 				ExpectedWords = sessionWords,
 				LastTranscript = string.Empty,
@@ -92,36 +89,16 @@ namespace Hafizun.Features.Recitation.StartSession
 				session.WordStatuses[word.GlobalIndex] = WordStatus.Hidden;
 			}
 
-			IPythonAsrClient? asrClient = null;
-			try
-			{
-				asrClient = asrClientFactory.Create();
-				await asrClient.ConnectAndHandshakeAsync(cancellationToken);
+			// Python ASR is opened later in StartStreaming (single lifecycle owner).
+			await sessionStore.CreateAsync(session);
 
-				session.AsrClient = asrClient;
-				session.AsrSessionId = asrClient.SessionId;
-				await sessionStore.CreateAsync(session);
-
-				return RequestResult<StartSessionResponse>.Success(
-					new StartSessionResponse
-					{
-						SessionId = session.SessionId,
-						StartedAt = DateTime.UtcNow,
-					},
-					"تم بدا الجلسة بنجاح.");
-			}
-			catch (Exception)
-			{
-				if (asrClient is not null)
+			return RequestResult<StartSessionResponse>.Success(
+				new StartSessionResponse
 				{
-					await asrClient.DisposeAsync();
-				}
-
-				return RequestResult<StartSessionResponse>.Failure(
-					default,
-					"تعذر الاتصال بخدمة التعرف على الصوت. حاول مرة أخرى.",
-					ErrorCode.ServiceUnavailable);
-			}
+					SessionId = session.SessionId,
+					StartedAt = DateTime.UtcNow,
+				},
+				"تم بدا الجلسة بنجاح.");
 		}
 	}
 }
