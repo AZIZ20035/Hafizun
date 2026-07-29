@@ -3,7 +3,13 @@ import { BehaviorSubject, Observable, Subscription, firstValueFrom } from 'rxjs'
 import { QuranAyahData, QuranDataService, QuranWordToken } from './quran-data.service';
 import { RecitationApiError, RecitationApiService } from './recitation-api.service';
 import { RecitationAudioService } from './recitation-audio.service';
-import { RecitationHubService } from './recitation-hub.service';
+import {
+  RecitationHubService,
+  WordEvaluation,
+  WordEvaluationNote,
+  FinalTranscriptPayload,
+  computeLiveTail,
+} from './recitation-hub.service';
 import { TokenService } from './token.service';
 import { ToastService } from './toast.service';
 
@@ -15,6 +21,10 @@ export interface EvaluatedWord {
   token: QuranWordToken;
   status: WordStatus;
   userSpokenText?: string;
+  expectedWord?: string;
+  notes?: WordEvaluationNote[];
+  /** backend = WordEvaluationResult only (never from Partial/Final) */
+  source?: 'backend';
 }
 
 export interface SessionConfig {
@@ -75,14 +85,32 @@ export class RecitationSessionService {
   elapsedTime$: Observable<number> = this.elapsedTimeSubject.asObservable();
 
   private liveTranscriptSubject = new BehaviorSubject<string>('');
-  /** @deprecated Prefer liveText$ / committedText$ for ASR display */
+  /** Combined locked + live tail for legacy subscribers */
   liveTranscript$: Observable<string> = this.liveTranscriptSubject.asObservable();
 
-  /** Current PartialTranscript only (replace, never append). */
-  private liveTextSubject = new BehaviorSubject<string>('');
-  liveText$: Observable<string> = this.liveTextSubject.asObservable();
+  /**
+   * Monotonic locked caption within one utterance.
+   * From Partial.stable / StableTranscript.text / Final.stableText
+   */
+  private lockedTextSubject = new BehaviorSubject<string>('');
+  lockedText$: Observable<string> = this.lockedTextSubject.asObservable();
 
-  /** FinalTranscript lines appended here. */
+  /**
+   * Live hypothesis tail (partial words only).
+   * Cleared on utterance complete / AsrSessionEnd.
+   * Never drives word colors/cursor.
+   */
+  private liveTailSubject = new BehaviorSubject<string>('');
+  liveTail$: Observable<string> = this.liveTailSubject.asObservable();
+
+  /** @deprecated Prefer lockedText$ — last locked / finished caption snapshot */
+  private lastFinalCaptionSubject = new BehaviorSubject<string>('');
+  lastFinalCaption$: Observable<string> = this.lastFinalCaptionSubject.asObservable();
+
+  /** @deprecated Prefer liveTail$ — alias for existing UI bindings */
+  livePartial$: Observable<string> = this.liveTailSubject.asObservable();
+
+  /** Finished ayah/utterance lines (only on UtteranceComplete). */
   private committedTextSubject = new BehaviorSubject<string>('');
   committedText$: Observable<string> = this.committedTextSubject.asObservable();
 
@@ -149,7 +177,9 @@ export class RecitationSessionService {
     this.isCompletedSubject.next(false);
     this.elapsedTimeSubject.next(0);
     this.liveTranscriptSubject.next('جاري بدء الجلسة والاتصال بالخادم...');
-    this.liveTextSubject.next('');
+    this.lockedTextSubject.next('');
+    this.liveTailSubject.next('');
+    this.lastFinalCaptionSubject.next('');
     this.committedTextSubject.next('');
 
     try {
@@ -167,6 +197,7 @@ export class RecitationSessionService {
       }
 
       await this.recitationHub.connect(token);
+      this.recitationHub.clearDevLog();
       this.bindHubEvents();
 
       // Must succeed before any SendAudioChunk
@@ -301,7 +332,9 @@ export class RecitationSessionService {
     this.isCompletedSubject.next(false);
     this.elapsedTimeSubject.next(0);
     this.liveTranscriptSubject.next('');
-    this.liveTextSubject.next('');
+    this.lockedTextSubject.next('');
+    this.liveTailSubject.next('');
+    this.lastFinalCaptionSubject.next('');
     this.committedTextSubject.next('');
     this.backendSessionIdSubject.next(null);
     this.isStreamingSubject.next(false);
@@ -314,25 +347,45 @@ export class RecitationSessionService {
     this.unbindHubEvents();
     this.hubEventsSub = new Subscription();
 
-    // Partial = replace live line only (full current draft)
+    // Partial: locked ← stable; liveTail ← hypothesis − locked (never colors)
     this.hubEventsSub.add(
-      this.recitationHub.partialTranscript$.subscribe((text) => {
-        const line = text ?? '';
-        this.liveTextSubject.next(line);
-        this.liveTranscriptSubject.next(line);
+      this.recitationHub.partialTranscript$.subscribe((p) => {
+        this.applyLockedText(p.stable || this.lockedTextSubject.value);
+        const hyp = p.hypothesis || p.text || '';
+        const tail =
+          p.words?.length
+            ? p.words
+                .filter((w) => String(w.state).toLowerCase() === 'partial')
+                .map((w) => w.text)
+                .join(' ')
+                .trim()
+            : computeLiveTail(hyp, this.lockedTextSubject.value);
+        this.liveTailSubject.next(tail);
+        this.publishLiveCaption();
       }),
     );
 
-    // Final = append once, then clear live line
+    // Stable: grow locked text (monotonic within utterance)
     this.hubEventsSub.add(
-      this.recitationHub.finalTranscript$.subscribe((text) => {
-        const line = (text ?? '').trim();
-        if (line) {
-          const prev = this.committedTextSubject.value;
-          this.committedTextSubject.next(prev ? `${prev}\n${line}` : line);
-        }
-        this.liveTextSubject.next('');
-        this.liveTranscriptSubject.next(this.committedTextSubject.value);
+      this.recitationHub.stableTranscript$.subscribe((s) => {
+        this.applyLockedText(s.text);
+        const combined = `${this.lockedTextSubject.value} ${this.liveTailSubject.value}`.trim();
+        this.liveTailSubject.next(computeLiveTail(combined, this.lockedTextSubject.value));
+        this.publishLiveCaption();
+      }),
+    );
+
+    // Final: mid-ayah word lock OR finished flag — never color from this
+    this.hubEventsSub.add(
+      this.recitationHub.finalTranscript$.subscribe((f) => {
+        this.handleFinalTranscript(f);
+      }),
+    );
+
+    // Finished ayah/segment — save caption line + reset live buffers
+    this.hubEventsSub.add(
+      this.recitationHub.utteranceComplete$.subscribe((f) => {
+        this.handleUtteranceComplete(f);
       }),
     );
 
@@ -346,9 +399,210 @@ export class RecitationSessionService {
 
     this.hubEventsSub.add(
       this.recitationHub.asrSessionEnd$.subscribe(() => {
-        this.liveTextSubject.next('');
+        this.clearLiveBuffers();
       }),
     );
+
+    // ONLY source of truth for mushaf word colors / notes / cursor
+    this.hubEventsSub.add(
+      this.recitationHub.wordEvaluationResult$.subscribe((evals) => {
+        this.applyWordEvaluations(evals);
+      }),
+    );
+  }
+
+  /**
+   * Locked text is monotonic (only grows) during one utterance.
+   */
+  private applyLockedText(next: string): void {
+    const candidate = (next ?? '').trim();
+    if (!candidate) return;
+    const current = this.lockedTextSubject.value.trim();
+    if (!current) {
+      this.lockedTextSubject.next(candidate);
+      return;
+    }
+    // Prefer extension of current lock; never shrink mid-utterance
+    if (candidate.startsWith(current)) {
+      this.lockedTextSubject.next(candidate);
+      return;
+    }
+    if (current.startsWith(candidate)) {
+      return;
+    }
+    // Divergence: keep the longer string (BE may re-send full stable)
+    if (candidate.length >= current.length) {
+      this.lockedTextSubject.next(candidate);
+    }
+  }
+
+  private handleFinalTranscript(f: FinalTranscriptPayload): void {
+    const locked = (f.stableText || f.text || '').trim();
+    if (locked) {
+      this.applyLockedText(locked);
+      this.lastFinalCaptionSubject.next(this.lockedTextSubject.value);
+    }
+
+    if (f.isWordFinal) {
+      // Mid-ayah word lock — wait for WordEvaluationResult for colors
+      // Do NOT treat as finished verse; keep live buffers for next partials
+      this.liveTailSubject.next('');
+      this.publishLiveCaption();
+      return;
+    }
+
+    if (f.utteranceComplete) {
+      // Finished ayah handled by utteranceComplete$ (also emitted from hub when flag set)
+      return;
+    }
+
+    this.publishLiveCaption();
+  }
+
+  private handleUtteranceComplete(f: FinalTranscriptPayload): void {
+    const line = (f.stableText || f.text || this.lockedTextSubject.value || '').trim();
+    if (line) {
+      const prev = this.committedTextSubject.value;
+      // Avoid double-append if Final+UtteranceComplete both fire with same text
+      const lastLine = prev.split('\n').pop()?.trim() ?? '';
+      if (line !== lastLine) {
+        this.committedTextSubject.next(prev ? `${prev}\n${line}` : line);
+      }
+      this.lastFinalCaptionSubject.next(line);
+    }
+    this.clearLiveBuffers();
+    this.liveTranscriptSubject.next(this.committedTextSubject.value);
+  }
+
+  private clearLiveBuffers(): void {
+    this.lockedTextSubject.next('');
+    this.liveTailSubject.next('');
+    this.publishLiveCaption();
+  }
+
+  private publishLiveCaption(): void {
+    const locked = this.lockedTextSubject.value.trim();
+    const tail = this.liveTailSubject.value.trim();
+    this.liveTranscriptSubject.next([locked, tail].filter(Boolean).join(' '));
+  }
+
+  /**
+   * Word Evaluation Engine contract:
+   * - Apply ALL items by wordIndex (session GlobalIndex)
+   * - 1 Correct → green (notes stay warnings)
+   * - 2 Wrong → red; cursor still advances
+   * - 3 Missing → gray (skipped); cursor advances
+   * - 4 Extra → ignore for now
+   * - Cursor = last (Correct|Wrong|Missing).wordIndex + 1
+   * - Never driven by Partial/Stable/Final transcripts
+   */
+  applyWordEvaluations(evaluations: WordEvaluation[]): void {
+    if (!Array.isArray(evaluations) || evaluations.length === 0) return;
+
+    const words = this.evaluatedWordsSubject.value.map((w) => ({ ...w }));
+    if (!words.length) return;
+
+    let changed = false;
+
+    for (const e of evaluations) {
+      const i = e.wordIndex;
+      if (i < 0 || i >= words.length) {
+        console.warn('[RecitationSession] WordEvaluationResult wordIndex out of range', e);
+        continue;
+      }
+
+      const statusNum = this.statusToNumber(e.status);
+
+      // Extra (4) — ignore for now
+      if (statusNum === 4) continue;
+
+      let nextStatus: WordStatus | null = null;
+      if (statusNum === 1) {
+        nextStatus = 'correct';
+      } else if (statusNum === 2) {
+        nextStatus = 'wrong';
+      } else if (statusNum === 0) {
+        nextStatus = 'pending'; // Hidden = unread/gray
+      } else if (statusNum === 3) {
+        nextStatus = 'missing'; // skipped — gray, not red
+      }
+
+      if (!nextStatus) continue;
+
+      // Notes are warnings only — never turn Correct into Wrong
+      words[i] = {
+        ...words[i],
+        status: nextStatus,
+        source: 'backend',
+        userSpokenText: e.spokenWord ?? words[i].userSpokenText,
+        expectedWord: e.expectedWord || words[i].token.text,
+        notes: Array.isArray(e.notes) ? e.notes : [],
+      };
+      changed = true;
+    }
+
+    if (!changed) return;
+
+    // Cursor: advance past last Correct / Wrong / Missing in the batch
+    const last = evaluations[evaluations.length - 1];
+    const lastStatus = this.statusToNumber(last.status);
+    let cursor = this.currentIndexSubject.value;
+
+    if (lastStatus === 1 || lastStatus === 2 || lastStatus === 3) {
+      cursor = last.wordIndex + 1;
+    }
+
+    this.publishWordState(words, cursor);
+  }
+
+  private publishWordState(words: EvaluatedWord[], cursor: number): void {
+    for (let i = 0; i < words.length; i++) {
+      if (words[i].status === 'current') {
+        words[i] = { ...words[i], status: 'pending' };
+      }
+    }
+
+    if (cursor < words.length) {
+      const at = words[cursor];
+      if (at.status === 'pending') {
+        words[cursor] = { ...at, status: 'current' };
+      }
+    } else {
+      cursor = words.length;
+    }
+
+    this.currentIndexSubject.next(cursor);
+    this.evaluatedWordsSubject.next(words);
+  }
+
+  /** ASP enum number, or legacy string name → number */
+  private statusToNumber(raw: number | string): number {
+    if (typeof raw === 'number' && Number.isFinite(raw)) {
+      return raw;
+    }
+    const n = Number(raw);
+    if (Number.isFinite(n) && String(raw).trim() !== '') {
+      return n;
+    }
+    switch (String(raw ?? '').trim()) {
+      case 'Hidden':
+      case 'hidden':
+        return 0;
+      case 'Correct':
+      case 'correct':
+        return 1;
+      case 'Wrong':
+      case 'wrong':
+        return 2;
+      case 'Missing':
+      case 'missing':
+        return 3;
+      case 'Extra':
+      case 'extra':
+        return 4;
+      default:
+        return -1;
+    }
   }
 
   private unbindHubEvents(): void {

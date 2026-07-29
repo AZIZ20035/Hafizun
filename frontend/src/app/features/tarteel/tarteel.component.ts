@@ -22,6 +22,25 @@ import { QuranAyahData, QuranDataService, Surah } from '../../core/services/qura
 import { ThemeService } from '../../core/services/theme.service';
 import { ToastService } from '../../core/services/toast.service';
 import { RecitationApiError } from '../../core/services/recitation-api.service';
+import {
+  RecitationHubService,
+  SignalRDevLogEntry,
+} from '../../core/services/recitation-hub.service';
+import { environment } from '../../../environments/environment';
+
+export interface TranscriptAyahBlock {
+  ayah: QuranAyahData;
+  /** Mushaf words only (no ayah-number marker) */
+  words: EvaluatedWord[];
+  isActive: boolean;
+  /** Fully evaluated ayah — stacked as a formed line at the top */
+  isDone: boolean;
+  hasWrong: boolean;
+  correctCount: number;
+  wrongCount: number;
+  /** Show end-of-ayah ornament once the ayah is complete or marker evaluated */
+  showVerseEnd: boolean;
+}
 
 @Component({
   selector: 'app-tarteel',
@@ -32,6 +51,7 @@ import { RecitationApiError } from '../../core/services/recitation-api.service';
 })
 export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('portalRoot', { static: true }) portalRoot!: ElementRef<HTMLElement>;
+  @ViewChild('transcriptScroll') transcriptScroll?: ElementRef<HTMLElement>;
 
   activeConfig: SessionConfig | null = null;
   activeSurah: Surah | undefined = undefined;
@@ -61,9 +81,23 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
   isEndingSession = false;
   endingMessage = '';
 
-  /** Realtime ASR transcript (hub-only, no word matching yet) */
-  committedText = '';
-  liveText = '';
+  /** Last locked caption snapshot (optional / DEV) */
+  finalCaption = '';
+  /** Monotonic locked ASR text within current utterance */
+  lockedText = '';
+  /** Live partial hypothesis tail (never colors mushaf) */
+  liveTail = '';
+  /** @deprecated Prefer liveTail */
+  livePartial = '';
+
+  /** DEV-only plain SignalR log */
+  readonly showDevAsrMonitor = !environment.production;
+  signalrDevLogs: SignalRDevLogEntry[] = [];
+  devLogText = '';
+  private copyToastShown = false;
+
+  /** Open note detail for a word that has evaluation notes */
+  selectedNoteWord: EvaluatedWord | null = null;
 
   /** Wave bar multipliers for mic visualizer */
   readonly voiceBars = [0.45, 0.75, 1.15, 0.65, 1.4, 0.9, 1.25, 0.8, 1.35, 0.55, 1.05];
@@ -78,6 +112,7 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
     private quranDataService: QuranDataService,
     private router: Router,
     private toast: ToastService,
+    private recitationHub: RecitationHubService,
   ) { }
 
   ngOnInit(): void {
@@ -97,6 +132,7 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
     this.subs.add(
       this.sessionService.evaluatedWords$.subscribe((words) => {
         this.evaluatedWords = words;
+        this.queueTranscriptScroll();
       }),
     );
 
@@ -104,6 +140,7 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
       this.sessionService.currentIndex$.subscribe((idx) => {
         this.currentWordIndex = idx;
         this.triggerAyahEnterIfNeeded();
+        this.queueTranscriptScroll();
       }),
     );
     this.subs.add(this.sessionService.isLive$.subscribe((v) => (this.isLive = v)));
@@ -116,9 +153,39 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
     this.subs.add(this.sessionService.isStreaming$.subscribe((v) => (this.isStreaming = v)));
     this.subs.add(this.sessionService.chunksSent$.subscribe((v) => (this.chunksSent = v)));
 
-    // Realtime ASR transcript
-    this.subs.add(this.sessionService.committedText$.subscribe((t) => (this.committedText = t)));
-    this.subs.add(this.sessionService.liveText$.subscribe((t) => (this.liveText = t)));
+    // Locked caption (stable / word-final) — does not color words
+    this.subs.add(
+      this.sessionService.lockedText$.subscribe((t) => {
+        this.lockedText = t;
+        this.finalCaption = t;
+        this.queueTranscriptScroll();
+      }),
+    );
+
+    this.subs.add(
+      this.sessionService.lastFinalCaption$.subscribe((t) => {
+        if (t) this.finalCaption = t;
+      }),
+    );
+
+    // Live tail = partial hypothesis only (cleared on utterance end / session end)
+    this.subs.add(
+      this.sessionService.liveTail$.subscribe((t) => {
+        this.liveTail = t;
+        this.livePartial = t;
+      }),
+    );
+
+    if (this.showDevAsrMonitor) {
+      this.subs.add(
+        this.recitationHub.signalrDevLog$.subscribe((logs) => {
+          this.signalrDevLogs = logs;
+          this.devLogText =
+            this.recitationHub.getDevLogText() ||
+            '(waiting for Partial/Stable/Final / UtteranceComplete / WordEvaluationResult…)';
+        }),
+      );
+    }
 
     this.audioService.startRecording();
   }
@@ -128,6 +195,10 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (this.scrollRaf != null) {
+      cancelAnimationFrame(this.scrollRaf);
+      this.scrollRaf = null;
+    }
     this.audioService.stopRecording();
     this.subs.unsubscribe();
     void this.exitFullscreen(false);
@@ -347,6 +418,60 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
     return this.ayahs.find((a) => a.ayahNumber === cur + 1);
   }
 
+  /**
+   * Completed ayahs form full mushaf lines and stack above.
+   * Active ayah shows only WordEvaluationResult-revealed words (not Final dump).
+   */
+  get transcriptBlocks(): TranscriptAyahBlock[] {
+    const current = this.currentAyahNumber;
+    const blocks: TranscriptAyahBlock[] = [];
+
+    for (const ayah of this.ayahs) {
+      const ayahWords = this.evaluatedWords.filter(
+        (w) => w.token.surahId === ayah.surahId && w.token.ayahNumber === ayah.ayahNumber,
+      );
+      const mushafWords = ayahWords.filter((w) => !w.token.isAyahMarker);
+      const marker = ayahWords.find((w) => w.token.isAyahMarker);
+
+      const revealedMushaf = mushafWords.filter(
+        (w) => w.status === 'correct' || w.status === 'wrong' || w.status === 'missing',
+      );
+      const isEvaluated = (w: EvaluatedWord) =>
+        w.status === 'correct' || w.status === 'wrong' || w.status === 'missing';
+
+      const allMushafDone =
+        mushafWords.length > 0 && mushafWords.every((w) => isEvaluated(w));
+      const markerDone = !marker || isEvaluated(marker);
+      const ayahComplete = allMushafDone && markerDone;
+
+      const isActive = ayah.ayahNumber === current;
+      if (!isActive && revealedMushaf.length === 0) continue;
+
+      const correctCount = revealedMushaf.filter((w) => w.status === 'correct').length;
+      const wrongCount = revealedMushaf.filter((w) => w.status === 'wrong').length;
+
+      // Done ayahs: show the full formed ayah (all mushaf words), not a raw caption
+      const wordsForDisplay = ayahComplete ? mushafWords : revealedMushaf;
+
+      blocks.push({
+        ayah,
+        words: wordsForDisplay,
+        isActive: isActive && !ayahComplete,
+        isDone: ayahComplete,
+        hasWrong: wrongCount > 0,
+        correctCount,
+        wrongCount,
+        showVerseEnd: ayahComplete || (!!marker && isEvaluated(marker)),
+      });
+    }
+
+    // Stable order: completed ayahs first (by ayah number), then active
+    return blocks.sort((a, b) => {
+      if (a.isDone !== b.isDone) return a.isDone ? -1 : 1;
+      return a.ayah.ayahNumber - b.ayah.ayahNumber;
+    });
+  }
+
   get currentAyahNumber(): number {
     const word = this.evaluatedWords[this.currentWordIndex];
     return word?.token?.ayahNumber ?? this.activeConfig?.startAyah ?? 1;
@@ -358,27 +483,143 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   get recitedCount(): number {
-    return this.evaluatedWords.filter((w) => w.status === 'correct').length;
+    return this.evaluatedWords.filter(
+      (w) => w.status === 'correct' && !w.token.isAyahMarker,
+    ).length;
   }
 
   get errorsCount(): number {
     return this.evaluatedWords.filter(
-      (w) => w.status === 'wrong' || w.status === 'missing' || w.status === 'extra',
+      (w) =>
+        !w.token.isAyahMarker &&
+        (w.status === 'wrong' || w.status === 'missing' || w.status === 'extra'),
     ).length;
   }
 
   get errorWords(): EvaluatedWord[] {
-    return this.evaluatedWords.filter((w) => w.status === 'wrong' || w.status === 'missing');
+    return this.evaluatedWords.filter(
+      (w) => !w.token.isAyahMarker && (w.status === 'wrong' || w.status === 'missing'),
+    );
+  }
+
+  /** Mistakes sheet: Wrong words + Correct words that still have notes (e.g. tashkeel). */
+  get noteWords(): EvaluatedWord[] {
+    return this.evaluatedWords.filter(
+      (w) =>
+        !w.token.isAyahMarker &&
+        (w.status === 'wrong' || w.status === 'missing' || (w.notes?.length ?? 0) > 0),
+    );
+  }
+
+  clearSignalrDevLog(): void {
+    this.recitationHub.clearDevLog();
+  }
+
+  async copyDevLog(): Promise<void> {
+    const text = this.devLogText || '';
+    try {
+      await navigator.clipboard.writeText(text);
+      if (!this.copyToastShown) {
+        this.toast.success('تم نسخ اللوج');
+        this.copyToastShown = true;
+        setTimeout(() => (this.copyToastShown = false), 1500);
+      }
+    } catch {
+      this.toast.error('تعذر النسخ — حدّد النص يدوياً');
+    }
+  }
+
+  trackTranscriptBlock(_index: number, block: TranscriptAyahBlock): string {
+    return `${block.ayah.surahId}-${block.ayah.ayahNumber}`;
+  }
+
+  onWordClick(w: EvaluatedWord): void {
+    // Open detail for notes OR wrong words (show expected vs said)
+    if ((w.notes?.length ?? 0) > 0 || w.status === 'wrong') {
+      if (
+        this.selectedNoteWord &&
+        this.selectedNoteWord.token.id === w.token.id
+      ) {
+        this.selectedNoteWord = null;
+        return;
+      }
+      this.selectedNoteWord = w;
+      return;
+    }
+    this.selectedNoteWord = null;
   }
 
   getWordStatus(surahId: number, ayahNum: number, wordIndex: number): WordStatus {
-    const w = this.evaluatedWords.find(
+    return this.findEvaluatedWord(surahId, ayahNum, wordIndex)?.status ?? 'pending';
+  }
+
+  wordHasNotes(surahId: number, ayahNum: number, wordIndex: number): boolean {
+    return (this.findEvaluatedWord(surahId, ayahNum, wordIndex)?.notes?.length ?? 0) > 0;
+  }
+
+  isNoteOpen(surahId: number, ayahNum: number, wordIndex: number): boolean {
+    const w = this.selectedNoteWord;
+    return (
+      !!w &&
+      w.token.surahId === surahId &&
+      w.token.ayahNumber === ayahNum &&
+      w.token.wordIndex === wordIndex
+    );
+  }
+
+  toggleWordNote(surahId: number, ayahNum: number, wordIndex: number): void {
+    const w = this.findEvaluatedWord(surahId, ayahNum, wordIndex);
+    if (!w) {
+      this.selectedNoteWord = null;
+      return;
+    }
+    this.onWordClick(w);
+  }
+
+  clearWordNote(): void {
+    this.selectedNoteWord = null;
+  }
+
+  wordAriaLabel(
+    surahId: number,
+    ayahNum: number,
+    wordIndex: number,
+    text: string,
+  ): string {
+    const w = this.findEvaluatedWord(surahId, ayahNum, wordIndex);
+    if (!w) return text;
+    if (w.status === 'correct' && w.notes?.length) {
+      return `${text} — صحيحة مع ملاحظة`;
+    }
+    if (w.status === 'correct') return `${text} — صحيحة`;
+    if (w.status === 'wrong') return `${text} — خاطئة`;
+    if (w.status === 'current') return `${text} — الكلمة الحالية`;
+    return text;
+  }
+
+  private findEvaluatedWord(
+    surahId: number,
+    ayahNum: number,
+    wordIndex: number,
+  ): EvaluatedWord | undefined {
+    return this.evaluatedWords.find(
       (x) =>
         x.token.surahId === surahId &&
         x.token.ayahNumber === ayahNum &&
         x.token.wordIndex === wordIndex,
     );
-    return w?.status ?? 'pending';
+  }
+
+  private scrollRaf: number | null = null;
+
+  private queueTranscriptScroll(): void {
+    if (this.scrollRaf != null) cancelAnimationFrame(this.scrollRaf);
+    this.scrollRaf = requestAnimationFrame(() => {
+      this.scrollRaf = null;
+      const el = this.transcriptScroll?.nativeElement;
+      if (!el) return;
+      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+    });
   }
 
   formatTimer(seconds: number): string {

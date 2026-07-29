@@ -20,6 +20,8 @@ export interface QuranWordToken {
   wordIndex: number;
   text: string;
   cleanText: string;
+  /** True when token is an end-of-ayah digit marker (matches BE GlobalIndex). */
+  isAyahMarker?: boolean;
 }
 
 export interface QuranAyahData {
@@ -307,6 +309,18 @@ export class QuranDataService {
             const words: QuranWordToken[] = wordsList
               .map((w: any, idx: number) => {
                 const textStr = typeof w === 'string' ? w : (w.text || w.word || '');
+                if (this.isAyahMarkerToken(textStr)) {
+                  const marker = this.normalizeAyahMarker(textStr, ayahNum);
+                  return {
+                    id: `s${surahId}_a${ayahNum}_w${idx}`,
+                    surahId,
+                    ayahNumber: ayahNum,
+                    wordIndex: idx,
+                    text: marker,
+                    cleanText: marker,
+                    isAyahMarker: true,
+                  } as QuranWordToken;
+                }
                 const cleaned = this.stripAyahMarkerJunk(textStr);
                 if (!cleaned) return null;
                 return {
@@ -316,18 +330,25 @@ export class QuranDataService {
                   wordIndex: idx,
                   text: cleaned,
                   cleanText: this.stripTashkeel(cleaned),
+                  isAyahMarker: false,
                 } as QuranWordToken;
               })
               .filter((w): w is QuranWordToken => w !== null)
               .map((w, idx) => ({ ...w, wordIndex: idx, id: `s${surahId}_a${ayahNum}_w${idx}` }));
 
-            const fullText = words.map((w) => w.text).join(' ');
+            // Ensure each ayah ends with a marker token (BE GlobalIndex includes "١", "٢", …)
+            const withMarker = this.ensureTrailingAyahMarker(words, surahId, ayahNum);
+
+            const fullText = withMarker
+              .filter((w) => !w.isAyahMarker)
+              .map((w) => w.text)
+              .join(' ');
 
             return {
               surahId,
               ayahNumber: ayahNum,
               text: fullText,
-              words,
+              words: withMarker,
             };
           });
         }
@@ -366,6 +387,18 @@ export class QuranDataService {
       const rawWords = rawText.trim().split(/\s+/);
       const words: QuranWordToken[] = rawWords
         .map((w, idx) => {
+          if (this.isAyahMarkerToken(w)) {
+            const marker = this.normalizeAyahMarker(w, ayahNum);
+            return {
+              id: `s${surahId}_a${ayahNum}_w${idx}`,
+              surahId,
+              ayahNumber: ayahNum,
+              wordIndex: idx,
+              text: marker,
+              cleanText: marker,
+              isAyahMarker: true,
+            } as QuranWordToken;
+          }
           const cleaned = this.stripAyahMarkerJunk(w);
           if (!cleaned) return null;
           return {
@@ -375,20 +408,61 @@ export class QuranDataService {
             wordIndex: idx,
             text: cleaned,
             cleanText: this.stripTashkeel(cleaned),
+            isAyahMarker: false,
           } as QuranWordToken;
         })
         .filter((w): w is QuranWordToken => w !== null)
         .map((w, idx) => ({ ...w, wordIndex: idx, id: `s${surahId}_a${ayahNum}_w${idx}` }));
 
+      const withMarker = this.ensureTrailingAyahMarker(words, surahId, ayahNum);
+
       result.push({
         surahId,
         ayahNumber: ayahNum,
-        text: words.map((w) => w.text).join(' '),
-        words,
+        text: withMarker.filter((w) => !w.isAyahMarker).map((w) => w.text).join(' '),
+        words: withMarker,
       });
     }
 
     return result;
+  }
+
+  /** True if token is only ayah-number digits (Eastern/Western). */
+  public isAyahMarkerToken(text: string): boolean {
+    if (!text) return false;
+    const t = text.replace(/\u06DD/g, '').replace(/[\uFD3E\uFD3F]/g, '').trim();
+    return /^[\u0660-\u0669\u06F0-\u06F90-9]+$/.test(t);
+  }
+
+  /** Normalize marker to Arabic-Indic digits for the ayah number. */
+  public normalizeAyahMarker(text: string, ayahNumber: number): string {
+    const digits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+    return String(ayahNumber).replace(/\d/g, (c) => digits[+c]);
+  }
+
+  /** Append end-of-ayah marker if missing — keeps FE GlobalIndex aligned with BE. */
+  public ensureTrailingAyahMarker(
+    words: QuranWordToken[],
+    surahId: number,
+    ayahNumber: number,
+  ): QuranWordToken[] {
+    if (words.length && words[words.length - 1].isAyahMarker) {
+      return words.map((w, idx) => ({ ...w, wordIndex: idx, id: `s${surahId}_a${ayahNumber}_w${idx}` }));
+    }
+    const marker = this.normalizeAyahMarker('', ayahNumber);
+    const next = [
+      ...words,
+      {
+        id: `s${surahId}_a${ayahNumber}_marker`,
+        surahId,
+        ayahNumber,
+        wordIndex: words.length,
+        text: marker,
+        cleanText: marker,
+        isAyahMarker: true,
+      } as QuranWordToken,
+    ];
+    return next.map((w, idx) => ({ ...w, wordIndex: idx, id: `s${surahId}_a${ayahNumber}_w${idx}` }));
   }
 
   /** Remove end-of-ayah ornaments / digit-only marker tokens from word text. */
