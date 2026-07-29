@@ -4,7 +4,7 @@ using Hafizun.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
-namespace Hafizun.Features.Plans.CreatePlan
+namespace Hafizun.Features.PlanManagement.Plan.CreatePlan
 {
     /// <summary>
     /// Handles plan creation.
@@ -47,7 +47,7 @@ namespace Hafizun.Features.Plans.CreatePlan
 
             // ─── Persist the Plan ─────────────────────────────────────────────────────
             var createdAt = DateTime.UtcNow;
-            var plan = new Plan
+            var plan = new Hafizun.Domain.Entities.Plan
             {
                 Id = Guid.NewGuid(),
                 UserId = request.UserId,

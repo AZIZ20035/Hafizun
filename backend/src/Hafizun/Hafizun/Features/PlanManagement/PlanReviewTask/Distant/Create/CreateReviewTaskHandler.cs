@@ -3,7 +3,7 @@ using Hafizun.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
-namespace Hafizun.Features.Plans.PlanReviewTask.Distant.Commands
+namespace Hafizun.Features.PlanManagement.PlanReviewTask.Distant.Create
 {
     /// <summary>
     /// Creates exactly 7 FarReview tasks for the given plan, dividing all resolved review pages among them.

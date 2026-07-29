@@ -1,6 +1,6 @@
-﻿using MediatR;
+using MediatR;
 
-namespace Hafizun.Features.Plans.PlanReviewTask.Distant
+namespace Hafizun.Features.PlanManagement.PlanReviewTask.Distant
 {
 	public sealed class WeeklyTasksJob
 	{
