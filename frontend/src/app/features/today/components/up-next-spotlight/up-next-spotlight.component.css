@@ -1,0 +1,99 @@
+:host {
+  display: block;
+}
+
+.spotlight-card {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.pulse-indicator {
+  box-shadow: 0 0 0 0 rgba(207, 168, 60, 0.7);
+  animation: pulse-ring 1.8s infinite;
+}
+
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(207, 168, 60, 0.7);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(207, 168, 60, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(207, 168, 60, 0);
+  }
+}
+
+/* Light Theme */
+:host-context([data-theme="light"]) .spotlight-card {
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1.5px solid rgba(207, 168, 60, 0.25);
+  box-shadow: 0 10px 30px rgba(207, 168, 60, 0.08), 0 0 20px rgba(207, 168, 60, 0.03);
+}
+
+:host-context([data-theme="light"]) .spotlight-glow-1,
+:host-context([data-theme="light"]) .spotlight-glow-2 {
+  background: var(--gold);
+}
+
+:host-context([data-theme="light"]) .bg-strength-track {
+  background-color: rgba(207, 168, 60, 0.08);
+}
+
+:host-context([data-theme="light"]) .border-strength-border-track {
+  border-color: rgba(207, 168, 60, 0.1);
+}
+
+:host-context([data-theme="light"]) .start-spotlight-btn {
+  background: var(--gold);
+  color: #ffffff;
+}
+
+:host-context([data-theme="light"]) .start-spotlight-btn:hover {
+  background: #bd962f;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(207, 168, 60, 0.35);
+}
+
+/* Dark Theme */
+:host-context([data-theme="dark"]) .spotlight-card {
+  background: linear-gradient(135deg, rgba(28, 28, 32, 0.95) 0%, rgba(20, 20, 22, 0.98) 100%);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1.5px solid rgba(207, 168, 60, 0.3);
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.5), 0 0 30px rgba(207, 168, 60, 0.06);
+}
+
+:host-context([data-theme="dark"]) .spotlight-glow-1,
+:host-context([data-theme="dark"]) .spotlight-glow-2 {
+  background: var(--gold);
+}
+
+:host-context([data-theme="dark"]) .bg-strength-track {
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+:host-context([data-theme="dark"]) .border-strength-border-track {
+  border-color: rgba(255, 255, 255, 0.06);
+}
+
+:host-context([data-theme="dark"]) .start-spotlight-btn {
+  background: var(--gold);
+  color: var(--kiswah);
+}
+
+:host-context([data-theme="dark"]) .start-spotlight-btn:hover {
+  background: var(--gold-light);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 22px rgba(207, 168, 60, 0.45);
+}
+
+.start-spotlight-btn {
+  min-height: 48px; /* Touch target check */
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.start-spotlight-btn:active {
+  transform: translateY(1px) scale(0.98);
+}
