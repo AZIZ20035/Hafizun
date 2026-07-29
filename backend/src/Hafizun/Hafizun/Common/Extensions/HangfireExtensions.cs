@@ -1,4 +1,4 @@
-﻿using Hafizun.Features.Plans.PlanReviewTask.Distant;
+using Hafizun.Features.PlanManagement.PlanReviewTask.Distant;
 using Hangfire;
 
 namespace Hafizun.Common.Extensions
