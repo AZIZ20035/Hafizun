@@ -196,6 +196,7 @@ namespace Hafizun
             // Recitation feature
             builder.Services.AddSingleton<IRecitationSessionStore, MemoryRecitationSessionStore>();
 			builder.Services.AddSingleton<IPythonAsrClientFactory, PythonAsrClientFactory>();
+			builder.Services.AddSingleton<IWordComparisonEngine, WordComparisonEngine>();
             builder.Services.AddSingleton<IRecitationStreamingService, RecitationStreamingService>();
             builder.Services.AddSingleton<IStreamingConnectionStore, MemoryStreamingConnectionStore>();
 

@@ -217,21 +217,7 @@ namespace Hafizun.Features.Recitation.Asr
 						continue;
 					}
 
-					string? text = null;
-					if (message.TryGetProperty("text", out var textProp) && textProp.ValueKind == JsonValueKind.String)
-						text = textProp.GetString();
-
-					string? errMessage = null;
-					if (message.TryGetProperty("message", out var msgProp) && msgProp.ValueKind == JsonValueKind.String)
-						errMessage = msgProp.GetString();
-
-					var evt = new AsrServerEvent
-					{
-						Type = type,
-						Text = text,
-						Message = errMessage,
-						RawJson = message.GetRawText()
-					};
+					var evt = ParseServerEvent(type, message);
 
 					var handlers = MessageReceived;
 					if (handlers is not null)
@@ -275,6 +261,57 @@ namespace Hafizun.Features.Recitation.Asr
 			{
 				// Normal shutdown.
 			}
+		}
+
+		private static AsrServerEvent ParseServerEvent(string type, JsonElement message)
+		{
+			static string? GetString(JsonElement el, string name)
+			{
+				if (!el.TryGetProperty(name, out var prop) || prop.ValueKind != JsonValueKind.String)
+					return null;
+				return prop.GetString();
+			}
+
+			static bool? GetBool(JsonElement el, string name)
+			{
+				if (!el.TryGetProperty(name, out var prop))
+					return null;
+				return prop.ValueKind switch
+				{
+					JsonValueKind.True => true,
+					JsonValueKind.False => false,
+					_ => null
+				};
+			}
+
+			var words = new List<AsrWordToken>();
+			if (message.TryGetProperty("words", out var wordsProp) && wordsProp.ValueKind == JsonValueKind.Array)
+			{
+				foreach (var wordEl in wordsProp.EnumerateArray())
+				{
+					words.Add(new AsrWordToken
+					{
+						Text = GetString(wordEl, "text") ?? string.Empty,
+						State = GetString(wordEl, "state") ?? string.Empty
+					});
+				}
+			}
+
+			return new AsrServerEvent
+			{
+				Type = type,
+				Text = GetString(message, "text"),
+				Message = GetString(message, "message"),
+				Stable = GetString(message, "stable"),
+				StableText = GetString(message, "stable_text"),
+				Hypothesis = GetString(message, "hypothesis"),
+				NewText = GetString(message, "new_text"),
+				Reason = GetString(message, "reason"),
+				Incremental = GetBool(message, "incremental"),
+				UtteranceComplete = GetBool(message, "utterance_complete"),
+				Words = words,
+				RawJson = message.GetRawText()
+			};
 		}
 
 		private async Task SendJsonAsync(object payload, CancellationToken ct)
