@@ -13,7 +13,7 @@ namespace Hafizun.Features.PlanManagement.PlanReviewTask.GetByPlanId
 
         public ReviewType ReviewType { get; init; }
 
-        public List<int> Pages { get; init; } = new();
+        public List<GetPlanReviewTaskPageResponse> Pages { get; init; } = new();
 
         public PlanItemStatus Status { get; init; }
 
@@ -24,5 +24,15 @@ namespace Hafizun.Features.PlanManagement.PlanReviewTask.GetByPlanId
         public DateTime? CompletedAt { get; init; }
 
         public double? Result { get; init; }
+    }
+
+    /// <summary>
+    /// Represents a surah and the page numbers belonging to it in a review task.
+    /// </summary>
+    public class GetPlanReviewTaskPageResponse
+    {
+        public string SurahName { get; init; } = string.Empty;
+
+        public List<int> PageNumbers { get; init; } = new();
     }
 }
