@@ -91,9 +91,9 @@ export class PreviousMemorizationComponent {
   // Navigate back to previous step
   goBack() {
     if (this.stateService.draft().goal === 'review-only') {
-      this.router.navigate(['/plans/create/goal']);
+      this.router.navigate(this.stateService.getWizardRoute('goal'));
     } else {
-      this.router.navigate(['/plans/create/pace']);
+      this.router.navigate(this.stateService.getWizardRoute('pace'));
     }
   }
 
@@ -179,36 +179,66 @@ export class PreviousMemorizationComponent {
 
     // 4. Submit
     this.generationStatus.set('generating');
-    this.planService.createPlan(request).subscribe({
-      next: (res) => {
-        if (res && res.success === false) {
+
+    const isEdit = this.stateService.mode() === 'edit';
+    const editId = this.stateService.editingPlanId();
+
+    if (isEdit && editId) {
+      this.planService.editPlan(editId, request).subscribe({
+        next: (res) => {
+          const isSuccess = res.isSuccess ?? res.success;
+          if (res && isSuccess === false) {
+            this.generationStatus.set('idle');
+            this.toast.error(res.message || 'حدث خطأ أثناء تحديث الخطة');
+            return;
+          }
+          const sessionCount = res.data.memorizationSessions?.length || 0;
+          const reviewTaskCount = res.data.reviewTasks?.length || 0;
+          this.createdPlanId.set(res.data.planId);
+          this.createdSessionCount.set(sessionCount);
+          this.createdReviewTaskCount.set(reviewTaskCount);
+          this.toast.success(res.message || 'تم تحديث الخطة بنجاح');
+          this.generationStatus.set('success');
+        },
+        error: (err: HttpErrorResponse) => {
           this.generationStatus.set('idle');
-          this.toast.error(res.message || 'حدث خطأ أثناء إنشاء الخطة');
-          return;
+          const msg = err.error?.message || err.error?.title || 'تعذر تحديث الخطة، يرجى المحاولة لاحقاً';
+          this.toast.error(msg);
         }
-        
-        this.createdPlanId.set(res.data.planId);
-        this.createdSessionCount.set(res.data.sessionCount);
-        this.createdReviewTaskCount.set(res.data.reviewTaskCount);
-        this.toast.success(res.message || 'تم إنشاء الخطة بنجاح');
-        
-        // Show success screen briefly before we allow user to exit
-        this.generationStatus.set('success');
-      },
-      error: (err: HttpErrorResponse) => {
-        this.generationStatus.set('idle');
-        const msg = err.error?.message || err.error?.title || 'تعذر إنشاء الخطة، يرجى المحاولة لاحقاً';
-        this.toast.error(msg);
-      }
-    });
+      });
+    } else {
+      this.planService.createPlan(request).subscribe({
+        next: (res) => {
+          const isSuccess = res.isSuccess ?? res.success;
+          if (res && isSuccess === false) {
+            this.generationStatus.set('idle');
+            this.toast.error(res.message || 'حدث خطأ أثناء إنشاء الخطة');
+            return;
+          }
+          this.createdPlanId.set(res.data.planId);
+          this.createdSessionCount.set(res.data.sessionCount);
+          this.createdReviewTaskCount.set(res.data.reviewTaskCount);
+          this.toast.success(res.message || 'تم إنشاء الخطة بنجاح');
+          this.generationStatus.set('success');
+        },
+        error: (err: HttpErrorResponse) => {
+          this.generationStatus.set('idle');
+          const msg = err.error?.message || err.error?.title || 'تعذر إنشاء الخطة، يرجى المحاولة لاحقاً';
+          this.toast.error(msg);
+        }
+      });
+    }
   }
 
   // Close success state and navigate back to plans page
   exitWizard() {
+    const isEdit = this.stateService.mode() === 'edit';
+    const planId = this.createdPlanId() || this.stateService.editingPlanId();
     this.stateService.resetWizard();
-    const planId = this.createdPlanId();
-    if (planId) {
-      this.router.navigate(['/app/manage-plans']); // Based on available routes, manage-plans seems appropriate for listing/details
+    if (isEdit && planId) {
+      this.router.navigate(['/app/plans', planId]);
+    } else if (planId) {
+      this.router.navigate(['/app/plans', planId]);
     } else {
       this.router.navigate(['/app/plans']);
     }

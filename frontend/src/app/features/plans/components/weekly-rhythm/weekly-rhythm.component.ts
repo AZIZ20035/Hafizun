@@ -50,13 +50,13 @@ export class WeeklyRhythmComponent {
 
   // Navigate back to Goal step
   goBack() {
-    this.router.navigate(['/plans/create/goal']);
+    this.router.navigate(this.stateService.getWizardRoute('goal'));
   }
 
   // Navigate forward to Session Pace step
   goNext() {
     if (this.stateService.isRhythmValid()) {
-      this.router.navigate(['/plans/create/pace']);
+      this.router.navigate(this.stateService.getWizardRoute('pace'));
     }
   }
 }

@@ -263,7 +263,9 @@
         </svg>
       </div>
 
-      <h4 id="leave-wizard-title" class="text-sm font-black theme-text mb-1">مغادرة إنشاء الخطة؟</h4>
+      <h4 id="leave-wizard-title" class="text-sm font-black theme-text mb-1">
+        {{ stateService.mode() === 'edit' ? 'مغادرة تعديل الخطة؟' : 'مغادرة إنشاء الخطة؟' }}
+      </h4>
       <p class="text-xs font-bold theme-text-muted mb-6 leading-relaxed">
         سيتم تجاهل أي تغييرات محفوظة ولن تتمكن من استعادتها.
       </p>

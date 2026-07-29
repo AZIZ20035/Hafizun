@@ -16,6 +16,10 @@ export class PlanService {
     return this.api.post<ApiResponse<CreatePlanResponse>>('plans', payload);
   }
 
+  editPlan(id: string, payload: CreatePlanRequest): Observable<ApiResponse<GetPlanDetailsResponse>> {
+    return this.api.put<ApiResponse<GetPlanDetailsResponse>>(`plans/${id}`, payload);
+  }
+
   getAllPlans(params?: {
     search?: string;
     status?: string;

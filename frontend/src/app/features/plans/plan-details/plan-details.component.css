@@ -1198,6 +1198,43 @@
   gap: 0.75rem;
 }
 
+.edit-plan-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: rgba(207, 168, 60, 0.08);
+  color: var(--gold, #cfa83c);
+  border: 1px solid rgba(207, 168, 60, 0.2);
+  padding: 0.75rem 1.25rem;
+  border-radius: 0.85rem;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  outline: none;
+}
+
+.edit-plan-btn:hover {
+  background: rgba(207, 168, 60, 0.15);
+  border-color: rgba(207, 168, 60, 0.35);
+  transform: translateY(-1px);
+}
+
+.edit-plan-btn:active {
+  transform: translateY(0);
+}
+
+:host-context([data-theme="dark"]) .edit-plan-btn {
+  background: rgba(207, 168, 60, 0.12);
+  color: #f0c34d;
+  border-color: rgba(207, 168, 60, 0.25);
+}
+
+:host-context([data-theme="dark"]) .edit-plan-btn:hover {
+  background: rgba(207, 168, 60, 0.22);
+  border-color: rgba(207, 168, 60, 0.45);
+}
+
 .delete-plan-btn {
   display: inline-flex;
   align-items: center;
