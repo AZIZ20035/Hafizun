@@ -3,7 +3,7 @@ using Hafizun.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
-namespace Hafizun.Features.PlanManagement.PlanReviewTask.Close
+namespace Hafizun.Features.PlanManagement.PlanReviewTask.Close.Create
 {
     /// <summary>
     /// Creates exactly 7 NearReview tasks for the given plan, dividing all resolved review pages among them.
@@ -38,7 +38,7 @@ namespace Hafizun.Features.PlanManagement.PlanReviewTask.Close
 
             for (int i = 0; i < taskCount; i++)
             {
-                var availableAt = creationTime.AddDays(i);
+                var availableAt = creationTime.AddDays(i + 1);
 
                 var reviewTask = new Domain.Entities.PlanReviewTask
                 {

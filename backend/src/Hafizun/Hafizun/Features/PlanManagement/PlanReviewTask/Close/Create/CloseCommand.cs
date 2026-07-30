@@ -1,6 +1,6 @@
 using MediatR;
 
-namespace Hafizun.Features.PlanManagement.PlanReviewTask.Close
+namespace Hafizun.Features.PlanManagement.PlanReviewTask.Close.Create
 {
     public class CloseCommand : IRequest<List<Guid>>
     {
