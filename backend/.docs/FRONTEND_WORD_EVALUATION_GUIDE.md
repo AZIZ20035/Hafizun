@@ -7,12 +7,13 @@ If the UI looks wrong, almost always the FE is using the wrong event or applying
 
 ## Golden rules
 
-1. **Never** color words from `PartialTranscript`.
-2. **Never** move the cursor from `PartialTranscript` or `FinalTranscript`.
+1. **Never** color words from `PartialTranscript` / `StableTranscript` / `FinalTranscript`.
+2. **Never** move the cursor from transcript events — only from `WordEvaluationResult`.
 3. **Only** update word colors / notes / cursor from `WordEvaluationResult`.
 4. `Correct` + notes = still **green** (notes are warnings, not failures).
 5. `Wrong` = **red**, cursor **still advances** (do not block on wrong words).
 6. Apply updates by `wordIndex` against the **session expected words list** you already have from Quran/start session data.
+7. Backend uses Python **`emit_mode: "words"`** — you may get few/no `PartialTranscript` / `StableTranscript` events. That is normal. Rely on `FinalTranscript` + `WordEvaluationResult`.
 
 ---
 
@@ -65,17 +66,28 @@ connection.on('PartialTranscript', (text: string) => {
 
 ---
 
-### B) `FinalTranscript` — optional caption
+### B) `FinalTranscript` — caption / flags (object)
 
 ```ts
-connection.on('FinalTranscript', (text: string) => {
-  setLastFinalCaption(text); // optional
-  // DO NOT color words from this string
-  // Wait for WordEvaluationResult
+connection.on('FinalTranscript', (payload: {
+  text: string;
+  stableText: string;
+  reason: string;
+  incremental: boolean;
+  utteranceComplete: boolean;
+  isWordFinal: boolean;
+  wordIndex?: number;
+}) => {
+  // Caption only — DO NOT color from this
+  if (payload.isWordFinal) setLastLockedWord(payload.text);
+  if (payload.utteranceComplete) setLastVerseCaption(payload.stableText);
+  // Wait for WordEvaluationResult for mushaf colors
 });
 ```
 
-**Purpose:** raw finalized sentence. Comparison result comes next.
+**Purpose:**
+- `isWordFinal: true` → one locked word mid-ayah
+- `utteranceComplete: true` → segment ended (silence/stop); do not treat as “re-score whole verse”
 
 ---
 
@@ -99,6 +111,10 @@ connection.on('WordEvaluationResult', (evaluations: WordEvaluation[]) => {
   applyEvaluations(evaluations);
 });
 ```
+
+> In **words mode**, backend usually sends **one evaluation per event**  
+> (`WordEvaluationResult: [ { wordIndex, status, ... } ]`) as soon as that mushaf word is scored.  
+> Always apply by ascending `wordIndex`. Arrays may still contain more than one item when ayah markers are auto-skipped or look-ahead marks Missing words — still apply **in array order** (already sorted by `wordIndex`).
 
 #### Status numbers (ASP enum)
 
@@ -192,6 +208,7 @@ If `notes.length > 0`:
 
 - Still green if Correct
 - Warning means pronunciation/tashkeel note exists
+- Soft ASR form matches (e.g. `وإياك` vs `إياك`) stay **green** with note `"Minor form difference"`
 
 On tap/click of ⚠:
 

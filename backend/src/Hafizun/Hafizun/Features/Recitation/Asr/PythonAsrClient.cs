@@ -56,7 +56,9 @@ namespace Hafizun.Features.Recitation.Asr
 				{
 					type = "config",
 					encoding = _options.Encoding,
-					sample_rate = _options.SampleRate
+					sample_rate = _options.SampleRate,
+					gain = _options.Gain,
+					preset = _options.Preset
 				}, ct);
 
 				await SendJsonUnlockedAsync(new { type = "start" }, ct);
@@ -108,6 +110,13 @@ namespace Hafizun.Features.Recitation.Asr
 			{
 				_sendLock.Release();
 			}
+		}
+
+		public async Task StartAsync(CancellationToken cancellationToken = default)
+		{
+			ThrowIfDisposed();
+			EnsureConnected();
+			await SendJsonAsync(new { type = "start" }, cancellationToken);
 		}
 
 		public async Task StopAsync(CancellationToken cancellationToken = default)
@@ -211,7 +220,7 @@ namespace Hafizun.Features.Recitation.Asr
 					var message = await ReceiveJsonAsync(ct);
 					var type = message.GetProperty("type").GetString() ?? string.Empty;
 
-					if (type is "pong" or "config_applied" or "session_ready" or "metrics" or "audio_metrics" or "info" or "vad")
+					if (type is "pong" or "config_applied" or "session_ready" or "metrics" or "audio_metrics" or "info")
 					{
 						// Keepalive / telemetry — no FE push required.
 						continue;
@@ -284,6 +293,24 @@ namespace Hafizun.Features.Recitation.Asr
 				};
 			}
 
+			static int? GetInt(JsonElement el, string name)
+			{
+				if (!el.TryGetProperty(name, out var prop))
+					return null;
+				if (prop.ValueKind == JsonValueKind.Number && prop.TryGetInt32(out var n))
+					return n;
+				return null;
+			}
+
+			static double? GetDouble(JsonElement el, string name)
+			{
+				if (!el.TryGetProperty(name, out var prop))
+					return null;
+				if (prop.ValueKind == JsonValueKind.Number && prop.TryGetDouble(out var d))
+					return d;
+				return null;
+			}
+
 			var words = new List<AsrWordToken>();
 			if (message.TryGetProperty("words", out var wordsProp) && wordsProp.ValueKind == JsonValueKind.Array)
 			{
@@ -301,7 +328,7 @@ namespace Hafizun.Features.Recitation.Asr
 			{
 				Type = type,
 				Text = GetString(message, "text"),
-				Message = GetString(message, "message"),
+				Message = GetString(message, "message") ?? GetString(message, "hint"),
 				Stable = GetString(message, "stable"),
 				StableText = GetString(message, "stable_text"),
 				Hypothesis = GetString(message, "hypothesis"),
@@ -309,6 +336,18 @@ namespace Hafizun.Features.Recitation.Asr
 				Reason = GetString(message, "reason"),
 				Incremental = GetBool(message, "incremental"),
 				UtteranceComplete = GetBool(message, "utterance_complete"),
+				WordIndex = GetInt(message, "word_index"),
+				VadEvent = type == "vad" ? GetString(message, "event") : null,
+				Held = GetBool(message, "held"),
+				Streaming = GetBool(message, "streaming"),
+				Repeat = GetBool(message, "repeat"),
+				QuranAligned = GetBool(message, "quran_aligned"),
+				MatchScore = GetDouble(message, "match_score"),
+				Coverage = GetDouble(message, "coverage"),
+				Surah = GetInt(message, "surah"),
+				Ayah = GetInt(message, "ayah"),
+				SurahName = GetString(message, "surah_name"),
+				CanonicalAyah = GetString(message, "canonical_ayah"),
 				Words = words,
 				RawJson = message.GetRawText()
 			};

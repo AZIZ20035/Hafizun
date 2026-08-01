@@ -4,9 +4,20 @@ This document explains the word evaluation feature inside **Recitation**: what w
 
 ---
 
-## Goal
+## Soft letter matching (ASR-tolerant)
 
-Separate two concerns:
+Shadda (`ّ`) **geminates** the previous letter (so `وَٱلَّيۡلِ` ↔ `وَاللَّيْلِ`).
+
+After exact normalized equality fails, matching may still succeed as **soft**:
+
+| Soft rule | Example |
+|-----------|---------|
+| Optional clitic `و ف ب ك ل` on one side | `إياك` ↔ `وإياك` |
+| Optional `ال` on one side | `الصراط` ↔ `صراط` |
+| `ص` ↔ `س` | `صراط` ↔ `سراط` |
+
+Soft match → still **Correct**, with note `"Minor form difference"`.
+
 
 | Concern | Meaning | Effect |
 |--------|---------|--------|
@@ -23,21 +34,25 @@ If the normalized word matches, the word is **Correct**. Differences in harakat 
 User speaks
     │
     ▼
-Python ASR  ──final transcript──►  RecitationStreamingService
-                                        │
-                                        ├─ Tokenize transcript into words
-                                        ├─ WordComparisonEngine.Compare(...)
-                                        │       │
-                                        │       ├─ ArabicNormalizer (letter-level)
-                                        │       ├─ Status: Correct / Wrong
-                                        │       └─ Notes: Tashkeel / Pronunciation
-                                        │
-                                        ├─ Update SessionState.Cursor + WordStatuses
-                                        └─ SignalR: WordEvaluationResult
-                                                │
-                                                ▼
-                                           Frontend
-                                     (green / red + ⚠ notes)
+Python ASR (emit_mode: words)
+    │  final word_stable  →  one Arabic word + word_index
+    │  final utterance_complete → optional new tail only
+    ▼
+RecitationStreamingService
+    │
+    ├─ Guard ASR word_index order (monotonic per utterance)
+    ├─ WordComparisonEngine.CompareNextWord(spoken)
+    │       │
+    │       ├─ Skip ayah markers (in mushaf order)
+    │       ├─ ArabicNormalizer (letter-level)
+    │       ├─ Status: Correct / Wrong / Missing (look-ahead)
+    │       └─ Notes: Tashkeel / Pronunciation
+    │
+    ├─ Update SessionState.Cursor + WordStatuses
+    └─ SignalR: WordEvaluationResult  [one eval at a time, ordered by wordIndex]
+            │
+            ▼
+       Frontend paints that mushaf word immediately
 ```
 
 ---
