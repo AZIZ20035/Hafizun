@@ -26,7 +26,7 @@ namespace Hafizun.Features.Quran.Mutashabihat.GetAyahMutashabihat
                 async (
                     int surahNumber,
                     int ayahNumber,
-                    MutashabihatQueryService queryService,
+                    IMutashabihatQueryService queryService,
                     QuranDbContext quranDb,
                     CancellationToken cancellationToken) =>
                 {

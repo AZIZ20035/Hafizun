@@ -22,7 +22,7 @@ namespace Hafizun.Features.Quran.Mutashabihat.GetPageMutashabihat
                 "api/quran/pages/{pageNumber:int}/mutashabihat",
                 async (
                     int pageNumber,
-                    MutashabihatQueryService queryService,
+                    IMutashabihatQueryService queryService,
                     CancellationToken cancellationToken) =>
                 {
                     // Validate page exists in Quran metadata.

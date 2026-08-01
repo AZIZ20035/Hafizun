@@ -55,22 +55,19 @@ namespace Hafizun
 					options.UseSqlite(builder.Configuration.GetConnectionString("QuranConnection")));
 
 			// ── Mutashabihat SQLite database ────────────────────────────────────
-			builder.Services.Configure<MutashabihatOptions>(
-					builder.Configuration.GetSection(MutashabihatOptions.SectionName));
-
-			var mutashabihatOpts = builder.Configuration
-					.GetSection(MutashabihatOptions.SectionName)
-					.Get<MutashabihatOptions>() ?? new MutashabihatOptions();
-
-			// Resolve the database path relative to the content root when not absolute.
-			var mutashabihatDbPath = Path.IsPathRooted(mutashabihatOpts.DatabasePath)
-					? mutashabihatOpts.DatabasePath
-					: Path.Combine(builder.Environment.ContentRootPath, mutashabihatOpts.DatabasePath);
+			builder.Services.Configure<MutashabihatOptions>(options =>
+			{
+				builder.Configuration.GetSection(MutashabihatOptions.SectionName).Bind(options);
+				if (!Path.IsPathRooted(options.SourceDirectory))
+				{
+					options.SourceDirectory = Path.Combine(builder.Environment.ContentRootPath, options.SourceDirectory);
+				}
+			});
 
 			builder.Services.AddDbContext<MutashabihatDbContext>(options =>
-					options.UseSqlite($"Data Source={mutashabihatDbPath}"));
+					options.UseSqlite(builder.Configuration.GetConnectionString("MutashabihatConnection")));
 
-			builder.Services.AddScoped<MutashabihatQueryService>();
+			builder.Services.AddScoped<IMutashabihatQueryService, MutashabihatQueryService>();
 			builder.Services.AddScoped<MutashabihatDataSeeder>();
 
 			// register the options of emailSettings 
@@ -279,12 +276,14 @@ namespace Hafizun
 
 			app.MapEndpoints();
 
-			// ── Mutashabihat seed (runs only when tables are empty) ─────────────
-			if (mutashabihatOpts.SeedOnStartup)
+			using (var seedScope = app.Services.CreateScope())
 			{
-				using var seedScope = app.Services.CreateScope();
-				var seeder = seedScope.ServiceProvider.GetRequiredService<MutashabihatDataSeeder>();
-				await seeder.SeedAsync();
+				var options = seedScope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<MutashabihatOptions>>().Value;
+				if (options.SeedOnStartup)
+				{
+					var seeder = seedScope.ServiceProvider.GetRequiredService<MutashabihatDataSeeder>();
+					await seeder.SeedAsync();
+				}
 			}
 
 			app.Run();

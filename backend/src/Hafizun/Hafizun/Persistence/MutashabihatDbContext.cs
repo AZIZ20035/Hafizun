@@ -3,15 +3,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Hafizun.Persistence
 {
-    /// <summary>
-    /// Separate EF Core DbContext for the mutashabihat.sqlite database.
-    /// Deliberately isolated from <see cref="AppDbContext"/> (SQL Server) and
-    /// <see cref="QuranDbContext"/> (quran-metadata.sqlite) to avoid cross-DB conflicts.
-    /// </summary>
     public class MutashabihatDbContext : DbContext
     {
-        public MutashabihatDbContext(DbContextOptions<MutashabihatDbContext> options)
-            : base(options)
+        public MutashabihatDbContext(DbContextOptions<MutashabihatDbContext> options) : base(options)
         {
         }
 
@@ -24,7 +18,6 @@ namespace Hafizun.Persistence
         {
             base.OnModelCreating(modelBuilder);
 
-            // Apply only the mutashabihat-related configurations from this assembly.
             modelBuilder.ApplyConfiguration(new Configurations.MutashabihatPhraseConfiguration());
             modelBuilder.ApplyConfiguration(new Configurations.MutashabihatPhraseOccurrenceConfiguration());
             modelBuilder.ApplyConfiguration(new Configurations.AyahMutashabihatPhraseConfiguration());

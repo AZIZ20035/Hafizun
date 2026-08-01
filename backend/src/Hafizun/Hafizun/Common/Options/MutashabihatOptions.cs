@@ -8,11 +8,8 @@ namespace Hafizun.Common.Options
     {
         public const string SectionName = "Mutashabihat";
 
-        /// <summary>Relative (or absolute) path to the mutashabihat SQLite file.</summary>
-        public string DatabasePath { get; set; } = "Persistence/mutashabihat.sqlite";
-
         /// <summary>
-        /// Absolute path to the directory containing phrases.json and phrase_verses.json.
+        /// Relative (or absolute) path to the directory containing phrases.json, phrase_verses.json, and page_bounds.json.
         /// </summary>
         public string SourceDirectory { get; set; } = string.Empty;
 

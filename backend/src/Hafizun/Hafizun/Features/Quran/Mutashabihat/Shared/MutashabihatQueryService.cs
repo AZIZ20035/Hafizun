@@ -13,7 +13,7 @@ namespace Hafizun.Features.Quran.Mutashabihat.Shared
     /// Encapsulates all database access against <see cref="MutashabihatDbContext"/>
     /// and prevents N+1 queries by fetching data with set-based queries.
     /// </summary>
-    public sealed class MutashabihatQueryService
+    public sealed class MutashabihatQueryService : IMutashabihatQueryService
     {
         private readonly MutashabihatDbContext _db;
         private readonly QuranDbContext _quranDb;
