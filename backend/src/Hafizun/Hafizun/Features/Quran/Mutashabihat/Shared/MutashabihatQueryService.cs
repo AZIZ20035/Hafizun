@@ -70,12 +70,11 @@ namespace Hafizun.Features.Quran.Mutashabihat.Shared
             int ayahNumber,
             CancellationToken cancellationToken)
         {
-            // Step 1: get phrase IDs for this ayah from the occurrences table directly.
-            var phraseIds = await _db.Occurrences
+            // Step 1: get phrase IDs for this ayah from the link table (O(1) index scan).
+            var phraseIds = await _db.AyahPhraseLinks
                 .AsNoTracking()
-                .Where(o => o.SurahNumber == surahNumber && o.AyahNumber == ayahNumber)
-                .Select(o => o.PhraseId)
-                .Distinct()
+                .Where(l => l.SurahNumber == surahNumber && l.AyahNumber == ayahNumber)
+                .Select(l => l.PhraseId)
                 .ToListAsync(cancellationToken);
 
             if (phraseIds.Count == 0)
@@ -205,28 +204,27 @@ namespace Hafizun.Features.Quran.Mutashabihat.Shared
             if (page is null)
                 return Array.Empty<(int, string, int, string, IReadOnlyList<PhraseMutashabihatDto>)>();
 
-            // Fetch all occurrence rows within the page range boundaries in one query.
-            var pageOccurrences = await _db.Occurrences
+            // Fetch all link rows within the page range boundaries in one query.
+            var allLinks = await _db.AyahPhraseLinks
                 .AsNoTracking()
-                .Where(o =>
-                    (o.SurahNumber > page.StartSurah && o.SurahNumber < page.EndSurah) ||
-                    (o.SurahNumber == page.StartSurah && (page.StartSurah == page.EndSurah ? (o.AyahNumber >= page.StartAyah && o.AyahNumber <= page.EndAyah) : o.AyahNumber >= page.StartAyah)) ||
-                    (o.SurahNumber == page.EndSurah && page.StartSurah != page.EndSurah && o.AyahNumber <= page.EndAyah)
+                .Where(l =>
+                    (l.SurahNumber > page.StartSurah && l.SurahNumber < page.EndSurah) ||
+                    (l.SurahNumber == page.StartSurah && (page.StartSurah == page.EndSurah ? (l.AyahNumber >= page.StartAyah && l.AyahNumber <= page.EndAyah) : l.AyahNumber >= page.StartAyah)) ||
+                    (l.SurahNumber == page.EndSurah && page.StartSurah != page.EndSurah && l.AyahNumber <= page.EndAyah)
                 )
-                .Select(o => new { o.SurahNumber, o.AyahNumber, o.PhraseId })
-                .Distinct()
+                .Select(l => new { l.SurahNumber, l.AyahNumber, l.PhraseId })
                 .ToListAsync(cancellationToken);
 
-            if (pageOccurrences.Count == 0)
+            if (allLinks.Count == 0)
                 return Array.Empty<(int, string, int, string, IReadOnlyList<PhraseMutashabihatDto>)>();
 
             // Group by (surah, ayah) and collect distinct phrase IDs.
-            var ayahGroups = pageOccurrences
-                .GroupBy(o => (o.SurahNumber, o.AyahNumber))
+            var ayahGroups = allLinks
+                .GroupBy(l => (l.SurahNumber, l.AyahNumber))
                 .ToList();
 
             // Collect all unique phrase IDs across the page.
-            var allPhraseIds = pageOccurrences.Select(o => o.PhraseId).Distinct().ToList();
+            var allPhraseIds = allLinks.Select(l => l.PhraseId).Distinct().ToList();
 
             // Fetch all phrase + occurrence data in two queries (no N+1).
             var phraseMap = await FetchPhrasesWithOccurrencesAsync(allPhraseIds, cancellationToken);
