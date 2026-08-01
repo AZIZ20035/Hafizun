@@ -18,6 +18,7 @@ using Hafizun.Features.Profile.ChangeProfilePhoto;
 using Hafizun.Features.Profile.ProfileDetails;
 using Hafizun.Features.Profile.ViewProfile;
 using Hafizun.Features.PlanManagement.PlanReviewTask.Distant;
+using Hafizun.Features.Quran.Mutashabihat.Shared;
 using Hafizun.Persistence;
 using Hangfire;
 using MediatR;
@@ -34,7 +35,7 @@ namespace Hafizun
 {
 	public class Program
 	{
-		public static void Main(string[] args)
+		public static async Task Main(string[] args)
 		{
 			var builder = WebApplication.CreateBuilder(args);
 
@@ -52,6 +53,25 @@ namespace Hafizun
 
 			builder.Services.AddDbContext<QuranDbContext>(options =>
 					options.UseSqlite(builder.Configuration.GetConnectionString("QuranConnection")));
+
+			// ── Mutashabihat SQLite database ────────────────────────────────────
+			builder.Services.Configure<MutashabihatOptions>(
+					builder.Configuration.GetSection(MutashabihatOptions.SectionName));
+
+			var mutashabihatOpts = builder.Configuration
+					.GetSection(MutashabihatOptions.SectionName)
+					.Get<MutashabihatOptions>() ?? new MutashabihatOptions();
+
+			// Resolve the database path relative to the content root when not absolute.
+			var mutashabihatDbPath = Path.IsPathRooted(mutashabihatOpts.DatabasePath)
+					? mutashabihatOpts.DatabasePath
+					: Path.Combine(builder.Environment.ContentRootPath, mutashabihatOpts.DatabasePath);
+
+			builder.Services.AddDbContext<MutashabihatDbContext>(options =>
+					options.UseSqlite($"Data Source={mutashabihatDbPath}"));
+
+			builder.Services.AddScoped<MutashabihatQueryService>();
+			builder.Services.AddScoped<MutashabihatDataSeeder>();
 
 			// register the options of emailSettings 
 			builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection(EmailSettings.SectionName));
@@ -259,6 +279,13 @@ namespace Hafizun
 
 			app.MapEndpoints();
 
+			// ── Mutashabihat seed (runs only when tables are empty) ─────────────
+			if (mutashabihatOpts.SeedOnStartup)
+			{
+				using var seedScope = app.Services.CreateScope();
+				var seeder = seedScope.ServiceProvider.GetRequiredService<MutashabihatDataSeeder>();
+				await seeder.SeedAsync();
+			}
 
 			app.Run();
 		}
