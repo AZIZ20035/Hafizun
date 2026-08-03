@@ -178,6 +178,9 @@ export class SessionSetupComponent implements OnInit, OnDestroy {
     this.buildJuzsList();
   }
 
+  /** When true, leave the shared mic running for tarteel handoff. */
+  private handoffMicToSession = false;
+
   ngOnDestroy(): void {
     if (this.configModalRef?.nativeElement && this.configModalRef.nativeElement.parentNode === document.body) {
       document.body.removeChild(this.configModalRef.nativeElement);
@@ -188,7 +191,10 @@ export class SessionSetupComponent implements OnInit, OnDestroy {
     if (this.volumeSub) {
       this.volumeSub.unsubscribe();
     }
-    this.audioService.stopRecording();
+    // Do not kill the mic after a successful handoff to the live session
+    if (!this.handoffMicToSession) {
+      this.audioService.stopRecording();
+    }
     document.body.style.overflow = '';
     document.body.classList.remove('modal-open');
   }
@@ -465,11 +471,13 @@ export class SessionSetupComponent implements OnInit, OnDestroy {
     }
   }
 
-  closeMicCheckModal(): void {
+  closeMicCheckModal(options?: { keepMic?: boolean }): void {
     if (this.micCheckModalRef?.nativeElement && this.micCheckModalRef.nativeElement.parentNode === document.body) {
       document.body.removeChild(this.micCheckModalRef.nativeElement);
     }
-    this.audioService.stopRecording();
+    if (!options?.keepMic) {
+      this.audioService.stopRecording();
+    }
     if (this.volumeSub) {
       this.volumeSub.unsubscribe();
     }
@@ -503,7 +511,9 @@ export class SessionSetupComponent implements OnInit, OnDestroy {
       // Brief moment so the user sees the success state on the modal
       await new Promise((r) => setTimeout(r, 450));
 
-      this.closeMicCheckModal();
+      // Keep the shared mic alive — tarteel continues the same MediaStream
+      this.handoffMicToSession = true;
+      this.closeMicCheckModal({ keepMic: true });
       const root = document.documentElement;
       if (!document.fullscreenElement && root.requestFullscreen) {
         void root.requestFullscreen().catch(() => undefined);

@@ -146,8 +146,10 @@
                 [class.word-correct]="w.status === 'correct'"
                 [class.word-wrong]="w.status === 'wrong'"
                 [class.word-missing]="w.status === 'missing'"
+                [class.word-current]="w.status === 'current'"
                 [class.word-has-notes]="(w.notes?.length ?? 0) > 0"
                 [class.word-note-open]="isNoteOpen(w.token.surahId, w.token.ayahNumber, w.token.wordIndex)"
+                [attr.title]="wordUiMessage(w) || null"
                 [attr.aria-label]="wordAriaLabel(w.token.surahId, w.token.ayahNumber, w.token.wordIndex, w.token.text)"
                 (click)="onWordClick(w)"
               ><span class="word-glyph">{{ w.token.text }}</span><span
@@ -193,9 +195,9 @@
                   <dt>المنطوق</dt>
                   <dd class="font-quran">{{ nw.userSpokenText || '—' }}</dd>
                 </div>
-              <div class="word-note-issue" *ngIf="nw.notes?.length">
+              <div class="word-note-issue" *ngIf="wordUiMessage(nw) || nw.notes?.length">
                 <dt>الملاحظة</dt>
-                <dd>{{ nw.notes![0].message }}</dd>
+                <dd>{{ wordUiMessage(nw) || nw.notes![0].message }}</dd>
               </div>
             </dl>
           </aside>
@@ -209,12 +211,18 @@
       <!-- Listening caption: locked (stable) + live partial tail — never colors mushaf -->
       <div
         class="listening-partial"
-        *ngIf="lockedText || liveTail"
+        *ngIf="lockedText || liveTail || isSpeaking || isEndingSpeech"
+        [class.listening-partial--speaking]="isSpeaking"
+        [class.listening-partial--ending]="isEndingSpeech && !isSpeaking"
         aria-live="polite"
-        aria-label="جاري الاستماع"
+        aria-label="النص المباشر"
       >
         <span class="listening-partial-dot" aria-hidden="true"></span>
-        <span class="listening-partial-label">جاري الاستماع</span>
+        <span class="listening-partial-label">
+          <ng-container *ngIf="isSpeaking">يتحدث…</ng-container>
+          <ng-container *ngIf="!isSpeaking && isEndingSpeech">جارٍ إنهاء المقطع…</ng-container>
+          <ng-container *ngIf="!isSpeaking && !isEndingSpeech">النص المباشر</ng-container>
+        </span>
         <span class="listening-partial-text font-quran" dir="rtl" lang="ar">
           <span class="listening-locked" *ngIf="lockedText">{{ lockedText }}</span>
           <span class="listening-tail" *ngIf="liveTail">{{ liveTail }}</span>
@@ -292,7 +300,14 @@
             </div>
           </div>
 
-          <button type="button" class="rec-action" (click)="advanceWord('correct')" title="الكلمة التالية" aria-label="الكلمة التالية">
+          <button
+            *ngIf="showDevAsrMonitor"
+            type="button"
+            class="rec-action"
+            (click)="advanceWord('correct')"
+            title="الكلمة التالية (تطوير فقط)"
+            aria-label="الكلمة التالية"
+          >
             <span class="rec-action-icon" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="15 18 9 12 15 6"/>
@@ -348,13 +363,13 @@
           <span class="mini-stat-lbl">صحيحة</span>
         </div>
         <div class="mini-stat mini-stat--warn">
-          <span class="mini-stat-val">{{ toAr(errorsCount) }}</span>
+          <span class="mini-stat-val">{{ toAr(noteWords.length) }}</span>
           <span class="mini-stat-lbl">ملاحظات</span>
         </div>
       </div>
     </div>
 
-    <p class="logger-hint">تُسجَّل الملاحظات تلقائياً أثناء التلاوة دون إيقافك.</p>
+    <p class="logger-hint">تُسجَّل الملاحظات تلقائياً أثناء التلاوة. اضغط أي بطاقة لقراءة التفاصيل بوضوح.</p>
 
     <div class="error-list" role="log" aria-live="polite">
       <div *ngIf="noteWords.length === 0" class="empty-errors">
@@ -365,21 +380,37 @@
         <span class="muted">واصل الترتيل بخشوع</span>
       </div>
 
-      <article *ngFor="let w of noteWords; let i = index" class="error-row" [class.error-row--latest]="i === noteWords.length - 1">
-        <span class="error-index">{{ toAr(i + 1) }}</span>
-        <div class="error-row-text">
-          <span class="font-qpc-hafs error-word">{{ w.token.text }}</span>
-          <span class="muted" *ngIf="w.userSpokenText">المنطوق: {{ w.userSpokenText }}</span>
-          <span class="muted">
-            الآية {{ toAr(w.token.ayahNumber) }}
-            ·
-            <ng-container *ngIf="w.status === 'wrong'">خطأ نطق</ng-container>
-            <ng-container *ngIf="w.status === 'correct' && w.notes?.length">تنبيه (تشكيل/نطق)</ng-container>
-            <ng-container *ngIf="w.status === 'missing'">تخطي</ng-container>
-          </span>
-          <span class="muted" *ngIf="w.notes?.length">{{ w.notes![0].message }}</span>
+      <button
+        type="button"
+        *ngFor="let w of noteWords; let i = index"
+        class="error-card"
+        [class.error-card--latest]="i === noteWords.length - 1"
+        [class.error-card--wrong]="loggerNoteKind(w) === 'wrong'"
+        [class.error-card--warning]="loggerNoteKind(w) === 'warning'"
+        [class.error-card--missing]="loggerNoteKind(w) === 'missing'"
+        [attr.aria-label]="'عرض تفاصيل الملاحظة: ' + w.token.text"
+        (click)="openLoggerNote(w, i)"
+      >
+        <div class="error-card-head">
+          <span class="error-index">{{ toAr(i + 1) }}</span>
+          <span
+            class="error-kind"
+            [class.error-kind--wrong]="loggerNoteKind(w) === 'wrong'"
+            [class.error-kind--warning]="loggerNoteKind(w) === 'warning'"
+            [class.error-kind--missing]="loggerNoteKind(w) === 'missing'"
+          >{{ loggerNoteKindLabel(w) }}</span>
+          <span class="error-ayah">آية {{ toAr(w.token.ayahNumber) }}</span>
         </div>
-      </article>
+
+        <p class="error-word font-quran" dir="rtl" lang="ar">{{ w.expectedWord || w.token.text }}</p>
+
+        <p class="error-spoken" *ngIf="w.userSpokenText" dir="rtl" lang="ar">
+          <span class="error-spoken-lbl">المنطوق</span>
+          <span class="error-spoken-val font-quran">{{ w.userSpokenText }}</span>
+        </p>
+
+        <p class="error-summary">{{ loggerNoteShort(w) }}</p>
+      </button>
     </div>
   </div>
 </ng-template>
@@ -395,6 +426,81 @@
         <span *ngIf="isEndingSession" class="btn-spinner" aria-hidden="true"></span>
         <span>{{ isEndingSession ? 'جاري الإنهاء...' : 'إنهاء الجلسة والخروج' }}</span>
       </button>
+    </div>
+  </div>
+</div>
+
+<!-- Note / error detail modal (from session log) -->
+<div
+  *ngIf="selectedLoggerNote as nw"
+  class="modal-overlay note-detail-overlay"
+  (click)="closeLoggerNote()"
+>
+  <div
+    class="modal-card note-detail-card"
+    (click)="$event.stopPropagation()"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="note-detail-title"
+  >
+    <div class="note-detail-handle" aria-hidden="true"></div>
+
+    <div
+      class="note-detail-badge"
+      [class.note-detail-badge--wrong]="loggerNoteKind(nw) === 'wrong'"
+      [class.note-detail-badge--warning]="loggerNoteKind(nw) === 'warning'"
+      [class.note-detail-badge--missing]="loggerNoteKind(nw) === 'missing'"
+    >
+      {{ loggerNoteKindLabel(nw) }}
+    </div>
+
+    <p class="note-detail-meta">
+      ملاحظة {{ toAr(selectedLoggerNoteIndex + 1) }}
+      · الآية {{ toAr(nw.token.ayahNumber) }}
+    </p>
+
+    <h2 id="note-detail-title" class="note-detail-title">تفاصيل الملاحظة</h2>
+
+    <div class="note-detail-compare">
+      <div class="note-detail-side">
+        <span class="note-detail-side-lbl">المتوقع</span>
+        <span class="note-detail-side-val font-quran">{{ nw.expectedWord || nw.token.text }}</span>
+      </div>
+      <div class="note-detail-side">
+        <span class="note-detail-side-lbl">المنطوق</span>
+        <span class="note-detail-side-val font-quran">{{ nw.userSpokenText || '—' }}</span>
+      </div>
+    </div>
+
+    <div class="note-detail-body" *ngIf="wordUiMessage(nw) || nw.notes?.length; else noNotesBlock">
+      <p class="note-detail-explain">{{ explainNoteMessage(wordUiMessage(nw) || nw.notes![0].message) }}</p>
+      <p class="note-detail-en" *ngIf="wordUiMessage(nw)" dir="ltr">{{ wordUiMessage(nw) }}</p>
+      <ng-container *ngFor="let note of nw.notes">
+        <p
+          class="note-detail-en"
+          *ngIf="note.message && note.message !== wordUiMessage(nw)"
+          dir="ltr"
+        >{{ note.type ? note.type + ': ' : '' }}{{ note.message }}</p>
+      </ng-container>
+    </div>
+    <ng-template #noNotesBlock>
+      <div class="note-detail-body">
+        <p class="note-detail-explain">
+          <ng-container *ngIf="nw.status === 'wrong'">
+            نطق هذه الكلمة لا يطابق اللفظ المتوقع في المصحف. قارن المنطوق بالمتوقع ثم أعد التلاوة بتمهل.
+          </ng-container>
+          <ng-container *ngIf="nw.status === 'missing'">
+            هذه الكلمة لم تُسجَّل ضمن التلاوة — قد تكون متخطّاة أو لم تُلتقط بوضوح.
+          </ng-container>
+          <ng-container *ngIf="nw.status !== 'wrong' && nw.status !== 'missing'">
+            لا يوجد تفصيل إضافي لهذه الملاحظة.
+          </ng-container>
+        </p>
+      </div>
+    </ng-template>
+
+    <div class="modal-actions">
+      <button type="button" class="btn-gold" (click)="closeLoggerNote()">حسناً، فهمت</button>
     </div>
   </div>
 </div>

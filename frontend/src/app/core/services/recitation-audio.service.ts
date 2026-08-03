@@ -171,7 +171,11 @@ export class RecitationAudioService {
     };
 
     this.source.connect(this.workletNode);
-    this.workletNode.connect(this.audioContext.destination);
+    // Silent sink — do not monitor mic into speakers (echo hurts ASR)
+    const silent = this.audioContext.createGain();
+    silent.gain.value = 0;
+    this.workletNode.connect(silent);
+    silent.connect(this.audioContext.destination);
   }
 
   // ─── ScriptProcessor fallback ─────────────────────────────────────────
@@ -189,7 +193,10 @@ export class RecitationAudioService {
     this.fallbackWriteIndex = 0;
 
     this.source.connect(this.processor);
-    this.processor.connect(this.audioContext.destination);
+    const silent = this.audioContext.createGain();
+    silent.gain.value = 0;
+    this.processor.connect(silent);
+    silent.connect(this.audioContext.destination);
 
     this.processor.onaudioprocess = (e) => {
       if (!this.isRecordingSubject.value || !this.fallbackBuffer) return;
@@ -222,8 +229,10 @@ export class RecitationAudioService {
 
   private emitChunk(samples: Float32Array): void {
     if (!samples.length) return;
-    this.pcmChunkSubject.next(samples);
-    this.chunkCount.update((c) => c + 1);
+    this.ngZone.run(() => {
+      this.pcmChunkSubject.next(samples);
+      this.chunkCount.update((c) => c + 1);
+    });
   }
 
   /**
