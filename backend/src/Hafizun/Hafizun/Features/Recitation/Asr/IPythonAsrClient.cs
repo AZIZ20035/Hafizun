@@ -18,6 +18,9 @@ namespace Hafizun.Features.Recitation.Asr
 		/// </summary>
 		Task StartAsync(CancellationToken cancellationToken = default);
 
+		/// <summary>Force finalize current ASR buffer without closing the socket.</summary>
+		Task FlushAsync(CancellationToken cancellationToken = default);
+
 		Task StopAsync(CancellationToken cancellationToken = default);
 
 		Task PingAsync(CancellationToken cancellationToken = default);

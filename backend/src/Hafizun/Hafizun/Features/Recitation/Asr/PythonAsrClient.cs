@@ -52,6 +52,26 @@ namespace Hafizun.Features.Recitation.Asr
 			{
 				await _ws.ConnectAsync(_url, ct);
 
+				// Contract: wait for session_ready, then config, then start.
+				var gotReady = false;
+				while (_ws.State == WebSocketState.Open)
+				{
+					var message = await ReceiveJsonAsync(ct);
+					var type = message.GetProperty("type").GetString();
+
+					if (type != "session_ready")
+						continue;
+
+					SessionId = message.TryGetProperty("session_id", out var sid)
+						? sid.GetString()
+						: null;
+					gotReady = true;
+					break;
+				}
+
+				if (!gotReady || _ws.State != WebSocketState.Open)
+					throw new InvalidOperationException("WebSocket closed before session_ready.");
+
 				await SendJsonUnlockedAsync(new
 				{
 					type = "config",
@@ -63,20 +83,7 @@ namespace Hafizun.Features.Recitation.Asr
 
 				await SendJsonUnlockedAsync(new { type = "start" }, ct);
 
-				while (_ws.State == WebSocketState.Open)
-				{
-					var message = await ReceiveJsonAsync(ct);
-					var type = message.GetProperty("type").GetString();
-
-					if (type == "session_ready")
-					{
-						SessionId = message.GetProperty("session_id").GetString();
-						StartBackgroundLoops();
-						return;
-					}
-				}
-
-				throw new InvalidOperationException("WebSocket closed before session_ready.");
+				StartBackgroundLoops();
 			}
 			catch
 			{
@@ -117,6 +124,13 @@ namespace Hafizun.Features.Recitation.Asr
 			ThrowIfDisposed();
 			EnsureConnected();
 			await SendJsonAsync(new { type = "start" }, cancellationToken);
+		}
+
+		public async Task FlushAsync(CancellationToken cancellationToken = default)
+		{
+			ThrowIfDisposed();
+			EnsureConnected();
+			await SendJsonAsync(new { type = "flush" }, cancellationToken);
 		}
 
 		public async Task StopAsync(CancellationToken cancellationToken = default)
@@ -341,6 +355,10 @@ namespace Hafizun.Features.Recitation.Asr
 				Held = GetBool(message, "held"),
 				Streaming = GetBool(message, "streaming"),
 				Repeat = GetBool(message, "repeat"),
+				Chunk = GetBool(message, "chunk"),
+				ChunkWords = GetInt(message, "chunk_words"),
+				LatencyMs = GetDouble(message, "latency_ms"),
+				AsrMs = GetDouble(message, "asr_ms"),
 				QuranAligned = GetBool(message, "quran_aligned"),
 				MatchScore = GetDouble(message, "match_score"),
 				Coverage = GetDouble(message, "coverage"),
