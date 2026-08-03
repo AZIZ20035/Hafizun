@@ -23,17 +23,26 @@ public class ArabicNormalizerTests
 	}
 
 	[Fact]
-	public void Normalize_MapsTaaMarbutaAndAlefMaqsura()
+	public void Normalize_KeepsTaaMarbutaAndAlefMaqsura_Exact()
 	{
-		ArabicNormalizer.Normalize("صلاة").Should().Be("صلاه");
-		ArabicNormalizer.Normalize("على").Should().Be("علي");
+		// Exact normalize does not map ة/ى (avoids hiding real mistakes). Soft path may unify.
+		ArabicNormalizer.Normalize("صلاة").Should().Be("صلاة");
+		ArabicNormalizer.Normalize("على").Should().Be("على");
+	}
+
+	[Fact]
+	public void MatchLetters_Soft_UnifiesTaaMarbutaAndAlefMaqsura()
+	{
+		ArabicNormalizer.LettersMatch("صلاة", "صلاه").Should().BeTrue();
+		ArabicNormalizer.LettersMatch("على", "علي").Should().BeTrue();
 	}
 
 	[Fact]
 	public void Normalize_DaggerAlef()
 	{
 		ArabicNormalizer.Normalize("ٱلۡعَٰلَمِينَ").Should().Be("العالمين");
-		ArabicNormalizer.Normalize("عَلَىٰ").Should().Be("علي");
+		// dagger alef after alef maqsura: ى stays (exact); soft may map ى→ي
+		ArabicNormalizer.Normalize("عَلَىٰ").Should().Be("على");
 	}
 
 	[Fact]
@@ -70,6 +79,15 @@ public class ArabicNormalizerTests
 	public void MatchLetters_DoesNotSoftMatchDifferentWords(string expected, string spoken)
 	{
 		ArabicNormalizer.MatchLetters(expected, spoken).IsMatch.Should().BeFalse();
+	}
+
+	[Fact]
+	public void MatchLetters_Soft_SameLengthSingleSubstitution()
+	{
+		// ASR one-letter slip on a longer stem → soft Correct, not Wrong.
+		var r = ArabicNormalizer.MatchLetters("تبارك", "تبارق");
+		r.IsMatch.Should().BeTrue();
+		r.IsSoft.Should().BeTrue();
 	}
 
 	[Fact]
