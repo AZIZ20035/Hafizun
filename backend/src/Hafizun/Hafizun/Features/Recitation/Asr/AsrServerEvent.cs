@@ -34,6 +34,16 @@ namespace Hafizun.Features.Recitation.Asr
 		public bool? Held { get; init; }
 		public bool? Streaming { get; init; }
 		public bool? Repeat { get; init; }
+
+		/// <summary>True when this word_stable was part of a phrase-chunk burst.</summary>
+		public bool? Chunk { get; init; }
+
+		/// <summary>Count of newly locked words in a <c>stable</c> phrase_chunk event.</summary>
+		public int? ChunkWords { get; init; }
+
+		public double? LatencyMs { get; init; }
+		public double? AsrMs { get; init; }
+
 		public bool? QuranAligned { get; init; }
 		public double? MatchScore { get; init; }
 		public double? Coverage { get; init; }
