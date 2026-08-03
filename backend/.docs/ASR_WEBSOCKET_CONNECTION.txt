@@ -1,0 +1,162 @@
+================================================================================
+ASP.NET ↔ PYTHON ASR — CONNECTION + TRANSCRIPT CONSUMPTION
+Date: 2026-08-03
+================================================================================
+
+PURPOSE
+-------
+ASP.NET must NOT call a REST "get transcript" API for live text.
+It opens a WebSocket to the Python ASR service and consumes JSON events
+while streaming PCM audio.
+
+Architecture:
+  Browser/mic → ASP.NET SignalR → ClientWebSocket → Python ASR
+  Python JSON events → ASP.NET parse → SignalR → Frontend
+
+
+================================================================================
+1. CONNECTION
+================================================================================
+
+  wss://<host>/v1/ws/transcribe?model=turbo&preset=low_latency
+
+Configured in appsettings.json → RecitationAsr:
+  BaseUrl, Path, Model, Preset, Encoding, SampleRate
+
+Also useful (same host, not for live mic):
+  GET  /v1/protocol
+  GET  /docs          (Swagger)
+  GET  /v1/health
+  GET  /v1/ready
+
+
+================================================================================
+2. HANDSHAKE (client → server)  — ORDER IS STRICT
+================================================================================
+
+  1) Open WebSocket
+  2) Wait for:  { "type": "session_ready", ... }
+  3) Send:
+
+       {
+         "type": "config",
+         "encoding": "pcm_f32le",
+         "sample_rate": 16000
+       }
+
+     (ASP also sends gain + preset from options — optional extras.)
+
+  4) Send:
+
+       { "type": "start" }
+
+  5) Stream BINARY frames: mono PCM @ 16 kHz
+     default encoding: pcm_f32le (IEEE float32 LE, samples ~[-1,1])
+     also supported: pcm_s16le (must declare in config)
+
+  6) Optional while speaking ends:
+       { "type": "flush" }   → force finalize current buffer
+       { "type": "stop" }    → logical stop; wait for session_end
+
+  7) HARD RULE: do NOT close the socket for silence or stop.
+     Only disconnect when leaving the session / disposing.
+     After stop: send { "type": "start" } again on the SAME socket.
+
+Implemented in: Features/Recitation/Asr/PythonAsrClient.cs
+  ConnectAndHandshakeAsync → session_ready → config → start
+  StartAsync / FlushAsync / StopAsync
+  SendPcmAsync (binary)
+
+
+================================================================================
+3. HOW TO TAKE THE TRANSCRIPT (server → client)
+================================================================================
+
+Parse every TEXT JSON message by field "type".
+
+Event                              | ASP.NET use
+-----------------------------------|------------------------------------------
+partial                            | Live preview caption.
+                                   | Prefer stable (locked) + rest of text
+                                   | as provisional. NEVER compare.
+stable                             | Locked prefix grew.
+                                   | text = full locked so far
+                                   | new_text = delta. UI only if using
+                                   | word_stable for scoring.
+final + reason=word_stable         | ONE confirmed mid-ayah word.
+  OR incremental=true              | Feed comparison engine.
+                                   | Append text; prefer stable_text
+                                   | as full locked line.
+                                   | NOT a finished verse.
+final + utterance_complete=true    | Finished utterance (silence/stop).
+                                   | Persist / UtteranceComplete.
+                                   | May include surah/ayah/quran_aligned.
+                                   | Do NOT invent new mid-ayah locks.
+vad                                | UI only (speech_start / speech_end).
+audio_metrics / metrics            | Optional RTF / levels HUD.
+session_end                        | Logical end after stop; socket OPEN.
+error                              | Log/show; usually keep connection.
+session_ready / config_applied /   | Handshake / ack — ignore for scoring.
+  pong / info
+
+
+================================================================================
+4. RECOMMENDED STATE MODEL (ASP already maps this)
+================================================================================
+
+  // live UI (SignalR captions)
+  StablePrefix      ← stable.text / word_stable.stable_text
+  ProvisionalTail   ← partial.text after stable
+
+  // committed
+  LockedWords       ← each word_stable final.text  → comparison
+  CompletedUtterance← utterance_complete final     → history / FE
+
+ASP implementation:
+  SessionState.LockedTranscript / LastTranscript
+  LastAsrWordIndexInUtterance (dedupe word_index)
+  Cursor (mushaf) advanced only by WordComparisonEngine
+
+
+================================================================================
+5. HARD RULES FOR .NET
+================================================================================
+
+  ✓ Audio MUST be mono 16 kHz before send
+  ✓ Never treat every final as "ayah done"
+      — check utterance_complete / word_stable
+  ✓ Never close the WS because of silence or stop
+  ✓ Live text   = partial / stable
+  ✓ Durable / score = word_stable chain + utterance_complete finalize
+  ✓ No REST polling for live transcript
+
+
+================================================================================
+6. SIGNALR TO FRONTEND (what browser sees)
+================================================================================
+
+  Python partial              → PartialTranscript
+  Python stable               → StableTranscript
+  Python final word_stable    → FinalTranscript (slim) + WordEvaluationResult
+  Python final utterance_done → FinalTranscript + UtteranceComplete
+  Python vad                  → VadEvent
+  Python error                → AsrError
+  Python session_end          → AsrSessionEnd
+
+See: .docs/FRONTEND_SIGNALR_TRANSCRIPT_AND_COMPARISON.txt
+
+
+================================================================================
+7. ACCEPTANCE
+================================================================================
+
+  [x] WS URL with model=turbo&preset=low_latency
+  [x] Handshake: session_ready → config → start (not config before ready)
+  [x] Binary PCM pcm_f32le @ 16 kHz
+  [x] FlushAsync + StopAsync + StartAsync without closing socket
+  [x] Score only word_stable; finalize on utterance_complete
+  [x] Never close on silence
+
+================================================================================
+END
+================================================================================
