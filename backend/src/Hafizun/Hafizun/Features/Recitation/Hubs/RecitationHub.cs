@@ -30,18 +30,10 @@ namespace Hafizun.Features.Recitation.Hubs
 
 		public async Task StartStreaming(string sessionId)
 		{
-			logger.LogInformation(
-				"StartStreaming called: session={SessionId}, connection={ConnectionId}, user={User}",
-				sessionId,
-				Context.ConnectionId,
-				Context.UserIdentifier);
-
 			await EnsureSessionOwnerAsync(sessionId);
 			await streamingService.StartStreamingAsync(sessionId);
 			await connectionStore.AddAsync(Context.ConnectionId, sessionId);
 			await Groups.AddToGroupAsync(Context.ConnectionId, sessionId);
-
-			logger.LogInformation("StartStreaming ready: session={SessionId}", sessionId);
 		}
 
 		/// <summary>
@@ -128,12 +120,6 @@ namespace Hafizun.Features.Recitation.Hubs
 
 			try
 			{
-				logger.LogInformation(
-					"ASP received audio chunk: session={SessionId}, bytes={ByteCount}, connection={ConnectionId}",
-					sessionId,
-					audio.Length,
-					Context.ConnectionId);
-
 				await streamingService.SendAudioChunkAsync(sessionId, audio);
 			}
 			catch (ArgumentException ex)

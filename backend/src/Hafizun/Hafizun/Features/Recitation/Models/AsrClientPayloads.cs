@@ -19,6 +19,9 @@ namespace Hafizun.Features.Recitation.Models
 		public string NewText { get; init; } = string.Empty;
 		public bool Incremental { get; init; }
 		public string Reason { get; init; } = string.Empty;
+
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public int? ChunkWords { get; init; }
 	}
 
 	public sealed class FinalTranscriptPayload
@@ -34,6 +37,9 @@ namespace Hafizun.Features.Recitation.Models
 		public int? WordIndex { get; init; }
 
 		public bool Repeat { get; init; }
+
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public bool? Chunk { get; init; }
 
 		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public bool? QuranAligned { get; init; }
