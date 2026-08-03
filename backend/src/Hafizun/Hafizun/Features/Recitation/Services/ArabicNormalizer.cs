@@ -117,6 +117,49 @@ namespace Hafizun.Features.Recitation.Services
 			return SoftNormalizedEqual(expectedNorm, spokenNorm);
 		}
 
+		/// <summary>
+		/// Determines if the spoken word is highly similar to the expected word using Levenshtein distance.
+		/// Used to detect when the user attempted the correct word but made a letter mistake, preventing look-ahead skips.
+		/// </summary>
+		public static bool IsSimilarWord(string? expected, string? spoken, double similarityThreshold = 0.75)
+		{
+			var a = NormalizeCore(expected, daggerAlefToAlef: true);
+			var b = NormalizeCore(spoken, daggerAlefToAlef: true);
+
+			if (string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b))
+				return string.Equals(a, b, StringComparison.Ordinal);
+
+			int distance = CalculateLevenshteinDistance(a, b);
+			int maxLength = Math.Max(a.Length, b.Length);
+
+			double similarity = 1.0 - ((double)distance / maxLength);
+			return similarity >= similarityThreshold;
+		}
+
+		private static int CalculateLevenshteinDistance(string a, string b)
+		{
+			var d = new int[a.Length + 1, b.Length + 1];
+
+			for (var i = 0; i <= a.Length; i++)
+				d[i, 0] = i;
+
+			for (var j = 0; j <= b.Length; j++)
+				d[0, j] = j;
+
+			for (var i = 1; i <= a.Length; i++)
+			{
+				for (var j = 1; j <= b.Length; j++)
+				{
+					int cost = (a[i - 1] == b[j - 1]) ? 0 : 1;
+					d[i, j] = Math.Min(
+						Math.Min(d[i - 1, j] + 1, d[i, j - 1] + 1),
+						d[i - 1, j - 1] + cost);
+				}
+			}
+
+			return d[a.Length, b.Length];
+		}
+
 		public static bool HasTashkeel(string? text)
 		{
 			if (string.IsNullOrEmpty(text))
