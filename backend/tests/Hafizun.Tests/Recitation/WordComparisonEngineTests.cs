@@ -2,13 +2,12 @@ using FluentAssertions;
 using Hafizun.Features.FreeRecitation.Enums;
 using Hafizun.Features.FreeRecitation.Models;
 using Hafizun.Features.Recitation.Services;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Hafizun.Tests.Recitation;
 
 public class WordComparisonEngineTests
 {
-	private readonly WordComparisonEngine _engine = new(NullLogger<WordComparisonEngine>.Instance);
+	private readonly WordComparisonEngine _engine = new();
 
 	[Fact]
 	public void CompareNextWord_ExactMatch_Advances()
@@ -127,13 +126,26 @@ public class WordComparisonEngineTests
 	}
 
 	[Fact]
-	public void CompareNextWord_LookAhead_DistinctiveWord()
+	public void CompareNextWord_LookAhead_SkipsOneWord_Only()
 	{
-		var expected = CreateExpected("يَوْمِ", "ٱلدِّينِ", "إِيَّاكَ");
+		// v0.2.54: recover at most one skipped mushaf word.
+		var expected = CreateExpected("يَوْمِ", "إِيَّاكَ");
 		var r = _engine.CompareNextWord(expected, 0, "إِيَّاكَ");
 		r.Evaluations.Should().Contain(e => e.WordIndex == 0 && e.Status == WordStatus.Missing);
-		r.Evaluations.Should().Contain(e => e.WordIndex == 2 && e.Status == WordStatus.Correct);
-		r.NewCursor.Should().Be(3);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 1 && e.Status == WordStatus.Correct);
+		r.NewCursor.Should().Be(2);
+	}
+
+	[Fact]
+	public void CompareNextWord_DoesNotJumpTwoWords_Ahead()
+	{
+		// Long look-ahead used to mark intervening words Missing when ASR drifted.
+		var expected = CreateExpected("يَوْمِ", "ٱلدِّينِ", "إِيَّاكَ");
+		var r = _engine.CompareNextWord(expected, 0, "إِيَّاكَ");
+		r.Evaluations.Should().ContainSingle(e => e.WordIndex == 0 && e.Status == WordStatus.Wrong);
+		r.Evaluations.Should().NotContain(e => e.Status == WordStatus.Missing);
+		r.Evaluations.Should().NotContain(e => e.WordIndex == 2 && e.Status == WordStatus.Correct);
+		r.NewCursor.Should().Be(1);
 	}
 
 	[Fact]
@@ -164,6 +176,29 @@ public class WordComparisonEngineTests
 		r.NewCursor.Should().Be(2);
 	}
 
+	[Fact]
+	public void CompareNextWord_Evaluations_AreSorted_WithMessages()
+	{
+		var expected = CreateExpected("يَوْمِ", "إِيَّاكَ");
+		var r = _engine.CompareNextWord(expected, 0, "إِيَّاكَ");
+
+		r.Evaluations.Select(e => e.WordIndex).Should().BeInAscendingOrder();
+		r.Evaluations.Should().OnlyContain(e => !string.IsNullOrWhiteSpace(e.Message));
+		r.Evaluations.Should().Contain(e =>
+			e.Status == WordStatus.Missing && e.Message == "Skipped or missed word.");
+		r.Evaluations.Should().Contain(e =>
+			e.Status == WordStatus.Correct && e.WordIndex == 1);
+	}
+
+	[Fact]
+	public void CompareNextWord_PrecomputedNorm_MatchesDuha()
+	{
+		var expected = CreateExpected("وَٱلَّيۡلِ");
+		expected[0].NormalizedText.Should().NotBeNullOrEmpty();
+		var r = _engine.CompareNextWord(expected, 0, "وَاللَّيْلِ");
+		r.Evaluations[0].Status.Should().Be(WordStatus.Correct);
+	}
+
 	private static List<SessionWord> CreateExpected(params string[] words) =>
 		words
 			.Select((text, index) => new SessionWord
@@ -172,7 +207,8 @@ public class WordComparisonEngineTests
 				SurahNumber = 1,
 				AyahNumber = 1,
 				WordNumber = index + 1,
-				Text = text
+				Text = text,
+				NormalizedText = ArabicNormalizer.Normalize(text)
 			})
 			.ToList();
 }

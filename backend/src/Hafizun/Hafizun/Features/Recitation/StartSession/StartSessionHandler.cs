@@ -5,6 +5,7 @@ using Hafizun.Domain.Entities;
 using Hafizun.Features.FreeRecitation.Enums;
 using Hafizun.Features.FreeRecitation.Models;
 using Hafizun.Features.FreeRecitation.SessionStore;
+using Hafizun.Features.Recitation.Services;
 using Hafizun.Persistence;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
@@ -64,13 +65,18 @@ namespace Hafizun.Features.Recitation.StartSession
 				.ToListAsync(cancellationToken);
 
 			var sessionWords = words
-				.Select((word, index) => new SessionWord
+				.Select((word, index) =>
 				{
-					GlobalIndex = index,
-					SurahNumber = word.Surah,
-					AyahNumber = word.Ayah,
-					WordNumber = word.WordNumber,
-					Text = word.Text
+					var text = word.Text ?? string.Empty;
+					return new SessionWord
+					{
+						GlobalIndex = index,
+						SurahNumber = word.Surah,
+						AyahNumber = word.Ayah,
+						WordNumber = word.WordNumber,
+						Text = text,
+						NormalizedText = ArabicNormalizer.Normalize(text)
+					};
 				})
 				.ToList();
 

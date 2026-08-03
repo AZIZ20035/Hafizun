@@ -17,6 +17,10 @@ namespace Hafizun.Features.FreeRecitation.Models
 		public int SpokenWordsEvaluatedInUtterance { get; set; }
 		/// <summary>Last ASR <c>word_index</c> scored in this utterance (-1 = none yet).</summary>
 		public int LastAsrWordIndexInUtterance { get; set; } = -1;
+
+		/// <summary>Monotonic sequence assigned to each emitted WordEvaluation in this session.</summary>
+		public int EvaluationSequence { get; set; }
+
 		public string? AsrSessionId { get; set; }
 		public IPythonAsrClient? AsrClient { get; set; }
 		public Func<AsrServerEvent, CancellationToken, Task>? AsrMessageHandler { get; set; }
