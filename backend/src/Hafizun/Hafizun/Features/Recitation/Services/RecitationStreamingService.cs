@@ -1,4 +1,4 @@
-﻿using Hafizun.Common.Options;
+using Hafizun.Common.Options;
 using Hafizun.Features.FreeRecitation.Models;
 using Hafizun.Features.FreeRecitation.SessionStore;
 using Hafizun.Features.Recitation.Asr;
@@ -67,21 +67,12 @@ namespace Hafizun.Features.Recitation.Services
 			try
 			{
 				await session.AsrClient!.SendPcmAsync(audio, cancellationToken);
-				logger.LogInformation(
-					"ASP forwarded audio to Python: session={SessionId}, bytes={ByteCount}, asrSession={AsrSessionId}",
-					sessionId,
-					audio.Length,
-					session.AsrSessionId);
 			}
 			catch (Exception ex)
 			{
 				logger.LogWarning(ex, "PCM send failed for session {SessionId}; reconnecting once.", sessionId);
 				await ReplaceAsrClientAsync(session, cancellationToken);
 				await session.AsrClient!.SendPcmAsync(audio, cancellationToken);
-				logger.LogInformation(
-					"ASP forwarded audio to Python after reconnect: session={SessionId}, bytes={ByteCount}",
-					sessionId,
-					audio.Length);
 			}
 		}
 
@@ -106,11 +97,6 @@ namespace Hafizun.Features.Recitation.Services
 			session.AsrSessionId = client.SessionId;
 			WireMessageHandler(session);
 			await sessionStore.UpdateAsync(session);
-
-			logger.LogInformation(
-				"ASR connected for session {SessionId} (pythonSessionId={AsrSessionId}).",
-				session.SessionId,
-				session.AsrSessionId);
 		}
 
 		private void WireMessageHandler(SessionState session)
@@ -130,61 +116,69 @@ namespace Hafizun.Features.Recitation.Services
 
 				switch (evt.Type)
 				{
+					case "vad":
+					{
+						var vadPayload = new VadEventPayload
+						{
+							Event = evt.VadEvent ?? string.Empty
+						};
+
+						await hubContext.Clients.Group(sessionId)
+							.SendAsync("VadEvent", vadPayload, ct);
+
+						// New speech segment — reset live ASR utterance buffers only (keep mushaf cursor).
+						if (current is not null &&
+						    string.Equals(evt.VadEvent, "speech_start", StringComparison.OrdinalIgnoreCase))
+						{
+							logger.LogInformation("Voice start: session={SessionId}", sessionId);
+							current.LockedTranscript = string.Empty;
+							current.LastTranscript = string.Empty;
+							current.SpokenWordsEvaluatedInUtterance = 0;
+							current.LastAsrWordIndexInUtterance = -1;
+							await sessionStore.UpdateAsync(current);
+						}
+						else if (string.Equals(evt.VadEvent, "speech_end", StringComparison.OrdinalIgnoreCase))
+						{
+							logger.LogInformation("Voice end: session={SessionId}", sessionId);
+						}
+
+						break;
+					}
 					case "partial":
 					{
-						if (current is not null)
-						{
-							if (!string.IsNullOrEmpty(evt.EffectiveStableText))
-								current.LockedTranscript = evt.EffectiveStableText;
-							if (!string.IsNullOrEmpty(evt.Text))
-								current.LastTranscript = evt.Text;
-						}
+						// UI live line only — NEVER feed provisional text into comparison.
+						if (current is not null && !string.IsNullOrEmpty(evt.Text))
+							current.LastTranscript = evt.Text;
 
 						var partialPayload = new PartialTranscriptPayload
 						{
 							Text = evt.Text ?? string.Empty,
 							Stable = evt.Stable ?? evt.EffectiveStableText,
 							Hypothesis = evt.Hypothesis ?? evt.Text ?? string.Empty,
-							Words = evt.Words
+							Words = evt.Words,
+							Held = evt.Held ?? false,
+							Streaming = evt.Streaming ?? false
 						};
 
-						logger.LogInformation(
-							"Python → ASP partial: session={SessionId}, stable='{Stable}', text='{Text}'",
-							sessionId,
-							partialPayload.Stable,
-							partialPayload.Text);
-
-						// Rich payload for new clients.
 						await hubContext.Clients.Group(sessionId)
 							.SendAsync("PartialTranscript", partialPayload, ct);
 						break;
 					}
 					case "stable":
 					{
+						// UI / redundancy only. Comparison is driven by word_stable (final).
 						var locked = evt.Text ?? evt.EffectiveStableText;
 						if (current is not null && !string.IsNullOrEmpty(locked))
-						{
-							// Locked text is monotonic — never shrink during an utterance.
-							if (locked.Length >= current.LockedTranscript.Length)
-								current.LockedTranscript = locked;
 							current.LastTranscript = locked;
-							await sessionStore.UpdateAsync(current);
-						}
 
 						var stablePayload = new StableTranscriptPayload
 						{
-							Text = locked,
+							Text = locked ?? string.Empty,
 							NewText = evt.NewText ?? string.Empty,
 							Incremental = evt.Incremental ?? true,
-							Reason = evt.Reason ?? string.Empty
+							Reason = evt.Reason ?? string.Empty,
+							ChunkWords = evt.ChunkWords
 						};
-
-						logger.LogInformation(
-							"Python → ASP stable: session={SessionId}, text='{Text}', newText='{NewText}', reason={Reason}",
-							sessionId,
-							stablePayload.Text,
-							stablePayload.NewText,
-							stablePayload.Reason);
 
 						await hubContext.Clients.Group(sessionId)
 							.SendAsync("StableTranscript", stablePayload, ct);
@@ -192,100 +186,90 @@ namespace Hafizun.Features.Recitation.Services
 					}
 					case "final":
 					{
+						var isUtteranceDone = evt.IsUtteranceCompleteFinal;
 						var isWordFinal = evt.IsWordFinal;
-						var finalPayload = new FinalTranscriptPayload
+
+						// Word locks: slim caption payload only (no Quran meta).
+						// Utterance complete: full payload including optional Quran fields.
+						FinalTranscriptPayload finalPayload;
+						if (isWordFinal && !isUtteranceDone)
 						{
-							Text = evt.Text ?? string.Empty,
-							StableText = evt.EffectiveStableText,
-							Reason = evt.Reason ?? string.Empty,
-							Incremental = evt.Incremental ?? isWordFinal,
-							UtteranceComplete = evt.UtteranceComplete ?? !isWordFinal,
-							IsWordFinal = isWordFinal
-						};
+							finalPayload = new FinalTranscriptPayload
+							{
+								Text = evt.Text ?? string.Empty,
+								StableText = evt.EffectiveStableText,
+								Reason = evt.Reason ?? "word_stable",
+								Incremental = true,
+								UtteranceComplete = false,
+								IsWordFinal = true,
+								WordIndex = evt.WordIndex,
+								Repeat = evt.Repeat ?? false,
+								Chunk = evt.Chunk
+							};
+						}
+						else
+						{
+							finalPayload = new FinalTranscriptPayload
+							{
+								Text = evt.Text ?? string.Empty,
+								StableText = evt.EffectiveStableText,
+								Reason = evt.Reason ?? string.Empty,
+								Incremental = evt.Incremental ?? false,
+								UtteranceComplete = isUtteranceDone,
+								IsWordFinal = false,
+								WordIndex = evt.WordIndex,
+								Repeat = evt.Repeat ?? false,
+								Chunk = evt.Chunk,
+								QuranAligned = evt.QuranAligned,
+								MatchScore = evt.MatchScore,
+								Coverage = evt.Coverage,
+								Surah = evt.Surah,
+								Ayah = evt.Ayah,
+								SurahName = evt.SurahName,
+								CanonicalAyah = evt.CanonicalAyah
+							};
+						}
 
-						logger.LogInformation(
-							"Python → ASP final: session={SessionId}, wordFinal={WordFinal}, reason={Reason}, text='{Text}', stable='{Stable}'",
-							sessionId,
-							isWordFinal,
-							finalPayload.Reason,
-							finalPayload.Text,
-							finalPayload.StableText);
-
+						// Caption first — do not wait on comparison for live transcript.
 						await hubContext.Clients.Group(sessionId)
 							.SendAsync("FinalTranscript", finalPayload, ct);
 
 						if (current is null)
 							break;
 
-						if (isWordFinal)
+						if (isWordFinal && !isUtteranceDone)
 						{
-							// Mid-ayah locked word(s) — compare new word only.
-							var toEvaluate = !string.IsNullOrWhiteSpace(evt.Text)
-								? evt.Text!
-								: evt.NewText ?? string.Empty;
+							if (!LockedSpokenWordAdapter.TryAccept(
+								    evt,
+								    current.LastAsrWordIndexInUtterance,
+								    current.LockedTranscript,
+								    out var spoken) ||
+							    spoken is null)
+								break;
 
-							if (!string.IsNullOrEmpty(finalPayload.StableText))
-								current.LockedTranscript = finalPayload.StableText;
-							current.LastTranscript = finalPayload.StableText;
-
-							var spokenCount = TokenizeTranscript(toEvaluate).Count;
-							await EvaluateFinalTranscriptAsync(current, toEvaluate, ct);
-							current.SpokenWordsEvaluatedInUtterance += spokenCount;
-							await sessionStore.UpdateAsync(current);
+							await OnLockedWordAsync(current, spoken, ct);
 						}
-						else
+						else if (isUtteranceDone)
 						{
-							// Finished utterance — only score words NOT already scored via word_stable.
-							var utteranceText = !string.IsNullOrWhiteSpace(finalPayload.StableText)
-								? finalPayload.StableText
-								: finalPayload.Text;
-
-							current.LastTranscript = utteranceText;
-							current.LockedTranscript = utteranceText;
-
-							var allWords = TokenizeTranscript(utteranceText);
-							var already = Math.Clamp(current.SpokenWordsEvaluatedInUtterance, 0, allWords.Count);
-							var remainingWords = allWords.Skip(already).ToList();
-
-							logger.LogInformation(
-								"[Eval] utterance_complete: session={SessionId} totalSpoken={Total}, alreadyEvaluated={Already}, remaining={Remaining}",
-								sessionId,
-								allWords.Count,
-								already,
-								remainingWords.Count);
-
-							if (remainingWords.Count > 0)
-							{
-								await EvaluateFinalTranscriptAsync(
-									current,
-									string.Join(' ', remainingWords),
-									ct);
-							}
-
-							current.LockedTranscript = string.Empty;
-							current.SpokenWordsEvaluatedInUtterance = 0;
-							await sessionStore.UpdateAsync(current);
-
-							await hubContext.Clients.Group(sessionId)
-								.SendAsync("UtteranceComplete", finalPayload, ct);
+							await OnUtteranceCompleteAsync(current, finalPayload, ct);
 						}
 
 						break;
 					}
 					case "error":
 						logger.LogWarning(
-							"Python → ASP error: session={SessionId}, message={Message}",
+							"ASR error: session={SessionId}, message={Message}",
 							sessionId,
 							evt.Message ?? evt.RawJson);
 						await hubContext.Clients.Group(sessionId)
 							.SendAsync("AsrError", evt.Message ?? evt.RawJson ?? "ASR error", ct);
 						break;
 					case "session_end":
-						logger.LogInformation("Python → ASP session_end: session={SessionId}", sessionId);
 						if (current is not null)
 						{
 							current.LockedTranscript = string.Empty;
 							current.SpokenWordsEvaluatedInUtterance = 0;
+							current.LastAsrWordIndexInUtterance = -1;
 							await sessionStore.UpdateAsync(current);
 						}
 
@@ -299,99 +283,84 @@ namespace Hafizun.Features.Recitation.Services
 			session.AsrClient.MessageReceived += handler;
 		}
 
-		private async Task EvaluateFinalTranscriptAsync(
+		/// <summary>
+		/// Mid-ayah: score one accepted <see cref="LockedSpokenWord"/> and emit FE updates.
+		/// </summary>
+		private async Task OnLockedWordAsync(
 			SessionState session,
-			string transcript,
+			LockedSpokenWord spoken,
 			CancellationToken cancellationToken)
 		{
-			logger.LogInformation(
-				"[Eval] session={SessionId} rawFinal='{Transcript}' cursorBefore={Cursor} expectedTotal={ExpectedTotal}",
-				session.SessionId,
-				transcript,
-				session.Cursor,
-				session.ExpectedWords.Count);
+			// Commit ASR lock first (monotonic) so phrase-burst duplicates cannot re-enter.
+			session.LastAsrWordIndexInUtterance = spoken.WordIndex;
+			session.LockedTranscript = spoken.StableText;
+			session.LastTranscript = spoken.StableText;
 
-			// Python returns a full sentence — split into words before comparing.
-			var spokenWords = TokenizeTranscript(transcript);
-
-			logger.LogInformation(
-				"[Eval] session={SessionId} tokenized {Count} word(s): [{Words}]",
-				session.SessionId,
-				spokenWords.Count,
-				string.Join(" | ", spokenWords));
-
-			if (spokenWords.Count == 0)
-			{
-				logger.LogWarning(
-					"[Eval] session={SessionId} tokenization produced 0 words — skipping comparison.",
-					session.SessionId);
-				return;
-			}
-
-			var result = comparisonEngine.Compare(
+			var result = comparisonEngine.OnLockedWord(
 				session.ExpectedWords,
 				session.Cursor,
-				spokenWords);
+				spoken);
 
 			if (result.Evaluations.Count == 0)
 			{
-				logger.LogWarning(
-					"[Eval] session={SessionId} engine returned 0 evaluations (cursor={Cursor}).",
-					session.SessionId,
-					session.Cursor);
+				await sessionStore.UpdateAsync(session);
 				return;
 			}
 
+			// Already sorted by wordIndex from the engine — assign sequence for FE paint order.
 			foreach (var evaluation in result.Evaluations)
 			{
 				session.WordStatuses[evaluation.WordIndex] = evaluation.Status;
-				logger.LogInformation(
-					"[Eval] Apply status wordIndex={WordIndex} status={Status} expected='{Expected}' spoken='{Spoken}' notes={NoteCount}",
-					evaluation.WordIndex,
-					evaluation.Status,
-					evaluation.ExpectedWord,
-					evaluation.SpokenWord,
-					evaluation.Notes.Count);
+				evaluation.Sequence = ++session.EvaluationSequence;
 			}
 
-			var cursorBefore = session.Cursor;
 			session.Cursor = result.NewCursor;
+			session.SpokenWordsEvaluatedInUtterance++;
 			await sessionStore.UpdateAsync(session);
 
-			logger.LogInformation(
-				"[Eval] session={SessionId} DONE cursor {Before} → {After}, evaluations={Count}. Emitting WordEvaluationResult to SignalR group.",
-				session.SessionId,
-				cursorBefore,
-				session.Cursor,
-				result.Evaluations.Count);
-
+			// One SignalR message per lock (sorted array) — FE applies in order.
 			await hubContext.Clients.Group(session.SessionId)
 				.SendAsync("WordEvaluationResult", result.Evaluations, cancellationToken);
 		}
 
 		/// <summary>
-		/// Splits a full ASR sentence into words. Python does not need to send word-by-word.
+		/// Segment finalize only — words were already compared via word_stable. No re-score.
 		/// </summary>
-		private static List<string> TokenizeTranscript(string transcript)
+		private async Task OnUtteranceCompleteAsync(
+			SessionState session,
+			FinalTranscriptPayload finalPayload,
+			CancellationToken cancellationToken)
 		{
-			if (string.IsNullOrWhiteSpace(transcript))
-				return [];
+			var doneText = !string.IsNullOrWhiteSpace(finalPayload.StableText)
+				? finalPayload.StableText
+				: finalPayload.Text;
 
-			// Split on whitespace, then strip common punctuation that ASR may attach.
-			var separators = new[]
+			if (!string.IsNullOrWhiteSpace(doneText))
+				session.LastTranscript = doneText;
+
+			session.LockedTranscript = string.Empty;
+			session.SpokenWordsEvaluatedInUtterance = 0;
+			session.LastAsrWordIndexInUtterance = -1;
+			await sessionStore.UpdateAsync(session);
+
+			await hubContext.Clients.Group(session.SessionId)
+				.SendAsync("UtteranceComplete", finalPayload, cancellationToken);
+
+			// Keep socket open; restart segment for next ayah.
+			if (session.AsrClient is { IsConnected: true } asr)
 			{
-				' ', '\t', '\r', '\n',
-				'\u00A0', // non-breaking space
-				'\u060C', // Arabic comma ،
-				'\u061B', // Arabic semicolon ؛
-				'\u061F', // Arabic question mark ؟
-				'.', ',', ';', '!', '?', ':', '"', '\'', '(', ')', '[', ']', '{', '}', '«', '»'
-			};
-
-			return transcript
-				.Split(separators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-				.Where(w => w.Length > 0)
-				.ToList();
+				try
+				{
+					await asr.StartAsync(cancellationToken);
+				}
+				catch (Exception ex)
+				{
+					logger.LogWarning(
+						ex,
+						"Failed to send start after utterance_complete: session={SessionId}",
+						session.SessionId);
+				}
+			}
 		}
 
 		private async Task DisposeAsrClientAsync(SessionState session, CancellationToken cancellationToken)

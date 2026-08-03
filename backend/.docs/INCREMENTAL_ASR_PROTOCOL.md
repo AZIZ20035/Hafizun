@@ -1,119 +1,149 @@
 # Incremental ASR Protocol (ASP.NET ↔ Python ↔ Frontend)
 
-Python now locks confident words mid-recitation. **Not every `final` is a finished ayah.**
+Matches Python ASR **v0.2.54** (2026-08-01).
 
-Handshake / PCM / config → start is unchanged.
+ASP follows the Python **word-by-word live** contract:
+`partial` / `stable` for live UI, `final(word_stable)` for mushaf scoring, `final(utterance_complete)` for segment end.
 
----
-
-## Python → ASP events
-
-### 1) `partial` (updated)
-
-Live line while speaking.
-
-| Field | Meaning |
-|-------|---------|
-| `text` / `hypothesis` | Full live hypothesis |
-| `stable` | Locked words (safe to keep) |
-| `words[]` | Per-word `{ text, state: "stable"\|"partial" }` |
-
-### 2) `stable` (new)
-
-Locked prefix grew (monotonic — never shrinks during one utterance).
-
-| Field | Meaning |
-|-------|---------|
-| `text` | Full locked prefix |
-| `new_text` | Newly locked slice |
-| `incremental` | Usually true |
-| `reason` | e.g. `local_agreement` |
-
-### 3) `final` (two kinds)
-
-| Kind | Detect | Meaning |
-|------|--------|---------|
-| **Word commit** | `incremental == true` OR `reason == "word_stable"` OR `utterance_complete == false` | One locked word mid-ayah |
-| **Utterance done** | `utterance_complete == true` (or classic silence/manual/force without incremental) | Finished segment |
+Python owns: ASR, VAD, word locking.  
+ASP.NET owns: mic capture, SignalR UI, persistence, **comparison / mushaf matching**.
 
 ---
 
-## What ASP does
+## Handshake
 
-| Event | ASP action | SignalR to FE |
-|-------|------------|---------------|
-| `partial` | Update live buffers | `PartialTranscript` (object) |
-| `stable` | Grow `LockedTranscript` (monotonic) | `StableTranscript` |
-| `final` word | Compare **new word** only → evaluation | `FinalTranscript` (`isWordFinal: true`) + `WordEvaluationResult` |
-| `final` utterance | Compare full text (skips already-matched) → clear locked buffer | `FinalTranscript` (`utteranceComplete: true`) + `WordEvaluationResult` + `UtteranceComplete` |
-| `session_end` | Clear locked buffer | `AsrSessionEnd` |
-
----
-
-## SignalR payloads (FE)
-
-### `PartialTranscript`
+1. Connect: `{BaseUrl}/v1/ws/transcribe?model=turbo&preset=low_latency`
+2. **Wait for** `session_ready`
+3. Send config:
 
 ```json
 {
-  "text": "بِسْمِ اللَّهِ الرَّحْمَٰنِ",
-  "stable": "بِسْمِ اللَّهِ",
-  "hypothesis": "بِسْمِ اللَّهِ الرَّحْمَٰنِ",
-  "words": [
-    { "text": "بِسْمِ", "state": "stable" },
-    { "text": "اللَّهِ", "state": "stable" },
-    { "text": "الرَّحْمَٰنِ", "state": "partial" }
-  ]
+  "type": "config",
+  "encoding": "pcm_f32le",
+  "sample_rate": 16000,
+  "gain": 1.0,
+  "preset": "low_latency"
 }
 ```
 
-### `StableTranscript`
+4. Send `{ "type": "start" }`
+5. Stream binary PCM (`pcm_f32le`, mono, 16 kHz)
 
-```json
-{
-  "text": "بِسْمِ اللَّهِ",
-  "newText": "اللَّهِ",
-  "incremental": true,
-  "reason": "local_agreement"
-}
+Optional: `{ "type": "flush" }` to force finalize; `{ "type": "stop" }` for logical stop.
+
+**Socket never closes on silence/stop.** After a segment ends, ASP sends `start` again for the next ayah.
+
+See also: [ASR_WEBSOCKET_CONNECTION.txt](./ASR_WEBSOCKET_CONNECTION.txt) Only the client closes on leave/dispose.
+
+---
+
+## Decision table (comparison engine)
+
+| Incoming Python event | `OnLockedWord`? | `OnUtteranceComplete`? | SignalR |
+|-----------------------|-----------------|------------------------|---------|
+| `partial` | **No** | No | `PartialTranscript` |
+| `stable` | **No** (UI only; primary path is `word_stable`) | No | `StableTranscript` |
+| `vad` / `speech_start` | No (reset ASR buffers) | No | `VadEvent` |
+| `final` + `reason=word_stable` | **Yes — one word** | No | slim `FinalTranscript` + `WordEvaluationResult` |
+| `final` + `utterance_complete` | **No** | **Yes** (finalize only) | `FinalTranscript` + `UtteranceComplete` |
+| `metrics` / `info` / `pong` / `session_ready` | No | No | (swallowed) |
+| `error` | No | No | `AsrError` |
+| `session_end` | No | No | `AsrSessionEnd` (socket stays open) |
+
+v0.2.54 locks **+1 word per tick**. ASP still receives one `word_stable` per locked word.
+
+---
+
+## Accept guards (`LockedSpokenWordAdapter`)
+
+ACCEPT mid-ayah lock **iff**:
+
+1. `type == "final"`
+2. `utterance_complete != true` (and reason not silence/manual/force)
+3. `reason == "word_stable"` **or** `incremental == true` (fallback)
+4. `word_index > LastAsrWordIndexInUtterance`
+5. `text` non-empty, **exactly one** token
+6. `word_count(stable_text) >= word_index + 1`
+7. Locked line does not shrink vs previous
+8. `repeat != true`
+
+Then:
+
+```text
+spokenWord = text
+wordIndex  = word_index
+lockedLine = stable_text
+→ ComparisonEngine.OnLockedWord(...)
+→ LastAsrWordIndexInUtterance = word_index
 ```
 
-### `FinalTranscript`
+On `vad` `speech_start` / utterance complete / session_end:
+`LastAsrWordIndexInUtterance = -1`, `LockedTranscript = ""`  
+(mushaf cursor is **kept** across speech segments)
+
+---
+
+## Word-by-word final (primary compare input)
 
 ```json
 {
-  "text": "اللَّهِ",
-  "stableText": "بِسْمِ اللَّهِ",
+  "type": "final",
+  "text": "الرَّحِيمِ",
   "reason": "word_stable",
   "incremental": true,
-  "utteranceComplete": false,
-  "isWordFinal": true
+  "utterance_complete": false,
+  "word_index": 3,
+  "stable_text": "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"
 }
 ```
 
-Word colors still come from **`WordEvaluationResult`** (unchanged shape).
+→ slim `FinalTranscript` (caption first) → `OnLockedWord` → one batched `WordEvaluationResult[]` (with `message` + `sequence`).
 
-### `UtteranceComplete`
+## Utterance complete (finalize only)
 
-Same shape as utterance `FinalTranscript`. Use to save verse / reset live UI for next ayah.
+```json
+{
+  "type": "final",
+  "text": "بِسْمِ … الرَّحِيمِ",
+  "reason": "silence_endpoint",
+  "utterance_complete": true,
+  "stable_text": "…"
+}
+```
+
+→ history / UI only. **Do not** invent new mid-ayah locks. Optional Quran meta forwarded. Then `{ "type": "start" }` on the same socket.
 
 ---
 
 ## FE rules
 
-1. **Do not** treat every `FinalTranscript` as a finished ayah.
-2. If `isWordFinal === true` → lock that word in the live line; apply `WordEvaluationResult`.
-3. If `utteranceComplete === true` (or `UtteranceComplete` event) → save verse, reset live buffers.
-4. Locked text is **monotonic** during one utterance (only grows).
-5. On `AsrSessionEnd` / new `StartStreaming` → clear live buffers.
-6. Recommended UI:
-   - `LockedText` ← `stable` / `StableTranscript` / word-final `stableText`
-   - `LiveTail` ← partial hypothesis minus locked prefix
-   - `CompletedVerses` ← only utterance-complete finals
+1. Never color mushaf from `PartialTranscript` / `StableTranscript` / `FinalTranscript`.
+2. Only `WordEvaluationResult` drives green/red/missing (`message`, `sequence`).
+3. `isWordFinal` ≠ ayah finished; `utteranceComplete` / `UtteranceComplete` = segment done.
+4. Locked caption is monotonic (never shrink mid-utterance).
+5. Apply the full eval array in order (one SignalR message per spoken lock).
+
+See also: [FRONTEND_WORD_EVALUATION_GUIDE.md](./FRONTEND_WORD_EVALUATION_GUIDE.md)
 
 ---
 
-## Breaking note
+## Scoring policy (v0.2.54)
 
-`PartialTranscript` and `FinalTranscript` are now **objects**, not plain strings.
-Update FE listeners accordingly (or read `.text` / `.stable`).
+- Primary input: one `word_stable` lock → compare to mushaf cursor (exact then soft).
+- Look-ahead: at most **one** skipped mushaf word (exact or soft on the next word only).
+  Longer jumps are **disabled** (they caused false `Missing` when ASR drifted).
+- Adapter: do not drop locks if `text` has an extra token or `stable_text` is briefly missing
+  (synthesize line from previous + word when safe).
+
+---
+
+## Acceptance checklist (v0.2.54)
+
+- [x] Config: `pcm_f32le` + `16000` + `gain` + `preset`
+- [x] Stream mono 16 kHz float32
+- [x] Forward `partial` / `stable` / `vad`
+- [x] Score only locked `word_stable` (one word)
+- [x] Guards: monotonic index, non-empty text, stable word count
+- [x] Never re-score full silence final
+- [x] Never close socket on silence; send `start` for next segment
+- [x] `speech_start` resets ASR utterance index/line (keeps mushaf cursor)

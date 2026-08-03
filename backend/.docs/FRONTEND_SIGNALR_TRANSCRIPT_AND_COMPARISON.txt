@@ -1,0 +1,639 @@
+================================================================================
+HAFIZUN — FRONTEND GUIDE (TXT)
+How to handle ASP.NET SignalR responses: TRANSCRIPT + COMPARISON
+Updated: 2026-08-01  |  Matches backend after word-by-word + batch eval work
+================================================================================
+
+This file is for the frontend team.
+It explains EVERY SignalR response from the Recitation hub:
+  A) Transcript / caption events  (what the user said — live text)
+  B) Comparison / mushaf events   (green / red / missing colors)
+
+RULE OF THUMB
+-------------
+  Transcript events  → update the LIVE CAPTION / subtitle only
+  Comparison event   → update MUSHAF WORD COLORS + notes + cursor ONLY
+
+Never mix them.
+
+
+================================================================================
+0. SETUP (DO THIS ONCE PER SESSION)
+================================================================================
+
+1. REST: StartSession → receive sessionId
+2. Load expected mushaf words into UI as an array indexed 0..n-1
+   (index MUST match backend wordIndex / GlobalIndex)
+3. Connect SignalR to RecitationHub with JWT
+4. Register ALL listeners BEFORE calling StartStreaming
+5. Invoke StartStreaming(sessionId)
+6. Stream mic audio: SendAudioChunk(float[])  // 16 kHz mono float samples
+
+Initial UI state for every mushaf word:
+  - status: hidden / gray / unread
+  - no warning icon
+  - no tooltip
+
+Suggested local state:
+
+  type UiWord = {
+    index: number;                 // = backend wordIndex
+    text: string;                  // expected Quran word shown on mushaf
+    status: 'hidden' | 'correct' | 'wrong' | 'missing';
+    notes: { type: string; message: string }[];
+    uiMessage?: string;            // from evaluation.message
+    lastExpected?: string;
+    lastSpoken?: string;
+  };
+
+  let words: UiWord[] = [ ... ];   // from StartSession / Quran load
+  let cursor = 0;                  // highlight "current" word (optional)
+  let liveCaption = "";            // PartialTranscript.text
+  let lockedCaption = "";          // StableTranscript / FinalTranscript.stableText
+
+
+================================================================================
+1. GOLDEN RULES (MUST FOLLOW)
+================================================================================
+
+1. NEVER color mushaf words from PartialTranscript / StableTranscript / FinalTranscript
+2. NEVER move the mushaf cursor from transcript events
+3. ONLY color / notes / cursor from WordEvaluationResult
+4. Correct + notes = still GREEN (notes are warnings, not failures)
+5. Wrong = RED, and cursor STILL ADVANCES (do not block the user)
+6. Missing = muted / skipped style, cursor advances past it
+7. Always treat WordEvaluationResult payload as an ARRAY — apply EVERY item
+8. Prefer evaluation.message for toast/tooltip text
+9. Prefer evaluation.sequence when animating paint order across bursts
+10. Caption may arrive BEFORE scores (FinalTranscript first, then WordEvaluationResult)
+    That is NORMAL. Do not wait to show the caption.
+
+
+================================================================================
+2. TRANSCRIPT RESPONSES (CAPTION ONLY)
+================================================================================
+
+These events answer: "What did ASR hear?"
+They do NOT answer: "Is the mushaf word correct?"
+
+
+--------------------------------------------------------------------------------
+2.1 Event name: PartialTranscript
+--------------------------------------------------------------------------------
+When: while the user is speaking (provisional / changing text)
+
+Example payload:
+{
+  "text": "بِسْمِ اللَّهِ الرَّحْمَٰنِ",
+  "stable": "بِسْمِ اللَّهِ",
+  "hypothesis": "...",
+  "words": [
+    { "text": "بِسْمِ", "state": "stable" },
+    { "text": "اللَّهِ", "state": "stable" },
+    { "text": "الرَّحْمَٰنِ", "state": "partial" }
+  ],
+  "held": false,
+  "streaming": true
+}
+
+Field meanings:
+  text        = full live line (stable + provisional tail) — PRIMARY caption
+  stable      = locked prefix so far (may lag slightly)
+  hypothesis  = optional raw hypothesis
+  words[]     = optional per-token styling (state = "stable" | "partial")
+  held        = true → weak audio; KEEP last good caption; do not flash empty
+  streaming   = true when streaming trim is active
+
+What FE MUST do:
+  - Update live caption / subtitle under the mic with payload.text
+  - If held === true and text is empty, keep previous caption
+  - Optional: style words[] (stable vs partial) in the caption line ONLY
+
+What FE MUST NOT do:
+  - Do NOT set mushaf word colors
+  - Do NOT move mushaf cursor
+  - Do NOT compare text to Quran locally for scoring
+
+Pseudo:
+  connection.on('PartialTranscript', (p) => {
+    if (p.held && !p.text) return; // keep last caption
+    setLiveCaption(p.text);
+  });
+
+
+--------------------------------------------------------------------------------
+2.2 Event name: StableTranscript
+--------------------------------------------------------------------------------
+When: locked caption prefix grew (UI redundancy; comparison uses word locks)
+
+Example payload:
+{
+  "text": "بِسْمِ اللَّهِ الرَّحْمَٰنِ",
+  "newText": "الرَّحْمَٰنِ",
+  "incremental": true,
+  "reason": "local_agreement"
+}
+
+Field meanings:
+  text     = FULL locked caption so far
+  newText  = only the newly locked part since last stable
+  reason   = server reason string
+
+What FE MUST do:
+  - Update lockedCaption = payload.text (optional but recommended)
+  - Optionally highlight that newText just locked in the caption
+
+What FE MUST NOT do:
+  - Do NOT color mushaf from this
+  - Do NOT run your own comparison on newText
+
+
+--------------------------------------------------------------------------------
+2.3 Event name: FinalTranscript
+--------------------------------------------------------------------------------
+When: either (A) one mid-ayah WORD LOCK, or (B) segment / utterance COMPLETE
+
+IMPORTANT: This is still CAPTION / FLAGS only.
+Scoring comes in a SEPARATE event: WordEvaluationResult.
+
+
+===== A) MID-AYAH WORD LOCK (slim payload) =====
+
+Detect: isWordFinal === true  AND  utteranceComplete === false
+
+Example:
+{
+  "text": "الرَّحْمَٰنِ",
+  "stableText": "بِسْمِ اللَّهِ الرَّحْمَٰنِ",
+  "reason": "word_stable",
+  "incremental": true,
+  "utteranceComplete": false,
+  "isWordFinal": true,
+  "wordIndex": 2,
+  "repeat": false,
+  "chunk": true
+}
+
+Field meanings:
+  text              = ONE newly locked spoken word (caption)
+  stableText        = FULL locked caption line after this word
+  reason            = usually "word_stable"
+  isWordFinal       = true → mid-ayah lock
+  utteranceComplete = false
+  wordIndex         = ASR index inside the spoken line (CAPTION META ONLY)
+                      ★ NOT the mushaf cursor ★
+  chunk / repeat    = optional flags
+
+What FE MUST do:
+  - setLastLockedWord(text)
+  - setLockedCaption(stableText)
+  - keep showing live caption progress
+
+What FE MUST NOT do:
+  - Do NOT color mushaf from this
+  - Do NOT move mushaf cursor using FinalTranscript.wordIndex
+  - Do NOT expect Quran fields (surah/ayah/...) on word locks — they are omitted
+
+
+===== B) SEGMENT / UTTERANCE COMPLETE =====
+
+Detect: utteranceComplete === true
+
+Example:
+{
+  "text": "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+  "stableText": "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+  "reason": "silence_endpoint",
+  "incremental": false,
+  "utteranceComplete": true,
+  "isWordFinal": false,
+  "repeat": false,
+  "quranAligned": true,
+  "matchScore": 0.92,
+  "coverage": 0.95,
+  "surah": 1,
+  "ayah": 1,
+  "surahName": "الفاتحة",
+  "canonicalAyah": "..."
+}
+
+What FE MUST do:
+  - Set final caption to stableText (or text)
+  - Optional: show ayah meta if present
+  - Optional: wait for UtteranceComplete event (also sent) for segment UI
+
+What FE MUST NOT do:
+  - Do NOT invent new mushaf colors from this
+  - Words should ALREADY have been colored via WordEvaluationResult during speech
+
+
+Pseudo for FinalTranscript:
+  connection.on('FinalTranscript', (p) => {
+    if (p.isWordFinal) {
+      setLastLockedWord(p.text);
+      setLockedCaption(p.stableText);
+      return;
+    }
+    if (p.utteranceComplete) {
+      setLockedCaption(p.stableText || p.text);
+      // optional: show surah/ayah meta if present
+    }
+  });
+
+
+--------------------------------------------------------------------------------
+2.4 Event name: UtteranceComplete
+--------------------------------------------------------------------------------
+When: spoken segment finished (after silence / stop). Socket stays open.
+
+Payload: same shape as FinalTranscript (utterance complete).
+
+FE use:
+  - Show "segment done" UI / save progress locally if needed
+  - Do NOT recolor mushaf from this
+
+
+--------------------------------------------------------------------------------
+2.5 Event name: VadEvent
+--------------------------------------------------------------------------------
+Example: { "event": "speech_start" }  or  { "event": "speech_end" }
+
+FE use:
+  - Mic animation / "listening" indicator
+  - Do NOT reset mushaf colors on speech_start unless YOUR product requires it
+    (backend keeps mushaf cursor across short segments)
+
+
+--------------------------------------------------------------------------------
+2.6 Event names: AsrError / AsrSessionEnd
+--------------------------------------------------------------------------------
+AsrError: string message → show error toast
+AsrSessionEnd: logical stop finished; socket may stay open for next start
+
+Do NOT close your SignalR connection just because ASR session ended.
+
+
+--------------------------------------------------------------------------------
+2.7 Typical TRANSCRIPT timeline (one spoken word)
+--------------------------------------------------------------------------------
+
+  PartialTranscript   → live caption updates (many times)
+  StableTranscript    → locked caption grows (optional)
+  FinalTranscript     → slim word lock caption (isWordFinal=true)   ← FIRST
+  WordEvaluationResult→ colors / notes / cursor                   ← THEN
+
+Show the caption immediately. Do not block caption on comparison.
+
+
+================================================================================
+3. COMPARISON RESPONSES (MUSHAF COLORS)
+================================================================================
+
+These events answer: "How should each mushaf word look?"
+
+
+--------------------------------------------------------------------------------
+3.1 Event name: WordEvaluationResult   ★ ONLY SOURCE OF TRUTH ★
+--------------------------------------------------------------------------------
+When: after each accepted ASR word lock (word_stable)
+
+Payload type: ARRAY of WordEvaluation
+  Backend sends ONE array per locked spoken word.
+  Array may contain more than one item (e.g. Missing + Correct in one batch).
+  Array is already sorted by wordIndex ascending.
+
+Example — clean correct:
+[
+  {
+    "wordIndex": 0,
+    "expectedWord": "بِسْمِ",
+    "spokenWord": "بسم",
+    "status": 1,
+    "notes": [],
+    "message": "Correct",
+    "sequence": 1
+  }
+]
+
+Example — correct with warning note:
+[
+  {
+    "wordIndex": 0,
+    "expectedWord": "بِسْمِ",
+    "spokenWord": "بسم",
+    "status": 1,
+    "notes": [
+      { "type": "Tashkeel", "message": "Missing tashkeel information" }
+    ],
+    "message": "Missing tashkeel information",
+    "sequence": 2
+  }
+]
+→ Word stays GREEN. Show ⚠. Tooltip = message.
+
+Example — wrong word:
+[
+  {
+    "wordIndex": 3,
+    "expectedWord": "الملك",
+    "spokenWord": "المالك",
+    "status": 2,
+    "notes": [
+      { "type": "Pronunciation", "message": "Different word." }
+    ],
+    "message": "Different word.",
+    "sequence": 5
+  }
+]
+→ Word RED. Cursor advances to next word. Do not stop.
+
+Example — skip batch (Missing then Correct) in ONE event:
+[
+  {
+    "wordIndex": 0,
+    "expectedWord": "يَوْمِ",
+    "spokenWord": "",
+    "status": 3,
+    "notes": [],
+    "message": "Skipped or missed word.",
+    "sequence": 10
+  },
+  {
+    "wordIndex": 1,
+    "expectedWord": "إِيَّاكَ",
+    "spokenWord": "إياك",
+    "status": 1,
+    "notes": [],
+    "message": "Correct",
+    "sequence": 11
+  }
+]
+→ Apply BOTH. Cursor → 2.
+
+
+--------------------------------------------------------------------------------
+3.2 WordEvaluation fields
+--------------------------------------------------------------------------------
+
+  wordIndex     int      Index into YOUR mushaf words array (GlobalIndex)
+  expectedWord  string   Expected Quran word
+  spokenWord    string   What ASR locked (may be empty for Missing)
+  status        number   See status table below (sometimes string — support both)
+  notes[]       array    Detail notes { type, message }
+  message       string   Ready-to-show UI string (prefer this for tooltip/toast)
+  sequence      number   Monotonic per session — use for animation order
+
+
+--------------------------------------------------------------------------------
+3.3 Status numbers → UI
+--------------------------------------------------------------------------------
+
+  Number | Name     | Color / look              | Cursor
+  -------|----------|---------------------------|------------------
+  0      | Hidden   | gray / unread             | —
+  1      | Correct  | GREEN                     | advance past word
+  2      | Wrong    | RED                       | advance past word
+  3      | Missing  | muted / skipped           | advance past word
+  4      | Extra    | optional badge (no mushaf)| usually ignore index
+
+IMPORTANT:
+  Correct + notes.length > 0  → still GREEN + warning icon
+  Notes are NOT failures
+
+
+--------------------------------------------------------------------------------
+3.4 Typical message values
+--------------------------------------------------------------------------------
+
+  "Correct"
+  "Different word."
+  "Skipped or missed word."
+  "Extra word beyond expected text."
+  "Missing tashkeel information"
+  "Different harakah"
+  "Minor form difference"
+  "Extra tashkeel information"
+
+Prefer evaluation.message.
+Fallback: notes[0].message, then a status default.
+
+
+--------------------------------------------------------------------------------
+3.5 How to APPLY WordEvaluationResult (copy this)
+--------------------------------------------------------------------------------
+
+  connection.on('WordEvaluationResult', (evaluations) => {
+    applyEvaluations(evaluations);
+  });
+
+  function applyEvaluations(evaluations) {
+    if (!Array.isArray(evaluations) || evaluations.length === 0) return;
+
+    // Optional animation order across bursts:
+    // const ordered = [...evaluations].sort((a, b) => a.sequence - b.sequence);
+    // For state updates, array is already sorted by wordIndex — loop as-is.
+
+    for (const e of evaluations) {
+      const i = e.wordIndex;
+      if (i < 0 || i >= words.length) continue;
+
+      const statusNum = typeof e.status === 'string'
+        ? statusFromName(e.status)
+        : e.status;
+
+      if (statusNum === 1) words[i].status = 'correct';
+      else if (statusNum === 2) words[i].status = 'wrong';
+      else if (statusNum === 3) words[i].status = 'missing';
+
+      words[i].notes = e.notes || [];
+      words[i].uiMessage = e.message;
+      words[i].lastExpected = e.expectedWord;
+      words[i].lastSpoken = e.spokenWord;
+    }
+
+    // Move cursor past the last item in this batch
+    const last = evaluations[evaluations.length - 1];
+    const lastStatus = typeof last.status === 'string'
+      ? statusFromName(last.status)
+      : last.status;
+
+    if (lastStatus === 1 || lastStatus === 2 || lastStatus === 3) {
+      cursor = last.wordIndex + 1;
+    }
+
+    renderWords();
+  }
+
+  function statusFromName(name) {
+    switch (name) {
+      case 'Hidden': return 0;
+      case 'Correct': return 1;
+      case 'Wrong': return 2;
+      case 'Missing': return 3;
+      case 'Extra': return 4;
+      default: return 0;
+    }
+  }
+
+
+--------------------------------------------------------------------------------
+3.6 How each mushaf word should LOOK
+--------------------------------------------------------------------------------
+
+Layer 1 — COLOR from status only:
+  hidden  → gray
+  correct → green
+  wrong   → red
+  missing → muted / dashed / skipped style
+  current cursor word → underline / highlight (optional)
+
+Layer 2 — WARNING ICON if notes.length > 0:
+  Example:  الْمُلْكُ  🟢  ⚠
+  Still green if Correct.
+
+Layer 3 — ON TAP of warning / word:
+  Expected: <expectedWord>
+  Said:     <spokenWord>
+  Issue:    <message>   (or list all notes)
+
+
+--------------------------------------------------------------------------------
+3.7 Render pseudo
+--------------------------------------------------------------------------------
+
+  function renderWords() {
+    return words.map((w, i) => {
+      const color =
+        w.status === 'correct' ? 'green' :
+        w.status === 'wrong'   ? 'red'   :
+        w.status === 'missing' ? 'gray'  : 'default';
+
+      const isCurrent = i === cursor;
+      const hasNotes = (w.notes || []).length > 0;
+
+      return (
+        <span
+          key={i}
+          style={{ color, fontWeight: isCurrent ? 'bold' : 'normal' }}
+          title={w.uiMessage || ''}
+          onClick={() => hasNotes && openNotePopup(w)}
+        >
+          {w.text}
+          {hasNotes ? ' ⚠' : ''}
+        </span>
+      );
+    });
+  }
+
+
+================================================================================
+4. DECISION TABLE (QUICK REFERENCE)
+================================================================================
+
+Event                    | Update caption? | Color mushaf? | Move cursor?
+-------------------------|-----------------|---------------|-------------
+PartialTranscript        | YES             | NO            | NO
+StableTranscript         | YES (locked)    | NO            | NO
+FinalTranscript          | YES             | NO            | NO
+UtteranceComplete        | optional        | NO            | NO
+VadEvent                 | mic UI only     | NO            | NO
+WordEvaluationResult     | NO              | YES           | YES
+AsrError                 | error toast     | NO            | NO
+AsrSessionEnd            | session UI      | NO            | NO
+
+
+================================================================================
+5. COMMON FRONTEND MISTAKES
+================================================================================
+
+Mistake                                      | Result                 | Fix
+---------------------------------------------|------------------------|---------------------------
+Color from PartialTranscript                 | Flickering wrong colors| Caption only
+Color by comparing caption to Quran locally  | Desync with backend    | Trust WordEvaluationResult
+Treat notes as Wrong                         | Green becomes red      | Notes ≠ failure
+Use FinalTranscript.wordIndex as mushaf idx  | Wrong word highlighted | Use evaluation.wordIndex
+Only apply last item in the array            | Earlier words stay gray| Loop ALL evaluations
+Reset all words on every event               | Progress lost          | Merge by wordIndex
+Ignore message / sequence                    | Weaker UX              | Use them
+Wait for eval before showing caption         | Caption feels laggy    | Show FinalTranscript first
+Event name typo                              | Silent failure         | Exact: WordEvaluationResult
+
+
+================================================================================
+6. DEBUG CHECKLIST (BROWSER CONSOLE)
+================================================================================
+
+  connection.on('PartialTranscript', t => console.log('PARTIAL', t));
+  connection.on('StableTranscript', t => console.log('STABLE', t));
+  connection.on('FinalTranscript', t => console.log('FINAL', t));
+  connection.on('WordEvaluationResult', e => console.log('EVAL', JSON.stringify(e, null, 2)));
+  connection.on('UtteranceComplete', t => console.log('UTTERANCE', t));
+  connection.on('VadEvent', v => console.log('VAD', v));
+  connection.on('AsrError', m => console.error('ASR ERROR', m));
+
+Expected order for one locked word:
+  PARTIAL ...
+  FINAL  { isWordFinal: true, text: "...", stableText: "..." }
+  EVAL   [ { wordIndex, status, message, sequence, ... }, ... ]
+
+If you see FINAL but never EVAL:
+  - lock was rejected by backend guards, OR
+  - FE not subscribed to WordEvaluationResult, OR
+  - API not restarted with latest comparison build
+
+If you see EVAL but UI still wrong:
+  - FE apply logic bug (see section 5)
+
+
+================================================================================
+7. TWO UI SURFACES (KEEP THEM SEPARATE)
+================================================================================
+
+SURFACE 1 — LIVE TRANSCRIPT / CAPTION
+  Driven by: PartialTranscript, StableTranscript, FinalTranscript
+  Shows: what ASR heard (live line under mic)
+  Never drives mushaf colors
+
+SURFACE 2 — MUSHAF WORD STRIP
+  Driven by: WordEvaluationResult ONLY
+  Shows: green / red / missing / warning notes / cursor
+  Never driven by raw transcript text
+
+
+================================================================================
+8. MINIMAL LISTENER TEMPLATE
+================================================================================
+
+  // --- captions ---
+  connection.on('PartialTranscript', (p) => {
+    if (!(p.held && !p.text)) setLiveCaption(p.text);
+  });
+
+  connection.on('StableTranscript', (p) => {
+    setLockedCaption(p.text);
+  });
+
+  connection.on('FinalTranscript', (p) => {
+    if (p.isWordFinal) {
+      setLastLockedWord(p.text);
+      setLockedCaption(p.stableText);
+    } else if (p.utteranceComplete) {
+      setLockedCaption(p.stableText || p.text);
+    }
+  });
+
+  // --- comparison / mushaf ---
+  connection.on('WordEvaluationResult', (evaluations) => {
+    applyEvaluations(evaluations); // see section 3.5
+  });
+
+  // --- other ---
+  connection.on('UtteranceComplete', (p) => { /* segment done UI */ });
+  connection.on('VadEvent', (v) => { /* mic pulse */ });
+  connection.on('AsrError', (m) => { showError(m); });
+
+
+================================================================================
+END OF FILE
+Give this TXT to the frontend team as the contract for transcript + comparison UI.
+================================================================================

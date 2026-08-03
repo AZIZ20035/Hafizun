@@ -1,11 +1,26 @@
 using Hafizun.Features.FreeRecitation.Enums;
 using Hafizun.Features.FreeRecitation.Models;
-using Microsoft.Extensions.Logging;
+using Hafizun.Features.Recitation.Models;
 
 namespace Hafizun.Features.Recitation.Services
 {
 	public interface IWordComparisonEngine
 	{
+		/// <summary>
+		/// Primary API: score one ASR-locked word (<see cref="LockedSpokenWord"/> from word_stable).
+		/// </summary>
+		WordComparisonResult OnLockedWord(
+			IReadOnlyList<SessionWord> expectedWords,
+			int cursor,
+			LockedSpokenWord spoken);
+
+		/// <summary>Score one ASR-locked word string (tests / thin wrappers).</summary>
+		WordComparisonResult CompareNextWord(
+			IReadOnlyList<SessionWord> expectedWords,
+			int cursor,
+			string spokenWord);
+
+		/// <summary>Score a batch sequentially (tests / rare multi-token fallback).</summary>
 		WordComparisonResult Compare(
 			IReadOnlyList<SessionWord> expectedWords,
 			int cursor,
@@ -18,15 +33,43 @@ namespace Hafizun.Features.Recitation.Services
 		public int NewCursor { get; init; }
 	}
 
+	internal readonly record struct LookAheadHit(int Index, LetterMatchResult Match);
+
+	/// <summary>
+	/// Word-by-word mushaf comparison for Python word_stable events (v0.2.54: +1 lock/tick).
+	/// Prefer sequential match; look-ahead only recovers a short intentional skip — never a long jump.
+	/// </summary>
 	public sealed class WordComparisonEngine : IWordComparisonEngine
 	{
-		private const int LookAheadWindow = 12;
+		/// <summary>v0.2.54 is true word-by-word — recover at most one skipped mushaf word.</summary>
+		private const int LookAheadWindow = 1;
 
-		private readonly ILogger<WordComparisonEngine> logger;
-
-		public WordComparisonEngine(ILogger<WordComparisonEngine> logger)
+		public WordComparisonResult OnLockedWord(
+			IReadOnlyList<SessionWord> expectedWords,
+			int cursor,
+			LockedSpokenWord spoken)
 		{
-			this.logger = logger;
+			ArgumentNullException.ThrowIfNull(spoken);
+			return CompareNextWord(expectedWords, cursor, spoken.Word);
+		}
+
+		public WordComparisonResult CompareNextWord(
+			IReadOnlyList<SessionWord> expectedWords,
+			int cursor,
+			string spokenWord)
+		{
+			ArgumentNullException.ThrowIfNull(expectedWords);
+
+			if (string.IsNullOrWhiteSpace(spokenWord))
+			{
+				return new WordComparisonResult
+				{
+					Evaluations = [],
+					NewCursor = Math.Max(0, cursor)
+				};
+			}
+
+			return ScoreWords(expectedWords, cursor, [spokenWord.Trim()]);
 		}
 
 		public WordComparisonResult Compare(
@@ -36,211 +79,206 @@ namespace Hafizun.Features.Recitation.Services
 		{
 			ArgumentNullException.ThrowIfNull(expectedWords);
 			ArgumentNullException.ThrowIfNull(spokenWords);
+			return ScoreWords(expectedWords, cursor, spokenWords);
+		}
 
+		private WordComparisonResult ScoreWords(
+			IReadOnlyList<SessionWord> expectedWords,
+			int cursor,
+			IReadOnlyList<string> spokenWords)
+		{
 			if (cursor < 0)
 				cursor = 0;
 
-			logger.LogInformation(
-				"[Compare] START cursor={Cursor}, expectedCount={ExpectedCount}, spokenCount={SpokenCount}, spoken=[{Spoken}]",
-				cursor,
-				expectedWords.Count,
-				spokenWords.Count,
-				string.Join(" | ", spokenWords));
-
 			var evaluations = new List<WordEvaluation>();
-			var currentCursor = SkipNonRecitableMarkers(expectedWords, cursor, evaluations);
+			var current = SkipMarkers(expectedWords, cursor, evaluations);
 
-			if (currentCursor < expectedWords.Count)
+			var spokenIndex = 0;
+			foreach (var raw in spokenWords)
 			{
-				var upcoming = expectedWords
-					.Skip(currentCursor)
-					.Take(Math.Min(10, expectedWords.Count - currentCursor))
-					.Select(w => $"[{w.GlobalIndex}]{w.Text}");
-				logger.LogInformation(
-					"[Compare] Upcoming expected from cursor: {Upcoming}",
-					string.Join(" | ", upcoming));
-			}
-			else
-			{
-				logger.LogWarning(
-					"[Compare] Cursor {Cursor} is at/past end of expected words ({Count}). Nothing to compare.",
-					currentCursor,
-					expectedWords.Count);
-			}
-
-			// Python often resends the full sentence in each final — drop the already-matched prefix.
-			var spokenStart = FindSpokenStartAfterReplay(expectedWords, currentCursor, spokenWords);
-			if (spokenStart > 0)
-			{
-				logger.LogInformation(
-					"[Compare] Cumulative final detected — skipping first {Count} spoken word(s) already matched before cursor.",
-					spokenStart);
-			}
-
-			for (var spokenIndex = spokenStart; spokenIndex < spokenWords.Count; spokenIndex++)
-			{
-				var spokenRaw = spokenWords[spokenIndex];
-				if (string.IsNullOrWhiteSpace(spokenRaw))
+				spokenIndex++;
+				if (string.IsNullOrWhiteSpace(raw))
 					continue;
 
-				currentCursor = SkipNonRecitableMarkers(expectedWords, currentCursor, evaluations);
-
-				if (currentCursor >= expectedWords.Count)
+				current = SkipMarkers(expectedWords, current, evaluations);
+				if (current >= expectedWords.Count)
 				{
-					logger.LogWarning(
-						"[Compare] No more expected words. Remaining spoken ignored starting at '{Spoken}'",
-						spokenRaw);
+					EmitExtraForRemaining(evaluations, spokenWords, spokenIndex - 1, expectedWords);
 					break;
 				}
 
-				var expected = expectedWords[currentCursor];
-				var expectedText = expected.Text ?? string.Empty;
-				var spoken = spokenRaw.Trim();
+				var spoken = raw.Trim();
+				var spokenNorm = ArabicNormalizer.Normalize(spoken);
 
-				var expectedNormalized = ArabicNormalizer.Normalize(expectedText);
-				var spokenNormalized = ArabicNormalizer.Normalize(spoken);
-				var lettersMatch = ArabicNormalizer.LettersMatch(expectedText, spoken);
-
-				logger.LogInformation(
-					"[Compare] Step spoken#{SpokenIndex}: cursor={Cursor}, wordIndex={WordIndex} | expected='{Expected}' → norm='{ExpectedNorm}' | spoken='{Spoken}' → norm='{SpokenNorm}' | lettersMatch={LettersMatch}",
-					spokenIndex,
-					currentCursor,
-					expected.GlobalIndex,
-					expectedText,
-					expectedNormalized,
-					spoken,
-					spokenNormalized,
-					lettersMatch);
-
-				if (lettersMatch)
+				while (current < expectedWords.Count &&
+				       string.IsNullOrWhiteSpace(expectedWords[current].Text))
 				{
-					var notes = BuildNotes(expectedText, spoken);
-					evaluations.Add(new WordEvaluation
-					{
-						WordIndex = expected.GlobalIndex,
-						ExpectedWord = expectedText,
-						SpokenWord = spoken,
-						Status = WordStatus.Correct,
-						Notes = notes
-					});
-
-					currentCursor++;
-
-					logger.LogInformation(
-						"[Compare] MATCH → Correct. wordIndex={WordIndex}, notes={NoteCount}, newCursor={NewCursor}. Notes: {Notes}",
-						expected.GlobalIndex,
-						notes.Count,
-						currentCursor,
-						notes.Count == 0
-							? "(none)"
-							: string.Join("; ", notes.Select(n => $"{n.Type}:{n.Message}")));
-				}
-				else
-				{
-					var lookAheadIndex = FindLookAheadMatch(expectedWords, currentCursor, spoken);
-					if (lookAheadIndex is int target && target > currentCursor)
-					{
-						logger.LogWarning(
-							"[Compare] REALIGN spoken='{Spoken}' matches wordIndex={Target} (cursor was {Cursor}). Marking skipped expected as Missing.",
-							spoken,
-							expectedWords[target].GlobalIndex,
-							currentCursor);
-
-						for (var miss = currentCursor; miss < target; miss++)
-						{
-							if (ArabicNormalizer.IsNonRecitableMarker(expectedWords[miss].Text))
+					var blank = expectedWords[current];
+					evaluations.Add(MakeEval(
+						blank.GlobalIndex,
+						blank.Text ?? "",
+						"",
+						WordStatus.Wrong,
+						[
+							new EvaluationNote
 							{
-								evaluations.Add(new WordEvaluation
-								{
-									WordIndex = expectedWords[miss].GlobalIndex,
-									ExpectedWord = expectedWords[miss].Text ?? string.Empty,
-									SpokenWord = string.Empty,
-									Status = WordStatus.Correct,
-									Notes = []
-								});
-								continue;
+								Type = EvaluationNoteType.Pronunciation,
+								Message = "Empty expected mushaf word."
 							}
+						]));
+					current++;
+				}
 
-							evaluations.Add(new WordEvaluation
-							{
-								WordIndex = expectedWords[miss].GlobalIndex,
-								ExpectedWord = expectedWords[miss].Text ?? string.Empty,
-								SpokenWord = string.Empty,
-								Status = WordStatus.Missing,
-								Notes =
-								[
-									new EvaluationNote
-									{
-										Type = EvaluationNoteType.Pronunciation,
-										Message = "Skipped or missed word."
-									}
-								]
-							});
+				current = SkipMarkers(expectedWords, current, evaluations);
+				if (current >= expectedWords.Count)
+				{
+					EmitExtraForRemaining(evaluations, spokenWords, spokenIndex - 1, expectedWords);
+					break;
+				}
+
+				var expected = expectedWords[current];
+				var expectedText = expected.Text ?? string.Empty;
+				var expectedNorm = ExpectedNorm(expected);
+				var match = ArabicNormalizer.MatchLettersPrecomputed(
+					expectedText,
+					expectedNorm,
+					spoken,
+					spokenNorm);
+
+				if (match.IsMatch)
+				{
+					evaluations.Add(MakeEval(
+						expected.GlobalIndex,
+						expectedText,
+						spoken,
+						WordStatus.Correct,
+						BuildNotes(expectedText, spoken, match.IsSoft)));
+					current++;
+					continue;
+				}
+
+				var lookAhead = FindLookAhead(expectedWords, current, spoken, spokenNorm);
+				if (lookAhead is LookAheadHit hit)
+				{
+					for (var i = current; i < hit.Index; i++)
+					{
+						var w = expectedWords[i];
+						if (ArabicNormalizer.IsNonRecitableMarker(w.Text))
+						{
+							evaluations.Add(MakeEval(w.GlobalIndex, w.Text ?? "", "", WordStatus.Correct, []));
+							continue;
 						}
 
-						var matched = expectedWords[target];
-						var notes = BuildNotes(matched.Text ?? string.Empty, spoken);
-						evaluations.Add(new WordEvaluation
+						if (string.IsNullOrWhiteSpace(w.Text))
 						{
-							WordIndex = matched.GlobalIndex,
-							ExpectedWord = matched.Text ?? string.Empty,
-							SpokenWord = spoken,
-							Status = WordStatus.Correct,
-							Notes = notes
-						});
+							evaluations.Add(MakeEval(w.GlobalIndex, w.Text ?? "", "", WordStatus.Wrong, [
+								new EvaluationNote
+								{
+									Type = EvaluationNoteType.Pronunciation,
+									Message = "Empty expected mushaf word."
+								}
+							]));
+							continue;
+						}
 
-						currentCursor = target + 1;
-					}
-					else
-					{
-						evaluations.Add(new WordEvaluation
-						{
-							WordIndex = expected.GlobalIndex,
-							ExpectedWord = expectedText,
-							SpokenWord = spoken,
-							Status = WordStatus.Wrong,
-							Notes =
+						evaluations.Add(MakeEval(
+							w.GlobalIndex,
+							w.Text ?? "",
+							"",
+							WordStatus.Missing,
 							[
 								new EvaluationNote
 								{
 									Type = EvaluationNoteType.Pronunciation,
-									Message = "Different word."
+									Message = "Skipped or missed word."
 								}
-							]
-						});
-
-						currentCursor++;
-
-						logger.LogWarning(
-							"[Compare] MISMATCH → Wrong. wordIndex={WordIndex}, expectedNorm='{ExpectedNorm}', spokenNorm='{SpokenNorm}'. Cursor ADVANCES to {NewCursor}. Continuing batch.",
-							expected.GlobalIndex,
-							expectedNormalized,
-							spokenNormalized,
-							currentCursor);
+							]));
 					}
+
+					var hitWord = expectedWords[hit.Index];
+					evaluations.Add(MakeEval(
+						hitWord.GlobalIndex,
+						hitWord.Text ?? "",
+						spoken,
+						WordStatus.Correct,
+						BuildNotes(hitWord.Text ?? "", spoken, hit.Match.IsSoft)));
+					current = hit.Index + 1;
+					continue;
 				}
+
+				evaluations.Add(MakeEval(
+					expected.GlobalIndex,
+					expectedText,
+					spoken,
+					WordStatus.Wrong,
+					[
+						new EvaluationNote
+						{
+							Type = EvaluationNoteType.Pronunciation,
+							Message = "Different word."
+						}
+					]));
+				current++;
 			}
 
-			currentCursor = SkipNonRecitableMarkers(expectedWords, currentCursor, evaluations);
+			current = SkipMarkers(expectedWords, current, evaluations);
 
-			logger.LogInformation(
-				"[Compare] END startCursor={StartCursor}, newCursor={NewCursor}, evaluationCount={Count}, statuses=[{Statuses}]",
-				cursor,
-				currentCursor,
-				evaluations.Count,
-				string.Join(", ", evaluations.Select(e => $"{e.WordIndex}:{e.Status}")));
+			var ordered = evaluations
+				.GroupBy(e => e.WordIndex)
+				.Select(g => g.OrderByDescending(e => StatusPriority(e.Status)).First())
+				.OrderBy(e => e.WordIndex)
+				.ToList();
 
-			return new WordComparisonResult
-			{
-				Evaluations = evaluations,
-				NewCursor = currentCursor
-			};
+			WordEvaluationMessageFactory.ApplyMessages(ordered);
+			return new WordComparisonResult { Evaluations = ordered, NewCursor = current };
 		}
 
-		/// <summary>
-		/// Advances past ayah numbers / digit-only tokens the user never recites.
-		/// </summary>
-		private int SkipNonRecitableMarkers(
+		private static string ExpectedNorm(SessionWord word) =>
+			!string.IsNullOrEmpty(word.NormalizedText)
+				? word.NormalizedText
+				: ArabicNormalizer.Normalize(word.Text);
+
+		private static int StatusPriority(WordStatus status) => status switch
+		{
+			WordStatus.Correct => 4,
+			WordStatus.Missing => 3,
+			WordStatus.Wrong => 2,
+			WordStatus.Extra => 1,
+			_ => 0
+		};
+
+		private void EmitExtraForRemaining(
+			List<WordEvaluation> evaluations,
+			IReadOnlyList<string> spokenWords,
+			int startIndex,
+			IReadOnlyList<SessionWord> expectedWords)
+		{
+			var lastGlobalIndex = expectedWords.Count > 0
+				? expectedWords[^1].GlobalIndex
+				: -1;
+
+			for (var i = startIndex; i < spokenWords.Count; i++)
+			{
+				var word = spokenWords[i];
+				if (string.IsNullOrWhiteSpace(word))
+					continue;
+
+				evaluations.Add(MakeEval(
+					lastGlobalIndex,
+					"",
+					word.Trim(),
+					WordStatus.Extra,
+					[
+						new EvaluationNote
+						{
+							Type = EvaluationNoteType.Pronunciation,
+							Message = "Extra word beyond expected text."
+						}
+					]));
+			}
+		}
+
+		private int SkipMarkers(
 			IReadOnlyList<SessionWord> expectedWords,
 			int cursor,
 			List<WordEvaluation> evaluations)
@@ -248,21 +286,8 @@ namespace Hafizun.Features.Recitation.Services
 			while (cursor < expectedWords.Count &&
 			       ArabicNormalizer.IsNonRecitableMarker(expectedWords[cursor].Text))
 			{
-				var marker = expectedWords[cursor];
-				logger.LogInformation(
-					"[Compare] Skipping non-recitable marker wordIndex={WordIndex} text='{Text}'",
-					marker.GlobalIndex,
-					marker.Text);
-
-				evaluations.Add(new WordEvaluation
-				{
-					WordIndex = marker.GlobalIndex,
-					ExpectedWord = marker.Text ?? string.Empty,
-					SpokenWord = string.Empty,
-					Status = WordStatus.Correct,
-					Notes = []
-				});
-
+				var m = expectedWords[cursor];
+				evaluations.Add(MakeEval(m.GlobalIndex, m.Text ?? "", "", WordStatus.Correct, []));
 				cursor++;
 			}
 
@@ -270,116 +295,104 @@ namespace Hafizun.Features.Recitation.Services
 		}
 
 		/// <summary>
-		/// If spoken matches a near-future expected word, return that index so we can realign
-		/// (marks intermediates as Missing). Fixes cursor desync after ASR skips/garbles words.
+		/// Conservative look-ahead for v0.2.54 (+1 lock/tick).
+		/// Only recovers skipping the immediate next mushaf word when the spoken lock
+		/// matches it — never jumps farther (that caused false Missing).
 		/// </summary>
-		private static int? FindLookAheadMatch(
+		private static LookAheadHit? FindLookAhead(
 			IReadOnlyList<SessionWord> expectedWords,
 			int cursor,
-			string spoken)
+			string spoken,
+			string spokenNorm)
 		{
+			if (spokenNorm.Length == 0)
+				return null;
+
 			var end = Math.Min(expectedWords.Count, cursor + 1 + LookAheadWindow);
+			LookAheadHit? exactAtNext = null;
+			LookAheadHit? softAtNext = null;
+
 			for (var i = cursor + 1; i < end; i++)
 			{
-				if (ArabicNormalizer.IsNonRecitableMarker(expectedWords[i].Text))
+				var word = expectedWords[i];
+				var text = word.Text;
+				if (ArabicNormalizer.IsNonRecitableMarker(text) || string.IsNullOrWhiteSpace(text))
 					continue;
 
-				if (ArabicNormalizer.LettersMatch(expectedWords[i].Text, spoken))
-					return i;
-			}
+				var expectedNorm = ExpectedNorm(word);
 
-			return null;
-		}
-
-		/// <summary>
-		/// If the final repeats words already accepted before <paramref name="cursor"/>,
-		/// return how many leading spoken words to skip.
-		/// </summary>
-		private static int FindSpokenStartAfterReplay(
-			IReadOnlyList<SessionWord> expectedWords,
-			int cursor,
-			IReadOnlyList<string> spokenWords)
-		{
-			if (cursor <= 0 || spokenWords.Count == 0)
-				return 0;
-
-			var precedingNorms = new List<string>();
-			for (var i = 0; i < cursor; i++)
-			{
-				if (ArabicNormalizer.IsNonRecitableMarker(expectedWords[i].Text))
-					continue;
-
-				precedingNorms.Add(expectedWords[i].Text ?? string.Empty);
-			}
-
-			if (precedingNorms.Count == 0)
-				return 0;
-
-			var maxK = Math.Min(spokenWords.Count, precedingNorms.Count);
-			for (var k = maxK; k >= 1; k--)
-			{
-				var matches = true;
-				for (var j = 0; j < k; j++)
+				if (ArabicNormalizer.LettersMatchExactPrecomputed(text, expectedNorm, spoken, spokenNorm))
 				{
-					if (!ArabicNormalizer.LettersMatch(precedingNorms[precedingNorms.Count - k + j], spokenWords[j]))
-					{
-						matches = false;
-						break;
-					}
+					exactAtNext = new LookAheadHit(i, LetterMatchResult.Exact);
+					break;
 				}
 
-				if (matches)
-					return k;
+				if (softAtNext is null
+				    && ArabicNormalizer.LettersMatchSoftPrecomputed(expectedNorm, spokenNorm))
+				{
+					softAtNext = new LookAheadHit(i, LetterMatchResult.Soft);
+				}
 			}
 
-			return 0;
+			return exactAtNext ?? softAtNext;
 		}
 
-		private static List<EvaluationNote> BuildNotes(string expected, string spoken)
+		private static WordEvaluation MakeEval(
+			int wordIndex,
+			string expected,
+			string spoken,
+			WordStatus status,
+			List<EvaluationNote> notes) =>
+			new()
+			{
+				WordIndex = wordIndex,
+				ExpectedWord = expected,
+				SpokenWord = spoken,
+				Status = status,
+				Notes = notes,
+				Message = WordEvaluationMessageFactory.For(status, notes)
+			};
+
+		private static List<EvaluationNote> BuildNotes(string expected, string spoken, bool softMatch)
 		{
+			var notes = new List<EvaluationNote>();
+			if (softMatch)
+			{
+				notes.Add(new EvaluationNote
+				{
+					Type = EvaluationNoteType.Pronunciation,
+					Message = "Minor form difference"
+				});
+			}
+
 			if (string.Equals(expected, spoken, StringComparison.Ordinal))
-				return [];
+				return notes;
 
-			var expectedMarks = ArabicNormalizer.SignificantHarakatSignature(expected);
-			var spokenMarks = ArabicNormalizer.SignificantHarakatSignature(spoken);
+			var eMarks = ArabicNormalizer.SignificantHarakatSignature(expected);
+			var sMarks = ArabicNormalizer.SignificantHarakatSignature(spoken);
 
-			// Orthography-only differences (ۡ vs ْ, ٱ vs ا, dagger alef, etc.) → no note.
-			if (string.Equals(expectedMarks, spokenMarks, StringComparison.Ordinal))
-				return [];
+			if (sMarks.Length == 0)
+				return notes;
 
-			if (ArabicNormalizer.HasStandardHarakat(expected) && !ArabicNormalizer.HasStandardHarakat(spoken))
+			if (string.Equals(eMarks, sMarks, StringComparison.Ordinal))
+				return notes;
+
+			if (eMarks.Length == 0 && sMarks.Length > 0)
 			{
-				return
-				[
-					new EvaluationNote
-					{
-						Type = EvaluationNoteType.Tashkeel,
-						Message = "Missing tashkeel information"
-					}
-				];
-			}
-
-			if (!ArabicNormalizer.HasStandardHarakat(expected) && ArabicNormalizer.HasStandardHarakat(spoken))
-			{
-				return
-				[
-					new EvaluationNote
-					{
-						Type = EvaluationNoteType.Tashkeel,
-						Message = "Extra tashkeel information"
-					}
-				];
-			}
-
-			// Real vowel/shadda difference (e.g. رَب vs رُب).
-			return
-			[
-				new EvaluationNote
+				notes.Add(new EvaluationNote
 				{
 					Type = EvaluationNoteType.Tashkeel,
-					Message = "Different harakah"
-				}
-			];
+					Message = "Extra tashkeel information"
+				});
+				return notes;
+			}
+
+			notes.Add(new EvaluationNote
+			{
+				Type = EvaluationNoteType.Tashkeel,
+				Message = "Different harakah"
+			});
+			return notes;
 		}
 	}
 }

@@ -7,12 +7,13 @@ If the UI looks wrong, almost always the FE is using the wrong event or applying
 
 ## Golden rules
 
-1. **Never** color words from `PartialTranscript`.
-2. **Never** move the cursor from `PartialTranscript` or `FinalTranscript`.
+1. **Never** color words from `PartialTranscript` / `StableTranscript` / `FinalTranscript`.
+2. **Never** move the cursor from transcript events — only from `WordEvaluationResult`.
 3. **Only** update word colors / notes / cursor from `WordEvaluationResult`.
-4. `Correct` + notes = still **green** (notes are warnings, not failures).
+4. `Correct` + notes = still **green** (notes are warnings, not failures). Use `message` for toast/tooltip text.
 5. `Wrong` = **red**, cursor **still advances** (do not block on wrong words).
-6. Apply updates by `wordIndex` against the **session expected words list** you already have from Quran/start session data.
+6. Apply updates by `wordIndex` (sorted ascending). Also honor `sequence` for animation order across bursts.
+7. Captions come from `PartialTranscript` / `StableTranscript` / slim `FinalTranscript` (`isWordFinal`). Scoring is separate and batched.
 
 ---
 
@@ -53,11 +54,13 @@ let cursor = 0;              // optional UI highlight for "current word"
 ### A) `PartialTranscript` — live text ONLY
 
 ```ts
-connection.on('PartialTranscript', (text: string) => {
-  setLiveCaption(text); // subtitle / live line under mic
+connection.on('PartialTranscript', (payload: {
+  text: string;
+  stable?: string;
+  words?: { text: string; state: string }[];
+}) => {
+  setLiveCaption(payload.text); // subtitle / live line under mic
   // DO NOT touch words[i].status
-  // DO NOT move cursor
-  // DO NOT mark green/red
 });
 ```
 
@@ -65,17 +68,32 @@ connection.on('PartialTranscript', (text: string) => {
 
 ---
 
-### B) `FinalTranscript` — optional caption
+### B) `FinalTranscript` — caption / flags (object)
 
 ```ts
-connection.on('FinalTranscript', (text: string) => {
-  setLastFinalCaption(text); // optional
-  // DO NOT color words from this string
-  // Wait for WordEvaluationResult
+connection.on('FinalTranscript', (payload: {
+  text: string;
+  stableText: string;
+  reason: string;
+  incremental: boolean;
+  utteranceComplete: boolean;
+  isWordFinal: boolean;
+  wordIndex?: number;
+  chunk?: boolean;
+}) => {
+  // Caption only — DO NOT color from this
+  if (payload.isWordFinal) {
+    // Slim mid-ayah lock: one word in text, full line in stableText
+    setLastLockedWord(payload.text);
+    setLockedCaption(payload.stableText);
+  }
+  if (payload.utteranceComplete) setLastVerseCaption(payload.stableText);
 });
 ```
 
-**Purpose:** raw finalized sentence. Comparison result comes next.
+**Purpose:**
+- `isWordFinal: true` → one locked word mid-ayah (payload is **slim** — no Quran meta)
+- `utteranceComplete: true` → segment ended; optional Quran fields may appear
 
 ---
 
@@ -93,12 +111,19 @@ type WordEvaluation = {
   spokenWord: string;
   status: number;    // enum number (see below)
   notes: EvaluationNote[];
+  message: string;   // ready-to-show UI string
+  sequence: number;  // monotonic per session — paint / animate in this order
 };
 
 connection.on('WordEvaluationResult', (evaluations: WordEvaluation[]) => {
+  // ONE array per ASR locked word (may include Missing + Correct in one batch)
   applyEvaluations(evaluations);
 });
 ```
+
+> Backend sends **one `WordEvaluationResult` array per locked spoken word**, already sorted by `wordIndex`.  
+> Phrase bursts still produce multiple events (one per lock), each with its own sorted batch.  
+> Prefer `sequence` when animating across bursts so paint order stays real-time.
 
 #### Status numbers (ASP enum)
 
@@ -107,8 +132,8 @@ connection.on('WordEvaluationResult', (evaluations: WordEvaluation[]) => {
 | `0` | Hidden | gray | — |
 | `1` | Correct | **green** | move past this word |
 | `2` | Wrong | **red** | advance to next word |
-| `3` | Missing | gray | — |
-| `4` | Extra | (ignore in v1) | — |
+| `3` | Missing | muted / skipped | advance past |
+| `4` | Extra | optional badge | — |
 
 > If your client somehow receives strings (`"Correct"`), support both number and string.
 
@@ -120,38 +145,35 @@ connection.on('WordEvaluationResult', (evaluations: WordEvaluation[]) => {
 function applyEvaluations(evaluations: WordEvaluation[]) {
   if (!Array.isArray(evaluations) || evaluations.length === 0) return;
 
+  // Already sorted by wordIndex; sequence is monotonic for animation.
   for (const e of evaluations) {
     const i = e.wordIndex;
     if (i < 0 || i >= words.length) continue;
 
-    // 1) Map status
     const statusNum = typeof e.status === 'string'
       ? statusFromName(e.status)
       : e.status;
 
     if (statusNum === 1) {
-      words[i].status = 'correct';      // GREEN
+      words[i].status = 'correct';
     } else if (statusNum === 2) {
-      words[i].status = 'wrong';        // RED
+      words[i].status = 'wrong';
+    } else if (statusNum === 3) {
+      words[i].status = 'missing';
     }
 
-    // 2) Notes = warning icon only (never turn Correct into Wrong)
     words[i].notes = e.notes ?? [];
-
-    // 3) Optional: store for note popup
+    words[i].uiMessage = e.message; // ready-made string for tooltip / toast
     words[i].lastExpected = e.expectedWord;
     words[i].lastSpoken = e.spokenWord;
   }
 
-  // 4) Cursor from LAST evaluation in this batch
   const last = evaluations[evaluations.length - 1];
   const lastStatus = typeof last.status === 'string'
     ? statusFromName(last.status)
     : last.status;
 
-  if (lastStatus === 1 || lastStatus === 2) {
-    // Both Correct and Wrong advance past the word
-    cursor = last.wordIndex + 1;
+  if (lastStatus === 1 || lastStatus === 2 || lastStatus === 3) {    cursor = last.wordIndex + 1;
   }
 
   renderWords();
@@ -192,6 +214,7 @@ If `notes.length > 0`:
 
 - Still green if Correct
 - Warning means pronunciation/tashkeel note exists
+- Soft ASR form matches (e.g. `وإياك` vs `إياك`) stay **green** with note `"Minor form difference"`
 
 On tap/click of ⚠:
 

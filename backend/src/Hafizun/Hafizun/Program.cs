@@ -211,6 +211,11 @@ namespace Hafizun
 			{
 				options.MaximumReceiveMessageSize = 256 * 1024;
 				options.EnableDetailedErrors = builder.Environment.IsDevelopment();
+			})
+			.AddJsonProtocol(jsonOptions =>
+			{
+				jsonOptions.PayloadSerializerOptions.DefaultIgnoreCondition =
+					System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull;
 			});
 
             // Register Identity blocked moved before AddAuthentication

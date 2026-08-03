@@ -13,7 +13,9 @@ When a logged-in user starts a recitation session:
 5. The live `ClientWebSocket` is stored on that session.
 6. When the user ends the session, ASP.NET closes and disposes that socket.
 
-Audio streaming and transcript matching are **not** implemented yet. Only connect + handshake + close.
+> **Status (2026-08):** Live audio streaming + word-by-word comparison **are implemented**.  
+> Canonical contract: [INCREMENTAL_ASR_PROTOCOL.md](./INCREMENTAL_ASR_PROTOCOL.md) (Python ASR **v0.2.54**).  
+> This file remains a handshake deep-dive; ignore outdated “not implemented” notes below if any remain.
 
 ```text
 Client → POST /api/recitation/session/start

@@ -17,6 +17,9 @@ namespace Hafizun.Common.Options
 
 		public int SampleRate { get; set; } = 16000;
 
+		/// <summary>Linear gain sent in Python config (optional).</summary>
+		public double Gain { get; set; } = 1.0;
+
 		public int HandshakeTimeoutSeconds { get; set; } = 15;
 
 		/// <summary>Keepalive ping interval to Python (seconds).</summary>
