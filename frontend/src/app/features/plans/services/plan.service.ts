@@ -16,6 +16,15 @@ export class PlanService {
     return this.api.post<ApiResponse<CreatePlanResponse>>('plans', payload);
   }
 
+  getPlans(): Observable<ApiResponse<any>> {
+    return this.api.get<ApiResponse<any>>('plans');
+  }
+
+  getReviewTasks(planId: string, pageNumber: number = 1, pageSize: number = 10): Observable<ApiResponse<any>> {
+    const params = new HttpParams()
+      .set('pageNumber', pageNumber.toString())
+      .set('pageSize', pageSize.toString());
+    return this.api.get<ApiResponse<any>>(`plans/${planId}/review-tasks`, params);
   editPlan(id: string, payload: CreatePlanRequest): Observable<ApiResponse<GetPlanDetailsResponse>> {
     return this.api.put<ApiResponse<GetPlanDetailsResponse>>(`plans/${id}`, payload);
   }
