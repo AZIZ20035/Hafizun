@@ -14,9 +14,18 @@ using Hafizun.Features.Authentication.Refresh;
 using Hafizun.Features.Authentication.Register;
 using Hafizun.Features.Authentication.ResendConfirmationEmail;
 using Hafizun.Features.Authentication.ResetPassword;
+using Hafizun.Features.FreeRecitation.SessionStore;
+using Hafizun.Features.Plans.PlanReviewTask.Distant;
 using Hafizun.Features.Profile.ChangeProfilePhoto;
 using Hafizun.Features.Profile.ProfileDetails;
 using Hafizun.Features.Profile.ViewProfile;
+using Hafizun.Features.Quran.GetAyahs;
+using Hafizun.Features.Quran.GetJuzSurahs;
+using Hafizun.Features.Quran.GetSurahs;
+using Hafizun.Features.Recitation.Asr;
+using Hafizun.Features.Recitation.Hubs;
+using Hafizun.Features.Recitation.Services;
+using Hafizun.Features.Recitation.Stores;
 using Hafizun.Features.PlanManagement.PlanReviewTask.Distant;
 using Hafizun.Persistence;
 using Hangfire;
@@ -45,6 +54,12 @@ namespace Hafizun
 			// Add services to the container.
 
 			// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+			// Strict numbers so OpenAPI emits type:integer (not integer|string), which breaks Swagger UI required validation.
+			builder.Services.ConfigureHttpJsonOptions(options =>
+			{
+				options.SerializerOptions.NumberHandling =
+					System.Text.Json.Serialization.JsonNumberHandling.Strict;
+			});
 			builder.Services.AddOpenApi();
 
 			// Register DbContext
@@ -56,6 +71,8 @@ namespace Hafizun
 
 			// register the options of emailSettings 
 			builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection(EmailSettings.SectionName));
+			builder.Services.Configure<RecitationAsrOptions>(
+				builder.Configuration.GetSection(RecitationAsrOptions.SectionName));
             builder.Services.AddScoped<IEmailService, SmtpEmailService>();
             builder.Services.AddScoped<IEmailConfirmationService, EmailConfirmationService>();
             builder.Services.AddScoped<ConfirmEmailHandler>();
@@ -112,16 +129,43 @@ namespace Hafizun
 
                     ClockSkew = TimeSpan.Zero
                 };
+
+				// SignalR WebSockets/SSE cannot send Authorization headers; the JS client
+				// puts the JWT in ?access_token=... — read it here for hub auth.
+				option.Events = new JwtBearerEvents
+				{
+					OnMessageReceived = context =>
+					{
+						var accessToken = context.Request.Query["access_token"];
+						var path = context.HttpContext.Request.Path;
+						if (!string.IsNullOrEmpty(accessToken) &&
+						    path.StartsWithSegments("/hubs"))
+						{
+							context.Token = accessToken;
+						}
+
+						return Task.CompletedTask;
+					}
+				};
 			})
 			.AddGoogle(options =>
 			{
-				options.ClientId = Environment.GetEnvironmentVariable("GOOGLE_CLIENT_ID")
-					?? throw new InvalidOperationException("GOOGLE_CLIENT_ID is missing.");
+				//options.ClientId = Environment.GetEnvironmentVariable("GOOGLE_CLIENT_ID")
+				//	?? throw new InvalidOperationException("GOOGLE_CLIENT_ID is missing.");
 
-				options.ClientSecret = Environment.GetEnvironmentVariable("GOOGLE_CLIENT_SECRET")
-					?? throw new InvalidOperationException("GOOGLE_CLIENT_SECRET is missing.");
+				//options.ClientSecret = Environment.GetEnvironmentVariable("GOOGLE_CLIENT_SECRET")
+				//	?? throw new InvalidOperationException("GOOGLE_CLIENT_SECRET is missing.");
 
-				options.CallbackPath = "/signin-google";
+
+                options.ClientId = builder.Configuration["GOOGLE_CLIENT_ID"]
+                     ?? throw new InvalidOperationException("GOOGLE_CLIENT_ID is missing.");
+
+                options.ClientSecret = builder.Configuration["GOOGLE_CLIENT_SECRET"]
+                    ?? throw new InvalidOperationException("GOOGLE_CLIENT_SECRET is missing.");
+
+                options.CallbackPath = "/signin-google";
+
+                options.CallbackPath = "/signin-google";
 			});
 
 			builder.Services.AddMediatR(typeof(Program).Assembly);
@@ -142,6 +186,9 @@ namespace Hafizun
 			builder.Services.AddScoped<EditProfileHandler>();
 			builder.Services.AddScoped<ViewProfileHandler>();
 			builder.Services.AddScoped<ChangeProfilePhotoHandler>();
+			builder.Services.AddScoped<GetSurahsHandler>();
+			builder.Services.AddScoped<GetAyahsHandler>();
+			builder.Services.AddScoped<GetJuzSurahsHandler>();
             builder.Services.AddScoped<IJwtService, JwtService>();
             builder.Services.AddScoped<ITokenHasherService, TokenHasherService>();
 			builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
@@ -149,16 +196,35 @@ namespace Hafizun
             builder.Services.AddScoped<IPasswordResetEmailService, PasswordResetEmailService>();
 			builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 
+            // Recitation feature
+            builder.Services.AddSingleton<IRecitationSessionStore, MemoryRecitationSessionStore>();
+			builder.Services.AddSingleton<IPythonAsrClientFactory, PythonAsrClientFactory>();
+			builder.Services.AddSingleton<IWordComparisonEngine, WordComparisonEngine>();
+            builder.Services.AddSingleton<IRecitationStreamingService, RecitationStreamingService>();
+            builder.Services.AddSingleton<IStreamingConnectionStore, MemoryStreamingConnectionStore>();
+
             // Hosted Services
             builder.Services.AddHostedService<RefreshTokenCleanupService>();
 
             builder.Services.AddAuthorization();
 			builder.Services.AddMemoryCache();
 
-			// Register Identity blocked moved before AddAuthentication
+            // Add SignalR — larger binary audio chunks (JSON base64 inflates size)
+            builder.Services.AddSignalR(options =>
+			{
+				options.MaximumReceiveMessageSize = 256 * 1024;
+				options.EnableDetailedErrors = builder.Environment.IsDevelopment();
+			})
+			.AddJsonProtocol(jsonOptions =>
+			{
+				jsonOptions.PayloadSerializerOptions.DefaultIgnoreCondition =
+					System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull;
+			});
+
+            // Register Identity blocked moved before AddAuthentication
 
             // Add Http Context Accessor
-			builder.Services.AddHttpContextAccessor();
+            builder.Services.AddHttpContextAccessor();
 
             builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
             {
@@ -175,7 +241,8 @@ namespace Hafizun
                 {
                     policy.WithOrigins("http://localhost:4200")
                           .AllowAnyHeader()
-                          .AllowAnyMethod();
+                          .AllowAnyMethod()
+                          .AllowCredentials(); // required for browser SignalR
                 });
             });
 
@@ -258,8 +325,10 @@ namespace Hafizun
 
 			app.MapEndpoints();
 
+            // Map SignalR hubs
+            app.MapHub<RecitationHub>("/hubs/recitation");
 
-			app.Run();
+            app.Run();
 		}
 	}
 }
