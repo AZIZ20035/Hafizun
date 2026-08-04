@@ -1,5 +1,12 @@
-import { Injectable, NgZone } from '@angular/core';
+import { Injectable, NgZone, signal } from '@angular/core';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
+
+/** Target ASR sample rate (strict). */
+const TARGET_SAMPLE_RATE = 16000;
+
+/** ~20 ms chunks at 16 kHz → 320 samples (low delay; stay in 320–640 range). */
+const TARGET_CHUNK_MS = 0.02;
+const TARGET_CHUNK_SAMPLES = Math.round(TARGET_SAMPLE_RATE * TARGET_CHUNK_MS); // 320
 
 @Injectable({
   providedIn: 'root',
@@ -8,19 +15,33 @@ export class RecitationAudioService {
   private mediaStream: MediaStream | null = null;
   private audioContext: AudioContext | null = null;
   private analyser: AnalyserNode | null = null;
-  private processor: ScriptProcessorNode | null = null;
   private source: MediaStreamAudioSourceNode | null = null;
+
+  private workletNode: AudioWorkletNode | null = null;
+  private processor: ScriptProcessorNode | null = null;
+  private fallbackBuffer: Float32Array | null = null;
+  private fallbackWriteIndex = 0;
+
+  /** Actual AudioContext rate (may be 44100/48000 even if we request 16k). */
+  private inputSampleRate = TARGET_SAMPLE_RATE;
 
   private isRecordingSubject = new BehaviorSubject<boolean>(false);
   isRecording$: Observable<boolean> = this.isRecordingSubject.asObservable();
 
-  private volumeLevelSubject = new BehaviorSubject<number>(0); // 0 to 100
+  private volumeLevelSubject = new BehaviorSubject<number>(0);
   volumeLevel$: Observable<number> = this.volumeLevelSubject.asObservable();
 
-  private pcmChunkSubject = new Subject<Int16Array>();
-  pcmChunk$: Observable<Int16Array> = this.pcmChunkSubject.asObservable();
+  /**
+   * Emits mono Float32 samples (~-1…1), already resampled to 16 kHz.
+   * Each chunk ≈ 20 ms (320 samples @ 16 kHz).
+   */
+  private pcmChunkSubject = new Subject<Float32Array>();
+  pcmChunk$: Observable<Float32Array> = this.pcmChunkSubject.asObservable();
+
+  readonly chunkCount = signal(0);
 
   private animationFrameId: number | null = null;
+  private workletRegistered = false;
 
   constructor(private ngZone: NgZone) {}
 
@@ -38,33 +59,36 @@ export class RecitationAudioService {
     if (this.isRecordingSubject.value) return true;
 
     try {
+      this.chunkCount.set(0);
+
       this.mediaStream = await navigator.mediaDevices.getUserMedia({
         audio: {
           echoCancellation: true,
           noiseSuppression: true,
           autoGainControl: true,
-          sampleRate: 16000,
+          channelCount: 1,
+          sampleRate: TARGET_SAMPLE_RATE,
         },
       });
 
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      this.audioContext = new AudioCtx({ sampleRate: 16000 });
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      // Request 16 kHz; browsers may still open at 44.1/48 kHz — we resample if so.
+      this.audioContext = new AudioCtx({ sampleRate: TARGET_SAMPLE_RATE });
+      this.inputSampleRate = this.audioContext.sampleRate || TARGET_SAMPLE_RATE;
+
       this.analyser = this.audioContext.createAnalyser();
       this.analyser.fftSize = 256;
 
       this.source = this.audioContext.createMediaStreamSource(this.mediaStream);
       this.source.connect(this.analyser);
 
-      this.processor = this.audioContext.createScriptProcessor(4096, 1, 1);
-      this.source.connect(this.processor);
-      this.processor.connect(this.audioContext.destination);
-
-      this.processor.onaudioprocess = (e) => {
-        if (!this.isRecordingSubject.value) return;
-        const inputData = e.inputBuffer.getChannelData(0);
-        const pcm16 = this.convertFloat32ToInt16(inputData);
-        this.pcmChunkSubject.next(pcm16);
-      };
+      if (typeof this.audioContext.audioWorklet !== 'undefined') {
+        await this.setupWorkletPipeline();
+      } else {
+        this.setupFallbackPipeline();
+      }
 
       this.isRecordingSubject.next(true);
       this.startVolumeMonitoring();
@@ -85,10 +109,18 @@ export class RecitationAudioService {
       this.animationFrameId = null;
     }
 
+    if (this.workletNode) {
+      this.workletNode.port.postMessage('stop');
+      this.workletNode.disconnect();
+      this.workletNode = null;
+    }
+
     if (this.processor) {
       this.processor.disconnect();
       this.processor = null;
     }
+    this.fallbackBuffer = null;
+    this.fallbackWriteIndex = 0;
 
     if (this.source) {
       this.source.disconnect();
@@ -108,7 +140,115 @@ export class RecitationAudioService {
     if (this.audioContext && this.audioContext.state !== 'closed') {
       this.audioContext.close();
       this.audioContext = null;
+      this.workletRegistered = false;
     }
+  }
+
+  // ─── AudioWorklet Pipeline ────────────────────────────────────────────
+
+  private async setupWorkletPipeline(): Promise<void> {
+    if (!this.audioContext || !this.source) return;
+
+    // Accumulate ~40 ms at the *actual* context rate, then resample to 16 kHz
+    const inputChunkSamples = Math.max(
+      128,
+      Math.round(TARGET_CHUNK_MS * this.inputSampleRate),
+    );
+
+    if (!this.workletRegistered) {
+      await this.audioContext.audioWorklet.addModule('pcm-chunk-worklet.js');
+      this.workletRegistered = true;
+    }
+
+    this.workletNode = new AudioWorkletNode(this.audioContext, 'pcm-chunk-processor', {
+      processorOptions: { chunkSize: inputChunkSamples },
+    });
+
+    this.workletNode.port.onmessage = (event: MessageEvent<Float32Array>) => {
+      if (!this.isRecordingSubject.value) return;
+      const at16k = this.resampleTo16k(event.data, this.inputSampleRate);
+      this.emitChunk(at16k);
+    };
+
+    this.source.connect(this.workletNode);
+    this.workletNode.connect(this.audioContext.destination);
+  }
+
+  // ─── ScriptProcessor fallback ─────────────────────────────────────────
+
+  private setupFallbackPipeline(): void {
+    if (!this.audioContext || !this.source) return;
+
+    const inputChunkSamples = Math.max(
+      128,
+      Math.round(TARGET_CHUNK_MS * this.inputSampleRate),
+    );
+
+    this.processor = this.audioContext.createScriptProcessor(4096, 1, 1);
+    this.fallbackBuffer = new Float32Array(inputChunkSamples);
+    this.fallbackWriteIndex = 0;
+
+    this.source.connect(this.processor);
+    this.processor.connect(this.audioContext.destination);
+
+    this.processor.onaudioprocess = (e) => {
+      if (!this.isRecordingSubject.value || !this.fallbackBuffer) return;
+
+      const inputData = e.inputBuffer.getChannelData(0);
+      let readIndex = 0;
+
+      while (readIndex < inputData.length) {
+        const remaining = inputChunkSamples - this.fallbackWriteIndex;
+        const available = inputData.length - readIndex;
+        const toCopy = Math.min(remaining, available);
+
+        this.fallbackBuffer.set(
+          inputData.subarray(readIndex, readIndex + toCopy),
+          this.fallbackWriteIndex,
+        );
+
+        this.fallbackWriteIndex += toCopy;
+        readIndex += toCopy;
+
+        if (this.fallbackWriteIndex >= inputChunkSamples) {
+          const raw = this.fallbackBuffer.slice(0);
+          const at16k = this.resampleTo16k(raw, this.inputSampleRate);
+          this.emitChunk(at16k);
+          this.fallbackWriteIndex = 0;
+        }
+      }
+    };
+  }
+
+  private emitChunk(samples: Float32Array): void {
+    if (!samples.length) return;
+    this.pcmChunkSubject.next(samples);
+    this.chunkCount.update((c) => c + 1);
+  }
+
+  /**
+   * Linear resample to 16 kHz mono Float32 in ~-1…1.
+   * No-op copy when already at 16 kHz.
+   */
+  private resampleTo16k(input: Float32Array, inputRate: number): Float32Array {
+    if (!input.length) return new Float32Array(0);
+    if (Math.abs(inputRate - TARGET_SAMPLE_RATE) < 1) {
+      return input.slice(0);
+    }
+
+    const outLen = Math.max(1, Math.round((input.length * TARGET_SAMPLE_RATE) / inputRate));
+    const out = new Float32Array(outLen);
+    const ratio = inputRate / TARGET_SAMPLE_RATE;
+
+    for (let i = 0; i < outLen; i++) {
+      const srcPos = i * ratio;
+      const i0 = Math.min(Math.floor(srcPos), input.length - 1);
+      const i1 = Math.min(i0 + 1, input.length - 1);
+      const t = srcPos - i0;
+      out[i] = input[i0] * (1 - t) + input[i1] * t;
+    }
+
+    return out;
   }
 
   private startVolumeMonitoring(): void {
@@ -133,15 +273,5 @@ export class RecitationAudioService {
     };
 
     updateVolume();
-  }
-
-  private convertFloat32ToInt16(buffer: Float32Array): Int16Array {
-    const l = buffer.length;
-    const buf = new Int16Array(l);
-    for (let i = 0; i < l; i++) {
-      const s = Math.max(-1, Math.min(1, buffer[i]));
-      buf[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
-    }
-    return buf;
   }
 }

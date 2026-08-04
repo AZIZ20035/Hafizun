@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, Router, ActivatedRoute } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -29,7 +29,11 @@ export class LoginComponent implements OnInit {
 
   showPassword = signal<boolean>(false);
   isLoading = signal<boolean>(false);
+  isGoogleLoading = signal<boolean>(false);
   errorMessage = signal<string>('');
+
+  /** Either auth action in progress — disables both buttons. */
+  readonly isBusy = computed(() => this.isLoading() || this.isGoogleLoading());
 
   loginForm: FormGroup = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
@@ -67,12 +71,12 @@ export class LoginComponent implements OnInit {
   }
 
   private processGoogleCallback(code: string): void {
-    this.isLoading.set(true);
+    this.isGoogleLoading.set(true);
     this.errorMessage.set('');
 
     this.authService.exchangeGoogleCode(code).subscribe({
       next: (res: LoginResponse) => {
-        this.isLoading.set(false);
+        this.isGoogleLoading.set(false);
         if (res && (res.isSuccess === false || res.success === false)) {
           const errCodeNum = Number(res.errorCode);
           if (errCodeNum === ErrorCode.InternalServerError) {
@@ -95,7 +99,7 @@ export class LoginComponent implements OnInit {
         this.router.navigateByUrl(this.resolvePostAuthUrl(returnUrl));
       },
       error: (err: HttpErrorResponse) => {
-        this.isLoading.set(false);
+        this.isGoogleLoading.set(false);
         const status = err.status;
         const code = Number(err.error?.errorCode);
         if (status === 500 || code === ErrorCode.InternalServerError) {
@@ -175,6 +179,7 @@ export class LoginComponent implements OnInit {
   }
 
   onSubmit(): void {
+    if (this.isBusy()) return;
     if (this.loginForm.invalid) {
       this.loginForm.markAllAsTouched();
       return;
@@ -285,8 +290,10 @@ export class LoginComponent implements OnInit {
   }
 
   onGoogleLogin(): void {
-    window.location.href =
-      'https://localhost:5001/api/google/login';
+    if (this.isBusy()) return;
+    this.isGoogleLoading.set(true);
+    this.errorMessage.set('');
+    window.location.href = 'https://localhost:5001/api/google/login';
   }
 
   isFieldInvalid(fieldName: string): boolean {

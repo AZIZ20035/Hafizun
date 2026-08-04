@@ -38,6 +38,88 @@ textarea,
   direction: rtl;
 }
 
+@font-face {
+  font-family: 'KFGQPC Uthman Taha Naskh';
+  src: url('https://cdn.jsdelivr.net/gh/alif-type/quran-fonts/fonts/KFGQPC-Uthman-Taha-Naskh/KFGQPCUthmanTahaNaskh.woff2') format('woff2');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* QPC / Uthmanic Hafs — Unicode-friendly mushaf face for ayah display.
+   Prefer Ver18 (quran.com) for correct Arabic joining with standard Unicode text.
+   Do NOT set font-feature-settings: it replaces defaults and breaks init/medi/fina. */
+@font-face {
+  font-family: 'qpc-hafs';
+  src:
+    url('/assets/fonts/UthmanicHafs1Ver18.woff2') format('woff2'),
+    url('/assets/fonts/UthmanicHafs_V22.ttf') format('truetype'),
+    url('https://static-cdn.tarteel.ai/qul/fonts/UthmanicHafs_V22.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+.font-quran-uthmanic,
+.font-qpc-hafs,
+.font-quran-uthmanic *,
+.font-qpc-hafs * {
+  font-family: 'qpc-hafs', 'KFGQPC Uthman Taha Naskh', 'Amiri', serif !important;
+  font-weight: 400 !important;
+  font-style: normal !important;
+  font-synthesis: none;
+  direction: rtl;
+  letter-spacing: 0 !important;
+  word-spacing: normal !important;
+  font-kerning: normal;
+  font-variant-ligatures: normal;
+  font-feature-settings: normal;
+  -webkit-font-smoothing: auto;
+  text-rendering: optimizeLegibility;
+}
+
+/* Explicit focus override for search field to remove browser default black outline */
+#surah-search-field:focus,
+#surah-search-field:focus-visible {
+  outline: none !important;
+  border-color: #cfa83c !important;
+  box-shadow: 0 0 0 4px rgba(207, 168, 60, 0.25) !important;
+}
+
+/* Gold tint filter for Islamic geometric pattern */
+.gold-tint-filter {
+  filter: invert(72%) sepia(54%) saturate(718%) hue-rotate(5deg) brightness(92%) contrast(88%) !important;
+}
+
+.animate-spin-slow {
+  animation: spin 30s linear infinite;
+}
+
+/* Quran Common (Juz Names) & Surah Names V2 Fonts */
+@font-face {
+  font-family: 'common/quran-common';
+  src: url('https://static-cdn.tarteel.ai/qul/fonts/common/quran-common.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'surah-name-v2-icon';
+  src: url('https://static-cdn.tarteel.ai/qul/fonts/surah-names/v2/surah-name-v2.ttf') format('truetype');
+  font-display: swap;
+}
+
+.font-surah-icon {
+  font-family: 'surah-name-v2-icon', sans-serif !important;
+  direction: ltr;
+  display: inline-block;
+}
+
+.font-juz-icon {
+  font-family: 'common/quran-common', sans-serif !important;
+  direction: ltr;
+  display: inline-block;
+}
+
 /* ==========================================================================
    Hifz AI Shared Theme variables (Light & Dark layout)
    ========================================================================== */
@@ -66,23 +148,37 @@ textarea,
 }
 
 [data-theme="dark"] {
-  --bg-body: radial-gradient(ellipse 120% 80% at 50% -10%, #15151a 0%, #070708 55%);
-  --bg-card: linear-gradient(180deg, rgba(24, 24, 28, 0.92) 0%, rgba(17, 17, 19, 0.96) 100%);
+  --bg-body: #0d0d0d;
+  --bg-card: linear-gradient(180deg, rgba(22, 22, 22, 0.96) 0%, rgba(13, 13, 13, 0.98) 100%);
   --bg-stat: rgba(255, 255, 255, 0.03);
-  --bg-sidebar: rgba(17, 17, 19, 0.75);
-  --bg-header: rgba(17, 17, 19, 0.82);
-  --bg-nav: rgba(17, 17, 19, 0.92);
-  --text-primary: #f4f4f5;
-  --text-secondary: rgba(244, 244, 245, 0.72);
-  --text-muted: rgba(244, 244, 245, 0.45);
-  --border: rgba(207, 168, 60, 0.12);
-  --border-strong: rgba(207, 168, 60, 0.20);
-  --pattern-opacity: 0.18;
+  --bg-sidebar: rgba(13, 13, 13, 0.88);
+  --bg-header: rgba(13, 13, 13, 0.9);
+  --bg-nav: rgba(13, 13, 13, 0.94);
+  --text-primary: #faf9f5;
+  --text-secondary: rgba(250, 249, 245, 0.72);
+  --text-muted: rgba(250, 249, 245, 0.45);
+  --border: rgba(207, 168, 60, 0.14);
+  --border-strong: rgba(207, 168, 60, 0.22);
+  --pattern-opacity: 0.04;
   --kiswah: #0d0d0d;
   --gold: #cfa83c;
   --gold-light: #f3e5ab;
   --sidebar-width-collapsed: 84px;
   --sidebar-width-expanded: 220px;
+
+  /* DaisyUI 4 uses OKLCH components — keep black, never navy #1d232a */
+  --b1: 15.9066% 0 0;
+  --b2: 19.1251% 0 0;
+  --b3: 21.7787% 0 0;
+  --bc: 98.1775% 0.005392 95.098555;
+  --n: 21.7787% 0 0;
+  --nc: 98.1775% 0.005392 95.098555;
+  --fallback-b1: #0d0d0d;
+  --fallback-b2: #141414;
+  --fallback-b3: #1a1a1a;
+  --fallback-bc: #faf9f5;
+  --fallback-n: #1a1a1a;
+  --fallback-nc: #faf9f5;
 }
 
 /* Sidebar width lives only on <html> so theme scopes cannot override expand/collapse */
@@ -101,11 +197,17 @@ body {
   transition: background 0.35s ease, color 0.35s ease;
 }
 
+html[data-theme="dark"],
+html[data-theme="dark"] body {
+  background-color: #0d0d0d !important;
+}
+
 .mesh-bg {
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
+  overflow: hidden;
   background-color: #faf9f5;
   background-image:
     radial-gradient(at 15% 15%, rgba(207, 168, 60, 0.18) 0, transparent 55%),
@@ -113,11 +215,42 @@ body {
     radial-gradient(at 50% 60%, rgba(243, 229, 171, 0.25) 0, transparent 70%);
 }
 
-[data-theme="dark"] .mesh-bg {
-  background-color: #0d0d0d;
+[data-theme="dark"] .mesh-bg,
+.mesh-bg[data-theme="dark"] {
+  background-color: #0d0d0d !important;
   background-image:
-    radial-gradient(at 0% 0%, rgba(207, 168, 60, 0.1) 0, transparent 50%),
-    radial-gradient(at 100% 100%, rgba(207, 168, 60, 0.06) 0, transparent 50%);
+    radial-gradient(ellipse 60% 45% at 10% 0%, rgba(207, 168, 60, 0.1) 0%, transparent 58%),
+    radial-gradient(ellipse 55% 42% at 95% 100%, rgba(170, 124, 17, 0.08) 0%, transparent 55%),
+    radial-gradient(ellipse 70% 55% at 50% 45%, rgba(207, 168, 60, 0.04) 0%, transparent 65%) !important;
+}
+
+/* Soft gold Islamic graphic baked into the SAME page background */
+[data-theme="dark"] .mesh-bg::after,
+.mesh-bg[data-theme="dark"]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: #cfa83c;
+  opacity: 0.04;
+  -webkit-mask-image: url('/assets/images/islamic-geometric-pattern.png');
+  mask-image: url('/assets/images/islamic-geometric-pattern.png');
+  -webkit-mask-size: 480px 480px;
+  mask-size: 480px 480px;
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+  -webkit-mask-position: center top;
+  mask-position: center top;
+}
+
+@media (min-width: 768px) {
+  [data-theme="dark"] .mesh-bg::after,
+  .mesh-bg[data-theme="dark"]::after {
+    opacity: 0.04;
+    -webkit-mask-size: 560px 560px;
+    mask-size: 560px 560px;
+  }
 }
 
 .theme-text {
@@ -143,6 +276,18 @@ body {
 
   100% {
     background-position: 120px 120px;
+  }
+}
+
+@keyframes pan-islamic-mask {
+  0% {
+    -webkit-mask-position: 0 0;
+    mask-position: 0 0;
+  }
+
+  100% {
+    -webkit-mask-position: 480px 480px;
+    mask-position: 480px 480px;
   }
 }
 
@@ -172,9 +317,27 @@ body {
   animation: pan-islamic 60s linear infinite;
 }
 
-[data-theme="dark"] .bg-islamic-pattern {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23cfa83c' stroke-width='1.2' stroke-opacity='0.45'%3E%3Crect x='30' y='30' width='60' height='60'/%3E%3Crect x='30' y='30' width='60' height='60' transform='rotate(45 60 60)'/%3E%3Crect x='-30' y='-30' width='60' height='60'/%3E%3Crect x='-30' y='-30' width='60' height='60' transform='rotate(45 0 0)'/%3E%3Crect x='90' y='-30' width='60' height='60'/%3E%3Crect x='90' y='-30' width='60' height='60' transform='rotate(45 120 0)'/%3E%3Crect x='-30' y='90' width='60' height='60'/%3E%3Crect x='-30' y='90' width='60' height='60' transform='rotate(45 0 120)'/%3E%3Crect x='90' y='90' width='60' height='60'/%3E%3Crect x='90' y='90' width='60' height='60' transform='rotate(45 120 120)'/%3E%3C/g%3E%3C/svg%3E");
-  animation-duration: 80s;
+/*
+  Dark: pattern lives on .mesh-bg::after (same background).
+  Keep this layer off so it does not double-paint.
+*/
+html[data-theme="dark"] .bg-islamic-pattern,
+[data-theme="dark"] .bg-islamic-pattern,
+.bg-islamic-pattern[data-theme="dark"] {
+  opacity: 0 !important;
+  background-image: none !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  animation: none !important;
+  filter: none !important;
+}
+
+@media (min-width: 768px) {
+  html[data-theme="dark"] .bg-islamic-pattern,
+  [data-theme="dark"] .bg-islamic-pattern,
+  .bg-islamic-pattern[data-theme="dark"] {
+    opacity: 0 !important;
+  }
 }
 
 .glow-top {
@@ -189,6 +352,16 @@ body {
   filter: blur(100px);
   pointer-events: none;
   z-index: 0;
+}
+
+[data-theme="dark"] .glow-top,
+.glow-top[data-theme="dark"] {
+  display: block;
+  width: min(720px, 100vw);
+  height: 420px;
+  background: rgba(207, 168, 60, 0.07);
+  filter: blur(120px);
+  opacity: 0.85;
 }
 
 /* ==========================================================================
@@ -216,6 +389,35 @@ body {
   min-width: 0;
   width: 100%;
   box-sizing: border-box;
+}
+
+/* Elevate layout shell & main view above header & sidebar when any modal overlay is active */
+body.modal-open .app-header,
+.app-shell:has(.fixed) .app-header {
+  z-index: 1 !important;
+}
+
+body.modal-open .app-sidebar,
+body.modal-open app-sidebar,
+.dashboard-frame:has(.fixed) .app-sidebar,
+.dashboard-frame:has(.fixed) app-sidebar {
+  z-index: 1 !important;
+}
+
+body.modal-open .dashboard-frame,
+.dashboard-frame:has(.fixed) {
+  z-index: 99999 !important;
+}
+
+body.modal-open .app-shell,
+.app-shell:has(.fixed) {
+  z-index: 99999 !important;
+}
+
+body.modal-open .app-main,
+.app-main:has(.fixed) {
+  position: relative !important;
+  z-index: 999999 !important;
 }
 
 /* Sidebar host: hidden on phones, push column on desktop */
@@ -686,6 +888,14 @@ body.tour-active .tour-target-active {
   box-shadow: 0 4px 14px rgba(207, 168, 60, 0.32);
   border: 2.5px solid rgba(255, 255, 255, 0.75);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.header-avatar-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
 }
 
 @media (min-width: 768px) {
@@ -1376,6 +1586,20 @@ body.tour-active .tour-target-active {
   transform: translateY(0);
 }
 
+.auth-google-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.auth-google-btn:disabled:hover {
+  border-color: rgba(207, 168, 60, 0.25);
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  transform: none;
+}
+
 [data-theme="dark"] .auth-google-btn {
   background: rgba(255, 255, 255, 0.05);
   border-color: rgba(207, 168, 60, 0.22);
@@ -1386,6 +1610,12 @@ body.tour-active .tour-target-active {
   background: rgba(207, 168, 60, 0.14);
   border-color: #f3e5ab;
   box-shadow: 0 6px 20px rgba(207, 168, 60, 0.22);
+}
+
+[data-theme="dark"] .auth-google-btn:disabled:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(207, 168, 60, 0.22);
+  box-shadow: none;
 }
 
 .auth-google-icon {
@@ -1978,4 +2208,33 @@ app-previous-memorization {
   flex: 1;
   min-height: 0;
   height: 100%;
+}
+
+/* ==========================================================================
+   FINAL: kill DaisyUI navy (#1d232a → Kiswah #0d0d0d)
+   Shell must stay TRANSPARENT so .mesh-bg pattern shows through.
+   ========================================================================== */
+html[data-theme='dark'],
+html[data-theme='dark'] body {
+  background-color: #0d0d0d !important;
+}
+
+html[data-theme='dark'] .mesh-bg {
+  background-color: #0d0d0d !important;
+}
+
+html[data-theme='dark'] .dashboard-frame,
+html[data-theme='dark'] .app-shell,
+html[data-theme='dark'] .app-main {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+html[data-theme='dark'] {
+  --fallback-b1: #0d0d0d !important;
+  --fallback-b2: #141414 !important;
+  --fallback-b3: #1a1a1a !important;
+  --b1: 15.9066% 0 0 !important;
+  --b2: 19.1251% 0 0 !important;
+  --b3: 21.7787% 0 0 !important;
 }

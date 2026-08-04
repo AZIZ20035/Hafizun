@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { ApiService } from '@core/http/api.service';
 import { Observable } from 'rxjs';
 import { CreatePlanRequest, CreatePlanResponse } from '../models/plan-wizard.models';
+import { PlanSummary, GetPlanDetailsResponse, PagedPlansResponse, DeletePlanResponse } from '../models/plan.models';
 import { ApiResponse } from '@shared/models/api-response.model';
 import { HttpParams } from '@angular/common/http';
 
@@ -24,5 +25,52 @@ export class PlanService {
       .set('pageNumber', pageNumber.toString())
       .set('pageSize', pageSize.toString());
     return this.api.get<ApiResponse<any>>(`plans/${planId}/review-tasks`, params);
+  editPlan(id: string, payload: CreatePlanRequest): Observable<ApiResponse<GetPlanDetailsResponse>> {
+    return this.api.put<ApiResponse<GetPlanDetailsResponse>>(`plans/${id}`, payload);
+  }
+
+  getAllPlans(params?: {
+    search?: string;
+    status?: string;
+    remainingWeeksFilter?: string;
+    sortBy?: string;
+    sortDirection?: string;
+    page?: number;
+    pageSize?: number;
+  }): Observable<ApiResponse<PagedPlansResponse>> {
+    let httpParams = new HttpParams();
+    if (params) {
+      if (params.search) {
+        httpParams = httpParams.set('search', params.search);
+      }
+      if (params.status !== undefined && params.status !== '') {
+        httpParams = httpParams.set('status', params.status);
+      }
+      if (params.remainingWeeksFilter) {
+        httpParams = httpParams.set('remainingWeeksFilter', params.remainingWeeksFilter);
+      }
+      if (params.sortBy) {
+        httpParams = httpParams.set('sortBy', params.sortBy);
+      }
+      if (params.sortDirection) {
+        httpParams = httpParams.set('sortDirection', params.sortDirection);
+      }
+      if (params.page) {
+        httpParams = httpParams.set('page', params.page.toString());
+      }
+      if (params.pageSize) {
+        httpParams = httpParams.set('pageSize', params.pageSize.toString());
+      }
+    }
+    return this.api.get<ApiResponse<PagedPlansResponse>>('plans', httpParams);
+  }
+
+  getPlanById(id: string): Observable<ApiResponse<GetPlanDetailsResponse>> {
+    return this.api.get<ApiResponse<GetPlanDetailsResponse>>(`plans/${id}`);
+  }
+
+  deletePlan(id: string): Observable<ApiResponse<DeletePlanResponse>> {
+    return this.api.delete<ApiResponse<DeletePlanResponse>>(`plans/${id}`);
   }
 }
+

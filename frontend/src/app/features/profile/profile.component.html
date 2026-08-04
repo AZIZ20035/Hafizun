@@ -40,10 +40,13 @@
           <div class="hero-avatar-ring">
             <div class="hero-avatar-inner relative overflow-hidden">
               <img *ngIf="profileService.userProfile().avatarUrl" [src]="profileService.userProfile().avatarUrl"
-                [alt]="profileService.userProfile().fullName"
-                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-              <span *ngIf="!profileService.userProfile().avatarUrl" class="font-extrabold text-2xl text-gold-400">
-                {{ profileService.userProfile().initials }}
+                alt=""
+                class="profile-avatar-img w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                referrerpolicy="no-referrer"
+                decoding="async"
+                (error)="profileService.clearBrokenAvatar()" />
+              <span *ngIf="!profileService.userProfile().avatarUrl" class="profile-avatar-initials">
+                {{ profileService.userProfile().initials || '؟' }}
               </span>
 
               <!-- Hover Text Overlay -->

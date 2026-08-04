@@ -1,260 +1,785 @@
-<div class="min-h-screen p-4 md:p-8 max-w-3xl mx-auto space-y-6 select-none">
-  
-  <!-- Header -->
-  <div class="text-center space-y-2">
-    <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gold-500/10 text-gold-600 dark:text-gold-400 border border-gold-500/20 mb-1">
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
-        <path d="M6.5 2v17.5"/>
-      </svg>
-    </div>
-    <h1 class="text-2xl md:text-3xl font-extrabold theme-text">إعداد جلسة التسميع والتحفيظ</h1>
-    <p class="text-xs md:text-sm theme-text-muted">حدد السورة، نمط التسميع، ونطاق الآيات للبدء في التلاوة بالذكاء الاصطناعي</p>
+<div class="session-setup-page min-h-screen w-full px-4 sm:px-6 md:px-8 py-6 space-y-6 select-none">
+  <div class="session-setup-atmosphere" aria-hidden="true">
+    <div class="session-setup-glow"></div>
   </div>
 
-  <!-- Single Unified Card Container -->
-  <div class="glass-panel rounded-3xl p-6 md:p-8 space-y-8 shadow-2xl">
-    
-    <!-- ── Step 1: Surah Selection ── -->
-    <div class="space-y-4">
-      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-gray-200 dark:border-white/10 pb-3">
-        <h2 class="text-base font-bold theme-text flex items-center gap-2">
-          <span class="w-6 h-6 rounded-lg bg-gold-500 text-black text-xs font-bold flex items-center justify-center">١</span>
-          اختيار السورة الكريمة
-        </h2>
-        <span class="text-xs font-semibold px-3 py-1 rounded-full bg-gold-500/10 text-gold-600 dark:text-gold-400 border border-gold-500/20">
-          السورة المختارة: <strong class="text-gold-700 dark:text-gold-300 font-extrabold">سورة {{ getSelectedSurah()?.nameArabic }} ({{ getSelectedSurah()?.totalAyahs }} آية)</strong>
-        </span>
-      </div>
+  <!-- Hero — Islamic graphic as a single side watermark -->
+  <div class="session-setup-hero">
+    <div class="session-setup-hero-glow session-setup-hero-glow--a" aria-hidden="true"></div>
+    <div class="session-setup-hero-glow session-setup-hero-glow--b" aria-hidden="true"></div>
+    <img
+      src="assets/images/islamic-geometric-pattern.png"
+      alt=""
+      aria-hidden="true"
+      class="session-setup-hero-pattern gold-tint-filter"
+    />
 
-      <!-- Surah Select Dropdown & Search Bar -->
-      <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
-        <!-- Direct Select Dropdown -->
-        <div class="sm:col-span-6">
-          <label class="block text-xs font-semibold theme-text-muted mb-1">اختر من القائمة</label>
-          <select
-            [ngModel]="selectedSurahId"
-            (ngModelChange)="onSurahSelect($event)"
-            class="w-full theme-input rounded-xl py-2.5 px-3 text-xs sm:text-sm font-bold focus:outline-none focus:border-gold-500"
-          >
-            <option *ngFor="let s of surahs" [value]="s.id">
-              {{ s.id }}. سورة {{ s.nameArabic }} ({{ s.totalAyahs }} آية)
-            </option>
-          </select>
+    <div class="relative z-10 flex flex-col lg:flex-row items-center justify-between gap-8">
+      <div class="space-y-4 max-w-4xl text-right">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gold/15 border border-gold/30 text-gold-700 dark:text-gold-300 text-xs font-black shadow-sm">
+          <span class="text-gold">✦</span>
+          <span>منصة حافظون • التلاوة والتسميع الذكي</span>
         </div>
 
-        <!-- Search Box -->
-        <div class="sm:col-span-6">
-          <label class="block text-xs font-semibold theme-text-muted mb-1">تصفية بالاسم أو الرقم</label>
-          <div class="relative">
-            <input
-              type="text"
-              [(ngModel)]="searchQuery"
-              (ngModelChange)="onSearchChange()"
-              placeholder="ابحث باسم السورة..."
-              class="w-full theme-input rounded-xl py-2.5 px-9 text-xs sm:text-sm placeholder:theme-text-muted focus:outline-none focus:border-gold-500"
-            />
-            <svg class="absolute right-3 top-3 theme-text-muted" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <h1 class="text-2xl sm:text-4xl md:text-5xl font-black theme-text tracking-tight leading-normal">
+          <span>تلاوة وتسميع ميسّر مع</span>
+          <span class="block mt-1 sm:mt-2 py-1.5 leading-normal bg-gradient-to-l from-gold-600 via-amber-500 to-gold dark:from-gold-300 dark:via-amber-300 dark:to-gold bg-clip-text text-transparent drop-shadow-sm font-black">
+            التقييم اللحظي الذكي
+          </span>
+        </h1>
+
+        <p class="text-xs sm:text-base theme-text-muted leading-relaxed font-semibold max-w-2xl">
+          اختر أي سورة كريمة أو جزء كامل وابدأ الجلسة مباشرة. تدرب على التلاوة، راجع حفظك بالغيب، واحصل على تقييم فوري لدقة الآيات وحسن الأداء.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="space-y-4">
+    <div class="session-setup-toolbar">
+      
+      <!-- Segmented Tab Selector (Surahs vs Juz) -->
+      <div class="flex items-center p-1 bg-black/5 dark:bg-white/5 rounded-xl border border-gold/10 shrink-0">
+        <button
+          type="button"
+          (click)="setActiveTab('surah')"
+          [ngClass]="{
+            'bg-gold text-[#0d0d0d] font-black shadow-md': activeTab === 'surah',
+            'theme-text-muted hover:theme-text font-bold': activeTab !== 'surah'
+          }"
+          class="px-5 py-2.5 rounded-lg text-xs md:text-sm transition-all duration-150 cursor-pointer flex items-center gap-2"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+          </svg>
+          <span>قائمة السور (١١٤)</span>
+        </button>
+
+        <button
+          type="button"
+          (click)="setActiveTab('juz')"
+          [ngClass]="{
+            'bg-gold text-[#0d0d0d] font-black shadow-md': activeTab === 'juz',
+            'theme-text-muted hover:theme-text font-bold': activeTab !== 'juz'
+          }"
+          class="px-5 py-2.5 rounded-lg text-xs md:text-sm transition-all duration-150 cursor-pointer flex items-center gap-2"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+          </svg>
+          <span>الأجزاء الكريمة (٣٠)</span>
+        </button>
+      </div>
+
+
+
+      <!-- Search Field -->
+      <div class="relative flex-grow max-w-lg">
+        <div class="relative flex items-center">
+          <input
+            id="surah-search-field"
+            type="text"
+            [(ngModel)]="searchQuery"
+            (ngModelChange)="onSearchChange()"
+            [placeholder]="activeTab === 'surah' ? 'ابحث باسم السورة أو رقمها (البقرة، الكهف)...' : 'ابحث برقم الجزء (الجزء الأول، ١٥)...'"
+            class="session-setup-search w-full py-3 pr-11 pl-11 rounded-2xl border-2 border-gold/30 hover:border-gold/60 theme-text font-bold text-xs sm:text-sm focus:border-gold focus:ring-4 focus:ring-gold/20 outline-none focus:outline-none focus-visible:outline-none transition-all duration-200 shadow-sm placeholder:theme-text-muted"
+          />
+          <!-- Search Icon (Right side RTL) -->
+          <span class="absolute right-3.5 text-gold pointer-events-none flex items-center justify-center">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="11" cy="11" r="8"/>
-              <path d="m21 21-4.3-4.3"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+          </span>
+          <!-- Clear Query Button (Left side RTL) -->
+          <button
+            *ngIf="searchQuery.length > 0"
+            type="button"
+            (click)="searchQuery = ''; onSearchChange()"
+            class="absolute left-3 p-1 rounded-lg text-gold/60 hover:text-gold hover:bg-gold/10 cursor-pointer transition-colors"
+            aria-label="مسح البحث"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════
+       3. SURAHS GRID VIEW (HIGH-PERFORMANCE FULL-WIDTH GRID)
+       ══════════════════════════════════════════════════════════════════════════ -->
+  <div *ngIf="activeTab === 'surah'" class="space-y-4">
+    <div *ngIf="filteredSurahs.length === 0" class="session-setup-panel text-center py-12">
+      <p class="text-base font-bold theme-text-muted">لم نجد أي سورة مطابقة لـ "{{ searchQuery }}"</p>
+      <button type="button" (click)="searchQuery = ''; onSearchChange()" class="mt-3 text-xs font-black text-gold hover:underline">
+        إلغاء التصفية ورؤية جميع السور
+      </button>
+    </div>
+
+    <!-- Responsive Full-Width Grid (Up to 6 columns on XL screens) -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
+      <div
+        *ngFor="let surah of filteredSurahs; trackBy: trackBySurah"
+        (click)="openConfigModal(surah)"
+        class="session-setup-card group"
+      >
+        <div class="flex items-center justify-end w-full">
+          <div class="relative w-8 h-8 flex items-center justify-center shrink-0">
+            <div class="absolute inset-0 border border-gold/40 bg-gold/5 rotate-45 rounded-md group-hover:border-gold transition-colors shadow-sm"></div>
+            <span class="relative z-10 font-extrabold text-[11px] text-gold-700 dark:text-gold-300">
+              {{ toArabicDigits(surah.id) }}
+            </span>
+          </div>
+        </div>
+
+        <div class="my-auto text-center flex flex-col items-center justify-center py-2 min-h-[4.5rem]">
+          <span
+            *ngIf="!calligraphyFontsReady"
+            class="inline-block h-10 w-28 sm:h-12 sm:w-36 rounded-xl bg-gold/15 animate-pulse"
+            aria-hidden="true"
+          ></span>
+          <span
+            *ngIf="calligraphyFontsReady && useCalligraphyGlyphs"
+            class="font-surah-icon text-5xl sm:text-6xl md:text-7xl text-gold-600 dark:text-gold-400 group-hover:scale-110 transition-transform duration-200 leading-none"
+          >
+            {{ getSurahIconGlyph(surah.id) }}
+          </span>
+          <span
+            *ngIf="calligraphyFontsReady && !useCalligraphyGlyphs"
+            class="text-lg sm:text-xl font-black text-gold-600 dark:text-gold-400"
+          >
+            {{ surah.nameArabic }}
+          </span>
+        </div>
+
+        <div class="pt-2 border-t border-gold/10 flex items-center justify-between text-3xs font-extrabold text-gold group-hover:text-gold-dark transition-colors">
+          <span>بدء التسميع</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" class="transform group-hover:-translate-x-1 transition-transform">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════
+       4. JUZ GRID VIEW (WITH DRILL-DOWN API FETCH FOR SURAHS UNDER EACH JUZ)
+       ══════════════════════════════════════════════════════════════════════════ -->
+  <div *ngIf="activeTab === 'juz'" class="space-y-6">
+
+    <!-- A) Top Level: List of 30 Juz Cards -->
+    <ng-container *ngIf="!selectedJuz">
+      <div *ngIf="filteredJuzs.length === 0" class="session-setup-panel text-center py-12">
+        <p class="text-base font-bold theme-text-muted">لم نجد أي جزء مطابق لـ "{{ searchQuery }}"</p>
+        <button type="button" (click)="searchQuery = ''; onSearchChange()" class="mt-3 text-xs font-black text-gold hover:underline">
+          إلغاء التصفية ورؤية جميع الأجزاء
+        </button>
+      </div>
+
+      <!-- Responsive Full-Width Grid (Up to 5 columns on XL screens) -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
+        <div
+          *ngFor="let juz of filteredJuzs; trackBy: trackByJuz"
+          (click)="selectJuz(juz)"
+          class="session-setup-card group"
+        >
+          <div class="flex items-center justify-end w-full">
+            <div class="relative w-8 h-8 flex items-center justify-center shrink-0">
+              <div class="absolute inset-0 border border-gold/40 bg-gold/5 rotate-45 rounded-md group-hover:border-gold transition-colors shadow-sm"></div>
+              <span class="relative z-10 font-extrabold text-[11px] text-gold-700 dark:text-gold-300">
+                {{ toArabicDigits(juz.id) }}
+              </span>
+            </div>
+          </div>
+
+          <div class="my-auto text-center flex flex-col items-center justify-center py-2 px-1 w-full max-w-full overflow-hidden min-h-[3.5rem]">
+            <span
+              *ngIf="!calligraphyFontsReady"
+              class="inline-block h-8 w-24 sm:h-10 sm:w-28 rounded-xl bg-gold/15 animate-pulse"
+              aria-hidden="true"
+            ></span>
+            <span
+              *ngIf="calligraphyFontsReady && useCalligraphyGlyphs"
+              class="font-juz-icon text-2xl sm:text-3xl md:text-4xl text-gold-600 dark:text-gold-400 group-hover:scale-105 transition-transform duration-200 leading-tight max-w-full text-center"
+            >
+              {{ getJuzIconGlyph(juz.id) }}
+            </span>
+            <span
+              *ngIf="calligraphyFontsReady && !useCalligraphyGlyphs"
+              class="text-sm sm:text-base font-black text-gold-600 dark:text-gold-400"
+            >
+              {{ juz.name }}
+            </span>
+          </div>
+
+          <div class="pt-2 border-t border-gold/10 flex items-center justify-between text-3xs font-extrabold text-gold group-hover:text-gold-dark transition-colors">
+            <span>استعراض سور الجزء</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" class="transform group-hover:-translate-x-1 transition-transform">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
             </svg>
           </div>
         </div>
       </div>
+    </ng-container>
 
-      <!-- Surah Grid Cards -->
-      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 max-h-64 overflow-y-auto pr-1 custom-scrollbar">
-        <button
-          *ngFor="let surah of filteredSurahs"
-          (click)="onSurahSelect(surah.id)"
-          [ngClass]="{
-            'bg-gold-500/20 border-gold-500 text-gold-700 dark:text-gold-400 font-extrabold shadow-sm ring-1 ring-gold-500': selectedSurahId === surah.id,
-            'bg-black/5 dark:bg-white/[0.02] border-gray-200 dark:border-white/5 theme-text hover:border-gold-500/40': selectedSurahId !== surah.id
-          }"
-          class="flex items-center justify-between p-3 rounded-xl border transition text-right cursor-pointer"
-        >
-          <div class="flex items-center gap-2">
+    <!-- B) Drill-Down Level: Surahs belonging to the selected Juz -->
+    <ng-container *ngIf="selectedJuz">
+      <!-- Back Navigation Header -->
+      <div class="session-setup-panel flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4">
+        <div class="flex items-center gap-3">
+          <button
+            type="button"
+            (click)="clearSelectedJuz()"
+            class="p-2.5 rounded-xl bg-gold/10 hover:bg-gold text-gold hover:text-[#0d0d0d] transition-colors cursor-pointer flex items-center justify-center border border-gold/30 shrink-0"
+            aria-label="العودة لجميع الأجزاء"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 18l6-6-6-6"/>
+            </svg>
+          </button>
+          
+          <div class="flex items-center gap-3">
             <span
-              [ngClass]="{
-                'bg-gold-500 text-black font-bold': selectedSurahId === surah.id,
-                'bg-black/10 dark:bg-white/5 theme-text-secondary': selectedSurahId !== surah.id
-              }"
-              class="w-6 h-6 rounded-md text-[11px] flex items-center justify-center font-mono font-bold shrink-0"
+              *ngIf="!calligraphyFontsReady"
+              class="inline-block h-8 w-24 rounded-xl bg-gold/15 animate-pulse"
+              aria-hidden="true"
+            ></span>
+            <span
+              *ngIf="calligraphyFontsReady && useCalligraphyGlyphs"
+              class="font-juz-icon text-3xl sm:text-4xl text-gold-600 dark:text-gold-400"
             >
-              {{ surah.id }}
+              {{ getJuzIconGlyph(selectedJuz.id) }}
             </span>
-            <span class="font-bold text-xs theme-text truncate">{{ surah.nameArabic }}</span>
+            <span
+              *ngIf="calligraphyFontsReady && !useCalligraphyGlyphs"
+              class="text-lg font-black text-gold-600 dark:text-gold-400"
+            >
+              {{ selectedJuz.name }}
+            </span>
+            <div>
+              <p class="text-xs font-bold theme-text-muted">
+                تصفح واختر السورة الكريمة للتسميع من سور هذا الجزء ({{ juzSurahs.length }} سور)
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          (click)="clearSelectedJuz()"
+          class="px-4 py-2 rounded-xl border border-gold/30 text-gold hover:bg-gold/10 text-xs font-black transition-colors cursor-pointer shrink-0"
+        >
+          الرجوع لقائمة الأجزاء
+        </button>
+      </div>
+
+      <!-- Loading Spinner for API call -->
+      <div *ngIf="loadingJuzSurahs" class="text-center py-16">
+        <div class="inline-block w-8 h-8 border-4 border-gold border-t-transparent rounded-full animate-spin"></div>
+        <p class="text-xs font-extrabold theme-text-muted mt-3">جاري جلب سور {{ selectedJuz.name }}...</p>
+      </div>
+
+      <!-- Grid of Surahs within this Juz -->
+      <div *ngIf="!loadingJuzSurahs" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
+        <div
+          *ngFor="let surah of juzSurahs; trackBy: trackBySurah"
+          (click)="openConfigModal(surah)"
+          class="session-setup-card group"
+        >
+          <div class="flex items-center justify-end w-full">
+            <div class="relative w-8 h-8 flex items-center justify-center shrink-0">
+              <div class="absolute inset-0 border border-gold/40 bg-gold/5 rotate-45 rounded-md group-hover:border-gold transition-colors shadow-sm"></div>
+              <span class="relative z-10 font-extrabold text-[11px] text-gold-700 dark:text-gold-300">
+                {{ toArabicDigits(surah.id) }}
+              </span>
+            </div>
           </div>
 
-          <span class="text-[11px] font-semibold theme-text-muted shrink-0">{{ surah.totalAyahs }}آ</span>
-        </button>
-      </div>
-    </div>
+          <div class="my-auto text-center flex flex-col items-center justify-center py-2 min-h-[4.5rem]">
+            <span
+              *ngIf="!calligraphyFontsReady"
+              class="inline-block h-10 w-28 sm:h-12 sm:w-36 rounded-xl bg-gold/15 animate-pulse"
+              aria-hidden="true"
+            ></span>
+            <span
+              *ngIf="calligraphyFontsReady && useCalligraphyGlyphs"
+              class="font-surah-icon text-5xl sm:text-6xl md:text-7xl text-gold-600 dark:text-gold-400 group-hover:scale-110 transition-transform duration-200 leading-none"
+            >
+              {{ getSurahIconGlyph(surah.id) }}
+            </span>
+            <span
+              *ngIf="calligraphyFontsReady && !useCalligraphyGlyphs"
+              class="text-lg sm:text-xl font-black text-gold-600 dark:text-gold-400"
+            >
+              {{ surah.nameArabic }}
+            </span>
+          </div>
 
-    <!-- ── Step 2: Recitation Mode ── -->
-    <div class="space-y-3 pt-2">
-      <h2 class="text-base font-bold theme-text flex items-center gap-2 border-b border-gray-200 dark:border-white/10 pb-3">
-        <span class="w-6 h-6 rounded-lg bg-gold-500 text-black text-xs font-bold flex items-center justify-center">٢</span>
-        نمط التسميع
-      </h2>
-
-      <div class="grid grid-cols-3 gap-2 p-1.5 bg-black/5 dark:bg-black/40 border border-gray-200 dark:border-white/10 rounded-2xl">
-        <button
-          (click)="setMode('free')"
-          [ngClass]="{
-            'bg-gold-500 text-black font-bold shadow-sm': selectedMode === 'free',
-            'theme-text-secondary hover:theme-text': selectedMode !== 'free'
-          }"
-          class="py-3 px-3 rounded-xl text-xs font-bold transition text-center"
-        >
-          قراءة حرة
-        </button>
-
-        <button
-          (click)="setMode('test')"
-          [ngClass]="{
-            'bg-gold-500 text-black font-bold shadow-sm': selectedMode === 'test',
-            'theme-text-secondary hover:theme-text': selectedMode !== 'test'
-          }"
-          class="py-3 px-3 rounded-xl text-xs font-bold transition text-center"
-        >
-          تسميع بالغيب
-        </button>
-
-        <button
-          (click)="setMode('revision')"
-          [ngClass]="{
-            'bg-gold-500 text-black font-bold shadow-sm': selectedMode === 'revision',
-            'theme-text-secondary hover:theme-text': selectedMode !== 'revision'
-          }"
-          class="py-3 px-3 rounded-xl text-xs font-bold transition text-center"
-        >
-          مراجعة
-        </button>
-      </div>
-    </div>
-
-    <!-- ── Step 3: Ayah Range Inputs & Options ── -->
-    <div class="space-y-4 pt-2">
-      <div class="flex items-center justify-between border-b border-gray-200 dark:border-white/10 pb-3">
-        <h2 class="text-base font-bold theme-text flex items-center gap-2">
-          <span class="w-6 h-6 rounded-lg bg-gold-500 text-black text-xs font-bold flex items-center justify-center">٣</span>
-          نطاق الآيات
-        </h2>
-        <span class="text-xs text-gold-600 dark:text-gold-400 font-semibold">
-          إجمالي آيات سورة {{ getSelectedSurah()?.nameArabic }}: {{ getSelectedSurah()?.totalAyahs }} آية
-        </span>
-      </div>
-
-      <div class="grid grid-cols-2 gap-4">
-        <div>
-          <label class="block text-xs font-bold theme-text mb-1.5">من الآية</label>
-          <input
-            type="number"
-            min="1"
-            [max]="getSelectedSurah()?.totalAyahs || 30"
-            [(ngModel)]="startAyah"
-            class="w-full theme-input rounded-xl py-3 px-4 text-center text-base font-extrabold focus:outline-none focus:border-gold-500"
-          />
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold theme-text mb-1.5">إلى الآية</label>
-          <input
-            type="number"
-            min="1"
-            [max]="getSelectedSurah()?.totalAyahs || 30"
-            [(ngModel)]="endAyah"
-            class="w-full theme-input rounded-xl py-3 px-4 text-center text-base font-extrabold focus:outline-none focus:border-gold-500"
-          />
+          <div class="pt-2 border-t border-gold/10 flex items-center justify-between text-3xs font-extrabold text-gold group-hover:text-gold-dark transition-colors">
+            <span>بدء التسميع</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" class="transform group-hover:-translate-x-1 transition-transform">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </div>
         </div>
       </div>
+    </ng-container>
 
-      <!-- FIXED TOGGLE SWITCH (Flex Alignment prevents knob shifting outside) -->
-      <div class="flex items-center justify-between pt-3 border-t border-gray-200 dark:border-white/5">
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════
+       5. SESSION CONFIGURATION MODAL / BOTTOM SHEET
+       ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- ══════════════════════════════════════════════════════════════════════════
+       5. SESSION CONFIGURATION MODAL / BOTTOM SHEET
+       ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- ══════════════════════════════════════════════════════════════════════════
+       5. SESSION CONFIGURATION MODAL / BOTTOM SHEET
+       ══════════════════════════════════════════════════════════════════════════ -->
+  <div
+    #configModalRef
+    *ngIf="isConfigModalOpen && selectedModalSurah"
+    class="fixed inset-0 z-[999999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/35 dark:bg-black/45 backdrop-blur-[6px] animate-fadeIn"
+    (click)="closeConfigModal()"
+  >
+    <div
+      class="relative w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-6 sm:p-8 space-y-6 shadow-2xl bg-white dark:bg-[#18181b] border-2 border-gold/40 max-h-[90vh] overflow-y-auto"
+      (click)="$event.stopPropagation()"
+    >
+      <!-- Modal Header -->
+      <div class="flex items-start justify-between border-b border-gray-200 dark:border-gray-800 pb-4">
         <div>
-          <span class="block text-xs font-bold theme-text">إظهار كلمات المصحف</span>
-          <span class="block text-[11px] theme-text-muted mt-0.5">إظهار الكلمات على الشاشة أثناء القراءة والتسميع</span>
+          <!-- Calligraphic Surah Name in Quran Calligraphy Font -->
+          <ng-container *ngIf="!calligraphyFontsReady">
+            <div class="h-12 w-40 rounded-xl bg-gold/15 animate-pulse" aria-hidden="true"></div>
+          </ng-container>
+          <h2
+            *ngIf="calligraphyFontsReady && useCalligraphyGlyphs"
+            class="font-surah-icon text-5xl sm:text-6xl text-gold-600 dark:text-gold-400 leading-none select-none"
+          >
+            {{ getSurahIconGlyph(selectedModalSurah.id) }}
+          </h2>
+          <h2
+            *ngIf="calligraphyFontsReady && !useCalligraphyGlyphs"
+            class="text-2xl sm:text-3xl font-black text-gold-600 dark:text-gold-400 leading-none"
+          >
+            {{ selectedModalSurah.nameArabic }}
+          </h2>
+          <div class="flex flex-wrap items-center gap-2 mt-2">
+            <span class="px-3 py-0.5 rounded-lg bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-xs font-black border border-amber-300 dark:border-amber-800/60">
+              {{ selectedModalSurah.revelationType }}
+            </span>
+            <span class="px-3 py-0.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 text-xs font-extrabold border border-gray-200 dark:border-gray-700">
+              {{ toArabicDigits(selectedModalSurah.totalAyahs) }} آية كريمة
+            </span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          (click)="closeConfigModal()"
+          class="p-2 rounded-full text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer border border-transparent hover:border-gray-300 dark:hover:border-gray-700"
+          aria-label="إغلاق"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Step 2: Select & Validate Ayah Range -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <label class="block text-xs font-extrabold text-gray-800 dark:text-gray-200">
+            نطاق الآيات للجلسة
+          </label>
+          <span class="text-xs font-black text-gold-700 dark:text-gold-400">
+            إجمالي الآيات: {{ toArabicDigits(selectedModalSurah.totalAyahs) }}
+          </span>
+        </div>
+
+        <!-- Preset Quick Selection Pills -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            (click)="applyAyahPreset('full')"
+            [ngClass]="{
+              'bg-gold text-white border-gold font-black shadow-sm': isFullSurah,
+              'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 font-bold hover:border-gold': !isFullSurah
+            }"
+            class="px-3 py-1.5 rounded-xl text-[11px] border transition-all cursor-pointer"
+          >
+            السورة كاملة (١ - {{ toArabicDigits(selectedModalSurah.totalAyahs) }})
+          </button>
+
+          <button
+            *ngIf="selectedModalSurah.totalAyahs > 10"
+            type="button"
+            (click)="applyAyahPreset('first10')"
+            class="px-3 py-1.5 rounded-xl text-[11px] bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 font-bold hover:border-gold transition-all cursor-pointer"
+          >
+            أول ١٠ آيات
+          </button>
+
+          <button
+            *ngIf="selectedModalSurah.totalAyahs > 20"
+            type="button"
+            (click)="applyAyahPreset('first20')"
+            class="px-3 py-1.5 rounded-xl text-[11px] bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 font-bold hover:border-gold transition-all cursor-pointer"
+          >
+            أول ٢٠ آية
+          </button>
+
+          <button
+            *ngIf="selectedModalSurah.totalAyahs >= 30"
+            type="button"
+            (click)="applyAyahPreset('firstHalf')"
+            class="px-3 py-1.5 rounded-xl text-[11px] bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 font-bold hover:border-gold transition-all cursor-pointer"
+          >
+            النصف الأول
+          </button>
+
+          <button
+            *ngIf="selectedModalSurah.totalAyahs >= 30"
+            type="button"
+            (click)="applyAyahPreset('secondHalf')"
+            class="px-3 py-1.5 rounded-xl text-[11px] bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 font-bold hover:border-gold transition-all cursor-pointer"
+          >
+            النصف الثاني
+          </button>
+        </div>
+
+        <!-- Custom Numeric Ayah Stepper Inputs -->
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <div>
+            <span class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">من الآية</span>
+            <div
+              class="flex items-center rounded-xl border overflow-hidden transition-all bg-gray-50 dark:bg-gray-900"
+              [ngClass]="{
+                'border-red-500 ring-2 ring-red-500/20': !isValidRange && (startAyah < 1 || startAyah > selectedModalSurah.totalAyahs || startAyah > endAyah),
+                'border-gray-300 dark:border-gray-700 focus-within:border-gold focus-within:ring-2 focus-within:ring-gold/20': isValidRange
+              }"
+            >
+              <button
+                type="button"
+                (click)="decrementStartAyah()"
+                class="px-3.5 py-2.5 bg-gray-200 dark:bg-gray-800 hover:bg-gold hover:text-white text-gray-800 dark:text-gray-200 font-black cursor-pointer transition-colors border-l border-gray-300 dark:border-gray-700"
+              >-</button>
+              <input
+                type="number"
+                min="1"
+                [max]="selectedModalSurah.totalAyahs"
+                [(ngModel)]="startAyah"
+                (ngModelChange)="onAyahInputChange()"
+                class="w-full bg-white dark:bg-gray-900 py-2 px-2 text-center text-sm font-black text-gray-900 dark:text-white focus:outline-none"
+              />
+              <button
+                type="button"
+                (click)="incrementStartAyah()"
+                class="px-3.5 py-2.5 bg-gray-200 dark:bg-gray-800 hover:bg-gold hover:text-white text-gray-800 dark:text-gray-200 font-black cursor-pointer transition-colors border-r border-gray-300 dark:border-gray-700"
+              >+</button>
+            </div>
+          </div>
+
+          <div>
+            <span class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">إلى الآية</span>
+            <div
+              class="flex items-center rounded-xl border overflow-hidden transition-all bg-gray-50 dark:bg-gray-900"
+              [ngClass]="{
+                'border-red-500 ring-2 ring-red-500/20': !isValidRange && (endAyah < 1 || endAyah > selectedModalSurah.totalAyahs || startAyah > endAyah),
+                'border-gray-300 dark:border-gray-700 focus-within:border-gold focus-within:ring-2 focus-within:ring-gold/20': isValidRange
+              }"
+            >
+              <button
+                type="button"
+                (click)="decrementEndAyah()"
+                class="px-3.5 py-2.5 bg-gray-200 dark:bg-gray-800 hover:bg-gold hover:text-white text-gray-800 dark:text-gray-200 font-black cursor-pointer transition-colors border-l border-gray-300 dark:border-gray-700"
+              >-</button>
+              <input
+                type="number"
+                min="1"
+                [max]="selectedModalSurah.totalAyahs"
+                [(ngModel)]="endAyah"
+                (ngModelChange)="onAyahInputChange()"
+                class="w-full bg-white dark:bg-gray-900 py-2 px-2 text-center text-sm font-black text-gray-900 dark:text-white focus:outline-none"
+              />
+              <button
+                type="button"
+                (click)="incrementEndAyah()"
+                class="px-3.5 py-2.5 bg-gray-200 dark:bg-gray-800 hover:bg-gold hover:text-white text-gray-800 dark:text-gray-200 font-black cursor-pointer transition-colors border-r border-gray-300 dark:border-gray-700"
+              >+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Validation Error Alert Banner -->
+        <div
+          *ngIf="!isValidRange && ayahValidationError"
+          class="flex items-center gap-2 p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 text-xs font-extrabold animate-fadeIn"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          <span>{{ ayahValidationError }}</span>
+        </div>
+
+        <!-- Estimated Duration Box (Only visible when valid) -->
+        <div
+          *ngIf="isValidRange"
+          class="text-xs font-bold text-center text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 py-2.5 px-3 rounded-xl border border-amber-200 dark:border-amber-800/50 flex items-center justify-center gap-2"
+        >
+          <span>⏱️ الوقت التقديري للجلسة:</span>
+          <span class="font-black text-xs text-gold-700 dark:text-gold-300">{{ estimatedDuration }}</span>
+        </div>
+      </div>
+
+      <!-- Step 3: Text Display Switch -->
+      <div class="flex items-center justify-between pt-2 border-t border-gray-200 dark:border-gray-800">
+        <div>
+          <span class="block text-xs font-extrabold text-gray-800 dark:text-gray-200">إظهار كلمات المصحف</span>
+          <span class="block text-xs text-gray-500 dark:text-gray-400">عرض النص على الشاشة أثناء التلاوة</span>
         </div>
 
         <button
           type="button"
           (click)="showText = !showText"
           [ngClass]="{
-            'bg-gold-500 justify-end': showText,
-            'bg-black/20 dark:bg-white/20 justify-start': !showText
+            'bg-gold justify-end': showText,
+            'bg-gray-300 dark:bg-gray-700 justify-start': !showText
           }"
-          class="w-12 h-6 rounded-full transition-all duration-200 p-0.5 flex items-center shrink-0 cursor-pointer border border-black/10 dark:border-white/10"
+          class="w-12 h-6 rounded-full transition-all duration-200 p-0.5 flex items-center shrink-0 cursor-pointer border border-gray-300 dark:border-gray-600"
           role="switch"
           [attr.aria-checked]="showText"
         >
-          <div class="w-5 h-5 rounded-full bg-white dark:bg-charcoal shadow-md transition-all duration-200"></div>
+          <div class="w-5 h-5 rounded-full bg-white shadow-md transition-all duration-200"></div>
+        </button>
+      </div>
+
+      <!-- Modal Actions -->
+      <div class="pt-2 space-y-2">
+        <button
+          type="button"
+          (click)="startSession()"
+          [disabled]="!isValidRange"
+          [ngClass]="{
+            'bg-gold hover:bg-amber-600 text-white font-black shadow-md cursor-pointer active:scale-[0.99]': isValidRange,
+            'bg-gray-300 dark:bg-gray-700 text-gray-500 dark:text-gray-400 cursor-not-allowed opacity-60 shadow-none': !isValidRange
+          }"
+          class="w-full py-3.5 rounded-xl text-white font-black text-sm transition-all flex items-center justify-center gap-2"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5v14l11-7z"/>
+          </svg>
+          <span *ngIf="isValidRange">ابدأ الجلسة الآن (الآيات {{ toArabicDigits(startAyah) }} - {{ toArabicDigits(endAyah) }})</span>
+          <span *ngIf="!isValidRange">يرجى تصحيح نطاق الآيات للبدء</span>
         </button>
       </div>
     </div>
-
-    <!-- ── Step 4: Primary Action Buttons ── -->
-    <div class="space-y-3 pt-4 border-t border-gray-200 dark:border-white/10">
-      <button
-        (click)="startSession()"
-        class="w-full py-4 rounded-2xl bg-gradient-to-r from-gold-500 via-gold-400 to-amber-500 text-black font-extrabold text-base hover:brightness-110 shadow-lg shadow-gold-500/20 active:scale-[0.99] transition flex items-center justify-center gap-3 cursor-pointer"
-      >
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M8 5v14l11-7z"/>
-        </svg>
-        ابدأ الجلسة الآن (سورة {{ getSelectedSurah()?.nameArabic }} : الآيات {{ startAyah }} - {{ endAyah }})
-      </button>
-
-      <button
-        (click)="openMicTest()"
-        class="w-full py-3 rounded-2xl bg-black/5 dark:bg-white/[0.04] border border-gray-200 dark:border-white/10 hover:border-gold-500/40 theme-text font-semibold text-xs transition flex items-center justify-center gap-2 cursor-pointer"
-      >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
-          <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 23h8"/>
-        </svg>
-        فحص جاهزية الميكروفون
-      </button>
-    </div>
-
   </div>
 
-  <!-- Mic Check Modal -->
+  <!-- ══════════════════════════════════════════════════════════════════════════
+       6. SESSION SUMMARY & MICROPHONE CHECK PORTAL MODAL
+       ══════════════════════════════════════════════════════════════════════════ -->
   <div
-    *ngIf="showMicModal"
-    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-fadeIn"
+    #micCheckModalRef
+    *ngIf="showMicModal && selectedModalSurah"
+    class="fixed inset-0 z-[999999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/35 dark:bg-black/45 backdrop-blur-[6px] animate-fadeIn"
+    (click)="closeMicCheckModal()"
   >
-    <div class="theme-modal rounded-2xl p-6 max-w-md w-full space-y-5 text-center shadow-2xl">
-      <div class="w-14 h-14 rounded-full bg-gold-500/10 text-gold-600 dark:text-gold-400 flex items-center justify-center mx-auto border border-gold-500/20">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
-          <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 23h8"/>
-        </svg>
+    <div
+      class="relative w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-6 sm:p-8 space-y-6 shadow-2xl bg-white dark:bg-[#18181b] border-2 border-gold/40 max-h-[90vh] overflow-y-auto"
+      (click)="$event.stopPropagation()"
+    >
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between border-b border-gray-200 dark:border-gray-800 pb-4">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight">
+            مراجعة الجلسة وفحص الميكروفون
+          </h2>
+          <p class="text-xs font-bold theme-text-muted mt-0.5">
+            تأكد من إعدادات التلاوة وجودة التقاط الصوت قبل البدء
+          </p>
+        </div>
+
+        <button
+          type="button"
+          (click)="closeMicCheckModal()"
+          class="p-2 rounded-full text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer border border-transparent hover:border-gray-300 dark:hover:border-gray-700"
+          aria-label="إغلاق"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
       </div>
 
-      <div>
-        <h3 class="text-lg font-extrabold theme-text">فحص التقاط الميكروفون</h3>
-        <p class="text-xs theme-text-muted mt-1">تحدث بصوت واضح للتأكد من وصول الإشارة الصوتية</p>
+      <!-- Card 1: Selected Session Overview -->
+      <div class="p-4 rounded-2xl bg-amber-500/10 dark:bg-amber-950/30 border border-gold/30 space-y-3">
+        <div class="flex items-center justify-between">
+          <span
+            *ngIf="!calligraphyFontsReady"
+            class="inline-block h-9 w-32 rounded-xl bg-gold/15 animate-pulse"
+            aria-hidden="true"
+          ></span>
+          <span
+            *ngIf="calligraphyFontsReady && useCalligraphyGlyphs"
+            class="font-surah-icon text-4xl sm:text-5xl text-gold-600 dark:text-gold-400 select-none"
+          >
+            {{ getSurahIconGlyph(selectedModalSurah.id) }}
+          </span>
+          <span
+            *ngIf="calligraphyFontsReady && !useCalligraphyGlyphs"
+            class="text-xl font-black text-gold-600 dark:text-gold-400"
+          >
+            {{ selectedModalSurah.nameArabic }}
+          </span>
+          <span class="px-3 py-1 rounded-xl bg-gold text-white font-black text-xs shadow-sm">
+            {{ (endAyah - startAyah) + 1 }} آية كريمة
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 text-xs pt-1">
+          <div class="p-2.5 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800">
+            <span class="block text-3xs theme-text-muted mb-0.5">نطاق الآيات</span>
+            <span class="font-black text-gray-900 dark:text-white">من {{ toArabicDigits(startAyah) }} إلى {{ toArabicDigits(endAyah) }}</span>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800">
+            <span class="block text-3xs theme-text-muted mb-0.5">الوقت التقديري</span>
+            <span class="font-black text-amber-700 dark:text-amber-300">⏱️ {{ estimatedDuration }}</span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-xs pt-1 border-t border-gold/15">
+          <span class="theme-text-muted font-bold">إظهار كلمات المصحف:</span>
+          <span class="font-black text-gray-900 dark:text-white">{{ showText ? 'مفعّل 📖' : 'معطّل 🙈' }}</span>
+        </div>
       </div>
 
-      <div class="space-y-2">
-        <div class="h-3.5 bg-black/10 dark:bg-black/60 rounded-full overflow-hidden border border-gray-200 dark:border-white/10 p-0.5">
+      <!-- Card 2: Microphone Check & Audio Waveform Visualizer -->
+      <div class="p-4 rounded-2xl bg-gray-50 dark:bg-gray-900/80 border border-gray-200 dark:border-gray-800 space-y-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-gray-800 dark:text-gray-200">اختبار التقاط الصوت</span>
+          
+          <!-- Dynamic Status Badge -->
+          <span
+            *ngIf="micStatus === 'connected'"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-3xs font-black"
+          >
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span>الميكروفون يعمل بنجاح</span>
+          </span>
+
+          <span
+            *ngIf="micStatus === 'testing'"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-3xs font-black"
+          >
+            <span class="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>
+            <span>جاري اختيار الميكروفون...</span>
+          </span>
+
+          <span
+            *ngIf="micStatus === 'error'"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-red-500/15 border border-red-500/30 text-red-600 dark:text-red-400 text-3xs font-black"
+          >
+            <span>يرجى السماح بالميكروفون ⚠️</span>
+          </span>
+        </div>
+
+        <!-- Animated Audio Waveform Visualizer Bars -->
+        <div class="flex items-center justify-center gap-1.5 h-16 bg-white dark:bg-black/40 rounded-xl p-3 border border-gray-200 dark:border-gray-800">
           <div
-            [style.width.%]="volumeLevel"
-            class="h-full bg-gradient-to-r from-emerald-500 via-gold-400 to-amber-500 rounded-full transition-all duration-75"
+            *ngFor="let bar of [0.4, 0.7, 1.2, 0.6, 1.5, 0.9, 1.3, 0.8, 1.4, 0.5, 1.1, 0.7, 1.3, 0.6]; let i = index"
+            class="w-2 rounded-full bg-gold transition-all duration-100 ease-out"
+            [style.height.%]="Math.max(15, Math.min(100, (volumeLevel * bar) + (i % 3 * 10)))"
+            [style.opacity]="volumeLevel > 5 ? '1' : '0.35'"
           ></div>
         </div>
-        <div class="text-xs font-mono theme-text-muted">مستوى التقاط الصوت: {{ volumeLevel }}%</div>
+
+        <p class="text-3xs text-center text-gray-500 dark:text-gray-400 font-bold">
+          تحدث بصوت واضح لاختبار الميكروفون والتأكد من التقييم اللحظي أثناء التلاوة.
+        </p>
       </div>
 
-      <div class="pt-1">
+      <!-- Server / SignalR connection status (updates when user confirms start) -->
+      <div class="p-4 rounded-2xl bg-gray-50 dark:bg-gray-900/80 border border-gray-200 dark:border-gray-800 space-y-2">
+        <div class="flex items-center justify-between gap-3">
+          <span class="text-xs font-extrabold text-gray-800 dark:text-gray-200">اتصال جلسة التسميع</span>
+
+          <span
+            *ngIf="hubStatus === 'idle'"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-black/5 dark:bg-white/5 border border-gold/20 text-gray-600 dark:text-gray-300 text-3xs font-black"
+          >
+            <span>بانتظار التأكيد للاتصال</span>
+          </span>
+
+          <span
+            *ngIf="hubStatus === 'connecting'"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-3xs font-black"
+          >
+            <span class="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>
+            <span>جاري الاتصال بالخادم...</span>
+          </span>
+
+          <span
+            *ngIf="hubStatus === 'connected'"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-3xs font-black"
+          >
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span>تم الاتصال بنجاح</span>
+          </span>
+
+          <span
+            *ngIf="hubStatus === 'error'"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-red-500/15 border border-red-500/30 text-red-600 dark:text-red-400 text-3xs font-black"
+          >
+            <span>فشل الاتصال</span>
+          </span>
+        </div>
+
+        <p *ngIf="hubStatusMessage" class="text-3xs font-bold theme-text-muted leading-relaxed">
+          {{ hubStatusMessage }}
+        </p>
+      </div>
+
+      <!-- Footer Action Buttons -->
+      <div class="pt-2 space-y-2">
         <button
-          (click)="closeMicTest()"
-          class="w-full py-2.5 rounded-xl bg-gold-500 text-black font-bold text-xs hover:brightness-110 transition cursor-pointer"
+          type="button"
+          (click)="confirmAndStartRecitation()"
+          [disabled]="isStartingSession || micStatus === 'error'"
+          class="w-full py-4 rounded-2xl bg-gold hover:bg-amber-600 disabled:opacity-60 disabled:cursor-not-allowed text-[#0d0d0d] font-black text-sm shadow-md cursor-pointer active:scale-[0.99] transition-all flex items-center justify-center gap-2"
         >
-          تم، الإشارة ممتازة
+          <svg *ngIf="!isStartingSession" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5v14l11-7z"/>
+          </svg>
+          <span
+            *ngIf="isStartingSession"
+            class="inline-block w-5 h-5 border-2 border-[#0d0d0d]/30 border-t-[#0d0d0d] rounded-full animate-spin"
+            aria-hidden="true"
+          ></span>
+          <span>{{ isStartingSession ? 'جاري بدء الجلسة...' : 'تأكيد وبدء التلاوة الآن' }}</span>
+        </button>
+
+        <button
+          type="button"
+          (click)="closeMicCheckModal(); openConfigModal(selectedModalSurah)"
+          class="w-full py-3 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 font-bold text-xs transition-colors cursor-pointer"
+        >
+          تعديل نطاق الجلسة
         </button>
       </div>
     </div>
   </div>
+
 </div>
