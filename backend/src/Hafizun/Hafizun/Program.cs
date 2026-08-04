@@ -26,6 +26,7 @@ using Hafizun.Features.Recitation.Asr;
 using Hafizun.Features.Recitation.Hubs;
 using Hafizun.Features.Recitation.Services;
 using Hafizun.Features.Recitation.Stores;
+using Hafizun.Features.PlanManagement.PlanReviewTask.Distant;
 using Hafizun.Persistence;
 using Hangfire;
 using MediatR;
@@ -37,6 +38,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using System.Threading.RateLimiting;
+using Hafizun.Features.PlanManagement.PlanReviewTask.Distant.Create;
 
 namespace Hafizun
 {
@@ -169,7 +171,8 @@ namespace Hafizun
 			builder.Services.AddMediatR(typeof(Program).Assembly);
 
             // Plans feature
-            builder.Services.AddScoped<Hafizun.Features.Plans.CreatePlan.CreatePlanOrchestrator>();
+            builder.Services.AddScoped<Hafizun.Features.PlanManagement.Plan.CreatePlan.CreatePlanOrchestrator>();
+            builder.Services.AddScoped<Hafizun.Features.PlanManagement.Plan.GetPlanDetails.GetPlanDetailsOrchestrator>();
             builder.Services.AddScoped<GenerateWeeklyTasksOrchestrator>();
 
 

@@ -8,10 +8,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <None Remove="Features\Plans\PlanReviewTask\Distant\GenerateWeeklyTasksOrchestrator.cs~RF78a09d.TMP" />
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="Hangfire.AspNetCore" Version="1.8.24" />
     <PackageReference Include="Hangfire.SqlServer" Version="1.8.24" />
     <PackageReference Include="jQuery" Version="3.7.1" />

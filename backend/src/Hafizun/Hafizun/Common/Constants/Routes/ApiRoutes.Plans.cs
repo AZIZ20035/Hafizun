@@ -4,8 +4,11 @@ namespace Hafizun.Common.Constants.Routes
     {
         public static class Plans
         {
-            public const string Base = BaseApi + "/plans";
+            public const string Base   = BaseApi + "/plans";
             public const string Create = Base;
+            public const string GetAll = Base;
+            public const string GetById = Base + "/{id:guid}";
+            public const string GetReviewTasksById = Base + "/{id:guid}/review-tasks";
         }
     }
 }

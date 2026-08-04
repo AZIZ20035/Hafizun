@@ -1,9 +1,9 @@
-using Hafizun.Features.Plans.PlanMemorizationSession.Commands;
-using Hafizun.Features.Plans.PlanReviewTask.Distant.Commands;
+using Hafizun.Features.PlanManagement.PlanMemorizationSession.Create;
+using Hafizun.Features.PlanManagement.PlanReviewTask.Distant.Create;
 using Hafizun.Persistence;
 using MediatR;
 
-namespace Hafizun.Features.Plans.CreatePlan
+namespace Hafizun.Features.PlanManagement.Plan.CreatePlan
 {
    
     // 1. Send CreatePlanCommand  → creates the plan and resolves pages
