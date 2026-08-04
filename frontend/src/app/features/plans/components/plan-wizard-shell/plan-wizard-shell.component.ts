@@ -1,6 +1,6 @@
-import { Component, AfterViewInit, OnDestroy, inject, computed, signal } from '@angular/core';
+import { Component, OnInit, AfterViewInit, OnDestroy, inject, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterOutlet, RouterLink, NavigationEnd } from '@angular/router';
+import { Router, RouterOutlet, RouterLink, NavigationEnd, ActivatedRoute } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs/operators';
 import { Subscription } from 'rxjs';
@@ -9,6 +9,7 @@ import { AuthService } from '@core/services/auth.service';
 import { OnboardingService } from '@features/onboarding/services/onboarding.service';
 import { OnboardingTourOverlayComponent } from '@features/onboarding/components/onboarding-tour-overlay/onboarding-tour-overlay.component';
 import { PlanWizardStateService } from '../../services/plan-wizard-state.service';
+import { PlanService } from '../../services/plan.service';
 import { trigger, transition, style, query, animate, group } from '@angular/animations';
 import { CustomGoalDialogComponent } from '../custom-goal-dialog/custom-goal-dialog.component';
 import { PlanPreviewCardComponent } from '../plan-preview-card/plan-preview-card.component';
@@ -79,17 +80,47 @@ export const slideInAnimation = trigger('routeAnimations', [
   styleUrl: './plan-wizard-shell.component.css',
   animations: [slideInAnimation]
 })
-export class PlanWizardShellComponent implements AfterViewInit, OnDestroy {
+export class PlanWizardShellComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly router = inject(Router);
   readonly themeService = inject(ThemeService);
   readonly stateService = inject(PlanWizardStateService);
   private readonly onboarding = inject(OnboardingService);
   private readonly auth = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly planService = inject(PlanService);
   readonly currentYear = new Date().getFullYear();
 
   private navSub?: Subscription;
   private tourStarted = false;
   readonly showLeaveConfirm = signal(false);
+
+  ngOnInit(): void {
+    const planId = this.route.snapshot.paramMap.get('planId');
+    if (planId) {
+      this.loadPlanForEditing(planId);
+    } else {
+      this.stateService.mode.set('create');
+      this.stateService.editingPlanId.set(null);
+    }
+  }
+
+  private loadPlanForEditing(id: string): void {
+    this.planService.getPlanById(id).subscribe({
+      next: (res) => {
+        const isSuccess = res.isSuccess ?? res.success;
+        if (isSuccess && res.data) {
+          this.stateService.initializeFromExistingPlan(res.data);
+        } else {
+          console.error('Failed to load plan for editing:', res.message);
+          this.router.navigate(['/app/plans']);
+        }
+      },
+      error: (err) => {
+        console.error('Error fetching plan for editing:', err);
+        this.router.navigate(['/app/plans']);
+      }
+    });
+  }
 
   private readonly routerEvents = toSignal(
     this.router.events.pipe(
@@ -182,7 +213,11 @@ export class PlanWizardShellComponent implements AfterViewInit, OnDestroy {
   }
 
   private leaveToHome(): void {
-    this.router.navigate(['/app/plans']);
+    if (this.stateService.mode() === 'edit' && this.stateService.editingPlanId()) {
+      this.router.navigate(['/app/plans', this.stateService.editingPlanId()]);
+    } else {
+      this.router.navigate(['/app/plans']);
+    }
   }
 
   private tryStartPlanTour(): void {

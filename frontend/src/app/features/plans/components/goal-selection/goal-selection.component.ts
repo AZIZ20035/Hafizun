@@ -46,9 +46,9 @@ export class GoalSelectionComponent {
   goNext() {
     if (this.stateService.isGoalValid()) {
       if (this.selectedGoal === 'review-only') {
-        this.router.navigate(['/plans/create/previous-memorization']);
+        this.router.navigate(this.stateService.getWizardRoute('previous-memorization'));
       } else {
-        this.router.navigate(['/plans/create/rhythm']);
+        this.router.navigate(this.stateService.getWizardRoute('rhythm'));
       }
     }
   }
