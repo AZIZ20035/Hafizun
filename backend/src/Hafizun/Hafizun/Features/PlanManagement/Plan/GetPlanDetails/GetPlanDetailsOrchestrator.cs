@@ -42,8 +42,8 @@ namespace Hafizun.Features.PlanManagement.Plan.GetPlanDetails
                 cancellationToken);
 
             // Step 3 — load review tasks (ordered by OrderIndex)
-            var reviewTasks = await _mediator.Send(
-                new GetPlanReviewTasksQuery { PlanId = planId },
+            var reviewTasksResult = await _mediator.Send(
+                new GetPlanReviewTasksQuery { PlanId = planId, UserId = userId },
                 cancellationToken);
 
             // Step 4 — assemble final response
@@ -60,7 +60,7 @@ namespace Hafizun.Features.PlanManagement.Plan.GetPlanDetails
                 MemorizationPageNumbers = basicPlan.MemorizationPageNumbers,
                 ReviewPageNumbers       = basicPlan.ReviewPageNumbers,
                 MemorizationSessions    = sessions,
-                ReviewTasks             = reviewTasks
+                ReviewTasks             = reviewTasksResult.Items
             };
         }
     }
