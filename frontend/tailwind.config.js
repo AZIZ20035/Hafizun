@@ -32,7 +32,41 @@ module.exports = {
   },
   plugins: [require('daisyui')],
   daisyui: {
-    themes: ['light', 'dark'],
+    themes: [
+      {
+        light: {
+          ...require('daisyui/src/theming/themes')['light'],
+          'color-scheme': 'light',
+          primary: '#cfa83c',
+          'primary-content': '#0d0d0d',
+          secondary: '#aa7c11',
+          accent: '#f3e5ab',
+          neutral: '#1a1a1a',
+          'neutral-content': '#faf9f5',
+          'base-100': '#faf9f5',
+          'base-200': '#f3f1ea',
+          'base-300': '#ebe7dc',
+          'base-content': '#1a1a1a',
+        },
+      },
+      {
+        dark: {
+          ...require('daisyui/src/theming/themes')['dark'],
+          'color-scheme': 'dark',
+          primary: '#cfa83c',
+          'primary-content': '#0d0d0d',
+          secondary: '#aa7c11',
+          accent: '#f3e5ab',
+          neutral: '#1a1a1a',
+          'neutral-content': '#faf9f5',
+          /* DaisyUI default dark base-100 is navy #1d232a — replace with Kiswah */
+          'base-100': '#0d0d0d',
+          'base-200': '#141414',
+          'base-300': '#1a1a1a',
+          'base-content': '#faf9f5',
+        },
+      },
+    ],
     defaultTheme: 'light',
     darkTheme: 'dark',
   },

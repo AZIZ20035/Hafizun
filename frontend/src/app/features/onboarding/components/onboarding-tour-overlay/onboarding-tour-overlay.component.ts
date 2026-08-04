@@ -113,7 +113,7 @@ export class OnboardingTourOverlayComponent implements OnDestroy {
           if (token === this.measureToken) this.measure(step);
         });
       });
-    });
+    }, { allowSignalWrites: true });
   }
 
   ngOnDestroy(): void {
