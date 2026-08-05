@@ -35,6 +35,10 @@ export interface WordEvaluation {
   /** Enum number (preferred) or legacy string name. */
   status: number | string;
   notes: WordEvaluationNote[];
+  /** Ready-made UI string (tooltip / toast). Prefer over rebuilding from notes. */
+  message: string;
+  /** Monotonic paint/animation order across the session. */
+  sequence: number;
 }
 
 /** Incremental ASR — word inside PartialTranscript.words */
@@ -49,6 +53,8 @@ export interface PartialTranscriptPayload {
   stable: string;
   hypothesis: string;
   words: AsrPartialWord[];
+  held?: boolean;
+  streaming?: boolean;
 }
 
 /** Incremental ASR — StableTranscript payload. */
@@ -57,6 +63,8 @@ export interface StableTranscriptPayload {
   newText: string;
   incremental: boolean;
   reason: string;
+  /** Optional locked words in this stable update (safe to ignore). */
+  chunkWords?: string[];
 }
 
 /** Incremental ASR — FinalTranscript payload (object, not string). */
@@ -66,7 +74,30 @@ export interface FinalTranscriptPayload {
   reason: string;
   incremental: boolean;
   utteranceComplete: boolean;
+  /** true = one locked word mid-ayah (caption only — never color). */
   isWordFinal: boolean;
+  /** Optional ASR lock index (caption meta only — not mushaf cursor). */
+  wordIndex?: number | null;
+  /** Phrase-chunk flag or text (safe to ignore). */
+  chunk?: boolean | string;
+  /** Repeated lock (safe to ignore). */
+  repeat?: boolean;
+  /**
+   * Optional alignment metadata — only on some complete finals.
+   * Often omitted (not null); never assume present.
+   */
+  quranAligned?: boolean;
+  surah?: number;
+  ayah?: number;
+  surahName?: string;
+  matchScore?: number;
+  canonicalAyah?: string;
+  coverage?: number;
+}
+
+/** Voice-activity event from ASR pipeline (caption UX only). */
+export interface VadEventPayload {
+  event: 'speech_start' | 'speech_end' | 'hangover' | string;
 }
 
 /** One SignalR server→client event for DEV logging. */
@@ -120,6 +151,14 @@ export function normalizePartialTranscript(payload: unknown): PartialTranscriptP
       text: String(w?.['text'] ?? w?.['Text'] ?? ''),
       state: String(w?.['state'] ?? w?.['State'] ?? 'partial'),
     })),
+    held: (() => {
+      if (!('held' in o) && !('Held' in o)) return undefined;
+      return pickBool(o, 'held', 'Held');
+    })(),
+    streaming: (() => {
+      if (!('streaming' in o) && !('Streaming' in o)) return undefined;
+      return pickBool(o, 'streaming', 'Streaming');
+    })(),
   };
 }
 
@@ -128,6 +167,10 @@ export function normalizeStableTranscript(payload: unknown): StableTranscriptPay
     return { text: payload, newText: '', incremental: true, reason: '' };
   }
   const o = asRecord(payload);
+  const chunkRaw = (o['chunkWords'] ?? o['ChunkWords']) as unknown;
+  const chunkWords = Array.isArray(chunkRaw)
+    ? chunkRaw.map((w) => String(w ?? '').trim()).filter(Boolean)
+    : undefined;
   return {
     text: pickStr(o, 'text', 'Text'),
     newText: pickStr(o, 'newText', 'NewText'),
@@ -136,6 +179,7 @@ export function normalizeStableTranscript(payload: unknown): StableTranscriptPay
       ? pickBool(o, 'incremental', 'Incremental')
       : true,
     reason: pickStr(o, 'reason', 'Reason'),
+    chunkWords,
   };
 }
 
@@ -153,7 +197,23 @@ export function normalizeFinalTranscript(payload: unknown): FinalTranscriptPaylo
   }
   const o = asRecord(payload);
   const text = pickStr(o, 'text', 'Text');
-  const stableText = pickStr(o, 'stableText', 'StableText') || text;
+  // Keep stableText distinct from text — word-final may send only the latest word in text
+  const stableText = pickStr(o, 'stableText', 'StableText');
+  const wordIndexRaw = o['wordIndex'] ?? o['WordIndex'];
+  const wordIndexNum =
+    wordIndexRaw === null || wordIndexRaw === undefined || wordIndexRaw === ''
+      ? NaN
+      : Number(wordIndexRaw);
+
+  const optionalNum = (...keys: string[]): number | undefined => {
+    for (const k of keys) {
+      if (!(k in o) || o[k] === null || o[k] === undefined || o[k] === '') continue;
+      const n = Number(o[k]);
+      if (Number.isFinite(n)) return n;
+    }
+    return undefined;
+  };
+
   return {
     text,
     stableText,
@@ -161,7 +221,38 @@ export function normalizeFinalTranscript(payload: unknown): FinalTranscriptPaylo
     incremental: pickBool(o, 'incremental', 'Incremental'),
     utteranceComplete: pickBool(o, 'utteranceComplete', 'UtteranceComplete'),
     isWordFinal: pickBool(o, 'isWordFinal', 'IsWordFinal'),
+    wordIndex: Number.isFinite(wordIndexNum) ? wordIndexNum : undefined,
+    chunk: (() => {
+      if (!('chunk' in o) && !('Chunk' in o)) return undefined;
+      const v = o['chunk'] ?? o['Chunk'];
+      if (typeof v === 'boolean') return v;
+      if (typeof v === 'string' && v.length) return v;
+      return pickBool(o, 'chunk', 'Chunk');
+    })(),
+    repeat: (() => {
+      if (!('repeat' in o) && !('Repeat' in o)) return undefined;
+      return pickBool(o, 'repeat', 'Repeat');
+    })(),
+    quranAligned: (() => {
+      if (!('quranAligned' in o) && !('QuranAligned' in o)) return undefined;
+      return pickBool(o, 'quranAligned', 'QuranAligned');
+    })(),
+    surah: optionalNum('surah', 'Surah'),
+    ayah: optionalNum('ayah', 'Ayah'),
+    surahName: pickStr(o, 'surahName', 'SurahName') || undefined,
+    matchScore: optionalNum('matchScore', 'MatchScore'),
+    canonicalAyah: pickStr(o, 'canonicalAyah', 'CanonicalAyah') || undefined,
+    coverage: optionalNum('coverage', 'Coverage'),
   };
+}
+
+export function normalizeVadEvent(payload: unknown): VadEventPayload {
+  if (typeof payload === 'string') {
+    return { event: payload };
+  }
+  const o = asRecord(payload);
+  const event = pickStr(o, 'event', 'Event', 'type', 'Type') || 'unknown';
+  return { event };
 }
 
 /** Live-tail = hypothesis with locked/stable prefix removed. */
@@ -228,15 +319,23 @@ export function normalizeWordEvaluations(payload: unknown): WordEvaluation[] {
             ? Number(statusRaw)
             : String(statusRaw);
 
+    const notes = notesArr.map((n: Record<string, unknown>) => ({
+      type: String(n?.['type'] ?? n?.['Type'] ?? ''),
+      message: String(n?.['message'] ?? n?.['Message'] ?? ''),
+    }));
+
+    const messageRaw = pickStr(item, 'message', 'Message');
+    const sequenceRaw = Number(item['sequence'] ?? item['Sequence']);
+
     return {
       wordIndex: Number(item['wordIndex'] ?? item['WordIndex'] ?? -1),
       expectedWord: String(item['expectedWord'] ?? item['ExpectedWord'] ?? ''),
       spokenWord: String(item['spokenWord'] ?? item['SpokenWord'] ?? ''),
       status,
-      notes: notesArr.map((n: Record<string, unknown>) => ({
-        type: String(n?.['type'] ?? n?.['Type'] ?? ''),
-        message: String(n?.['message'] ?? n?.['Message'] ?? ''),
-      })),
+      notes,
+      // Prefer BE message; fall back to first note / empty
+      message: messageRaw || notes[0]?.message || '',
+      sequence: Number.isFinite(sequenceRaw) ? sequenceRaw : 0,
     };
   });
 }
@@ -278,9 +377,15 @@ export class RecitationHubService {
   private readonly utteranceCompleteSubject = new Subject<FinalTranscriptPayload>();
   readonly utteranceComplete$ = this.utteranceCompleteSubject.asObservable();
 
+  private readonly vadEventSubject = new Subject<VadEventPayload>();
+  readonly vadEvent$ = this.vadEventSubject.asObservable();
+
   private readonly wordEvaluationSubject = new Subject<WordEvaluation[]>();
   /** Word Evaluation Engine — only source for mushaf colors / cursor / notes. */
   readonly wordEvaluationResult$ = this.wordEvaluationSubject.asObservable();
+
+  private readonly provisionalEvaluationSubject = new Subject<WordEvaluation[]>();
+  readonly provisionalEvaluationResult$ = this.provisionalEvaluationSubject.asObservable();
 
   private readonly asrErrorSubject = new Subject<string>();
   readonly asrError$ = this.asrErrorSubject.asObservable();
@@ -377,7 +482,7 @@ export class RecitationHubService {
     this.connection.onclose(() => {
       this.stateSubject.next('disconnected');
       this.canSendAudio = false;
-      this.streamingSessionId = null;
+      // Keep streamingSessionId so session service can recover / show reconnect UI
     });
 
     try {
@@ -493,19 +598,22 @@ export class RecitationHubService {
     // Incremental ASR — Partial/Stable/Final are objects (never color mushaf from these)
     connection.on('PartialTranscript', (payload: unknown) => {
       const p = normalizePartialTranscript(payload);
-      if (!environment.production) {
-        console.log('PARTIAL', p);
-      }
       this.ngZone.run(() => this.partialTranscriptSubject.next(p));
     });
 
     connection.on('StableTranscript', (payload: unknown) => {
       const s = normalizeStableTranscript(payload);
-      if (!environment.production) {
-        console.log('STABLE', s);
-      }
       this.pushDevLog('StableTranscript', payload);
       this.ngZone.run(() => this.stableTranscriptSubject.next(s));
+    });
+
+    connection.on('VadEvent', (payload: unknown) => {
+      const v = normalizeVadEvent(payload);
+      if (!environment.production) {
+        console.log('VAD', v);
+      }
+      this.pushDevLog('VadEvent', payload);
+      this.ngZone.run(() => this.vadEventSubject.next(v));
     });
 
     connection.on('FinalTranscript', (payload: unknown) => {
@@ -516,7 +624,7 @@ export class RecitationHubService {
       this.pushDevLog('FinalTranscript', payload);
       this.ngZone.run(() => {
         this.finalTranscriptSubject.next(f);
-        // Also emit finished-ayah when Final carries utteranceComplete
+        // May also arrive as dedicated UtteranceComplete — session dedupes
         if (f.utteranceComplete) {
           this.utteranceCompleteSubject.next(f);
         }
@@ -542,6 +650,12 @@ export class RecitationHubService {
     };
     connection.on('WordEvaluationResult', onWordEvaluation);
     connection.on('ReceiveWordEvaluationResult', onWordEvaluation);
+
+    const onProvisionalEvaluation = (payload: unknown) => {
+      const evaluations = normalizeWordEvaluations(payload);
+      this.ngZone.run(() => this.provisionalEvaluationSubject.next(evaluations));
+    };
+    connection.on('ProvisionalEvaluationResult', onProvisionalEvaluation);
 
     connection.on('AsrError', (message: string) => {
       this.pushDevLog('AsrError', message ?? '');

@@ -96,6 +96,10 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
   liveTail = '';
   /** @deprecated Prefer liveTail */
   livePartial = '';
+  /** Backend VAD: user currently speaking */
+  isSpeaking = false;
+  /** Backend VAD: speech_end — optional “ending” indicator */
+  isEndingSpeech = false;
 
   /** DEV-only plain SignalR log */
   readonly showDevAsrMonitor = !environment.production;
@@ -103,8 +107,12 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
   devLogText = '';
   private copyToastShown = false;
 
-  /** Open note detail for a word that has evaluation notes */
+  /** Open note detail for a word that has evaluation notes (mushaf inline panel) */
   selectedNoteWord: EvaluatedWord | null = null;
+
+  /** Notes sheet: selected error/warning opened in detail modal */
+  selectedLoggerNote: EvaluatedWord | null = null;
+  selectedLoggerNoteIndex = 0;
 
   /** Wave bar multipliers for mic visualizer */
   readonly voiceBars = [0.45, 0.75, 1.15, 0.65, 1.4, 0.9, 1.25, 0.8, 1.35, 0.55, 1.05];
@@ -185,13 +193,25 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
       }),
     );
 
+    this.subs.add(
+      this.sessionService.isSpeaking$.subscribe((v) => {
+        this.isSpeaking = v;
+      }),
+    );
+
+    this.subs.add(
+      this.sessionService.isEndingSpeech$.subscribe((v) => {
+        this.isEndingSpeech = v;
+      }),
+    );
+
     if (this.showDevAsrMonitor) {
       this.subs.add(
         this.recitationHub.signalrDevLog$.subscribe((logs) => {
           this.signalrDevLogs = logs;
           this.devLogText =
             this.recitationHub.getDevLogText() ||
-            '(waiting for Partial/Stable/Final / UtteranceComplete / WordEvaluationResult…)';
+            '(waiting for Final / EVAL / UtteranceComplete / VAD…)';
         }),
       );
     }
@@ -263,17 +283,20 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
 
   // ─── Session Controls ────────────────────────────────────────────────────
   pause(): void {
+    // Keep mic open; session pause stops hub streaming (avoids silent ASR end)
     this.sessionService.pauseSession();
-    this.audioService.stopRecording();
     this.showPauseModal = true;
     this.showMenuDropdown = false;
   }
 
-  resume(): void {
-    this.sessionService.resumeSession();
-    this.audioService.startRecording();
+  async resume(): Promise<void> {
     this.showPauseModal = false;
     this.showMenuDropdown = false;
+    const micOk = await this.audioService.startRecording();
+    if (!micOk) {
+      this.toast.error('تعذر تشغيل الميكروفون. تحقق من الصلاحيات.', { durationMs: 4000 });
+    }
+    this.sessionService.resumeSession();
   }
 
   toggleMic(): void {
@@ -551,8 +574,14 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   onWordClick(w: EvaluatedWord): void {
-    // Open detail for notes OR wrong words (show expected vs said)
-    if ((w.notes?.length ?? 0) > 0 || w.status === 'wrong') {
+    // Detail for notes, wrong, missing, or any BE uiMessage (except plain Correct)
+    const msg = (w.uiMessage || '').trim().toLowerCase();
+    const hasIssue =
+      (w.notes?.length ?? 0) > 0 ||
+      w.status === 'wrong' ||
+      w.status === 'missing' ||
+      (msg.length > 0 && msg !== 'correct');
+    if (hasIssue) {
       if (
         this.selectedNoteWord &&
         this.selectedNoteWord.token.id === w.token.id
@@ -563,6 +592,78 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
       this.selectedNoteWord = w;
       return;
     }
+    this.selectedNoteWord = null;
+  }
+
+  openLoggerNote(w: EvaluatedWord, index: number): void {
+    this.selectedLoggerNote = w;
+    this.selectedLoggerNoteIndex = index;
+  }
+
+  closeLoggerNote(): void {
+    this.selectedLoggerNote = null;
+  }
+
+  loggerNoteKind(w: EvaluatedWord): 'wrong' | 'warning' | 'missing' {
+    if (w.status === 'wrong') return 'wrong';
+    if (w.status === 'missing') return 'missing';
+    return 'warning';
+  }
+
+  loggerNoteKindLabel(w: EvaluatedWord): string {
+    const kind = this.loggerNoteKind(w);
+    if (kind === 'wrong') return 'خطأ نطق';
+    if (kind === 'missing') return 'كلمة متخطّاة';
+    return 'تنبيه تشكيل';
+  }
+
+  /** Prefer BE `message` for list / tooltip; Arabic fallback for known cases. */
+  loggerNoteShort(w: EvaluatedWord): string {
+    const raw = (w.uiMessage || w.notes?.[0]?.message || '').trim();
+    if (raw) {
+      return this.explainNoteMessage(raw);
+    }
+    if (w.status === 'wrong') return 'الكلمة المنطوقة تختلف عن المتوقع';
+    if (w.status === 'missing') return 'يبدو أن الكلمة لم تُنطق أو تم تخطيها';
+    return 'اضغط لعرض التفاصيل';
+  }
+
+  /** Display string for tooltip / modal issue line — prefer BE message. */
+  wordUiMessage(w: EvaluatedWord): string {
+    return (w.uiMessage || w.notes?.[0]?.message || '').trim();
+  }
+
+  /** Larger Arabic explanation for backend note / message strings. */
+  explainNoteMessage(message: string): string {
+    const m = (message || '').trim().toLowerCase();
+    if (!m) {
+      return 'لا يوجد تفصيل إضافي من محرّك التقييم لهذه الكلمة.';
+    }
+    if (m === 'correct') {
+      return 'نطق صحيح.';
+    }
+    if (m.includes('different word')) {
+      return 'الكلمة التي نطقتها تختلف عن الكلمة المتوقعة في المصحف. راجع اللفظ المتوقع وأعد التلاوة بتمهل.';
+    }
+    if (m.includes('different harakah') || m.includes('harakah')) {
+      return 'أصل الكلمة صحيح تقريباً، لكن هناك اختلاف في التشكيل (الحركات). حاول ضبط الفتحة والضمة والكسرة والسكون كما في المصحف.';
+    }
+    if (m.includes('missing tashkeel') || m.includes('tashkeel')) {
+      return 'نقص في معلومات التشكيل المستلمة من التعرف الصوتي. هذا تنبيه فقط — راجع الحركات على الكلمة في المصحف.';
+    }
+    if (m.includes('minor form') || m.includes('soft')) {
+      return 'فرق شكلي بسيط بين اللفظ والمرجع (مطابقة مرنة). النتيجة ما زالت صحيحة، والتنبيه للمراجعة فقط.';
+    }
+    if (m.includes('skipped') || m.includes('missed') || m.includes('missing')) {
+      return 'يبدو أن هذه الكلمة لم تُنطق أو تم تخطيها أثناء التلاوة.';
+    }
+    if (m.includes('extra word')) {
+      return 'كلمة زائدة عن النص المتوقع.';
+    }
+    return `تفاصيل الملاحظة: ${message}`;
+  }
+
+  clearWordNote(): void {
     this.selectedNoteWord = null;
   }
 
@@ -593,10 +694,6 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
     this.onWordClick(w);
   }
 
-  clearWordNote(): void {
-    this.selectedNoteWord = null;
-  }
-
   wordAriaLabel(
     surahId: number,
     ayahNum: number,
@@ -605,11 +702,14 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
   ): string {
     const w = this.findEvaluatedWord(surahId, ayahNum, wordIndex);
     if (!w) return text;
+    const msg = this.wordUiMessage(w);
+    if (msg) return `${text} — ${msg}`;
     if (w.status === 'correct' && w.notes?.length) {
       return `${text} — صحيحة مع ملاحظة`;
     }
     if (w.status === 'correct') return `${text} — صحيحة`;
     if (w.status === 'wrong') return `${text} — خاطئة`;
+    if (w.status === 'missing') return `${text} — متخطّاة`;
     if (w.status === 'current') return `${text} — الكلمة الحالية`;
     return text;
   }
