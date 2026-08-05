@@ -74,6 +74,13 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
   ayahEnter = true;
   summaryStats: SessionSummaryStats | null = null;
 
+  transcriptBlocks: TranscriptAyahBlock[] = [];
+  progressPercent = 0;
+  recitedCount = 0;
+  errorsCount = 0;
+  errorWords: EvaluatedWord[] = [];
+  noteWords: EvaluatedWord[] = [];
+
   /** Audio streaming state */
   isStreaming = false;
   chunksSent = 0;
@@ -140,6 +147,7 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
     this.subs.add(
       this.sessionService.evaluatedWords$.subscribe((words) => {
         this.evaluatedWords = words;
+        this.updateComputedProperties();
         this.queueTranscriptScroll();
       }),
     );
@@ -148,6 +156,7 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
       this.sessionService.currentIndex$.subscribe((idx) => {
         this.currentWordIndex = idx;
         this.triggerAyahEnterIfNeeded();
+        this.updateComputedProperties();
         this.queueTranscriptScroll();
       }),
     );
@@ -441,101 +450,101 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
     return this.ayahs.find((a) => a.ayahNumber === cur + 1);
   }
 
-  /**
-   * Completed ayahs form full mushaf lines and stack above.
-   * Active ayah shows only WordEvaluationResult-revealed words (not Final dump).
-   */
-  get transcriptBlocks(): TranscriptAyahBlock[] {
+  isAyahComplete(ayahNumber: number): boolean {
+    const block = this.transcriptBlocks.find(b => b.ayah.ayahNumber === ayahNumber);
+    return block?.isDone ?? false;
+  }
+
+  private updateComputedProperties(): void {
+    const words = this.evaluatedWords;
+    if (!words.length) {
+      this.progressPercent = 0;
+      this.recitedCount = 0;
+      this.errorsCount = 0;
+      this.errorWords = [];
+      this.noteWords = [];
+      this.transcriptBlocks = [];
+      return;
+    }
+
+    this.progressPercent = Math.min(100, Math.round((this.currentWordIndex / words.length) * 100));
+
+    const ayahGroups = new Map<number, EvaluatedWord[]>();
+    for (const w of words) {
+      if (!ayahGroups.has(w.token.ayahNumber)) {
+        ayahGroups.set(w.token.ayahNumber, []);
+      }
+      ayahGroups.get(w.token.ayahNumber)!.push(w);
+    }
+
     const current = this.currentAyahNumber;
+    let recited = 0;
+    let errors = 0;
+    const errWords: EvaluatedWord[] = [];
+    const notes: EvaluatedWord[] = [];
     const blocks: TranscriptAyahBlock[] = [];
 
+    const isEvaluated = (w: EvaluatedWord) => w.status === 'correct' || w.status === 'wrong' || w.status === 'missing';
+
     for (const ayah of this.ayahs) {
-      const ayahWords = this.evaluatedWords.filter(
-        (w) => w.token.surahId === ayah.surahId && w.token.ayahNumber === ayah.ayahNumber,
-      );
-      const mushafWords = ayahWords.filter((w) => !w.token.isAyahMarker);
-      const marker = ayahWords.find((w) => w.token.isAyahMarker);
+      const ayahWords = ayahGroups.get(ayah.ayahNumber) || [];
+      const mushafWords: EvaluatedWord[] = [];
+      let marker: EvaluatedWord | undefined;
 
-      const revealedMushaf = mushafWords.filter(
-        (w) =>
-          w.status === 'correct' ||
-          w.status === 'wrong' ||
-          w.status === 'missing' ||
-          w.status === 'current',
-      );
-      const isEvaluated = (w: EvaluatedWord) =>
-        w.status === 'correct' || w.status === 'wrong' || w.status === 'missing';
+      for (const w of ayahWords) {
+        if (w.token.isAyahMarker) marker = w;
+        else mushafWords.push(w);
+      }
 
-      const allMushafDone =
-        mushafWords.length > 0 && mushafWords.every((w) => isEvaluated(w));
+      const allMushafDone = mushafWords.length > 0 && mushafWords.every(isEvaluated);
       const markerDone = !marker || isEvaluated(marker);
       const ayahComplete = allMushafDone && markerDone;
 
       const isActive = ayah.ayahNumber === current;
-      if (!isActive && revealedMushaf.length === 0) continue;
 
-      const correctCount = revealedMushaf.filter((w) => w.status === 'correct').length;
-      const wrongCount = revealedMushaf.filter((w) => w.status === 'wrong').length;
+      let correctCount = 0;
+      let wrongCount = 0;
 
-      // Done ayahs: show the full formed ayah (all mushaf words), not a raw caption
-      const wordsForDisplay = ayahComplete ? mushafWords : revealedMushaf;
+      for (const w of mushafWords) {
+        if (ayahComplete) {
+          if (w.status === 'correct') {
+            correctCount++;
+            recited++;
+          } else if (w.status === 'wrong' || w.status === 'missing' || w.status === 'extra') {
+            if (w.status === 'wrong') wrongCount++;
+            errors++;
+            errWords.push(w);
+            notes.push(w);
+          }
+          if (w.status === 'correct' && (w.notes?.length ?? 0) > 0) {
+            notes.push(w);
+          }
+        }
+      }
 
       blocks.push({
         ayah,
-        words: wordsForDisplay,
+        words: mushafWords,
         isActive: isActive && !ayahComplete,
         isDone: ayahComplete,
         hasWrong: wrongCount > 0,
         correctCount,
         wrongCount,
-        showVerseEnd: ayahComplete || (!!marker && isEvaluated(marker)),
+        showVerseEnd: true,
       });
     }
 
-    // Stable order: completed ayahs first (by ayah number), then active
-    return blocks.sort((a, b) => {
-      if (a.isDone !== b.isDone) return a.isDone ? -1 : 1;
-      return a.ayah.ayahNumber - b.ayah.ayahNumber;
-    });
+    blocks.sort((a, b) => a.ayah.ayahNumber - b.ayah.ayahNumber);
+    this.transcriptBlocks = blocks;
+    this.recitedCount = recited;
+    this.errorsCount = errors;
+    this.errorWords = errWords;
+    this.noteWords = notes;
   }
 
   get currentAyahNumber(): number {
     const word = this.evaluatedWords[this.currentWordIndex];
     return word?.token?.ayahNumber ?? this.activeConfig?.startAyah ?? 1;
-  }
-
-  get progressPercent(): number {
-    if (!this.evaluatedWords.length) return 0;
-    return Math.min(100, Math.round((this.currentWordIndex / this.evaluatedWords.length) * 100));
-  }
-
-  get recitedCount(): number {
-    return this.evaluatedWords.filter(
-      (w) => w.status === 'correct' && !w.token.isAyahMarker,
-    ).length;
-  }
-
-  get errorsCount(): number {
-    return this.evaluatedWords.filter(
-      (w) =>
-        !w.token.isAyahMarker &&
-        (w.status === 'wrong' || w.status === 'missing' || w.status === 'extra'),
-    ).length;
-  }
-
-  get errorWords(): EvaluatedWord[] {
-    return this.evaluatedWords.filter(
-      (w) => !w.token.isAyahMarker && (w.status === 'wrong' || w.status === 'missing'),
-    );
-  }
-
-  /** Mistakes sheet: Wrong words + Correct words that still have notes (e.g. tashkeel). */
-  get noteWords(): EvaluatedWord[] {
-    return this.evaluatedWords.filter(
-      (w) =>
-        !w.token.isAyahMarker &&
-        (w.status === 'wrong' || w.status === 'missing' || (w.notes?.length ?? 0) > 0),
-    );
   }
 
   clearSignalrDevLog(): void {
@@ -558,6 +567,10 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
 
   trackTranscriptBlock(_index: number, block: TranscriptAyahBlock): string {
     return `${block.ayah.surahId}-${block.ayah.ayahNumber}`;
+  }
+
+  trackWord(_index: number, w: EvaluatedWord): string {
+    return `${w.token.surahId}-${w.token.ayahNumber}-${w.token.wordIndex}`;
   }
 
   onWordClick(w: EvaluatedWord): void {
@@ -722,9 +735,12 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
       this.scrollRaf = null;
       const el = this.transcriptScroll?.nativeElement;
       if (!el) return;
-      const targetEl = el.querySelector('.mushaf-word--current') || el.querySelector('.mushaf-word--provisional');
-      if (targetEl) {
-        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      
+      const currentWordEl = el.querySelector('.mushaf-word--current');
+      if (currentWordEl) {
+        currentWordEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } else {
+        el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
       }
     });
   }

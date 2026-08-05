@@ -1,0 +1,28 @@
+<div class="segmented-wrapper p-1 rounded-xl flex items-center justify-between mb-6 select-none border">
+  <button 
+    type="button"
+    class="filter-tab flex-1 py-3 text-center text-sm font-extrabold rounded-lg transition-all duration-300 cursor-pointer"
+    [class.active]="selectedFilter === 'all'"
+    (click)="setFilter('all')"
+  >
+    الكل
+  </button>
+  
+  <button 
+    type="button"
+    class="filter-tab flex-1 py-3 text-center text-sm font-extrabold rounded-lg transition-all duration-300 cursor-pointer"
+    [class.active]="selectedFilter === 'near'"
+    (click)="setFilter('near')"
+  >
+    مراجعة قريبة
+  </button>
+  
+  <button 
+    type="button"
+    class="filter-tab flex-1 py-3 text-center text-sm font-extrabold rounded-lg transition-all duration-300 cursor-pointer"
+    [class.active]="selectedFilter === 'far'"
+    (click)="setFilter('far')"
+  >
+    مراجعة بعيدة
+  </button>
+</div>

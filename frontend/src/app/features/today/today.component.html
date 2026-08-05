@@ -1,21 +1,107 @@
-<div class="flex flex-col items-center justify-center py-20 text-center select-none">
-  <div class="w-16 h-16 rounded-2xl bg-gold-500/10 text-gold-500 flex items-center justify-center mb-6 shadow-md">
-    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-      <rect x="3" y="4" width="18" height="18" rx="2"/>
-      <path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/>
-    </svg>
+<div class="today-container max-w-5xl mx-auto px-4 py-6 md:py-10 relative select-none">
+  <!-- Glowing backlighting overlay -->
+  <div class="ambient-glow absolute right-10 top-10 w-72 h-72 rounded-full blur-3xl opacity-10 pointer-events-none"></div>
+
+  <!-- Page Header -->
+  <header class="page-header mb-8 z-10 relative flex flex-col gap-1">
+    <h1 class="text-2xl md:text-3xl font-extrabold theme-text tracking-tight">
+      ورد المراجعة اليومي
+    </h1>
+    <p class="text-sm font-semibold theme-text-secondary leading-relaxed">
+      أتمم المهام اليومية بالترتيب لتثبيت الحفظ والمراجعة.
+    </p>
+  </header>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" class="flex flex-col items-center justify-center py-20 gap-4">
+    <div class="spinner border-4 border-gold/20 border-t-gold rounded-full w-12 h-12 animate-spin"></div>
+    <span class="text-sm font-bold theme-text-muted">جاري تحميل المهام اليومية...</span>
   </div>
-  <h2 class="text-2xl font-extrabold theme-text">لوحة اليوم</h2>
-  <p class="text-sm font-semibold theme-text-muted mt-2 max-w-sm leading-relaxed mb-6">
-    مرحباً بك في حافظون! ابدأ جلسة التسميع والتحفيظ التفاعلية بالذكاء الاصطناعي الآن.
-  </p>
-  <a
-    routerLink="/app/session-setup"
-    class="px-6 py-3 rounded-2xl bg-gold-500 hover:bg-gold-400 text-charcoal font-extrabold text-sm shadow-lg hover:scale-105 transition-all flex items-center gap-2 cursor-pointer"
-  >
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M8 5v14l11-7z"/>
-    </svg>
-    ابدأ جلسة التسميع الآن
-  </a>
+
+  <!-- Main Content Layout -->
+  <div *ngIf="!loading" class="content-wrapper flex flex-col gap-6 z-10 relative">
+    
+    <!-- Celebration card when all completed -->
+    <app-celebration-card *ngIf="allCompleted"></app-celebration-card>
+
+    <ng-container *ngIf="!allCompleted">
+      <!-- Progress Bar Banner -->
+      <app-daily-goal-banner 
+        [completedCount]="completedCount" 
+        [totalCount]="totalCount"
+      ></app-daily-goal-banner>
+
+      <!-- Segmented filter tabs -->
+      <app-segmented-filters 
+        [selectedFilter]="selectedFilter"
+        (filterChange)="onFilterChanged($event)"
+      ></app-segmented-filters>
+
+      <!-- Spotlight: "Up Next Spotlight" (Only shows in 'all' view and if next task is available) -->
+      <app-up-next-spotlight 
+        *ngIf="selectedFilter === 'all' && upNextTask"
+        [task]="upNextTask"
+        (start)="startTask($event)"
+      ></app-up-next-spotlight>
+
+      <!-- Task Card List Section -->
+      <section class="flex flex-col gap-4">
+        <h3 class="text-lg font-extrabold theme-text">
+          {{ selectedFilter === 'all' ? 'المهام المقررة' : (selectedFilter === 'near' ? 'مهام المراجعة القريبة' : 'مهام المراجعة البعيدة') }}
+        </h3>
+
+        <!-- Grid layout matching Mobile-first (Section 6) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <app-task-card 
+            *ngFor="let t of filteredTasks"
+            [task]="t"
+            (start)="startTask($event)"
+          ></app-task-card>
+        </div>
+
+        <!-- Pagination Controls -->
+        <div *ngIf="totalPages > 1" class="pagination-controls flex items-center justify-between mt-6 p-3 rounded-2xl border select-none">
+          <button 
+            type="button" 
+            class="page-btn flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer border border-transparent"
+            [disabled]="currentPage === 1"
+            (click)="goToPrevPage()"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+            السابق
+          </button>
+          
+          <span class="text-xs font-extrabold theme-text-secondary">
+            الصفحة {{ toArabicNumerals(currentPage) }} من {{ toArabicNumerals(totalPages) }}
+          </span>
+
+          <button 
+            type="button" 
+            class="page-btn flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer border border-transparent"
+            [disabled]="currentPage === totalPages"
+            (click)="goToNextPage()"
+          >
+            التالي
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Empty state when no tasks match filter -->
+        <div *ngIf="filteredTasks.length === 0" class="empty-state p-8 rounded-2xl border text-center border-dashed">
+          <span class="text-sm font-bold theme-text-muted">لا يوجد مهام في هذا التصنيف حالياً.</span>
+        </div>
+      </section>
+    </ng-container>
+
+    <!-- Sticky Start Bar at bottom if an uncompleted available task exists -->
+    <app-sticky-start-bar 
+      *ngIf="upNextTask && !allCompleted"
+      [task]="upNextTask"
+      (start)="startTask($event)"
+    ></app-sticky-start-bar>
+  </div>
 </div>

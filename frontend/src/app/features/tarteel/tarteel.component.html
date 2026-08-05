@@ -104,145 +104,95 @@
         <p>جاري تحميل الآيات...</p>
       </div>
 
-      <div
-        class="ayah-transcript"
-        #transcriptScroll
-        *ngIf="ayahs.length"
-        role="log"
-        aria-label="سجل التلاوة"
-      >
-        <article
-          *ngFor="let block of transcriptBlocks; trackBy: trackTranscriptBlock"
-          class="ayah-card"
-          [class.ayah-card--done]="block.isDone"
-          [class.ayah-card--active]="block.isActive"
-          [class.ayah-card--error]="block.hasWrong"
-          [attr.data-ayah]="block.ayah.ayahNumber"
-        >
-          <header class="ayah-card-head">
-            <span class="ayah-badge" [class.ayah-badge--done]="block.isDone">
-              آية {{ toAr(block.ayah.ayahNumber) }}
-              <span *ngIf="block.isDone" class="ayah-badge-state">مكتملة</span>
-              <span *ngIf="block.isActive && !block.isDone" class="ayah-badge-state">جارية</span>
-            </span>
-            <div class="ayah-card-meta">
-              <span *ngIf="block.correctCount">{{ toAr(block.correctCount) }} صحيحة</span>
-              <span class="meta-dot" *ngIf="block.correctCount && block.wrongCount" aria-hidden="true"></span>
-              <span *ngIf="block.wrongCount" class="meta-wrong">{{ toAr(block.wrongCount) }} خطأ</span>
-            </div>
-          </header>
-
-          <div class="ayah-text font-qpc-hafs" dir="rtl" lang="ar">
-            <p
-              class="ayah-wait-hint"
-              *ngIf="block.isActive && !block.words.length"
-            >
-              الآية مخفية — ابدأ التلاوة ليظهر النص
-            </p>
-
-            <ng-container *ngFor="let w of block.words; let last = last">
-              <span
-                class="word-token"
-                [class.word-correct]="w.status === 'correct'"
-                [class.word-wrong]="w.status === 'wrong'"
-                [class.word-missing]="w.status === 'missing'"
-                [class.word-current]="w.status === 'current'"
-                [class.word-has-notes]="(w.notes?.length ?? 0) > 0"
-                [class.word-note-open]="isNoteOpen(w.token.surahId, w.token.ayahNumber, w.token.wordIndex)"
-                [attr.title]="wordUiMessage(w) || null"
-                [attr.aria-label]="wordAriaLabel(w.token.surahId, w.token.ayahNumber, w.token.wordIndex, w.token.text)"
-                (click)="onWordClick(w)"
-              ><span class="word-glyph">{{ w.token.text }}</span><span
-                  *ngIf="(w.notes?.length ?? 0) > 0"
-                  class="word-note-mark"
-                  aria-hidden="true"
-                >
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-                    <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
-                  </svg>
-                </span></span>{{ last ? '' : ' ' }}</ng-container>
-
-            <span
-              class="ayah-verse-end"
-              *ngIf="block.showVerseEnd"
-            >{{ ayahEndMarker(block.ayah.ayahNumber) }}</span>
-            </div>
-
-          <!-- Note / wrong detail (only on active card) -->
-          <aside
-            class="word-note-panel"
-            *ngIf="block.isActive && selectedNoteWord as nw"
-            role="dialog"
-            aria-label="تفاصيل تقييم الكلمة"
+      <!-- ═══ Mushaf Ayahs Section — continuous flowing Quran text ═══ -->
+      <div class="mushaf-section" *ngIf="ayahs.length">
+        <div class="mushaf-scroll" #transcriptScroll>
+          <div
+            class="mushaf-text font-qpc-hafs"
+            dir="rtl"
+            lang="ar"
+            *ngIf="transcriptBlocks.length"
+            role="log"
+            aria-label="سجل التلاوة"
           >
-            <header class="word-note-panel-head">
-              <p class="word-note-panel-label">
-                {{ nw.status === 'wrong' ? 'كلمة خاطئة' : 'تصحيح / ملاحظة' }}
-              </p>
-              <button type="button" class="word-note-close" (click)="clearWordNote()" aria-label="إغلاق">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
-                </svg>
-              </button>
-            </header>
-            <dl class="word-note-grid">
-                <div>
-                  <dt>المتوقع</dt>
-                  <dd class="font-qpc-hafs">{{ nw.token.text }}</dd>
-                </div>
-                <div>
-                  <dt>المنطوق</dt>
-                  <dd class="font-quran">{{ nw.userSpokenText || '—' }}</dd>
-                </div>
-              <div class="word-note-issue" *ngIf="wordUiMessage(nw) || nw.notes?.length">
-                <dt>الملاحظة</dt>
-                <dd>{{ wordUiMessage(nw) || nw.notes![0].message }}</dd>
-              </div>
-            </dl>
-          </aside>
-        </article>
-
-        <p class="transcript-empty" *ngIf="!transcriptBlocks.length">
-          ابدأ التلاوة — الآيات تظهر هنا كلما تقدّمت
-        </p>
-      </div>
-
-      <!-- Listening caption: locked (stable) + live partial tail — never colors mushaf -->
-      <div
-        class="listening-partial"
-        *ngIf="lockedText || liveTail || isSpeaking || isEndingSpeech"
-        [class.listening-partial--speaking]="isSpeaking"
-        [class.listening-partial--ending]="isEndingSpeech && !isSpeaking"
-        aria-live="polite"
-        aria-label="النص المباشر"
-      >
-        <span class="listening-partial-dot" aria-hidden="true"></span>
-        <span class="listening-partial-label">
-          <ng-container *ngIf="isSpeaking">يتحدث…</ng-container>
-          <ng-container *ngIf="!isSpeaking && isEndingSpeech">جارٍ إنهاء المقطع…</ng-container>
-          <ng-container *ngIf="!isSpeaking && !isEndingSpeech">النص المباشر</ng-container>
-        </span>
-        <span class="listening-partial-text font-quran" dir="rtl" lang="ar">
-          <span class="listening-locked" *ngIf="lockedText">{{ lockedText }}</span>
-          <span class="listening-tail" *ngIf="liveTail">{{ liveTail }}</span>
-        </span>
-      </div>
-
-      <!-- DEV: plain copyable SignalR log (Final + WordEvaluation + errors) -->
-      <aside class="dev-raw-log" *ngIf="showDevAsrMonitor" aria-label="Dev SignalR log">
-        <div class="dev-raw-log-actions">
-          <button type="button" (click)="copyDevLog()">Copy</button>
-          <button type="button" (click)="clearSignalrDevLog()">Clear</button>
+            <ng-container *ngFor="let block of transcriptBlocks; trackBy: trackTranscriptBlock">
+              <span
+                *ngFor="let w of block.words; trackBy: trackWord"
+                class="mushaf-word"
+                [class.mushaf-word--correct]="w.status === 'correct'"
+                [class.mushaf-word--wrong]="w.status === 'wrong'"
+                [class.mushaf-word--missing]="w.status === 'missing'"
+                [class.mushaf-word--current]="w.status === 'current'"
+                [class.mushaf-word--ghost]="(w.status === 'pending' || w.status === 'current') && activeConfig?.showText"
+                [class.mushaf-word--hidden]="(w.status === 'pending' || w.status === 'current') && !activeConfig?.showText"
+                [class.mushaf-word--has-notes]="(w.notes?.length ?? 0) > 0"
+                [class.mushaf-word--note-open]="isNoteOpen(w.token.surahId, w.token.ayahNumber, w.token.wordIndex)"
+                (click)="(w.status === 'correct' || w.status === 'wrong' || w.status === 'missing') ? onWordClick(w) : null"
+                [attr.aria-label]="(w.status === 'correct' || w.status === 'wrong' || w.status === 'missing') ? wordAriaLabel(w.token.surahId, w.token.ayahNumber, w.token.wordIndex, w.token.text) : w.token.text"
+              >{{ w.token.text }}</span>&#32;
+              <span
+                class="mushaf-verse-end"
+              >{{ ayahEndMarker(block.ayah.ayahNumber) }}</span>&#32;
+            </ng-container>
+          </div>
+          <p class="mushaf-empty" *ngIf="!transcriptBlocks.length">
+            ابدأ التلاوة — الآيات تظهر هنا كلما تقدّمت
+          </p>
         </div>
-        <textarea
-          class="dev-raw-log-text"
-          readonly
-          dir="ltr"
-          [value]="devLogText"
-          rows="14"
-        ></textarea>
-      </aside>
+
+        <!-- Word note/detail panel -->
+        <aside
+          class="mushaf-note-panel"
+          *ngIf="selectedNoteWord as nw"
+          role="dialog"
+          aria-label="تفاصيل تقييم الكلمة"
+        >
+          <header class="mushaf-note-head">
+            <p class="mushaf-note-label">
+              {{ nw.status === 'wrong' ? 'كلمة خاطئة' : 'تصحيح / ملاحظة' }}
+            </p>
+            <button type="button" class="mushaf-note-close" (click)="clearWordNote()" aria-label="إغلاق">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+              </svg>
+            </button>
+          </header>
+          <dl class="mushaf-note-grid">
+            <div>
+              <dt>المتوقع</dt>
+              <dd class="font-qpc-hafs">{{ nw.token.text }}</dd>
+            </div>
+            <div>
+              <dt>المنطوق</dt>
+              <dd class="font-quran">{{ nw.userSpokenText || '—' }}</dd>
+            </div>
+            <div class="mushaf-note-issue" *ngIf="nw.notes?.length">
+              <dt>الملاحظة</dt>
+              <dd>{{ nw.notes![0].message }}</dd>
+            </div>
+          </dl>
+        </aside>
+      </div>
+
+      <!-- ═══ General Real-Time Transcription Box ═══ -->
+      <div class="realtime-box" *ngIf="ayahs.length && !isCompleted">
+        <div class="realtime-surface">
+          <span class="realtime-dot" *ngIf="!isPaused" aria-hidden="true"></span>
+          <span class="realtime-paused-icon" *ngIf="isPaused" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <rect x="6" y="4" width="4" height="16" rx="1"/>
+              <rect x="14" y="4" width="4" height="16" rx="1"/>
+            </svg>
+          </span>
+          <div class="realtime-text font-quran" dir="rtl" lang="ar">
+            <span class="realtime-locked" *ngIf="lockedText">{{ lockedText }} </span>
+            <span class="realtime-tail" *ngIf="liveTail">{{ liveTail }}</span>
+            <span class="realtime-hint" *ngIf="!lockedText && !liveTail">
+              {{ isPaused ? 'الجلسة متوقفة — اضغط الميكروفون للاستماع' : 'ابدأ التلاوة ليظهر ما تقوله هنا...' }}
+            </span>
+          </div>
+        </div>
+      </div>
 
       <!-- Recitation control bar -->
       <footer class="rec-bar" [class.rec-bar--live]="!isPaused" [class.rec-bar--paused]="isPaused">
@@ -369,7 +319,7 @@
       </div>
     </div>
 
-    <p class="logger-hint">تُسجَّل الملاحظات تلقائياً أثناء التلاوة. اضغط أي بطاقة لقراءة التفاصيل بوضوح.</p>
+    <p class="logger-hint">تُسجَّل الملاحظات تلقائياً أثناء التلاوة دون إيقافك.</p>
 
     <div class="error-list" role="log" aria-live="polite">
       <div *ngIf="noteWords.length === 0" class="empty-errors">
