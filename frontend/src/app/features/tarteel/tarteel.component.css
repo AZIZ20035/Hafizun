@@ -1,6 +1,6 @@
-/* ═══════════════════════════════════════════════════
-   SESSION PORTAL — Plan D Split (logger + ayah stage)
-   ═══════════════════════════════════════════════════ */
+﻿/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   SESSION PORTAL â€” Plan D Split (logger + ayah stage)
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 
 :host {
   display: block;
@@ -82,7 +82,7 @@
   }
 }
 
-/* ─── Top bar ─────────────────────────────────────── */
+/* â”€â”€â”€ Top bar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .session-topbar {
   position: relative;
   z-index: 5;
@@ -146,7 +146,7 @@
   font-family: Cairo, sans-serif;
 }
 
-/* ─── Streaming status indicator ────────────────────────────────────── */
+/* â”€â”€â”€ Streaming status indicator â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
 .streaming-indicator {
   display: flex;
@@ -344,7 +344,7 @@
   background: rgba(207, 168, 60, 0.2);
 }
 
-/* ─── Body: ayah primary, logger secondary ────────── */
+/* â”€â”€â”€ Body: ayah primary, logger secondary â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .session-body {
   position: relative;
   z-index: 1;
@@ -463,7 +463,7 @@
   white-space: pre;
 }
 
-/* DEV: plain copyable SignalR dump — no chrome */
+/* DEV: plain copyable SignalR dump â€” no chrome */
 .dev-raw-log {
   flex: 0 0 auto;
   width: 100%;
@@ -584,7 +584,7 @@
   color: rgba(250, 249, 245, 0.4);
 }
 
-/* ─── Ayah stage layout ───────────────────────────── */
+/* â”€â”€â”€ Ayah stage layout â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
 .ayah-card {
   position: relative;
@@ -608,7 +608,7 @@
     0 22px 50px rgba(0, 0, 0, 0.35);
 }
 
-/* Completed ayah — formed mushaf line stacked above */
+/* Completed ayah â€” formed mushaf line stacked above */
 .ayah-card--done {
   opacity: 0.96;
   border-color: rgba(47, 158, 87, 0.4);
@@ -743,7 +743,7 @@
   opacity: 0.7;
 }
 
-/* Quran text — hidden until spoken; partial + evaluated words only */
+/* Quran text â€” hidden until spoken; partial + evaluated words only */
 .ayah-text {
   direction: rtl;
   unicode-bidi: plaintext;
@@ -808,7 +808,7 @@
   border-bottom-color: rgba(125, 206, 160, 0.55);
 }
 
-/* Current — gold underline cursor */
+/* Current â€” gold underline cursor */
 .word-current,
 .word-token.word-current {
   color: inherit !important;
@@ -827,13 +827,13 @@
   box-shadow: 0 2px 0 0 #ffd700;
 }
 
-/* Not yet evaluated — fully hidden (not rendered in transcript) */
+/* Not yet evaluated â€” fully hidden (not rendered in transcript) */
 .word-pending,
 .word-token.word-pending {
   display: none !important;
 }
 
-/* Wrong — same inline rhythm as correct; red ink only */
+/* Wrong â€” same inline rhythm as correct; red ink only */
 .word-wrong,
 .word-token.word-wrong {
   display: inline;
@@ -1068,7 +1068,7 @@
   color: #f3e5ab;
 }
 
-/* ─── Recitation control bar (mic studio) ─────────── */
+/* â”€â”€â”€ Recitation control bar (mic studio) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .rec-bar {
   position: relative;
   z-index: 4;
@@ -1453,7 +1453,7 @@
   }
 }
 
-/* ─── Mistakes logger panel ───────────────────────── */
+/* â”€â”€â”€ Mistakes logger panel â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .mistakes-panel {
   display: none;
   flex-direction: column;
@@ -1586,7 +1586,7 @@
   color: #f3e5ab;
 }
 
-/* Clean note cards — no overlapping Quran glyphs */
+/* Clean note cards â€” no overlapping Quran glyphs */
 .error-card {
   display: flex;
   flex-direction: column;
@@ -1797,7 +1797,7 @@
   color: rgba(250, 249, 245, 0.72);
 }
 
-/* Note detail modal — larger readable explanation */
+/* Note detail modal â€” larger readable explanation */
 .note-detail-overlay {
   z-index: 120;
 }
@@ -1966,7 +1966,7 @@
   color: #faf9f5;
 }
 
-/* ─── Mobile bottom sheet ─────────────────────────── */
+/* â”€â”€â”€ Mobile bottom sheet â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .sheet-backdrop {
   position: absolute;
   inset: 0;
@@ -2046,7 +2046,7 @@
   color: rgba(250, 249, 245, 0.55);
 }
 
-/* ─── Modals ──────────────────────────────────────── */
+/* â”€â”€â”€ Modals â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -2221,7 +2221,7 @@
   }
 }
 
-/* ─── Desktop: ayah stage first (wider), logger side ─ */
+/* â”€â”€â”€ Desktop: ayah stage first (wider), logger side â”€ */
 @media (min-width: 768px) {
   .session-topbar {
     padding: 12px 22px;
@@ -2286,14 +2286,14 @@
   }
 }
 
- . m u s h a f - w o r d - - p r o v i s i o n a l   { 
-     c o l o r :   # 8 1 C 7 8 4   ! i m p o r t a n t ; 
-     b o r d e r - b o t t o m :   2 p x   d a s h e d   r g b a ( 1 2 9 ,   1 9 9 ,   1 3 2 ,   0 . 6 ) ; 
-     t r a n s i t i o n :   a l l   0 . 2 s   e a s e ; 
- } 
- 
- : h o s t - c o n t e x t ( [ d a t a - t h e m e = ' d a r k ' ] )   . m u s h a f - w o r d - - p r o v i s i o n a l   { 
-     c o l o r :   # A 5 D 6 A 7   ! i m p o r t a n t ; 
-     b o r d e r - b o t t o m :   2 p x   d a s h e d   r g b a ( 1 6 5 ,   2 1 4 ,   1 6 7 ,   0 . 6 ) ; 
- }  
- 
+.mushaf-word--provisional {
+  color: #81C784 !important;
+  border-bottom: 2px dashed rgba(129, 199, 132, 0.6);
+  transition: all 0.2s ease;
+}
+
+:host-context([data-theme='dark']) .mushaf-word--provisional {
+  color: #A5D6A7 !important;
+  border-bottom: 2px dashed rgba(165, 214, 167, 0.6);
+}
+
