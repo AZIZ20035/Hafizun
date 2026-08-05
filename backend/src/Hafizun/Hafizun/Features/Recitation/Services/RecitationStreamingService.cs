@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Threading;
 using Hafizun.Common.Options;
 using Hafizun.Features.FreeRecitation.Models;
 using Hafizun.Features.FreeRecitation.SessionStore;
@@ -17,6 +19,7 @@ namespace Hafizun.Features.Recitation.Services
 		private readonly IWordComparisonEngine comparisonEngine;
 		private readonly RecitationAsrOptions options;
 		private readonly ILogger<RecitationStreamingService> logger;
+		private readonly ConcurrentDictionary<string, SemaphoreSlim> _sessionLocks = new();
 
 		public RecitationStreamingService(
 			IRecitationSessionStore sessionStore,
@@ -112,9 +115,13 @@ namespace Hafizun.Features.Recitation.Services
 			var sessionId = session.SessionId;
 			Func<AsrServerEvent, CancellationToken, Task> handler = async (evt, ct) =>
 			{
-				var current = await sessionStore.GetAsync(sessionId);
+				var sessionLock = _sessionLocks.GetOrAdd(sessionId, _ => new SemaphoreSlim(1, 1));
+				await sessionLock.WaitAsync(ct);
+				try
+				{
+					var current = await sessionStore.GetAsync(sessionId);
 
-				switch (evt.Type)
+					switch (evt.Type)
 				{
 					case "vad":
 					{
@@ -146,9 +153,31 @@ namespace Hafizun.Features.Recitation.Services
 					}
 					case "partial":
 					{
-						// UI live line only — NEVER feed provisional text into comparison.
 						if (current is not null && !string.IsNullOrEmpty(evt.Text))
+						{
 							current.LastTranscript = evt.Text;
+
+							var rawText = evt.Text.Trim();
+							if (rawText.Length > 0)
+							{
+								var allWords = evt.Words is { Count: > 0 }
+									? evt.Words.Select(w => w.Text.Trim()).Where(t => t.Length > 0).ToArray()
+									: rawText.Split([' ', '\u00A0', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
+
+								var lockedCount = current.LastAsrWordIndexInUtterance + 1;
+								if (allWords.Length > lockedCount)
+								{
+									var provisionalSpoken = allWords.Skip(lockedCount).ToList();
+									var result = comparisonEngine.Compare(current.ExpectedWords, current.Cursor, provisionalSpoken);
+									
+									if (result.Evaluations.Count > 0)
+									{
+										await hubContext.Clients.Group(sessionId)
+											.SendAsync("ProvisionalEvaluationResult", result.Evaluations, ct);
+									}
+								}
+							}
+						}
 
 						var partialPayload = new PartialTranscriptPayload
 						{
@@ -251,6 +280,15 @@ namespace Hafizun.Features.Recitation.Services
 						}
 						else if (isUtteranceDone)
 						{
+							if (LockedSpokenWordAdapter.TryAcceptTail(
+								    evt,
+								    current.LastAsrWordIndexInUtterance,
+								    current.LockedTranscript,
+								    out var tailSpoken) && tailSpoken is not null)
+							{
+								await OnLockedWordAsync(current, tailSpoken, ct);
+							}
+
 							await OnUtteranceCompleteAsync(current, finalPayload, ct);
 						}
 
@@ -276,6 +314,11 @@ namespace Hafizun.Features.Recitation.Services
 						await hubContext.Clients.Group(sessionId)
 							.SendAsync("AsrSessionEnd", ct);
 						break;
+					}
+				}
+				finally
+				{
+					sessionLock.Release();
 				}
 			};
 
@@ -387,6 +430,8 @@ namespace Hafizun.Features.Recitation.Services
 			{
 				logger.LogDebug(ex, "ASR stop failed during cleanup.");
 			}
+
+			_sessionLocks.TryRemove(session.SessionId, out _);
 
 			try
 			{

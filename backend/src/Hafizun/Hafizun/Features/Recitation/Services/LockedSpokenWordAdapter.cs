@@ -37,8 +37,7 @@ namespace Hafizun.Features.Recitation.Services
 			if (ev.Repeat == true)
 				return false;
 
-			if (ev.WordIndex is not int idx)
-				return false;
+			var idx = ev.WordIndex ?? (lastAcceptedWordIndex + 1);
 
 			if (idx <= lastAcceptedWordIndex)
 				return false;
@@ -47,18 +46,18 @@ namespace Hafizun.Features.Recitation.Services
 			if (rawText.Length == 0)
 				return false;
 
-			// v0.2.54 locks +1 word; if text ever has spaces, take the first token
-			// instead of dropping the lock (drops caused cursor desync / false Missing).
-			var word = FirstToken(rawText);
-			if (word.Length == 0)
+			// Parse all tokens from the newly locked text
+			var words = Tokenize(rawText);
+			if (words.Count == 0)
 				return false;
 
-			var line = ResolveStableLine(ev, previousLockedLine, word, idx);
+			var joinedWords = string.Join(" ", words);
+			var line = ResolveStableLine(ev, previousLockedLine, joinedWords, idx);
 			if (line.Length == 0)
 				return false;
 
 			var lineWords = CountWords(line);
-			if (lineWords < idx + 1)
+			if (lineWords < idx + words.Count)
 				return false;
 
 			// Never shrink locked line (stale decode) — except after a segment buffer reset.
@@ -69,7 +68,7 @@ namespace Hafizun.Features.Recitation.Services
 			spoken = new LockedSpokenWord
 			{
 				WordIndex = idx,
-				Word = word,
+				Words = words,
 				StableText = line,
 				FromPhraseChunk = ev.Chunk == true,
 				LatencyMs = ev.AsrMs ?? ev.LatencyMs
@@ -104,10 +103,43 @@ namespace Hafizun.Features.Recitation.Services
 			return string.Empty;
 		}
 
-		private static string FirstToken(string text)
+		public static bool TryAcceptTail(
+			AsrServerEvent ev,
+			int lastAcceptedWordIndex,
+			string previousLockedLine,
+			out LockedSpokenWord? spoken)
+		{
+			spoken = null;
+			var rawText = (ev.Text ?? string.Empty).Trim();
+			if (rawText.Length == 0)
+				return false;
+
+			var allWords = Tokenize(rawText);
+			var lockedCount = lastAcceptedWordIndex + 1;
+
+			if (allWords.Count <= lockedCount)
+				return false;
+
+			var tailWords = allWords.Skip(lockedCount).ToList();
+			
+			var prev = (previousLockedLine ?? string.Empty).Trim();
+			var line = prev.Length > 0 ? prev + " " + string.Join(" ", tailWords) : string.Join(" ", tailWords);
+
+			spoken = new LockedSpokenWord
+			{
+				WordIndex = lockedCount,
+				Words = tailWords,
+				StableText = line,
+				FromPhraseChunk = true,
+				LatencyMs = ev.AsrMs ?? ev.LatencyMs
+			};
+			return true;
+		}
+
+		private static IReadOnlyList<string> Tokenize(string text)
 		{
 			var parts = text.Split([' ', '\u00A0', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
-			return parts.Length == 0 ? string.Empty : parts[0].Trim();
+			return parts.Select(p => p.Trim()).ToList();
 		}
 
 		public static int CountWords(string? text)

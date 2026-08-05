@@ -1,6 +1,6 @@
 using Hafizun.Domain.Enums;
 
-namespace Hafizun.Features.Plans.CreatePlan
+namespace Hafizun.Features.PlanManagement.Plan.CreatePlan
 {
     /// <summary>
     /// HTTP request body DTO for creating a plan.

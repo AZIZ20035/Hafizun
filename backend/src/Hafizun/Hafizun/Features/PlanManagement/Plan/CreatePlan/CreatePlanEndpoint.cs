@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 
-namespace Hafizun.Features.Plans.CreatePlan
+namespace Hafizun.Features.PlanManagement.Plan.CreatePlan
 {
     /// <summary>
     /// Minimal API endpoint: POST /api/plans

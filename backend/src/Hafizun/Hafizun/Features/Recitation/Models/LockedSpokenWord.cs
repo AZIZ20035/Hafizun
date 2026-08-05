@@ -9,8 +9,8 @@ namespace Hafizun.Features.Recitation.Models
 		/// <summary>0-based index in the growing locked line for this utterance.</summary>
 		public int WordIndex { get; init; }
 
-		/// <summary>The single newly locked Arabic word (as emitted by ASR).</summary>
-		public string Word { get; init; } = string.Empty;
+		/// <summary>The newly locked Arabic words (usually 1, but multiple in phrase chunks).</summary>
+		public IReadOnlyList<string> Words { get; init; } = [];
 
 		/// <summary>Full locked line AFTER this word was appended (source of truth).</summary>
 		public string StableText { get; init; } = string.Empty;

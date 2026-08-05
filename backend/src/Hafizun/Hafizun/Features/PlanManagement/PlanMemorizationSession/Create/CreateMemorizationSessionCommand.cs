@@ -1,6 +1,6 @@
 using MediatR;
 
-namespace Hafizun.Features.Plans.PlanMemorizationSession.Commands
+namespace Hafizun.Features.PlanManagement.PlanMemorizationSession.Create
 {
 
     public class CreateMemorizationSessionCommand : IRequest<List<Guid>>

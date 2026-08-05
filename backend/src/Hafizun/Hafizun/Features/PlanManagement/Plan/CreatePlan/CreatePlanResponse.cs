@@ -1,6 +1,6 @@
 using Hafizun.Domain.Enums;
 
-namespace Hafizun.Features.Plans.CreatePlan
+namespace Hafizun.Features.PlanManagement.Plan.CreatePlan
 {
     /// <summary>
     /// Response returned after a plan is fully created (plan + sessions + review tasks).

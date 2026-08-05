@@ -1,7 +1,7 @@
 using Hafizun.Domain.Enums;
 using MediatR;
 
-namespace Hafizun.Features.Plans.CreatePlan
+namespace Hafizun.Features.PlanManagement.Plan.CreatePlan
 {
   
     public class CreatePlanCommand : IRequest<CreatePlanResult>
