@@ -50,7 +50,7 @@ namespace Hafizun.Features.Recitation.Services
 			LockedSpokenWord spoken)
 		{
 			ArgumentNullException.ThrowIfNull(spoken);
-			return CompareNextWord(expectedWords, cursor, spoken.Word);
+			return Compare(expectedWords, cursor, spoken.Words);
 		}
 
 		public WordComparisonResult CompareNextWord(

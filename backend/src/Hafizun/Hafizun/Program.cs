@@ -15,7 +15,6 @@ using Hafizun.Features.Authentication.Register;
 using Hafizun.Features.Authentication.ResendConfirmationEmail;
 using Hafizun.Features.Authentication.ResetPassword;
 using Hafizun.Features.FreeRecitation.SessionStore;
-using Hafizun.Features.Plans.PlanReviewTask.Distant;
 using Hafizun.Features.Profile.ChangeProfilePhoto;
 using Hafizun.Features.Profile.ProfileDetails;
 using Hafizun.Features.Profile.ViewProfile;
