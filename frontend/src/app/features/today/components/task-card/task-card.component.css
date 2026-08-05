@@ -1,0 +1,112 @@
+:host {
+  display: block;
+}
+
+.task-card {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.clickable {
+  cursor: pointer;
+}
+
+/* Light Theme Card States */
+:host-context([data-theme="light"]) .task-card.completed {
+  background: rgba(240, 253, 244, 0.6);
+  border-color: rgba(16, 185, 129, 0.2);
+}
+
+:host-context([data-theme="light"]) .task-card.available {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: rgba(207, 168, 60, 0.15);
+  box-shadow: 0 4px 20px rgba(207, 168, 60, 0.04);
+}
+
+:host-context([data-theme="light"]) .task-card.available:hover {
+  transform: translateY(-2px);
+  border-color: rgba(207, 168, 60, 0.4);
+  box-shadow: 0 8px 24px rgba(207, 168, 60, 0.08);
+}
+
+:host-context([data-theme="light"]) .task-card.available:hover .play-hint {
+  background: var(--gold);
+  color: #ffffff;
+  transform: scale(1.08);
+}
+
+:host-context([data-theme="light"]) .task-card.locked {
+  background: rgba(250, 249, 246, 0.4);
+  border-color: rgba(26, 26, 26, 0.05);
+  opacity: 0.6;
+}
+
+:host-context([data-theme="light"]) .task-card.expired {
+  background: rgba(254, 242, 242, 0.6);
+  border-color: rgba(239, 68, 68, 0.2);
+}
+
+:host-context([data-theme="light"]) .bg-strength-track {
+  background-color: rgba(207, 168, 60, 0.08);
+}
+
+:host-context([data-theme="light"]) .border-strength-border-track {
+  border-color: rgba(207, 168, 60, 0.1);
+}
+
+:host-context([data-theme="light"]) .text-disabled {
+  color: rgba(26, 26, 26, 0.4);
+}
+
+/* Dark Theme Card States */
+:host-context([data-theme="dark"]) .task-card.completed {
+  background: linear-gradient(180deg, rgba(20, 30, 24, 0.5) 0%, rgba(10, 18, 14, 0.6) 100%);
+  border-color: rgba(16, 185, 129, 0.15);
+}
+
+:host-context([data-theme="dark"]) .task-card.available {
+  background: linear-gradient(180deg, rgba(24, 24, 28, 0.8) 0%, rgba(17, 17, 19, 0.9) 100%);
+  border-color: rgba(207, 168, 60, 0.15);
+}
+
+:host-context([data-theme="dark"]) .task-card.available:hover {
+  transform: translateY(-2px);
+  border-color: rgba(207, 168, 60, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3), 0 0 12px rgba(207, 168, 60, 0.04);
+}
+
+:host-context([data-theme="dark"]) .task-card.available:hover .play-hint {
+  background: var(--gold);
+  color: var(--kiswah);
+  transform: scale(1.08);
+}
+
+:host-context([data-theme="dark"]) .task-card.locked {
+  background: rgba(17, 17, 19, 0.4);
+  border-color: rgba(255, 255, 255, 0.03);
+  opacity: 0.5;
+}
+
+:host-context([data-theme="dark"]) .task-card.expired {
+  background: linear-gradient(180deg, rgba(30, 20, 22, 0.5) 0%, rgba(18, 10, 12, 0.6) 100%);
+  border-color: rgba(239, 68, 68, 0.15);
+}
+
+:host-context([data-theme="dark"]) .bg-strength-track {
+  background-color: rgba(255, 255, 255, 0.03);
+}
+
+:host-context([data-theme="dark"]) .border-strength-border-track {
+  border-color: rgba(255, 255, 255, 0.05);
+}
+
+:host-context([data-theme="dark"]) .text-disabled {
+  color: rgba(244, 244, 245, 0.3);
+}
+
+.task-card:active.clickable {
+  transform: scale(0.98);
+}
+
+.play-hint {
+  transition: all 0.2s ease;
+}

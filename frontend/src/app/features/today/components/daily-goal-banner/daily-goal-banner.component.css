@@ -1,0 +1,55 @@
+:host {
+  display: block;
+}
+
+.daily-banner-card {
+  transition: all 0.3s ease;
+}
+
+/* Light Theme Card Styling */
+:host-context([data-theme="light"]) .daily-banner-card {
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-color: rgba(207, 168, 60, 0.15);
+  box-shadow: 0 8px 32px 0 rgba(207, 168, 60, 0.05);
+}
+
+:host-context([data-theme="light"]) .banner-glow {
+  background: var(--gold);
+}
+
+:host-context([data-theme="light"]) .bg-gold-bg-track {
+  background-color: rgba(207, 168, 60, 0.08);
+}
+
+:host-context([data-theme="light"]) .border-gold-border-track {
+  border-color: rgba(207, 168, 60, 0.1);
+}
+
+/* Dark Theme Card Styling */
+:host-context([data-theme="dark"]) .daily-banner-card {
+  background: linear-gradient(180deg, rgba(24, 24, 28, 0.85) 0%, rgba(17, 17, 19, 0.9) 100%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-color: rgba(207, 168, 60, 0.12);
+  box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.4);
+}
+
+:host-context([data-theme="dark"]) .banner-glow {
+  background: var(--gold);
+}
+
+:host-context([data-theme="dark"]) .bg-gold-bg-track {
+  background-color: rgba(255, 255, 255, 0.03);
+}
+
+:host-context([data-theme="dark"]) .border-gold-border-track {
+  border-color: rgba(255, 255, 255, 0.05);
+}
+
+/* Common Progress Bar Styling */
+.progress-bar-fill {
+  background: linear-gradient(90deg, var(--gold-light) 0%, var(--gold) 100%);
+  box-shadow: 0 0 10px rgba(207, 168, 60, 0.4);
+}
