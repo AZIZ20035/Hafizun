@@ -282,6 +282,9 @@ export class RecitationHubService {
   /** Word Evaluation Engine — only source for mushaf colors / cursor / notes. */
   readonly wordEvaluationResult$ = this.wordEvaluationSubject.asObservable();
 
+  private readonly provisionalEvaluationSubject = new Subject<WordEvaluation[]>();
+  readonly provisionalEvaluationResult$ = this.provisionalEvaluationSubject.asObservable();
+
   private readonly asrErrorSubject = new Subject<string>();
   readonly asrError$ = this.asrErrorSubject.asObservable();
 
@@ -542,6 +545,12 @@ export class RecitationHubService {
     };
     connection.on('WordEvaluationResult', onWordEvaluation);
     connection.on('ReceiveWordEvaluationResult', onWordEvaluation);
+
+    const onProvisionalEvaluation = (payload: unknown) => {
+      const evaluations = normalizeWordEvaluations(payload);
+      this.ngZone.run(() => this.provisionalEvaluationSubject.next(evaluations));
+    };
+    connection.on('ProvisionalEvaluationResult', onProvisionalEvaluation);
 
     connection.on('AsrError', (message: string) => {
       this.pushDevLog('AsrError', message ?? '');
