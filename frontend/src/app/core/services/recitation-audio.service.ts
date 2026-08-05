@@ -4,9 +4,9 @@ import { BehaviorSubject, Observable, Subject } from 'rxjs';
 /** Target ASR sample rate (strict). */
 const TARGET_SAMPLE_RATE = 16000;
 
-/** ~20 ms chunks at 16 kHz → 320 samples (low delay; stay in 320–640 range). */
-const TARGET_CHUNK_MS = 0.02;
-const TARGET_CHUNK_SAMPLES = Math.round(TARGET_SAMPLE_RATE * TARGET_CHUNK_MS); // 320
+/** ~200 ms chunks at 16 kHz → 3200 samples (low network overhead). */
+const TARGET_CHUNK_MS = 0.2;
+const TARGET_CHUNK_SAMPLES = Math.round(TARGET_SAMPLE_RATE * TARGET_CHUNK_MS); // 3200
 
 @Injectable({
   providedIn: 'root',

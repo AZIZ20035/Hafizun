@@ -16,7 +16,7 @@ import { environment } from '../../../environments/environment';
 
 export type SessionMode = 'free' | 'test' | 'revision';
 
-export type WordStatus = 'pending' | 'current' | 'correct' | 'wrong' | 'missing' | 'extra';
+export type WordStatus = 'pending' | 'current' | 'correct' | 'wrong' | 'missing' | 'extra' | 'provisional';
 
 export interface EvaluatedWord {
   token: QuranWordToken;
@@ -499,6 +499,46 @@ export class RecitationSessionService {
         this.applyWordEvaluations(evals);
       }),
     );
+
+    this.hubEventsSub.add(
+      this.recitationHub.provisionalEvaluationResult$.subscribe((evals) => {
+        this.applyProvisionalEvaluations(evals);
+      }),
+    );
+  }
+
+  private applyProvisionalEvaluations(evaluations: WordEvaluation[]): void {
+    if (!Array.isArray(evaluations) || evaluations.length === 0) return;
+
+    const words = this.evaluatedWordsSubject.value.map((w) => ({ ...w }));
+    if (!words.length) return;
+
+    let changed = false;
+
+    for (const e of evaluations) {
+      const i = e.wordIndex;
+      if (i < 0 || i >= words.length) continue;
+
+      const currentStatus = words[i].status;
+      // Only apply provisional style if the word isn't already permanently locked
+      if (currentStatus === 'pending' || currentStatus === 'current' || currentStatus === 'provisional') {
+        const statusNum = this.statusToNumber(e.status);
+        // 1 = Correct, 2 = Wrong. Both get provisional styling so the user feels immediate tracking
+        // even if the partial hypothesis has merged words or slight errors.
+        if (statusNum === 1 || statusNum === 2) {
+          words[i] = {
+            ...words[i],
+            status: 'provisional',
+            userSpokenText: e.spokenWord ?? words[i].userSpokenText,
+          };
+          changed = true;
+        }
+      }
+    }
+
+    if (changed) {
+      this.evaluatedWordsSubject.next(words);
+    }
   }
 
   /**

@@ -722,7 +722,10 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
       this.scrollRaf = null;
       const el = this.transcriptScroll?.nativeElement;
       if (!el) return;
-      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+      const targetEl = el.querySelector('.mushaf-word--current') || el.querySelector('.mushaf-word--provisional');
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
     });
   }
 
