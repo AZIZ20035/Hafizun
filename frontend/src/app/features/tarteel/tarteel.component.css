@@ -685,6 +685,17 @@
   border-bottom-color: rgba(125, 206, 160, 0.45);
 }
 
+.mushaf-word--provisional {
+  color: #81C784 !important;
+  border-bottom: 2px dashed rgba(129, 199, 132, 0.6);
+  transition: all 0.2s ease;
+}
+
+:host-context([data-theme='dark']) .mushaf-word--provisional {
+  color: #A5D6A7 !important;
+  border-bottom: 2px dashed rgba(165, 214, 167, 0.6);
+}
+
 .mushaf-word--wrong {
   color: #9b1c1c !important;
   border-bottom: 2px solid rgba(192, 57, 43, 0.5);

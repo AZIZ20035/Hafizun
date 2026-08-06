@@ -25,6 +25,8 @@ export class PlanService {
       .set('pageNumber', pageNumber.toString())
       .set('pageSize', pageSize.toString());
     return this.api.get<ApiResponse<any>>(`plans/${planId}/review-tasks`, params);
+  }
+
   editPlan(id: string, payload: CreatePlanRequest): Observable<ApiResponse<GetPlanDetailsResponse>> {
     return this.api.put<ApiResponse<GetPlanDetailsResponse>>(`plans/${id}`, payload);
   }
