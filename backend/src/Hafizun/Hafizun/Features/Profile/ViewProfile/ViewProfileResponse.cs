@@ -10,5 +10,6 @@
         public string? ProfileImageUrl { get; set; }
         public bool HasCompletedDashboardOnboarding { get; set; }
         public bool HasCompletedPlanWizardTour { get; set; }
+        public Guid? CurrentPlanId { get; set; }
     }
 }
