@@ -20,6 +20,9 @@ namespace Hafizun.Domain.Entities
 
         public DateTime? PlanWizardTourCompletedAt { get; set; }
 
+        /// <summary>Plan the app currently works on for this user. Null until the user selects one.</summary>
+        public Guid? CurrentPlanId { get; set; }
+
         // Relationships
         public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
     }

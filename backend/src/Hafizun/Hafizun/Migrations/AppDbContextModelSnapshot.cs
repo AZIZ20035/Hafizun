@@ -60,6 +60,9 @@ namespace Hafizun.Migrations
                     b.Property<bool>("HasCompletedPlanWizardTour")
                         .HasColumnType("bit");
 
+                    b.Property<Guid?>("CurrentPlanId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
