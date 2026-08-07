@@ -37,6 +37,9 @@ namespace Hafizun.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("DashboardOnboardingCompletedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("datetime2");
 
@@ -50,6 +53,12 @@ namespace Hafizun.Migrations
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("HasCompletedDashboardOnboarding")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("HasCompletedPlanWizardTour")
+                        .HasColumnType("bit");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
@@ -76,6 +85,9 @@ namespace Hafizun.Migrations
 
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("bit");
+
+                    b.Property<DateTime?>("PlanWizardTourCompletedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("ProfileImg")
                         .HasColumnType("nvarchar(max)");
@@ -285,6 +297,44 @@ namespace Hafizun.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("RefreshTokens");
+                });
+
+            modelBuilder.Entity("Hafizun.Domain.Entities.Word", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Ayah")
+                        .HasColumnType("int")
+                        .HasColumnName("ayah");
+
+                    b.Property<string>("Location")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("location");
+
+                    b.Property<int>("Surah")
+                        .HasColumnType("int")
+                        .HasColumnName("surah");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("text");
+
+                    b.Property<int>("WordNumber")
+                        .HasColumnType("int")
+                        .HasColumnName("word");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Surah", "Ayah", "WordNumber");
+
+                    b.ToTable("word", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
