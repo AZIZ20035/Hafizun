@@ -19,21 +19,29 @@
   }
 }
 
-/* Override font globally for all components */
+/* Override font globally for UI chrome.
+   Do not use bare [class] — it forces Cairo onto Quran/calligraphy spans. */
 html,
 body,
 input,
 button,
 select,
-textarea,
-[class] {
+textarea {
   font-family: 'Cairo', sans-serif !important;
 }
 
-/* Amiri font for Quran text rendering */
+/* Tailwind utility classes that are not Quran faces still default to Cairo */
+[class]:not(.font-surah-icon):not(.font-juz-icon):not(.font-quran):not(.font-amiri):not(.font-arabic):not(.font-qpc-hafs):not(.font-quran-uthmanic) {
+  font-family: 'Cairo', sans-serif !important;
+}
+
+/* Amiri font for Quran text rendering — win over Cairo [class] rule */
 .font-arabic,
 .font-quran,
-.font-amiri {
+.font-amiri,
+[class].font-arabic,
+[class].font-quran,
+[class].font-amiri {
   font-family: 'Amiri', serif !important;
   direction: rtl;
 }
@@ -95,26 +103,32 @@ textarea,
   animation: spin 30s linear infinite;
 }
 
-/* Quran Common (Juz Names) & Surah Names V2 Fonts */
+/* Quran Common (Juz Names) & Surah Names V2 — local first, CDN fallback */
 @font-face {
   font-family: 'common/quran-common';
-  src: url('https://static-cdn.tarteel.ai/qul/fonts/common/quran-common.ttf') format('truetype');
+  src:
+    url('/assets/fonts/quran-common.ttf') format('truetype'),
+    url('https://static-cdn.tarteel.ai/qul/fonts/common/quran-common.ttf') format('truetype');
   font-display: swap;
 }
 
 @font-face {
   font-family: 'surah-name-v2-icon';
-  src: url('https://static-cdn.tarteel.ai/qul/fonts/surah-names/v2/surah-name-v2.ttf') format('truetype');
+  src:
+    url('/assets/fonts/surah-name-v2.ttf') format('truetype'),
+    url('https://static-cdn.tarteel.ai/qul/fonts/surah-names/v2/surah-name-v2.ttf') format('truetype');
   font-display: swap;
 }
 
-.font-surah-icon {
+.font-surah-icon,
+[class].font-surah-icon {
   font-family: 'surah-name-v2-icon', sans-serif !important;
   direction: ltr;
   display: inline-block;
 }
 
-.font-juz-icon {
+.font-juz-icon,
+[class].font-juz-icon {
   font-family: 'common/quran-common', sans-serif !important;
   direction: ltr;
   display: inline-block;
