@@ -96,7 +96,7 @@ export class LoginComponent implements OnInit {
           return;
         }
         const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') || '/app/today';
-        this.router.navigateByUrl(this.resolvePostAuthUrl(returnUrl));
+        void this.navigateAfterAuth(returnUrl);
       },
       error: (err: HttpErrorResponse) => {
         this.isGoogleLoading.set(false);
@@ -121,14 +121,18 @@ export class LoginComponent implements OnInit {
     });
   }
 
-  /** First-time users → dashboard + coachmark tour; otherwise honor returnUrl / Today. */
-  private resolvePostAuthUrl(returnUrl: string): string {
+  /** Sync onboarding flags, then first-time users → dashboard tour. */
+  private async navigateAfterAuth(returnUrl: string): Promise<void> {
     const userId = this.authService.currentUser()?.id;
+    if (userId) {
+      await this.onboardingService.syncFromApi(userId);
+    }
     if (this.onboardingService.shouldAutoShow(userId)) {
       this.onboardingService.requestTour();
-      return '/app/today';
+      await this.router.navigateByUrl('/app/today');
+      return;
     }
-    return returnUrl || '/app/today';
+    await this.router.navigateByUrl(returnUrl || '/app/today');
   }
 
   private translateErrorToArabic(engError: string): string {
@@ -219,7 +223,7 @@ export class LoginComponent implements OnInit {
         }
         localStorage.removeItem('pending_confirmation_email');
         const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') || '/app/today';
-        this.router.navigateByUrl(this.resolvePostAuthUrl(returnUrl));
+        void this.navigateAfterAuth(returnUrl);
       },
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);
