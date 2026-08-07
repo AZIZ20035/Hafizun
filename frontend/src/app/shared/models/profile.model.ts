@@ -13,6 +13,7 @@ export interface ViewProfileResponse {
   joinedAt: string;
   hasCompletedDashboardOnboarding?: boolean;
   hasCompletedPlanWizardTour?: boolean;
+  currentPlanId?: string | null;
 }
 
 /**
