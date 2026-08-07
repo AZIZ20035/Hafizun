@@ -98,6 +98,12 @@ namespace Hafizun.Persistence.Configurations
                    .HasForeignKey(r => r.PlanId)
                    .OnDelete(DeleteBehavior.Cascade);
 
+            builder.Property(p => p.IsDeleted)
+                   .IsRequired()
+                   .HasDefaultValue(false);
+
+            builder.Property(p => p.DeletedAt);
+
             builder.HasIndex(p => p.UserId);
             builder.HasIndex(p => p.NextGenerationDate);
         }

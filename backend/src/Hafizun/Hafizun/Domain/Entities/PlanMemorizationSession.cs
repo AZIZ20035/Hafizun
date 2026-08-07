@@ -15,6 +15,8 @@ namespace Hafizun.Domain.Entities
         public PlanItemStatus Status { get; set; } = PlanItemStatus.Locked;
 
         public DateTime? CompletedAt { get; set; }
+        public bool IsDeleted { get; set; }
+        public DateTime? DeletedAt { get; set; }
 
         public Plan Plan { get; set; } = null!;
     }

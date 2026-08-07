@@ -35,6 +35,12 @@ namespace Hafizun.Persistence.Configurations
                        c => c.Aggregate(0, (acc, v) => HashCode.Combine(acc, v)),
                        c => c.ToList()));
 
+            builder.Property(s => s.IsDeleted)
+                   .IsRequired()
+                   .HasDefaultValue(false);
+
+            builder.Property(s => s.DeletedAt);
+
             builder.HasIndex(s => s.PlanId);
             builder.HasIndex(s => new { s.PlanId, s.OrderIndex }).IsUnique();
         }
