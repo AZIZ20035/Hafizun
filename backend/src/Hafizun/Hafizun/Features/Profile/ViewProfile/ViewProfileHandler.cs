@@ -43,7 +43,9 @@ namespace Hafizun.Features.Profile.ViewProfile
                 Email = user.Email,
                 PhoneNumber = user.PhoneNumber,
                 ProfileImageUrl = user.ProfileImg,
-                JoinedAt = user.CreatedAt
+                JoinedAt = user.CreatedAt,
+                HasCompletedDashboardOnboarding = user.HasCompletedDashboardOnboarding,
+                HasCompletedPlanWizardTour = user.HasCompletedPlanWizardTour
             };
             return RequestResult<ViewProfileResponse>.Success(
                 response,
