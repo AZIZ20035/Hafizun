@@ -1,0 +1,29 @@
+<div class="plan-gate" dir="rtl">
+  <div class="plan-gate__pattern" aria-hidden="true"></div>
+
+  <div class="plan-gate__inner">
+    <header class="plan-gate__intro">
+      <p class="plan-gate__hello">مرحبا، {{ firstName() }}</p>
+      <h1 class="plan-gate__title">ماذا تود أن تنجز اليوم؟</h1>
+      <p class="plan-gate__sub">
+        ليس لديك خطط بعد — أنشئ مسارك الأول للبدء في الحفظ والمراجعة
+      </p>
+    </header>
+
+    <div class="plan-gate__rail">
+      <article class="plan-tile plan-tile--add">
+        <a
+          routerLink="/plans/create"
+          class="plan-tile__face plan-tile__face--dashed"
+          aria-label="إنشاء خطة حفظ"
+        >
+          <span class="plan-tile__plus" aria-hidden="true">+</span>
+        </a>
+        <div class="plan-tile__meta">
+          <h2 class="plan-tile__name">إنشاء خطة حفظ</h2>
+          <p class="plan-tile__desc">مسار جديد</p>
+        </div>
+      </article>
+    </div>
+  </div>
+</div>
