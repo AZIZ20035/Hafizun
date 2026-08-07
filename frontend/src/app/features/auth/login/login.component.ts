@@ -7,6 +7,7 @@ import { TokenService } from '@core/services/token.service';
 import { ThemeService } from '@core/services/theme.service';
 import { ToastService } from '@core/services/toast.service';
 import { OnboardingService } from '@features/onboarding/services/onboarding.service';
+import { ActivePlanService } from '@core/services/active-plan.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ErrorCode, ApiResponse, LoginResponse } from '@shared/models/auth.model';
 
@@ -26,6 +27,7 @@ export class LoginComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
   private readonly onboardingService = inject(OnboardingService);
+  private readonly activePlan = inject(ActivePlanService);
 
   showPassword = signal<boolean>(false);
   isLoading = signal<boolean>(false);
@@ -121,12 +123,24 @@ export class LoginComponent implements OnInit {
     });
   }
 
-  /** Sync onboarding flags, then first-time users → dashboard tour. */
+  /** Sync onboarding + one-time plan pick for this login, then enter the app. */
   private async navigateAfterAuth(returnUrl: string): Promise<void> {
     const userId = this.authService.currentUser()?.id;
     if (userId) {
       await this.onboardingService.syncFromApi(userId);
     }
+
+    this.activePlan.beginLoginGate();
+    const planState = await this.activePlan.resolveContext(true);
+    if (planState === 'no-plans') {
+      await this.router.navigateByUrl('/app/no-plans');
+      return;
+    }
+    if (planState === 'select') {
+      await this.router.navigateByUrl('/app/select-plan');
+      return;
+    }
+
     if (this.onboardingService.shouldAutoShow(userId)) {
       this.onboardingService.requestTour();
       await this.router.navigateByUrl('/app/today');
