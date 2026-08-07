@@ -181,10 +181,8 @@ export class SessionSetupComponent implements OnInit, OnDestroy {
       }
     }
 
-    // Last resort: still prefer glyphs if the face is registered at all
-    this.useCalligraphyGlyphs =
-      !!document.fonts.check?.('16px "surah-name-v2-icon"') ||
-      [...document.fonts].some((f) => f.family.includes('surah-name-v2-icon'));
+    // Last resort: still prefer glyphs if the face reports as available
+    this.useCalligraphyGlyphs = !!document.fonts.check?.('16px "surah-name-v2-icon"');
     this.calligraphyFontsReady = true;
   }
 
