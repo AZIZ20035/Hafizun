@@ -18,6 +18,7 @@ using Hafizun.Features.FreeRecitation.SessionStore;
 using Hafizun.Features.Profile.ChangeProfilePhoto;
 using Hafizun.Features.Profile.CompleteOnboarding;
 using Hafizun.Features.Profile.ProfileDetails;
+using Hafizun.Features.Profile.SetCurrentPlan;
 using Hafizun.Features.Profile.ViewProfile;
 using Hafizun.Features.Quran.GetAyahs;
 using Hafizun.Features.Quran.GetJuzSurahs;
@@ -187,6 +188,7 @@ namespace Hafizun
 			builder.Services.AddScoped<ViewProfileHandler>();
 			builder.Services.AddScoped<ChangeProfilePhotoHandler>();
 			builder.Services.AddScoped<CompleteOnboardingHandler>();
+			builder.Services.AddScoped<SetCurrentPlanHandler>();
 			builder.Services.AddScoped<GetSurahsHandler>();
 			builder.Services.AddScoped<GetAyahsHandler>();
 			builder.Services.AddScoped<GetJuzSurahsHandler>();

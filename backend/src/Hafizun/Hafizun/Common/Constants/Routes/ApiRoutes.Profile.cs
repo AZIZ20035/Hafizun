@@ -9,6 +9,7 @@
             public const string edit = Base + "/edit";
             public const string image = Base + "/image";
             public const string onboarding = Base + "/onboarding";
+            public const string currentPlan = Base + "/current-plan";
         }
     }
 }
