@@ -287,6 +287,76 @@ namespace Hafizun.Migrations
                     b.ToTable("RefreshTokens");
                 });
 
+            modelBuilder.Entity("Hafizun.Domain.Entities.Report", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("BestPracticeTimeRecommendation")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FocusAreas")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("NextSessionAdvice")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("PlanId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlanId");
+
+                    b.ToTable("Reports");
+                });
+
+            modelBuilder.Entity("Hafizun.Domain.Entities.Word", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Ayah")
+                        .HasColumnType("int")
+                        .HasColumnName("ayah");
+
+                    b.Property<string>("Location")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("location");
+
+                    b.Property<int>("Surah")
+                        .HasColumnType("int")
+                        .HasColumnName("surah");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("text");
+
+                    b.Property<int>("WordNumber")
+                        .HasColumnType("int")
+                        .HasColumnName("word");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Surah", "Ayah", "WordNumber");
+
+                    b.ToTable("word", (string)null);
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
                 {
                     b.Property<string>("Id")
@@ -464,6 +534,17 @@ namespace Hafizun.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Hafizun.Domain.Entities.Report", b =>
+                {
+                    b.HasOne("Hafizun.Domain.Entities.Plan", "Plan")
+                        .WithMany("Reports")
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Plan");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -523,6 +604,8 @@ namespace Hafizun.Migrations
             modelBuilder.Entity("Hafizun.Domain.Entities.Plan", b =>
                 {
                     b.Navigation("MemorizationSessions");
+
+                    b.Navigation("Reports");
 
                     b.Navigation("ReviewTasks");
                 });

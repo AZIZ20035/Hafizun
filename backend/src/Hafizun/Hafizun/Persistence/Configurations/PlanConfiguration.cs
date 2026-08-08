@@ -98,6 +98,12 @@ namespace Hafizun.Persistence.Configurations
                    .HasForeignKey(r => r.PlanId)
                    .OnDelete(DeleteBehavior.Cascade);
 
+            // Relationship: Plan -> Reports
+            builder.HasMany(p => p.Reports)
+                   .WithOne(r => r.Plan)
+                   .HasForeignKey(r => r.PlanId)
+                   .OnDelete(DeleteBehavior.Cascade);
+
             builder.HasIndex(p => p.UserId);
             builder.HasIndex(p => p.NextGenerationDate);
         }

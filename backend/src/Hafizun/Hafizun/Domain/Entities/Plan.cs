@@ -41,6 +41,7 @@ namespace Hafizun.Domain.Entities
         public AppUser User { get; set; } = null!;
         public ICollection<PlanMemorizationSession> MemorizationSessions { get; set; } = new List<PlanMemorizationSession>();
         public ICollection<PlanReviewTask> ReviewTasks { get; set; } = new List<PlanReviewTask>();
+        public ICollection<Report> Reports { get; set; } = new List<Report>();
     }
 
 }
