@@ -18,7 +18,10 @@ namespace Hafizun.Features.Common.WeeklyReflection
 لا تقم بإضافة أي نصوص أخرى خارج هيكل JSON.";
 
 			var userPromptBuilder = new StringBuilder();
-			userPromptBuilder.AppendLine("إليك بيانات أداء المستخدم لهذا الأسبوع:");
+
+			var sessionTypeText = command.Type == ReflectionType.Session ? "لجلسة الحفظ" : "لجلسة المراجعة";
+			userPromptBuilder.AppendLine($"إليك بيانات أداء المستخدم {sessionTypeText}:");
+
 			userPromptBuilder.AppendLine($"- الدقة الحالية: {command.Accuracy}%");
 			userPromptBuilder.AppendLine($"- الدقة السابقة: {command.PreviousAccuracy}%");
 			userPromptBuilder.AppendLine($"- عدد الجلسات: {command.SessionsCount}");

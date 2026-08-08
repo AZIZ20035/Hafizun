@@ -3,9 +3,16 @@ using MediatR;
 
 namespace Hafizun.Features.Common.WeeklyReflection
 {
+	public enum ReflectionType
+	{
+		Session,
+		Revision
+	}
+
 	public class GenerateWeeklyReflectionCommand
 		: IRequest<RequestResult<GenerateWeeklyReflectionResponse>>
 	{
+		public ReflectionType Type { get; init; } = ReflectionType.Session;
 		public double Accuracy { get; init; }
 		public double PreviousAccuracy { get; init; }
 		public int SessionsCount { get; init; }
