@@ -138,7 +138,23 @@ export class SessionSetupComponent implements OnInit, OnDestroy {
       if (surahs && surahs.length > 0) {
         this.loadSurahsData(surahs);
       }
+      this.checkActiveConfig();
     });
+  }
+
+  private checkActiveConfig(): void {
+    const config = this.sessionService.activeConfig;
+    if (config && config.isLiveTask) {
+      const matched = this.surahs.find(s => s.id === config.surahId);
+      if (matched) {
+        this.selectedModalSurah = matched;
+        this.startAyah = config.startAyah;
+        this.endAyah = config.endAyah;
+        this.selectedMode = config.mode;
+        this.showText = config.showText;
+        this.openMicCheckModal();
+      }
+    }
   }
 
   /** Wait for Tarteel surah/juz icon fonts before revealing calligraphy glyphs. */
@@ -496,12 +512,17 @@ export class SessionSetupComponent implements OnInit, OnDestroy {
     this.hubStatusMessage = 'جاري بدء الجلسة والاتصال بالخادم...';
 
     try {
+      const config = this.sessionService.activeConfig;
+
       await this.sessionService.startLiveSession({
         surahId: targetSurah.id,
         startAyah: this.startAyah,
         endAyah: this.endAyah,
         mode: this.selectedMode,
         showText: this.showText,
+        isLiveTask: config?.isLiveTask,
+        taskId: config?.taskId,
+        taskType: config?.taskType
       });
 
       this.hubStatus = 'connected';

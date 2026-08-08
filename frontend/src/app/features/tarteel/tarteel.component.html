@@ -512,7 +512,9 @@
     </div>
     <div class="modal-actions">
       <button type="button" class="btn-gold" (click)="restartSession()">إعادة التلاوة</button>
-      <button type="button" class="btn-ghost" (click)="confirmClose()">اختيار سورة أخرى</button>
+      <button type="button" class="btn-ghost" (click)="confirmClose()">
+        {{ activeConfig?.isLiveTask ? 'العودة للمهام' : 'اختيار سورة أخرى' }}
+      </button>
     </div>
   </div>
 </div>

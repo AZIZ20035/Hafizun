@@ -38,6 +38,9 @@ export interface SessionConfig {
   endAyah: number;
   mode: SessionMode;
   showText: boolean;
+  isLiveTask?: boolean;
+  taskId?: string;
+  taskType?: string;
 }
 
 export interface SessionSummaryStats {
@@ -67,6 +70,14 @@ export class RecitationSessionService {
 
   private activeConfigSubject = new BehaviorSubject<SessionConfig | null>(null);
   activeConfig$: Observable<SessionConfig | null> = this.activeConfigSubject.asObservable();
+
+  get activeConfig(): SessionConfig | null {
+    return this.activeConfigSubject.value;
+  }
+
+  set activeConfig(config: SessionConfig | null) {
+    this.activeConfigSubject.next(config);
+  }
 
   private ayahsSubject = new BehaviorSubject<QuranAyahData[]>([]);
   ayahs$: Observable<QuranAyahData[]> = this.ayahsSubject.asObservable();
@@ -146,7 +157,7 @@ export class RecitationSessionService {
 
   private timerInterval: ReturnType<typeof setInterval> | null = null;
   private simulationInterval: ReturnType<typeof setInterval> | null = null;
-  private teardownInFlight: Promise<void> | null = null;
+  private teardownInFlight: Promise<any> | null = null;
   /** Dedupe Final(utteranceComplete) + UtteranceComplete within a short window. */
   private lastUtteranceCompleteKey = '';
   private lastUtteranceCompleteAt = 0;
@@ -217,11 +228,21 @@ export class RecitationSessionService {
     this.lastUtteranceMetaSubject.next(null);
 
     try {
-      const { sessionId } = await this.recitationApi.startSession({
-        surahNumber: config.surahId,
-        startAyah: config.startAyah,
-        endAyah: config.endAyah,
-      });
+      let sessionId: string;
+      if (config.isLiveTask && config.taskId && config.taskType) {
+        const res = await this.recitationApi.startLiveTaskSession({
+          taskId: config.taskId,
+          taskType: config.taskType
+        });
+        sessionId = res.sessionId;
+      } else {
+        const res = await this.recitationApi.startSession({
+          surahNumber: config.surahId,
+          startAyah: config.startAyah,
+          endAyah: config.endAyah,
+        });
+        sessionId = res.sessionId;
+      }
 
       this.backendSessionIdSubject.next(sessionId);
 
@@ -243,7 +264,7 @@ export class RecitationSessionService {
       this.liveTranscriptSubject.next('الجلسة متصلة — جاهز للتسميع');
       this.startTimer();
     } catch (err) {
-      await this.teardownBackendSession();
+      await this.teardownBackendSession(true);
       this.resetLocalSessionState();
       throw RecitationApiError.fromHttp(err);
     }
@@ -310,7 +331,16 @@ export class RecitationSessionService {
     this.isCompletedSubject.next(true);
 
     const stats = this.calculateSummaryStats();
-    await this.teardownBackendSession();
+    const serverStats = await this.teardownBackendSession();
+    
+    if (serverStats) {
+      stats.accuracyScore = serverStats.accuracyPercentage;
+      stats.correctCount = serverStats.correctWords;
+      stats.totalWords = serverStats.totalWords;
+      stats.wrongCount = serverStats.mistakeCount;
+      stats.durationSeconds = serverStats.durationSeconds;
+    }
+
     return stats;
   }
 
@@ -330,7 +360,7 @@ export class RecitationSessionService {
     this.stopSimulation();
     this.isLiveSubject.next(false);
     this.isPausedSubject.next(false);
-    await this.teardownBackendSession();
+    await this.teardownBackendSession(true);
     this.resetLocalSessionState();
   }
 
@@ -344,7 +374,7 @@ export class RecitationSessionService {
     }
   }
 
-  private async teardownBackendSession(): Promise<void> {
+  private async teardownBackendSession(aborted: boolean = false): Promise<any | null> {
     if (this.teardownInFlight) {
       return this.teardownInFlight;
     }
@@ -363,7 +393,12 @@ export class RecitationSessionService {
 
       try {
         if (sessionId) {
-          await this.recitationApi.endSession(sessionId);
+          const config = this.activeConfigSubject.value;
+          if (config?.isLiveTask) {
+            return await this.recitationApi.endLiveTaskSession(sessionId, aborted);
+          } else {
+            await this.recitationApi.endSession(sessionId);
+          }
         }
       } catch (err) {
         console.warn('[RecitationSession] endSession REST failed', err);
@@ -376,10 +411,11 @@ export class RecitationSessionService {
       }
 
       this.backendSessionIdSubject.next(null);
+      return null;
     })();
 
     try {
-      await this.teardownInFlight;
+      return await this.teardownInFlight;
     } finally {
       this.teardownInFlight = null;
     }

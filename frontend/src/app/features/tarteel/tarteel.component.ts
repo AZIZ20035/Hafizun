@@ -269,7 +269,11 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
     this.isFullscreen = false;
     if (navigateAway) {
       this.audioService.stopRecording();
-      this.router.navigate(['/app/session-setup']);
+      if (this.activeConfig?.isLiveTask) {
+        this.router.navigate(['/app/today']);
+      } else {
+        this.router.navigate(['/app/session-setup']);
+      }
     }
   }
 
