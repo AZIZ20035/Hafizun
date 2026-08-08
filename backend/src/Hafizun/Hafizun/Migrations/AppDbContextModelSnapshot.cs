@@ -168,7 +168,7 @@ namespace Hafizun.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Plans");
+                    b.ToTable("Plans", (string)null);
                 });
 
             modelBuilder.Entity("Hafizun.Domain.Entities.PlanMemorizationSession", b =>
@@ -201,7 +201,7 @@ namespace Hafizun.Migrations
                     b.HasIndex("PlanId", "OrderIndex")
                         .IsUnique();
 
-                    b.ToTable("PlanMemorizationSessions");
+                    b.ToTable("PlanMemorizationSessions", (string)null);
                 });
 
             modelBuilder.Entity("Hafizun.Domain.Entities.PlanReviewTask", b =>
@@ -250,7 +250,97 @@ namespace Hafizun.Migrations
                     b.HasIndex("PlanId", "OrderIndex")
                         .IsUnique();
 
-                    b.ToTable("PlanReviewTasks");
+                    b.ToTable("PlanReviewTasks", (string)null);
+                });
+
+            modelBuilder.Entity("Hafizun.Domain.Entities.RecitationResult", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<double>("AccuracyPercentage")
+                        .HasColumnType("float");
+
+                    b.Property<DateTime>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CorrectWords")
+                        .HasColumnType("int");
+
+                    b.Property<long>("DurationTicks")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("MistakeCount")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("PlanMemorizationSessionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("PlanReviewTaskId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("TotalWords")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlanMemorizationSessionId");
+
+                    b.HasIndex("PlanReviewTaskId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("RecitationResults", (string)null);
+                });
+
+            modelBuilder.Entity("Hafizun.Domain.Entities.RecitationWordResult", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("AyahNumber")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ExpectedWord")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("GlobalIndex")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("RecitationResultId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("SpokenWord")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SurahNumber")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WordNumber")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecitationResultId");
+
+                    b.ToTable("RecitationWordResults", (string)null);
                 });
 
             modelBuilder.Entity("Hafizun.Domain.Entities.RefreshToken", b =>
@@ -284,7 +374,45 @@ namespace Hafizun.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("RefreshTokens");
+                    b.ToTable("RefreshTokens", (string)null);
+                });
+
+            modelBuilder.Entity("Hafizun.Domain.Entities.Word", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Ayah")
+                        .HasColumnType("int")
+                        .HasColumnName("ayah");
+
+                    b.Property<string>("Location")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("location");
+
+                    b.Property<int>("Surah")
+                        .HasColumnType("int")
+                        .HasColumnName("surah");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("text");
+
+                    b.Property<int>("WordNumber")
+                        .HasColumnType("int")
+                        .HasColumnName("word");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Surah", "Ayah", "WordNumber");
+
+                    b.ToTable("word", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -453,6 +581,42 @@ namespace Hafizun.Migrations
                     b.Navigation("Plan");
                 });
 
+            modelBuilder.Entity("Hafizun.Domain.Entities.RecitationResult", b =>
+                {
+                    b.HasOne("Hafizun.Domain.Entities.PlanMemorizationSession", "MemorizationSession")
+                        .WithMany()
+                        .HasForeignKey("PlanMemorizationSessionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Hafizun.Domain.Entities.PlanReviewTask", "ReviewTask")
+                        .WithMany()
+                        .HasForeignKey("PlanReviewTaskId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Hafizun.Domain.Entities.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("MemorizationSession");
+
+                    b.Navigation("ReviewTask");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Hafizun.Domain.Entities.RecitationWordResult", b =>
+                {
+                    b.HasOne("Hafizun.Domain.Entities.RecitationResult", "RecitationResult")
+                        .WithMany("WordResults")
+                        .HasForeignKey("RecitationResultId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("RecitationResult");
+                });
+
             modelBuilder.Entity("Hafizun.Domain.Entities.RefreshToken", b =>
                 {
                     b.HasOne("Hafizun.Domain.Entities.AppUser", "User")
@@ -525,6 +689,11 @@ namespace Hafizun.Migrations
                     b.Navigation("MemorizationSessions");
 
                     b.Navigation("ReviewTasks");
+                });
+
+            modelBuilder.Entity("Hafizun.Domain.Entities.RecitationResult", b =>
+                {
+                    b.Navigation("WordResults");
                 });
 #pragma warning restore 612, 618
         }

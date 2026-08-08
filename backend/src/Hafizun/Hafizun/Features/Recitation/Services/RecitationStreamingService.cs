@@ -354,6 +354,7 @@ namespace Hafizun.Features.Recitation.Services
 			foreach (var evaluation in result.Evaluations)
 			{
 				session.WordStatuses[evaluation.WordIndex] = evaluation.Status;
+				session.SpokenWords[evaluation.WordIndex] = evaluation.SpokenWord;
 				evaluation.Sequence = ++session.EvaluationSequence;
 			}
 

@@ -1,4 +1,4 @@
-﻿using Hafizun.Domain.Entities;
+using Hafizun.Domain.Entities;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,5 +24,8 @@ namespace Hafizun.Persistence
         public DbSet<PlanMemorizationSession> PlanMemorizationSessions => Set<PlanMemorizationSession>();
 
         public DbSet<PlanReviewTask> PlanReviewTasks => Set<PlanReviewTask>();
+
+        public DbSet<RecitationResult> RecitationResults => Set<RecitationResult>();
+        public DbSet<RecitationWordResult> RecitationWordResults => Set<RecitationWordResult>();
     }
 }

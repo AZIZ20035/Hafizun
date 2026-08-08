@@ -10,6 +10,7 @@ namespace Hafizun.Features.FreeRecitation.Models
 		public int Cursor { get; set; }
 		public List<SessionWord> ExpectedWords { get; set; } = [];
 		public Dictionary<int, WordStatus> WordStatuses { get; set; } = [];
+		public Dictionary<int, string> SpokenWords { get; set; } = [];
 		public string LastTranscript { get; set; } = string.Empty;
 		/// <summary>Monotonic locked ASR prefix for the current utterance.</summary>
 		public string LockedTranscript { get; set; } = string.Empty;
@@ -24,5 +25,10 @@ namespace Hafizun.Features.FreeRecitation.Models
 		public string? AsrSessionId { get; set; }
 		public IPythonAsrClient? AsrClient { get; set; }
 		public Func<AsrServerEvent, CancellationToken, Task>? AsrMessageHandler { get; set; }
+
+		// ── Live recitation metadata (null for free recitation sessions) ──
+		public Guid? LiveTaskId { get; set; }
+		public string? LiveTaskType { get; set; }
+		public DateTime StartedAtUtc { get; set; } = DateTime.UtcNow;
 	}
 }
