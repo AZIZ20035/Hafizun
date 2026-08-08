@@ -122,42 +122,65 @@ namespace Hafizun.Features.LiveRecitation.StartLiveSession
 					ErrorCode.BadRequest);
 			}
 
-			// Resolve pages → surah/ayah ranges using the Surah table
-			var surahs = await quranContext.Surahs
+			// ── Resolve pages → word ranges using page_metadata ──
+			var sortedPages = pages.OrderBy(p => p).ToList();
+
+			var pageMetas = await quranContext.PageMetadata
 				.AsNoTracking()
-				.Where(s => pages.Any(p => p >= s.StartPage && p <= s.EndPage))
-				.OrderBy(s => s.Id)
+				.Where(pm => sortedPages.Contains(pm.PageNumber))
+				.OrderBy(pm => pm.PageNumber)
 				.ToListAsync(cancellationToken);
 
-			if (surahs.Count == 0)
+			if (pageMetas.Count == 0)
 			{
 				return RequestResult<StartLiveSessionResponse>.Failure(
 					default,
-					"لم يتم العثور على سور مرتبطة بالصفحات المحددة.",
+					"لم يتم العثور على بيانات الصفحات المحددة.",
 					ErrorCode.NotFound);
 			}
 
-			// Load all words across all pages by querying each surah's ayah range
+			// For each page, determine the word ID range:
+			//   Start = page.FirstWordId
+			//   End   = (next page's FirstWordId - 1), or use page.LastWordId, or load until end of DB
+			// We pre-fetch the "next page" metadata for boundary calculation.
+			var maxPageInTask = sortedPages.Max();
+			var nextPageMeta = await quranContext.PageMetadata
+				.AsNoTracking()
+				.Where(pm => pm.PageNumber == maxPageInTask + 1)
+				.FirstOrDefaultAsync(cancellationToken);
+
 			var allWords = new List<Word>();
-			foreach (var surah in surahs)
+			for (int i = 0; i < pageMetas.Count; i++)
 			{
-				// Find which pages from the task belong to this surah
-				var surahPages = pages
-					.Where(p => p >= surah.StartPage && p <= surah.EndPage)
-					.OrderBy(p => p)
-					.ToList();
+				var current = pageMetas[i];
+				int firstWordId = current.FirstWordId;
+				int lastWordId;
 
-				if (surahPages.Count == 0)
-					continue;
+				if (current.LastWordId.HasValue && current.LastWordId.Value > 0)
+				{
+					// last_word_id is explicitly set
+					lastWordId = current.LastWordId.Value;
+				}
+				else if (i + 1 < pageMetas.Count)
+				{
+					// Use next page in our task list
+					lastWordId = pageMetas[i + 1].FirstWordId - 1;
+				}
+				else if (nextPageMeta is not null)
+				{
+					// Last page in task but not last page in Quran
+					lastWordId = nextPageMeta.FirstWordId - 1;
+				}
+				else
+				{
+					// Last page of the entire Quran — load all remaining words
+					lastWordId = int.MaxValue;
+				}
 
-				// Load all words for this surah — we'll filter by page affinity
-				// Since Word doesn't have a Page column, load all words for the surah
-				// and the page coverage will be handled by the full surah range
 				var words = await quranContext.Words
 					.AsNoTracking()
-					.Where(w => w.Surah == surah.Id)
-					.OrderBy(w => w.Ayah)
-					.ThenBy(w => w.WordNumber)
+					.Where(w => w.Id >= firstWordId && w.Id <= lastWordId)
+					.OrderBy(w => w.Id)
 					.ToListAsync(cancellationToken);
 
 				allWords.AddRange(words);
@@ -210,11 +233,25 @@ namespace Hafizun.Features.LiveRecitation.StartLiveSession
 
 			await sessionStore.CreateAsync(session);
 
+			// Compute exact surah/ayah ranges from loaded words for frontend alignment
+			var surahRanges = sessionWords
+				.GroupBy(w => w.SurahNumber)
+				.OrderBy(g => g.Key)
+				.Select(g => new LiveSessionSurahRange
+				{
+					SurahNumber = g.Key,
+					StartAyah = g.Min(w => w.AyahNumber),
+					EndAyah = g.Max(w => w.AyahNumber)
+				})
+				.ToList();
+
 			return RequestResult<StartLiveSessionResponse>.Success(
 				new StartLiveSessionResponse
 				{
 					SessionId = session.SessionId,
 					StartedAt = now,
+					SurahRanges = surahRanges,
+					Words = sessionWords
 				},
 				"تم بدء جلسة التلاوة بنجاح.");
 		}
