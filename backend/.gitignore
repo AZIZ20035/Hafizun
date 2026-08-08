@@ -69,3 +69,10 @@ setup-secrets.bat
 # ASP.NET temporary files
 wwwroot/lib/
 node_modules/
+
+# User-specific documentation
+docs for me/
+
+# Temporary IDE & Copilot build artifacts
+.copilot-temp-build/
+**/.copilot-temp-build/

@@ -25,7 +25,7 @@ namespace Hafizun.Features.PlanManagement.Plan.GetPlanDetails
         {
             return await _context.Plans
                 .AsNoTracking()
-                .Where(p => p.Id == request.PlanId && p.UserId == request.UserId)
+                .Where(p => p.Id == request.PlanId && p.UserId == request.UserId && !p.IsDeleted)
                 .Select(p => new GetPlanDetailsBasicResult
                 {
                     PlanId                  = p.Id,

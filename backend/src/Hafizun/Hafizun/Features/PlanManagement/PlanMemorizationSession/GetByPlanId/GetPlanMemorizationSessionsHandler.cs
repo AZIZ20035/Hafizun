@@ -25,7 +25,7 @@ namespace Hafizun.Features.PlanManagement.PlanMemorizationSession.GetByPlanId
         {
             return await _context.PlanMemorizationSessions
                 .AsNoTracking()
-                .Where(s => s.PlanId == request.PlanId)
+                .Where(s => s.PlanId == request.PlanId && !s.IsDeleted)
                 .OrderBy(s => s.OrderIndex)
                 .Select(s => new GetPlanMemorizationSessionsResponse
                 {
