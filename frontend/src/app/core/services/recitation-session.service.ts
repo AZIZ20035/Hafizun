@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, Observable, Subscription, firstValueFrom } from 'rxjs';
 import { QuranAyahData, QuranDataService, QuranWordToken } from './quran-data.service';
-import { RecitationApiError, RecitationApiService } from './recitation-api.service';
+import { RecitationApiError, RecitationApiService, SurahRange } from './recitation-api.service';
 import { RecitationAudioService } from './recitation-audio.service';
 import {
   RecitationHubService,
@@ -38,6 +38,13 @@ export interface SessionConfig {
   endAyah: number;
   mode: SessionMode;
   showText: boolean;
+  isLiveTask?: boolean;
+  taskId?: string;
+  taskType?: string;
+  /** For live tasks spanning multiple surahs — exact ranges from backend */
+  surahRanges?: SurahRange[];
+  /** Display names of surahs included in this task */
+  taskSurahNames?: string[];
 }
 
 export interface SessionSummaryStats {
@@ -67,6 +74,14 @@ export class RecitationSessionService {
 
   private activeConfigSubject = new BehaviorSubject<SessionConfig | null>(null);
   activeConfig$: Observable<SessionConfig | null> = this.activeConfigSubject.asObservable();
+
+  get activeConfig(): SessionConfig | null {
+    return this.activeConfigSubject.value;
+  }
+
+  set activeConfig(config: SessionConfig | null) {
+    this.activeConfigSubject.next(config);
+  }
 
   private ayahsSubject = new BehaviorSubject<QuranAyahData[]>([]);
   ayahs$: Observable<QuranAyahData[]> = this.ayahsSubject.asObservable();
@@ -146,7 +161,7 @@ export class RecitationSessionService {
 
   private timerInterval: ReturnType<typeof setInterval> | null = null;
   private simulationInterval: ReturnType<typeof setInterval> | null = null;
-  private teardownInFlight: Promise<void> | null = null;
+  private teardownInFlight: Promise<any> | null = null;
   /** Dedupe Final(utteranceComplete) + UtteranceComplete within a short window. */
   private lastUtteranceCompleteKey = '';
   private lastUtteranceCompleteAt = 0;
@@ -188,21 +203,7 @@ export class RecitationSessionService {
 
     this.activeConfigSubject.next(config);
 
-    const ayahsData = await firstValueFrom(
-      this.quranDataService.getSurahAyahsFromApi(config.surahId, config.startAyah, config.endAyah),
-    );
-
-    this.ayahsSubject.next(ayahsData);
-
-    const allTokens: QuranWordToken[] = [];
-    ayahsData.forEach((a) => allTokens.push(...a.words));
-
-    const initialEvaluated: EvaluatedWord[] = allTokens.map((token, index) => ({
-      token,
-      status: index === 0 ? 'current' : 'pending',
-    }));
-
-    this.evaluatedWordsSubject.next(initialEvaluated);
+    // Reset UI state early
     this.currentIndexSubject.next(0);
     this.isCompletedSubject.next(false);
     this.elapsedTimeSubject.next(0);
@@ -217,11 +218,129 @@ export class RecitationSessionService {
     this.lastUtteranceMetaSubject.next(null);
 
     try {
-      const { sessionId } = await this.recitationApi.startSession({
-        surahNumber: config.surahId,
-        startAyah: config.startAyah,
-        endAyah: config.endAyah,
-      });
+      let sessionId: string;
+
+      if (config.isLiveTask && config.taskId && config.taskType) {
+        // Live task: backend resolves pages → words internally
+        const res = await this.recitationApi.startLiveTaskSession({
+          taskId: config.taskId,
+          taskType: config.taskType
+        });
+        sessionId = res.sessionId;
+
+        // Backend returns exact surah/ayah ranges — load ayahs for each range
+        const ranges = res.surahRanges || [];
+        if (ranges.length > 0) {
+          // Update config with backend-provided ranges (used by Tarteel intermission)
+          config = { ...config, surahRanges: ranges, surahId: ranges[0].surahNumber, startAyah: ranges[0].startAyah, endAyah: ranges[ranges.length - 1].endAyah };
+          this.activeConfigSubject.next(config);
+        }
+
+        if (res.words && res.words.length > 0) {
+          // Build Ayah Data directly from backend SessionWords!
+          const allAyahs: QuranAyahData[] = [];
+          const allTokens: QuranWordToken[] = [];
+
+          let currentAyah: QuranAyahData | null = null;
+          let currentAyahWords: string[] = [];
+
+          for (const w of res.words) {
+            const token: QuranWordToken = {
+              id: w.globalIndex.toString(),
+              surahId: w.surahNumber,
+              ayahNumber: w.ayahNumber,
+              wordIndex: w.wordNumber,
+              text: w.text,
+              cleanText: w.normalizedText,
+              isAyahMarker: false
+            };
+            allTokens.push(token);
+
+            if (!currentAyah || currentAyah.surahId !== w.surahNumber || currentAyah.ayahNumber !== w.ayahNumber) {
+              if (currentAyah) {
+                currentAyah.text = currentAyahWords.join(' ');
+                allAyahs.push(currentAyah);
+              }
+              currentAyah = {
+                surahId: w.surahNumber,
+                ayahNumber: w.ayahNumber,
+                text: '',
+                words: []
+              };
+              currentAyahWords = [];
+            }
+            
+            currentAyah.words.push(token);
+            currentAyahWords.push(w.text);
+          }
+
+          if (currentAyah) {
+            currentAyah.text = currentAyahWords.join(' ');
+            allAyahs.push(currentAyah);
+          }
+
+          this.ayahsSubject.next(allAyahs);
+
+          const initialEvaluated: EvaluatedWord[] = allTokens.map((token, index) => ({
+            token,
+            status: index === 0 ? 'current' : 'pending',
+          }));
+
+          this.evaluatedWordsSubject.next(initialEvaluated);
+        } else if (ranges.length > 0) {
+          // Fallback to fetch by ranges if words weren't included (older backend compatibility)
+          const allAyahs: QuranAyahData[] = [];
+          for (const range of ranges) {
+            const rangeAyahs = await firstValueFrom(
+              this.quranDataService.getSurahAyahsFromApi(range.surahNumber, range.startAyah, range.endAyah),
+            );
+            allAyahs.push(...rangeAyahs);
+          }
+
+          this.ayahsSubject.next(allAyahs);
+
+          const allTokens: QuranWordToken[] = [];
+          allAyahs.forEach((a) => allTokens.push(...a.words));
+
+          const initialEvaluated: EvaluatedWord[] = allTokens.map((token, index) => ({
+            token,
+            status: index === 0 ? 'current' : 'pending',
+          }));
+
+          this.evaluatedWordsSubject.next(initialEvaluated);
+        } else {
+          // Fallback: no ranges returned, load single surah
+          const ayahsData = await firstValueFrom(
+            this.quranDataService.getSurahAyahsFromApi(config.surahId, config.startAyah, config.endAyah),
+          );
+          this.ayahsSubject.next(ayahsData);
+          const allTokens: QuranWordToken[] = [];
+          ayahsData.forEach((a) => allTokens.push(...a.words));
+          this.evaluatedWordsSubject.next(allTokens.map((token, index) => ({
+            token,
+            status: index === 0 ? 'current' : 'pending',
+          })));
+        }
+      } else {
+        // Non-live: standard single-surah session
+        const ayahsData = await firstValueFrom(
+          this.quranDataService.getSurahAyahsFromApi(config.surahId, config.startAyah, config.endAyah),
+        );
+        this.ayahsSubject.next(ayahsData);
+        const allTokens: QuranWordToken[] = [];
+        ayahsData.forEach((a) => allTokens.push(...a.words));
+        this.evaluatedWordsSubject.next(allTokens.map((token, index) => ({
+          token,
+          status: index === 0 ? 'current' : 'pending',
+        })));
+
+        const res = await this.recitationApi.startSession({
+          surahNumber: config.surahId,
+          startAyah: config.startAyah,
+          endAyah: config.endAyah,
+        });
+        sessionId = res.sessionId;
+      }
 
       this.backendSessionIdSubject.next(sessionId);
 
@@ -243,7 +362,7 @@ export class RecitationSessionService {
       this.liveTranscriptSubject.next('الجلسة متصلة — جاهز للتسميع');
       this.startTimer();
     } catch (err) {
-      await this.teardownBackendSession();
+      await this.teardownBackendSession(true);
       this.resetLocalSessionState();
       throw RecitationApiError.fromHttp(err);
     }
@@ -310,7 +429,16 @@ export class RecitationSessionService {
     this.isCompletedSubject.next(true);
 
     const stats = this.calculateSummaryStats();
-    await this.teardownBackendSession();
+    const serverStats = await this.teardownBackendSession();
+    
+    if (serverStats) {
+      stats.accuracyScore = serverStats.accuracyPercentage;
+      stats.correctCount = serverStats.correctWords;
+      stats.totalWords = serverStats.totalWords;
+      stats.wrongCount = serverStats.mistakeCount;
+      stats.durationSeconds = serverStats.durationSeconds;
+    }
+
     return stats;
   }
 
@@ -330,7 +458,7 @@ export class RecitationSessionService {
     this.stopSimulation();
     this.isLiveSubject.next(false);
     this.isPausedSubject.next(false);
-    await this.teardownBackendSession();
+    await this.teardownBackendSession(true);
     this.resetLocalSessionState();
   }
 
@@ -344,7 +472,7 @@ export class RecitationSessionService {
     }
   }
 
-  private async teardownBackendSession(): Promise<void> {
+  private async teardownBackendSession(aborted: boolean = false): Promise<any | null> {
     if (this.teardownInFlight) {
       return this.teardownInFlight;
     }
@@ -363,7 +491,12 @@ export class RecitationSessionService {
 
       try {
         if (sessionId) {
-          await this.recitationApi.endSession(sessionId);
+          const config = this.activeConfigSubject.value;
+          if (config?.isLiveTask) {
+            return await this.recitationApi.endLiveTaskSession(sessionId, aborted);
+          } else {
+            await this.recitationApi.endSession(sessionId);
+          }
         }
       } catch (err) {
         console.warn('[RecitationSession] endSession REST failed', err);
@@ -376,10 +509,11 @@ export class RecitationSessionService {
       }
 
       this.backendSessionIdSubject.next(null);
+      return null;
     })();
 
     try {
-      await this.teardownInFlight;
+      return await this.teardownInFlight;
     } finally {
       this.teardownInFlight = null;
     }

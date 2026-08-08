@@ -140,7 +140,8 @@ export class TodayComponent implements OnInit {
     let firstUncompletedFound = false;
 
     this.tasks = sorted.map((item) => {
-      const isCompleted = item.completedAt !== null || item.status === 1;
+      const statusStr = String(item.status).toLowerCase();
+      const isCompleted = item.completedAt !== null || statusStr === '2' || statusStr === 'completed';
       const isExpired = !isCompleted && now > new Date(item.expireAt);
       const isFuture = now < new Date(item.availableAt);
 
@@ -148,18 +149,17 @@ export class TodayComponent implements OnInit {
 
       if (isCompleted) {
         computedStatus = 'completed';
+      } else if (statusStr === '0' || statusStr === 'locked') {
+        computedStatus = 'locked';
+      } else if (statusStr === '1' || statusStr === 'available') {
+        computedStatus = 'available';
       } else if (isExpired) {
         computedStatus = 'expired';
       } else if (isFuture) {
         computedStatus = 'locked';
       } else {
-        // Ready by dates, check sequential order constraint
-        if (!firstUncompletedFound) {
-          computedStatus = 'available';
-          firstUncompletedFound = true;
-        } else {
-          computedStatus = 'locked'; // Locked because a previous task is incomplete
-        }
+        // Safe fallback if status is completely unknown
+        computedStatus = 'locked';
       }
 
       // Resolve Surah Name to ID
@@ -179,6 +179,7 @@ export class TodayComponent implements OnInit {
 
       return {
         ...item,
+        taskId: item.id || item.taskId,
         computedStatus,
         surahId,
         estimatedMinutes
@@ -291,31 +292,26 @@ export class TodayComponent implements OnInit {
       return;
     }
 
-    // Resolve start/end ayahs from page numbers internally
-    let startAyah = 1;
-    let endAyah = 10;
+    // Configure recitation session — backend resolves exact pages/words internally
+    const taskType = task.reviewType === 0 ? 'NearReview' : 'FarReview';
 
-    const firstPage = task.pages?.[0];
-    const pagesCount = firstPage?.pageNumbers?.length || 4;
-    const startPageNum = firstPage?.pageNumbers?.[0] || 77;
-    const surah = this.quranDataService.getSurahById(task.surahId);
-    
-    if (surah) {
-      startAyah = ((startPageNum * 3) % surah.totalAyahs) + 1;
-      endAyah = Math.min(surah.totalAyahs, startAyah + (pagesCount * 3));
-    }
+    // Get unique surah names from task pages
+    const uniqueSurahs = Array.from(new Set(task.pages?.map(p => p.surahName) || []));
 
-    // Configure recitation session in service
-    this.sessionService.startSession({
-      surahId: task.surahId,
-      startAyah,
-      endAyah,
+    this.sessionService.activeConfig = {
+      surahId: task.surahId, // first surah for display; backend overrides with exact ranges
+      startAyah: 1,
+      endAyah: 999, // placeholder; backend provides exact ranges via surahRanges
       mode: 'revision',
-      showText: false // default false for review testing
-    });
+      showText: false,
+      isLiveTask: true,
+      taskId: task.taskId,
+      taskType: taskType,
+      taskSurahNames: uniqueSurahs
+    };
 
-    // Navigate to Screen 22 (interactive recitation)
-    this.router.navigate(['/app/tarteel']);
+    // Navigate to Session Setup (mic check)
+    this.router.navigate(['/app/session-setup']);
   }
 
   // --- Numerals helpers ---

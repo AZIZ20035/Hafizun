@@ -10,9 +10,39 @@ export interface StartRecitationSessionRequest {
   endAyah: number;
 }
 
+export interface SurahRange {
+  surahNumber: number;
+  startAyah: number;
+  endAyah: number;
+}
+
+export interface SessionWord {
+  globalIndex: number;
+  surahNumber: number;
+  ayahNumber: number;
+  wordNumber: number;
+  text: string;
+  normalizedText: string;
+}
+
 export interface StartRecitationSessionData {
   sessionId: string;
   startedAt: string;
+  surahRanges?: SurahRange[];
+  words?: SessionWord[];
+}
+
+export interface StartLiveRecitationSessionRequest {
+  taskId: string;
+  taskType: string;
+}
+
+export interface LiveSessionEndSummary {
+  accuracyPercentage: number;
+  totalWords: number;
+  correctWords: number;
+  mistakeCount: number;
+  durationSeconds: number;
 }
 
 @Injectable({
@@ -37,6 +67,22 @@ export class RecitationApiService {
     return res.data;
   }
 
+  async startLiveTaskSession(body: StartLiveRecitationSessionRequest): Promise<StartRecitationSessionData> {
+    const res = await firstValueFrom(
+      this.api.post<ApiResponse<StartRecitationSessionData>>('live-recitation/session/start', body),
+    );
+
+    const ok = res?.success ?? res?.isSuccess;
+    if (!ok || !res?.data?.sessionId) {
+      throw new RecitationApiError(
+        res?.message || 'تعذر بدء جلسة التسميع للمهمة.',
+        typeof res?.errorCode === 'number' ? res.errorCode : undefined,
+      );
+    }
+
+    return res.data;
+  }
+
   async endSession(sessionId: string): Promise<void> {
     if (!sessionId) return;
 
@@ -48,6 +94,27 @@ export class RecitationApiService {
       // Still allow local teardown if the server session is already gone
       if (err instanceof HttpErrorResponse && (err.status === 404 || err.status === 401)) {
         return;
+      }
+      throw err;
+    }
+  }
+
+  async endLiveTaskSession(sessionId: string, aborted: boolean = false): Promise<LiveSessionEndSummary | null> {
+    if (!sessionId) return null;
+
+    try {
+      const res = await firstValueFrom(
+        this.api.delete<ApiResponse<LiveSessionEndSummary>>(`live-recitation/session/end/${sessionId}?aborted=${aborted}`),
+      );
+      
+      const ok = res?.success ?? res?.isSuccess;
+      if (ok && res?.data) {
+        return res.data;
+      }
+      return null;
+    } catch (err) {
+      if (err instanceof HttpErrorResponse && (err.status === 404 || err.status === 401)) {
+        return null;
       }
       throw err;
     }

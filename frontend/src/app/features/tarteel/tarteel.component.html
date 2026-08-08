@@ -130,9 +130,6 @@
                 (click)="(w.status === 'correct' || w.status === 'wrong' || w.status === 'missing') ? onWordClick(w) : null"
                 [attr.aria-label]="(w.status === 'correct' || w.status === 'wrong' || w.status === 'missing') ? wordAriaLabel(w.token.surahId, w.token.ayahNumber, w.token.wordIndex, w.token.text) : w.token.text"
               >{{ w.token.text }}</span>&#32;
-              <span
-                class="mushaf-verse-end"
-              >{{ ayahEndMarker(block.ayah.ayahNumber) }}</span>&#32;
             </ng-container>
           </div>
           <p class="mushaf-empty" *ngIf="!transcriptBlocks.length">
@@ -480,6 +477,27 @@
   </div>
 </div>
 
+<!-- Intermission modal (Wizard) between Surahs -->
+<div *ngIf="showIntermissionModal && !isEndingSession" class="modal-overlay">
+  <div class="modal-card intermission-card" role="dialog" aria-modal="true" aria-labelledby="intermission-title">
+    <div class="intermission-glow" aria-hidden="true"></div>
+    <div class="summary-icon intermission-icon" aria-hidden="true">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/>
+        <path d="m9 12 2 2 4-4"/>
+      </svg>
+    </div>
+    <h2 id="intermission-title">أحسنت!</h2>
+    <p class="muted">
+      لقد أتممت الجزء المخصص من سورة {{ activeSurah?.nameArabic }}. خذ نفساً عميقاً واستعد للسورة التالية.
+    </p>
+    <div class="modal-actions">
+      <button type="button" class="btn-gold" (click)="nextSurah()">متابعة التلاوة</button>
+      <button type="button" class="btn-ghost" (click)="endSession()">إنهاء وحفظ</button>
+    </div>
+  </div>
+</div>
+
 <!-- Summary modal -->
 <div *ngIf="isCompleted && summaryStats && !isEndingSession" class="modal-overlay">
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="summary-title">
@@ -512,7 +530,9 @@
     </div>
     <div class="modal-actions">
       <button type="button" class="btn-gold" (click)="restartSession()">إعادة التلاوة</button>
-      <button type="button" class="btn-ghost" (click)="confirmClose()">اختيار سورة أخرى</button>
+      <button type="button" class="btn-ghost" (click)="confirmClose()">
+        {{ activeConfig?.isLiveTask ? 'العودة للمهام' : 'اختيار سورة أخرى' }}
+      </button>
     </div>
   </div>
 </div>
