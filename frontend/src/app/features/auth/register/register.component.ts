@@ -11,6 +11,7 @@ import { AuthService } from '@core/services/auth.service';
 import { TokenService } from '@core/services/token.service';
 import { ThemeService } from '@core/services/theme.service';
 import { OnboardingService } from '@features/onboarding/services/onboarding.service';
+import { ActivePlanService } from '@core/services/active-plan.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ErrorCode, RegisterRequest } from '@shared/models/auth.model';
 import { passwordRulesValidator, passwordMatchValidator } from '@shared/validators/password.validators';
@@ -30,6 +31,7 @@ export class RegisterComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly onboardingService = inject(OnboardingService);
+  private readonly activePlan = inject(ActivePlanService);
 
   showPassword = signal<boolean>(false);
   showConfirmPassword = signal<boolean>(false);
@@ -75,7 +77,7 @@ export class RegisterComponent implements OnInit {
             return;
           }
           this.onboardingService.requestTour();
-          this.router.navigate(['/app/today']);
+          void this.enterAppAfterAuth();
         },
         error: (err: HttpErrorResponse) => {
           this.isGoogleLoading.set(false);
@@ -348,5 +350,19 @@ export class RegisterComponent implements OnInit {
       default:
         return 'حدث خطأ أثناء التسجيل. حاول مرة أخرى';
     }
+  }
+
+  private async enterAppAfterAuth(): Promise<void> {
+    this.activePlan.beginLoginGate();
+    const planState = await this.activePlan.resolveContext(true);
+    if (planState === 'no-plans') {
+      await this.router.navigateByUrl('/app/no-plans');
+      return;
+    }
+    if (planState === 'select') {
+      await this.router.navigateByUrl('/app/select-plan');
+      return;
+    }
+    await this.router.navigateByUrl('/app/today');
   }
 }

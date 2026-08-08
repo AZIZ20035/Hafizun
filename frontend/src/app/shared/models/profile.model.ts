@@ -11,6 +11,9 @@ export interface ViewProfileResponse {
   phoneNumber: string | null;
   profileImageUrl: string;
   joinedAt: string;
+  hasCompletedDashboardOnboarding?: boolean;
+  hasCompletedPlanWizardTour?: boolean;
+  currentPlanId?: string | null;
 }
 
 /**

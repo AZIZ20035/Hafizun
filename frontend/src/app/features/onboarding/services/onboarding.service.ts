@@ -1,5 +1,9 @@
 import { Injectable, computed, inject, signal, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import { firstValueFrom } from 'rxjs';
+import { ApiService } from '@core/http/api.service';
+import { ApiResponse } from '@shared/models/api-response.model';
+import { ViewProfileResponse } from '@shared/models/profile.model';
 import {
   OnboardingStorageState,
   PLAN_WIZARD_TOUR_STEPS,
@@ -10,19 +14,17 @@ import {
 
 /**
  * Coachmark tours (dashboard + plan wizard) + completion persistence.
- * localStorage now; syncFromApi / persistToApi are hooks for a future backend flag.
+ * Server flags are source of truth; localStorage caches for offline / fast checks.
  */
 @Injectable({ providedIn: 'root' })
 export class OnboardingService {
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly api = inject(ApiService);
   private readonly KEY_PREFIX = 'hafizun_onboarding_';
   private readonly PLAN_KEY_PREFIX = 'hafizun_plan_wizard_tour_';
 
-  /**
-   * Set to `true` before release so skip/finish are remembered in localStorage.
-   * Keep `false` while developing so the tour can be retested every visit.
-   */
-  private readonly persistCompletion = false;
+  /** Remember skip/finish locally and sync to the backend. */
+  private readonly persistCompletion = true;
 
   private readonly active = signal(false);
   private readonly stepIndex = signal(0);
@@ -57,12 +59,8 @@ export class OnboardingService {
       completedAt: new Date().toISOString(),
       version: 1,
     };
-    try {
-      localStorage.setItem(this.storageKey(userId, tourKind), JSON.stringify(state));
-    } catch {
-      /* ignore */
-    }
-    void this.persistToApi(userId, state);
+    this.writeState(userId, tourKind, state);
+    void this.persistToApi(userId, tourKind, state);
   }
 
   shouldAutoShow(userId: string | null | undefined, tourKind: TourKind = 'dashboard'): boolean {
@@ -188,12 +186,73 @@ export class OnboardingService {
     return null;
   }
 
-  async syncFromApi(_userId: string): Promise<void> {
-    // TODO: GET profile/onboarding flag
+  /** Load completion flags from GET /profile/details into localStorage. */
+  async syncFromApi(userId: string): Promise<void> {
+    if (!userId || !this.isBrowser()) return;
+    try {
+      const res = await firstValueFrom(
+        this.api.get<ApiResponse<ViewProfileResponse>>('profile/details'),
+      );
+      const success = res?.success ?? res?.isSuccess;
+      if (!success || !res.data) return;
+      this.applyFromProfile(userId, res.data);
+    } catch {
+      /* keep local cache if profile fetch fails */
+    }
   }
 
-  async persistToApi(_userId: string, _state: OnboardingStorageState): Promise<void> {
-    // TODO: PATCH onboarding completed flag
+  /** Apply profile onboarding flags (also usable when profile was already fetched). */
+  applyFromProfile(userId: string, profile: ViewProfileResponse): void {
+    if (!userId || !this.isBrowser()) return;
+    this.applyFlag(userId, 'dashboard', profile.hasCompletedDashboardOnboarding === true);
+    this.applyFlag(userId, 'plan-wizard', profile.hasCompletedPlanWizardTour === true);
+  }
+
+  /** Persist skip/finish to PATCH /profile/onboarding. */
+  async persistToApi(
+    userId: string,
+    tourKind: TourKind,
+    _state: OnboardingStorageState,
+  ): Promise<void> {
+    if (!userId || !this.isBrowser()) return;
+    try {
+      await firstValueFrom(
+        this.api.patch<ApiResponse<{ hasCompletedDashboardOnboarding: boolean; hasCompletedPlanWizardTour: boolean }>>(
+          'profile/onboarding',
+          { tourKind: this.toApiTourKind(tourKind) },
+        ),
+      );
+    } catch {
+      /* local completion still applied; retry on next sync */
+    }
+  }
+
+  private applyFlag(userId: string, tourKind: TourKind, completed: boolean): void {
+    if (completed) {
+      this.writeState(userId, tourKind, {
+        completed: true,
+        completedAt: new Date().toISOString(),
+        version: 1,
+      });
+    } else {
+      try {
+        localStorage.removeItem(this.storageKey(userId, tourKind));
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+
+  private toApiTourKind(tourKind: TourKind): 'dashboard' | 'planWizard' {
+    return tourKind === 'plan-wizard' ? 'planWizard' : 'dashboard';
+  }
+
+  private writeState(userId: string, tourKind: TourKind, state: OnboardingStorageState): void {
+    try {
+      localStorage.setItem(this.storageKey(userId, tourKind), JSON.stringify(state));
+    } catch {
+      /* ignore */
+    }
   }
 
   private isElementVisible(el: HTMLElement): boolean {

@@ -5,6 +5,7 @@ import { shareReplay, finalize } from 'rxjs/operators';
 import { ApiService } from '@core/http/api.service';
 import { TokenService } from '@core/services/token.service';
 import { ToastService } from '@core/services/toast.service';
+import { ActivePlanService } from '@core/services/active-plan.service';
 import { HttpParams } from '@angular/common/http';
 import {
   LoginRequest,
@@ -27,6 +28,7 @@ export class AuthService {
   private readonly router = inject(Router);
   private readonly tokenService = inject(TokenService);
   private readonly toast = inject(ToastService);
+  private readonly activePlan = inject(ActivePlanService);
 
   /** Reactive auth state */
   isLoggedIn = signal<boolean>(this.tokenService.hasTokens());
@@ -262,5 +264,6 @@ export class AuthService {
     this.tokenService.removeTokens();
     this.isLoggedIn.set(false);
     this.currentUser.set(null);
+    this.activePlan.clear();
   }
 }

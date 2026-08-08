@@ -2,6 +2,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { PlanService } from '../plans/services/plan.service';
+import { ActivePlanService } from '@core/services/active-plan.service';
 import { RecitationSessionService } from '../../core/services/recitation-session.service';
 import { QuranDataService } from '../../core/services/quran-data.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -33,6 +34,7 @@ import { StickyStartBarComponent } from './components/sticky-start-bar/sticky-st
 })
 export class TodayComponent implements OnInit {
   private readonly planService = inject(PlanService);
+  private readonly activePlan = inject(ActivePlanService);
   private readonly sessionService = inject(RecitationSessionService);
   private readonly quranDataService = inject(QuranDataService);
   private readonly router = inject(Router);
@@ -59,32 +61,24 @@ export class TodayComponent implements OnInit {
   totalPages: number = 1;
 
   ngOnInit(): void {
-    this.fetchUserPlans();
+    void this.bootstrapFromActivePlan();
   }
 
-  fetchUserPlans() {
+  private async bootstrapFromActivePlan(): Promise<void> {
     this.loading = true;
     this.error = null;
 
-    this.planService.getPlans().subscribe({
-      next: (res) => {
-        const isOk = res?.success ?? res?.isSuccess;
-        const plans = res?.data;
-        if (isOk && plans && plans.length > 0) {
-          const activePlan = plans.find((p: any) => p.isActive) || plans[0];
-          this.planId = activePlan.planId || activePlan.id;
-          this.loadTasks(this.planId!);
-        } else {
-          this.planId = '4114a664-82a2-4c9e-b996-522fd6458c41';
-          this.loadTasks(this.planId);
-        }
-      },
-      error: (err) => {
-        console.warn('Could not fetch plans list, using default plan ID fallback:', err);
-        this.planId = '4114a664-82a2-4c9e-b996-522fd6458c41';
-        this.loadTasks(this.planId);
-      }
-    });
+    const state = await this.activePlan.resolveContext();
+    if (state !== 'ok' || !this.activePlan.currentPlanId()) {
+      this.loading = false;
+      await this.router.navigateByUrl(
+        state === 'no-plans' ? '/app/no-plans' : '/app/select-plan',
+      );
+      return;
+    }
+
+    this.planId = this.activePlan.currentPlanId();
+    this.loadTasks(this.planId!);
   }
 
   loadTasks(planId: string) {
