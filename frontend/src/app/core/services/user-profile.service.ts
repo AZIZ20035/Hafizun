@@ -4,6 +4,7 @@ import { ApiService } from '@core/http/api.service';
 import { AuthUser } from '@shared/models/auth.model';
 import { ApiResponse } from '@shared/models/api-response.model';
 import { ViewProfileResponse, ProfileState, EditProfileRequest } from '@shared/models/profile.model';
+import { OnboardingService } from '@features/onboarding/services/onboarding.service';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
@@ -31,6 +32,7 @@ const DEFAULT_PREFERENCES: UserPreferences = {
 export class UserProfileService {
   private readonly authService = inject(AuthService);
   private readonly api = inject(ApiService);
+  private readonly onboarding = inject(OnboardingService);
   private readonly AVATAR_KEY = 'hafizun_user_avatar';
   private readonly PREFS_KEY = 'hafizun_user_preferences';
 
@@ -149,6 +151,11 @@ export class UserProfileService {
               error: null,
               data: res.data,
             });
+
+            const userId = this.authService.currentUser()?.id;
+            if (userId) {
+              this.onboarding.applyFromProfile(userId, res.data);
+            }
 
             // Keep sidebar/header avatar in sync with backend photo
             if (res.data.profileImageUrl) {

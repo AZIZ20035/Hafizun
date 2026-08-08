@@ -141,32 +141,49 @@ export class SessionSetupComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** Wait for Tarteel surah/juz icon fonts before revealing calligraphy glyphs. */
+  /** Wait for surah/juz icon fonts before revealing calligraphy glyphs. */
   private async waitForCalligraphyFonts(): Promise<void> {
-    const reveal = (): void => {
-      this.useCalligraphyGlyphs =
-        typeof document !== 'undefined' &&
-        !!document.fonts?.check?.('16px "surah-name-v2-icon"');
-      this.calligraphyFontsReady = true;
-    };
-
     if (typeof document === 'undefined' || !document.fonts?.load) {
-      reveal();
+      this.useCalligraphyGlyphs = false;
+      this.calligraphyFontsReady = true;
       return;
     }
 
-    try {
-      const load = Promise.all([
-        document.fonts.load('16px "surah-name-v2-icon"'),
-        document.fonts.load('16px "common/quran-common"'),
-      ]);
-      const timeout = new Promise<void>((resolve) => setTimeout(resolve, 6000));
-      await Promise.race([load.then(() => undefined), timeout]);
-      await document.fonts.ready.catch(() => undefined);
-    } catch {
-      /* fall through — reveal with Arabic-name fallback if needed */
+    const tryLoad = async (): Promise<boolean> => {
+      try {
+        const [surahFaces, juzFaces] = await Promise.all([
+          document.fonts.load('16px "surah-name-v2-icon"'),
+          document.fonts.load('16px "common/quran-common"'),
+        ]);
+        await document.fonts.ready.catch(() => undefined);
+        const surahOk =
+          surahFaces.length > 0 ||
+          !!document.fonts.check?.('16px "surah-name-v2-icon"');
+        const juzOk =
+          juzFaces.length > 0 ||
+          !!document.fonts.check?.('16px "common/quran-common"');
+        return surahOk && juzOk;
+      } catch {
+        return false;
+      }
+    };
+
+    const maxAttempts = 4;
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      const ok = await tryLoad();
+      if (ok) {
+        this.useCalligraphyGlyphs = true;
+        this.calligraphyFontsReady = true;
+        return;
+      }
+      if (attempt < maxAttempts - 1) {
+        await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+      }
     }
-    reveal();
+
+    // Last resort: still prefer glyphs if the face reports as available
+    this.useCalligraphyGlyphs = !!document.fonts.check?.('16px "surah-name-v2-icon"');
+    this.calligraphyFontsReady = true;
   }
 
   private loadSurahsData(surahs: Surah[]): void {
