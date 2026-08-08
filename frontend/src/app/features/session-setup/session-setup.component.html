@@ -632,31 +632,37 @@
             aria-hidden="true"
           ></span>
           <span
-            *ngIf="calligraphyFontsReady && useCalligraphyGlyphs"
+            *ngIf="!sessionService.activeConfig?.isLiveTask && calligraphyFontsReady && useCalligraphyGlyphs"
             class="font-surah-icon text-4xl sm:text-5xl text-gold-600 dark:text-gold-400 select-none"
           >
             {{ getSurahIconGlyph(selectedModalSurah.id) }}
           </span>
           <span
-            *ngIf="calligraphyFontsReady && !useCalligraphyGlyphs"
-            class="text-xl font-black text-gold-600 dark:text-gold-400"
+            *ngIf="sessionService.activeConfig?.isLiveTask || (calligraphyFontsReady && !useCalligraphyGlyphs)"
+            class="text-xl font-black text-gold-600 dark:text-gold-400 max-w-full truncate text-center leading-normal"
+            [title]="sessionService.activeConfig?.isLiveTask ? sessionService.activeConfig?.taskSurahNames?.join(' و ') : selectedModalSurah.nameArabic"
           >
-            {{ selectedModalSurah.nameArabic }}
+            {{ sessionService.activeConfig?.isLiveTask ? sessionService.activeConfig?.taskSurahNames?.join(' و ') : selectedModalSurah.nameArabic }}
           </span>
-          <span class="px-3 py-1 rounded-xl bg-gold text-white font-black text-xs shadow-sm">
+          <span *ngIf="!sessionService.activeConfig?.isLiveTask" class="px-3 py-1 rounded-xl bg-gold text-white font-black text-xs shadow-sm">
             {{ (endAyah - startAyah) + 1 }} آية كريمة
+          </span>
+          <span *ngIf="sessionService.activeConfig?.isLiveTask" class="px-3 py-1 rounded-xl bg-gold text-white font-black text-xs shadow-sm">
+            مهمة مراجعة
           </span>
         </div>
 
         <div class="grid grid-cols-2 gap-2.5 text-xs pt-1">
           <div class="p-2.5 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800">
             <span class="block text-3xs theme-text-muted mb-0.5">نطاق الآيات</span>
-            <span class="font-black text-gray-900 dark:text-white">من {{ toArabicDigits(startAyah) }} إلى {{ toArabicDigits(endAyah) }}</span>
+            <span *ngIf="!sessionService.activeConfig?.isLiveTask" class="font-black text-gray-900 dark:text-white">من {{ toArabicDigits(startAyah) }} إلى {{ toArabicDigits(endAyah) }}</span>
+            <span *ngIf="sessionService.activeConfig?.isLiveTask" class="font-black text-gray-900 dark:text-white">نطاق مخصص</span>
           </div>
 
           <div class="p-2.5 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800">
             <span class="block text-3xs theme-text-muted mb-0.5">الوقت التقديري</span>
-            <span class="font-black text-amber-700 dark:text-amber-300">⏱️ {{ estimatedDuration }}</span>
+            <span *ngIf="!sessionService.activeConfig?.isLiveTask" class="font-black text-amber-700 dark:text-amber-300">⏱️ {{ estimatedDuration }}</span>
+            <span *ngIf="sessionService.activeConfig?.isLiveTask" class="font-black text-amber-700 dark:text-amber-300">⏱️ يحدد لاحقاً</span>
           </div>
         </div>
 

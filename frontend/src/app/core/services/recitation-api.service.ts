@@ -10,9 +10,26 @@ export interface StartRecitationSessionRequest {
   endAyah: number;
 }
 
+export interface SurahRange {
+  surahNumber: number;
+  startAyah: number;
+  endAyah: number;
+}
+
+export interface SessionWord {
+  globalIndex: number;
+  surahNumber: number;
+  ayahNumber: number;
+  wordNumber: number;
+  text: string;
+  normalizedText: string;
+}
+
 export interface StartRecitationSessionData {
   sessionId: string;
   startedAt: string;
+  surahRanges?: SurahRange[];
+  words?: SessionWord[];
 }
 
 export interface StartLiveRecitationSessionRequest {

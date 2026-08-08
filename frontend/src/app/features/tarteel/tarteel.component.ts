@@ -70,9 +70,11 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
   showMenuDropdown = false;
   showMistakesSheet = false;
   showCloseConfirmModal = false;
+  showIntermissionModal = false;
   isFullscreen = false;
   ayahEnter = true;
   summaryStats: SessionSummaryStats | null = null;
+  currentSurahId = 0;
 
   transcriptBlocks: TranscriptAyahBlock[] = [];
   progressPercent = 0;
@@ -138,7 +140,10 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
           return;
         }
         this.activeConfig = config;
-        this.activeSurah = this.quranDataService.getSurahById(config.surahId);
+        this.currentSurahId = config.surahRanges && config.surahRanges.length > 0
+          ? config.surahRanges[0].surahNumber
+          : config.surahId;
+        this.activeSurah = this.quranDataService.getSurahById(this.currentSurahId);
       }),
     );
 
@@ -471,10 +476,14 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    this.progressPercent = Math.min(100, Math.round((this.currentWordIndex / words.length) * 100));
+    this.progressPercent = Math.min(100, Math.round((this.currentWordIndex / Math.max(1, words.length)) * 100));
+
+    // Filter ayahs and words for the CURRENT surah
+    const currentSurahAyahs = this.ayahs.filter(a => a.surahId === this.currentSurahId);
+    const currentSurahWords = words.filter(w => w.token.surahId === this.currentSurahId);
 
     const ayahGroups = new Map<number, EvaluatedWord[]>();
-    for (const w of words) {
+    for (const w of currentSurahWords) {
       if (!ayahGroups.has(w.token.ayahNumber)) {
         ayahGroups.set(w.token.ayahNumber, []);
       }
@@ -490,7 +499,7 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
 
     const isEvaluated = (w: EvaluatedWord) => w.status === 'correct' || w.status === 'wrong' || w.status === 'missing';
 
-    for (const ayah of this.ayahs) {
+    for (const ayah of currentSurahAyahs) {
       const ayahWords = ayahGroups.get(ayah.ayahNumber) || [];
       const mushafWords: EvaluatedWord[] = [];
       let marker: EvaluatedWord | undefined;
@@ -544,6 +553,30 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
     this.errorsCount = errors;
     this.errorWords = errWords;
     this.noteWords = notes;
+
+    // Check for intermission logic (if we finished the current Surah's portion)
+    if (this.activeConfig?.surahRanges && this.activeConfig.surahRanges.length > 1) {
+      const allCurrentSurahEvaluated = currentSurahWords.length > 0 && currentSurahWords.every(isEvaluated);
+      const isLastSurah = this.currentSurahId === this.activeConfig.surahRanges[this.activeConfig.surahRanges.length - 1].surahNumber;
+      
+      if (allCurrentSurahEvaluated && !isLastSurah && !this.showIntermissionModal) {
+        this.pause();
+        this.showIntermissionModal = true;
+      }
+    }
+  }
+
+  nextSurah(): void {
+    if (!this.activeConfig?.surahRanges) return;
+    const ranges = this.activeConfig.surahRanges;
+    const currentIndex = ranges.findIndex(r => r.surahNumber === this.currentSurahId);
+    if (currentIndex >= 0 && currentIndex < ranges.length - 1) {
+      this.currentSurahId = ranges[currentIndex + 1].surahNumber;
+      this.activeSurah = this.quranDataService.getSurahById(this.currentSurahId);
+      this.showIntermissionModal = false;
+      this.updateComputedProperties();
+      this.resume();
+    }
   }
 
   get currentAyahNumber(): number {

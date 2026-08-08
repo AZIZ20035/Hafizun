@@ -120,7 +120,7 @@ export class SessionSetupComponent implements OnInit, OnDestroy {
   }
 
   constructor(
-    private sessionService: RecitationSessionService,
+    public sessionService: RecitationSessionService,
     private audioService: RecitationAudioService,
     private quranDataService: QuranDataService,
     private router: Router,
@@ -445,6 +445,9 @@ export class SessionSetupComponent implements OnInit, OnDestroy {
   }
 
   get isValidRange(): boolean {
+    if (this.sessionService.activeConfig?.isLiveTask) {
+      return true;
+    }
     return this.ayahValidationError === null;
   }
 

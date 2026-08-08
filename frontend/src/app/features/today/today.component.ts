@@ -298,35 +298,25 @@ export class TodayComponent implements OnInit {
       return;
     }
 
-    // Resolve start/end ayahs from page numbers internally
-    let startAyah = 1;
-    let endAyah = 10;
-
-    const firstPage = task.pages?.[0];
-    const pagesCount = firstPage?.pageNumbers?.length || 4;
-    const startPageNum = firstPage?.pageNumbers?.[0] || 77;
-    const surah = this.quranDataService.getSurahById(task.surahId);
-    
-    if (surah) {
-      startAyah = ((startPageNum * 3) % surah.totalAyahs) + 1;
-      endAyah = Math.min(surah.totalAyahs, startAyah + (pagesCount * 3));
-    }
-
-    // Configure recitation session in service
+    // Configure recitation session — backend resolves exact pages/words internally
     const taskType = task.reviewType === 0 ? 'NearReview' : 'FarReview';
 
+    // Get unique surah names from task pages
+    const uniqueSurahs = Array.from(new Set(task.pages?.map(p => p.surahName) || []));
+
     this.sessionService.activeConfig = {
-      surahId: task.surahId,
-      startAyah,
-      endAyah,
+      surahId: task.surahId, // first surah for display; backend overrides with exact ranges
+      startAyah: 1,
+      endAyah: 999, // placeholder; backend provides exact ranges via surahRanges
       mode: 'revision',
-      showText: false, // default false for review testing
+      showText: false,
       isLiveTask: true,
       taskId: task.taskId,
-      taskType: taskType
+      taskType: taskType,
+      taskSurahNames: uniqueSurahs
     };
 
-    // Navigate to Screen 21 (Session Setup)
+    // Navigate to Session Setup (mic check)
     this.router.navigate(['/app/session-setup']);
   }
 

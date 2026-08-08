@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, Observable, Subscription, firstValueFrom } from 'rxjs';
 import { QuranAyahData, QuranDataService, QuranWordToken } from './quran-data.service';
-import { RecitationApiError, RecitationApiService } from './recitation-api.service';
+import { RecitationApiError, RecitationApiService, SurahRange } from './recitation-api.service';
 import { RecitationAudioService } from './recitation-audio.service';
 import {
   RecitationHubService,
@@ -41,6 +41,10 @@ export interface SessionConfig {
   isLiveTask?: boolean;
   taskId?: string;
   taskType?: string;
+  /** For live tasks spanning multiple surahs — exact ranges from backend */
+  surahRanges?: SurahRange[];
+  /** Display names of surahs included in this task */
+  taskSurahNames?: string[];
 }
 
 export interface SessionSummaryStats {
@@ -199,21 +203,7 @@ export class RecitationSessionService {
 
     this.activeConfigSubject.next(config);
 
-    const ayahsData = await firstValueFrom(
-      this.quranDataService.getSurahAyahsFromApi(config.surahId, config.startAyah, config.endAyah),
-    );
-
-    this.ayahsSubject.next(ayahsData);
-
-    const allTokens: QuranWordToken[] = [];
-    ayahsData.forEach((a) => allTokens.push(...a.words));
-
-    const initialEvaluated: EvaluatedWord[] = allTokens.map((token, index) => ({
-      token,
-      status: index === 0 ? 'current' : 'pending',
-    }));
-
-    this.evaluatedWordsSubject.next(initialEvaluated);
+    // Reset UI state early
     this.currentIndexSubject.next(0);
     this.isCompletedSubject.next(false);
     this.elapsedTimeSubject.next(0);
@@ -229,13 +219,121 @@ export class RecitationSessionService {
 
     try {
       let sessionId: string;
+
       if (config.isLiveTask && config.taskId && config.taskType) {
+        // Live task: backend resolves pages → words internally
         const res = await this.recitationApi.startLiveTaskSession({
           taskId: config.taskId,
           taskType: config.taskType
         });
         sessionId = res.sessionId;
+
+        // Backend returns exact surah/ayah ranges — load ayahs for each range
+        const ranges = res.surahRanges || [];
+        if (ranges.length > 0) {
+          // Update config with backend-provided ranges (used by Tarteel intermission)
+          config = { ...config, surahRanges: ranges, surahId: ranges[0].surahNumber, startAyah: ranges[0].startAyah, endAyah: ranges[ranges.length - 1].endAyah };
+          this.activeConfigSubject.next(config);
+        }
+
+        if (res.words && res.words.length > 0) {
+          // Build Ayah Data directly from backend SessionWords!
+          const allAyahs: QuranAyahData[] = [];
+          const allTokens: QuranWordToken[] = [];
+
+          let currentAyah: QuranAyahData | null = null;
+          let currentAyahWords: string[] = [];
+
+          for (const w of res.words) {
+            const token: QuranWordToken = {
+              id: w.globalIndex.toString(),
+              surahId: w.surahNumber,
+              ayahNumber: w.ayahNumber,
+              wordIndex: w.wordNumber,
+              text: w.text,
+              cleanText: w.normalizedText,
+              isAyahMarker: false
+            };
+            allTokens.push(token);
+
+            if (!currentAyah || currentAyah.surahId !== w.surahNumber || currentAyah.ayahNumber !== w.ayahNumber) {
+              if (currentAyah) {
+                currentAyah.text = currentAyahWords.join(' ');
+                allAyahs.push(currentAyah);
+              }
+              currentAyah = {
+                surahId: w.surahNumber,
+                ayahNumber: w.ayahNumber,
+                text: '',
+                words: []
+              };
+              currentAyahWords = [];
+            }
+            
+            currentAyah.words.push(token);
+            currentAyahWords.push(w.text);
+          }
+
+          if (currentAyah) {
+            currentAyah.text = currentAyahWords.join(' ');
+            allAyahs.push(currentAyah);
+          }
+
+          this.ayahsSubject.next(allAyahs);
+
+          const initialEvaluated: EvaluatedWord[] = allTokens.map((token, index) => ({
+            token,
+            status: index === 0 ? 'current' : 'pending',
+          }));
+
+          this.evaluatedWordsSubject.next(initialEvaluated);
+        } else if (ranges.length > 0) {
+          // Fallback to fetch by ranges if words weren't included (older backend compatibility)
+          const allAyahs: QuranAyahData[] = [];
+          for (const range of ranges) {
+            const rangeAyahs = await firstValueFrom(
+              this.quranDataService.getSurahAyahsFromApi(range.surahNumber, range.startAyah, range.endAyah),
+            );
+            allAyahs.push(...rangeAyahs);
+          }
+
+          this.ayahsSubject.next(allAyahs);
+
+          const allTokens: QuranWordToken[] = [];
+          allAyahs.forEach((a) => allTokens.push(...a.words));
+
+          const initialEvaluated: EvaluatedWord[] = allTokens.map((token, index) => ({
+            token,
+            status: index === 0 ? 'current' : 'pending',
+          }));
+
+          this.evaluatedWordsSubject.next(initialEvaluated);
+        } else {
+          // Fallback: no ranges returned, load single surah
+          const ayahsData = await firstValueFrom(
+            this.quranDataService.getSurahAyahsFromApi(config.surahId, config.startAyah, config.endAyah),
+          );
+          this.ayahsSubject.next(ayahsData);
+          const allTokens: QuranWordToken[] = [];
+          ayahsData.forEach((a) => allTokens.push(...a.words));
+          this.evaluatedWordsSubject.next(allTokens.map((token, index) => ({
+            token,
+            status: index === 0 ? 'current' : 'pending',
+          })));
+        }
       } else {
+        // Non-live: standard single-surah session
+        const ayahsData = await firstValueFrom(
+          this.quranDataService.getSurahAyahsFromApi(config.surahId, config.startAyah, config.endAyah),
+        );
+        this.ayahsSubject.next(ayahsData);
+        const allTokens: QuranWordToken[] = [];
+        ayahsData.forEach((a) => allTokens.push(...a.words));
+        this.evaluatedWordsSubject.next(allTokens.map((token, index) => ({
+          token,
+          status: index === 0 ? 'current' : 'pending',
+        })));
+
         const res = await this.recitationApi.startSession({
           surahNumber: config.surahId,
           startAyah: config.startAyah,

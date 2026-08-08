@@ -1,4 +1,4 @@
-﻿/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
    SESSION PORTAL â€” Plan D Split (logger + ayah stage)
    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 
@@ -2741,5 +2741,45 @@
 :host-context([data-theme='dark']) .mushaf-word--provisional {
   color: #A5D6A7 !important;
   border-bottom: 2px dashed rgba(165, 214, 167, 0.6);
+}
+
+/* Intermission Modal Styles */
+.intermission-card {
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+  max-width: 400px;
+}
+
+.intermission-glow {
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(circle at top center, rgba(207, 168, 60, 0.15) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.intermission-icon {
+  position: relative;
+  z-index: 1;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(207, 168, 60, 0.1);
+  color: var(--gold-default);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 16px;
+}
+
+.intermission-card h2,
+.intermission-card p,
+.intermission-card .modal-actions {
+  position: relative;
+  z-index: 1;
 }
 
