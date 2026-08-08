@@ -60,7 +60,7 @@ namespace Hafizun.Features.PlanManagement.PlanMemorizationSession.Create
                     PlanId = request.PlanId,
                     OrderIndex = maxOrderIndex + i + 1,
                     Pages = sessionPages,
-                    Status = PlanItemStatus.Locked,
+                    Status = i == 0 ?PlanItemStatus.Available : PlanItemStatus.Locked,
                     CompletedAt = null
                 };
 

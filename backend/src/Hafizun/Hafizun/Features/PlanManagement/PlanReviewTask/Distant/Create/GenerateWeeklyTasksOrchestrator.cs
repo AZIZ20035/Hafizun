@@ -26,7 +26,7 @@ namespace Hafizun.Features.PlanManagement.PlanReviewTask.Distant.Create
 			int totalProcessed = 0;
 
 			var plans = await _context.Plans
-				.Where(x => x.NextGenerationDate < tomorrow &&
+				.Where(x => !x.IsDeleted && x.NextGenerationDate < tomorrow &&
 				x.Status == PlanStatus.Active && x.User.EmailConfirmed)
 				.Take(batchSize)
 				.ToListAsync();

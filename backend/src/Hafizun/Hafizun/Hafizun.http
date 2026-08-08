@@ -4,3 +4,20 @@ GET {{Hafizun_HostAddress}}/weatherforecast/
 Accept: application/json
 
 ###
+
+# Get Mutashabihat for Surah 2 Ayah 23 (has mutashabihat)
+GET {{Hafizun_HostAddress}}/api/quran/surahs/2/ayahs/23/mutashabihat
+Accept: application/json
+
+###
+
+# Get Mutashabihat for Surah 1 Ayah 1 (no mutashabihat, should return empty list but valid)
+GET {{Hafizun_HostAddress}}/api/quran/surahs/1/ayahs/1/mutashabihat
+Accept: application/json
+
+###
+
+# Get Mutashabihat for page 2
+GET {{Hafizun_HostAddress}}/api/quran/pages/2/mutashabihat
+Accept: application/json
+

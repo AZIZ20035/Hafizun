@@ -21,6 +21,8 @@ namespace Hafizun.Domain.Entities
         public DateTime? ExpireAt { get; set; }
 		public DateTime CreatedAt { get; set; }
 		public double? Result { get; set; }
+		public bool IsDeleted { get; set; }
+		public DateTime? DeletedAt { get; set; }
 		// Navigation
 		public Plan Plan { get; set; } = null!;
     }

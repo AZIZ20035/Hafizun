@@ -28,6 +28,7 @@ using Hafizun.Features.Recitation.Hubs;
 using Hafizun.Features.Recitation.Services;
 using Hafizun.Features.Recitation.Stores;
 using Hafizun.Features.PlanManagement.PlanReviewTask.Distant;
+using Hafizun.Features.Quran.Mutashabihat.Shared;
 using Hafizun.Persistence;
 using Hangfire;
 using MediatR;
@@ -45,7 +46,7 @@ namespace Hafizun
 {
 	public class Program
 	{
-		public static void Main(string[] args)
+		public static async Task Main(string[] args)
 		{
 			var builder = WebApplication.CreateBuilder(args);
 
@@ -69,6 +70,22 @@ namespace Hafizun
 
 			builder.Services.AddDbContext<QuranDbContext>(options =>
 					options.UseSqlite(builder.Configuration.GetConnectionString("QuranConnection")));
+
+			// ── Mutashabihat SQLite database ────────────────────────────────────
+			builder.Services.Configure<MutashabihatOptions>(options =>
+			{
+				builder.Configuration.GetSection(MutashabihatOptions.SectionName).Bind(options);
+				if (!Path.IsPathRooted(options.SourceDirectory))
+				{
+					options.SourceDirectory = Path.Combine(builder.Environment.ContentRootPath, options.SourceDirectory);
+				}
+			});
+
+			builder.Services.AddDbContext<MutashabihatDbContext>(options =>
+					options.UseSqlite(builder.Configuration.GetConnectionString("MutashabihatConnection")));
+
+			builder.Services.AddScoped<IMutashabihatQueryService, MutashabihatQueryService>();
+			builder.Services.AddScoped<MutashabihatDataSeeder>();
 
 			// register the options of emailSettings 
 			builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection(EmailSettings.SectionName));
@@ -174,6 +191,8 @@ namespace Hafizun
             // Plans feature
             builder.Services.AddScoped<Hafizun.Features.PlanManagement.Plan.CreatePlan.CreatePlanOrchestrator>();
             builder.Services.AddScoped<Hafizun.Features.PlanManagement.Plan.GetPlanDetails.GetPlanDetailsOrchestrator>();
+			builder.Services.AddScoped<Hafizun.Features.PlanManagement.Plan.EditPlan.EditPlanOrchestrator>();
+            builder.Services.AddScoped<Hafizun.Features.PlanManagement.Plan.DeletePlan.DeletePlanOrchestrator>();
             builder.Services.AddScoped<GenerateWeeklyTasksOrchestrator>();
 
 
@@ -330,6 +349,16 @@ namespace Hafizun
 
             // Map SignalR hubs
             app.MapHub<RecitationHub>("/hubs/recitation");
+
+			using (var seedScope = app.Services.CreateScope())
+			{
+				var options = seedScope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<MutashabihatOptions>>().Value;
+				if (options.SeedOnStartup)
+				{
+					var seeder = seedScope.ServiceProvider.GetRequiredService<MutashabihatDataSeeder>();
+					await seeder.SeedAsync();
+				}
+			}
 
             app.Run();
 		}

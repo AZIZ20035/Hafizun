@@ -1,0 +1,94 @@
+using Hafizun.Domain.Enums;
+using Hafizun.Persistence;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace Hafizun.Features.PlanManagement.PlanMemorizationSession.Edit
+{
+    public class EditMemorizationSessionsHandler : IRequestHandler<EditMemorizationSessionsCommand, EditMemorizationSessionsResponse>
+    {
+        private readonly AppDbContext _context;
+
+        public EditMemorizationSessionsHandler(AppDbContext context)
+        {
+            _context = context;
+        }
+
+        public async Task<EditMemorizationSessionsResponse> Handle(EditMemorizationSessionsCommand request, CancellationToken cancellationToken)
+        {
+            var planExists = await _context.Plans
+                .AnyAsync(p => p.Id == request.PlanId && p.UserId == request.UserId && !p.IsDeleted, cancellationToken);
+
+            if (!planExists)
+            {
+                return new EditMemorizationSessionsResponse();
+            }
+
+            var now = DateTime.UtcNow;
+
+            var activeSessions = await _context.PlanMemorizationSessions
+                .Where(s => s.PlanId == request.PlanId && !s.IsDeleted)
+                .ToListAsync(cancellationToken);
+
+            foreach (var session in activeSessions)
+            {
+                session.IsDeleted = true;
+                session.DeletedAt = now;
+            }
+
+            if (request.ResolvedMemorizationPages.Count == 0 || request.PagesPerSession <= 0)
+            {
+                return new EditMemorizationSessionsResponse
+                {
+                    DeletedSessionCount = activeSessions.Count
+                };
+            }
+
+            int maxOrderIndex = await _context.PlanMemorizationSessions
+                .Where(s => s.PlanId == request.PlanId)
+                .Select(s => (int?)s.OrderIndex)
+                .MaxAsync(cancellationToken) ?? 0;
+
+            var pages = request.ResolvedMemorizationPages;
+            int totalPages = pages.Count;
+            int sessionCount = (int)Math.Ceiling((double)totalPages / request.PagesPerSession);
+            int remainder = totalPages % request.PagesPerSession;
+
+            var sessions = new List<Domain.Entities.PlanMemorizationSession>();
+            int pageIndex = 0;
+
+            for (int i = 0; i < sessionCount; i++)
+            {
+                int sessionPageCount = (remainder > 0 && i < remainder)
+                    ? request.PagesPerSession + 1
+                    : request.PagesPerSession;
+
+                sessionPageCount = Math.Min(sessionPageCount, totalPages - pageIndex);
+
+                var sessionPages = pages.Skip(pageIndex).Take(sessionPageCount).ToList();
+                pageIndex += sessionPageCount;
+
+                var session = new Domain.Entities.PlanMemorizationSession
+                {
+                    Id = Guid.NewGuid(),
+                    PlanId = request.PlanId,
+                    OrderIndex = maxOrderIndex + i + 1,
+                    Pages = sessionPages,
+                    Status = i == 0 ? PlanItemStatus.Available : PlanItemStatus.Locked,
+                    CompletedAt = null
+                };
+
+                sessions.Add(session);
+            }
+
+            _context.PlanMemorizationSessions.AddRange(sessions);
+
+            return new EditMemorizationSessionsResponse
+            {
+                DeletedSessionCount = activeSessions.Count,
+                CreatedSessionCount = sessions.Count,
+                CreatedSessionIds = sessions.Select(session => session.Id).ToList()
+            };
+        }
+    }
+}
