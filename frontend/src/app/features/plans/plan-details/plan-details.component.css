@@ -1462,3 +1462,124 @@
   to { transform: rotate(360deg); }
 }
 
+/* Smart Weekly Reflection Report Alert Banner */
+.reflection-banner-container {
+  margin-bottom: 2rem;
+  width: 100%;
+}
+
+.reflection-banner {
+  position: relative;
+  background: linear-gradient(135deg, rgba(207, 168, 60, 0.08) 0%, rgba(207, 168, 60, 0.03) 100%);
+  border: 1px solid var(--border-strong, rgba(207, 168, 60, 0.22));
+  border-radius: 1.25rem;
+  padding: 1.25rem 1.75rem;
+  overflow: hidden;
+  backdrop-filter: blur(8px);
+  transition: all 0.3s ease;
+}
+
+:host-context([data-theme="dark"]) .reflection-banner {
+  background: linear-gradient(135deg, rgba(207, 168, 60, 0.05) 0%, rgba(207, 168, 60, 0.01) 100%);
+}
+
+.reflection-banner:hover {
+  border-color: var(--gold, #cfa83c);
+  box-shadow: 0 10px 25px -10px rgba(207, 168, 60, 0.25);
+}
+
+.reflection-banner-glow {
+  position: absolute;
+  top: -50px;
+  right: -50px;
+  width: 130px;
+  height: 130px;
+  background: radial-gradient(circle, rgba(207, 168, 60, 0.15) 0%, rgba(207, 168, 60, 0) 70%);
+  pointer-events: none;
+}
+
+.reflection-banner-content {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.reflection-banner-icon {
+  background: rgba(207, 168, 60, 0.12);
+  color: var(--gold, #cfa83c);
+  padding: 0.6rem;
+  border-radius: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 0 8px rgba(207, 168, 60, 0.1);
+}
+
+.reflection-banner-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 250px;
+}
+
+.reflection-banner-title {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.reflection-banner-desc {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 500px;
+}
+
+.reflection-banner-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--text-primary);
+  color: var(--bg-body);
+  border: none;
+  padding: 0.6rem 1.25rem;
+  border-radius: 2rem;
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+  text-decoration: none;
+  transition: opacity 0.2s ease;
+  white-space: nowrap;
+}
+
+.reflection-banner-btn:hover {
+  opacity: 0.9;
+}
+
+.banner-arrow {
+  transition: transform 0.2s ease;
+}
+
+.reflection-banner-btn:hover .banner-arrow {
+  transform: translateX(-3px);
+}
+
+.clickable-stat-card {
+  cursor: pointer;
+  text-decoration: none;
+  color: inherit;
+  transition: all 0.2s ease;
+}
+
+.clickable-stat-card:hover {
+  border-color: var(--gold, #cfa83c);
+  box-shadow: 0 10px 20px -10px rgba(207, 168, 60, 0.2);
+  transform: translateY(-2px);
+}
+
+

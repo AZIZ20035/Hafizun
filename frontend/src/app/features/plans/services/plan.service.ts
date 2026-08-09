@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { CreatePlanRequest, CreatePlanResponse } from '../models/plan-wizard.models';
 import { PlanSummary, GetPlanDetailsResponse, PagedPlansResponse, DeletePlanResponse } from '../models/plan.models';
 import { ApiResponse } from '@shared/models/api-response.model';
+import { ReflectionReportData } from '../models/reflection-report.models';
 import { HttpParams } from '@angular/common/http';
 
 @Injectable({
@@ -69,6 +70,10 @@ export class PlanService {
 
   getPlanById(id: string): Observable<ApiResponse<GetPlanDetailsResponse>> {
     return this.api.get<ApiResponse<GetPlanDetailsResponse>>(`plans/${id}`);
+  }
+
+  getReflectionReport(planId: string): Observable<ApiResponse<ReflectionReportData>> {
+    return this.api.get<ApiResponse<ReflectionReportData>>(`plans/${planId}/reflection-report`);
   }
 
   deletePlan(id: string): Observable<ApiResponse<DeletePlanResponse>> {
