@@ -11,6 +11,7 @@ namespace Hafizun.Common.Constants.Routes
             public const string GetReviewTasksById = Base + "/{id:guid}/review-tasks";
             public const string Edit = Base + "/{id:guid}";
             public const string Delete = Base + "/{id:guid}";
+            public const string GetReflectionReport = Base + "/{planId:guid}/reflection-report";
         }
     }
 }
