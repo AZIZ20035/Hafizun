@@ -24,6 +24,8 @@ namespace Hafizun.Persistence
         public DbSet<PlanMemorizationSession> PlanMemorizationSessions => Set<PlanMemorizationSession>();
 
         public DbSet<PlanReviewTask> PlanReviewTasks => Set<PlanReviewTask>();
+        public DbSet<RecitationResult> RecitationResults => Set<RecitationResult>();
+        public DbSet<RecitationWordResult> RecitationWordResults => Set<RecitationWordResult>();
         public DbSet<Report> Reports => Set<Report>();
     }
 }
