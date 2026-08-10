@@ -59,6 +59,18 @@ export const routes: Routes = [
         loadComponent: () => import('./features/plans/plan-details/plan-details.component').then(m => m.PlanDetailsComponent)
       },
       {
+        path: 'plans/:planId/reflection-report',
+        loadComponent: () => import('./features/plans/reflection-report/reflection-report.component').then(m => m.ReflectionReportComponent)
+      },
+      {
+        path: 'plans/:planId/focus-areas',
+        loadComponent: () => import('./features/plans/focus-areas/focus-areas.component').then(m => m.FocusAreasComponent)
+      },
+      {
+        path: 'plans/:planId/sessions-history',
+        loadComponent: () => import('./features/plans/sessions-history/sessions-history.component').then(m => m.SessionsHistoryComponent)
+      },
+      {
         path: 'manage-plans',
         loadComponent: () => import('./features/manage-plans/manage-plans.component').then(m => m.ManagePlansComponent)
       },
@@ -69,7 +81,7 @@ export const routes: Routes = [
       },
       {
         path: 'progress',
-        loadComponent: () => import('./features/progress/progress.component').then(m => m.ProgressComponent)
+        loadComponent: () => import('./features/plans/reflection-report/reflection-report.component').then(m => m.ReflectionReportComponent)
       },
       {
         path: 'profile',
