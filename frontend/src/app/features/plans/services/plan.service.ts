@@ -16,8 +16,8 @@ export class PlanService {
     return this.api.post<ApiResponse<CreatePlanResponse>>('plans', payload);
   }
 
-  getPlans(): Observable<ApiResponse<any>> {
-    return this.api.get<ApiResponse<any>>('plans');
+  getPlans(page: number = 1, pageSize: number = 9): Observable<ApiResponse<PagedPlansResponse>> {
+    return this.getAllPlans({ page, pageSize });
   }
 
   getReviewTasks(planId: string, pageNumber: number = 1, pageSize: number = 10): Observable<ApiResponse<any>> {

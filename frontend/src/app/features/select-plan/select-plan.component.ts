@@ -8,6 +8,8 @@ import { UserProfileService } from '@core/services/user-profile.service';
 import { PlanSummary, PLAN_STATUS_LABELS, PlanStatus } from '@features/plans/models/plan.models';
 import { ToastService } from '@core/services/toast.service';
 
+const PAGE_SIZE = 9;
+
 /** One-time post-login gate — fullscreen, no dashboard chrome. */
 @Component({
   selector: 'app-select-plan',
@@ -25,9 +27,16 @@ export class SelectPlanComponent implements OnInit {
   private readonly toast = inject(ToastService);
 
   readonly loading = signal(true);
+  readonly pageLoading = signal(false);
   readonly selectingId = signal<string | null>(null);
   readonly plans = signal<PlanSummary[]>([]);
+  readonly page = signal(1);
+  readonly pageSize = signal(PAGE_SIZE);
+  readonly totalCount = signal(0);
+  readonly totalPages = signal(0);
   readonly statusLabels = PLAN_STATUS_LABELS;
+
+  readonly showPagination = computed(() => this.totalPages() > 1);
 
   readonly firstName = computed(() => {
     const name =
@@ -62,25 +71,98 @@ export class SelectPlanComponent implements OnInit {
       return;
     }
 
-    this.planService.getPlans().subscribe({
+    this.fetchPage(1, true);
+  }
+
+  private fetchPage(page: number, isInitial = false): void {
+    const safePage = Math.max(1, page);
+    if (isInitial) {
+      this.loading.set(true);
+    } else {
+      this.pageLoading.set(true);
+    }
+
+    this.planService.getPlans(safePage, this.pageSize()).subscribe({
       next: (res) => {
         const ok = res?.success ?? res?.isSuccess;
         const data = res?.data;
-        let list: PlanSummary[] = [];
-        if (ok && data) {
-          list = Array.isArray(data) ? data : data.items || [];
+        if (!ok || !data) {
+          this.plans.set([]);
+          this.loading.set(false);
+          this.pageLoading.set(false);
+          this.toast.error('تعذر جلب الخطط.');
+          return;
         }
-        this.plans.set(list);
+
+        const items = Array.isArray(data) ? data : data.items || [];
+        const totalCount = Array.isArray(data) ? items.length : data.totalCount ?? items.length;
+        const pageSize = Array.isArray(data) ? this.pageSize() : data.pageSize || PAGE_SIZE;
+        const currentPage = Array.isArray(data) ? safePage : data.page || safePage;
+        const totalPages =
+          Array.isArray(data)
+            ? 1
+            : data.totalPages || Math.max(1, Math.ceil(totalCount / pageSize));
+
+        this.plans.set(items);
+        this.page.set(currentPage);
+        this.pageSize.set(pageSize);
+        this.totalCount.set(totalCount);
+        this.totalPages.set(totalPages);
         this.loading.set(false);
-        if (!list.length) {
+        this.pageLoading.set(false);
+
+        if (!totalCount) {
           void this.router.navigateByUrl('/app/no-plans', { replaceUrl: true });
+          return;
+        }
+
+        // If API clamped page past the end, jump back to last page
+        if (currentPage > totalPages && totalPages > 0) {
+          this.fetchPage(totalPages);
         }
       },
       error: () => {
         this.loading.set(false);
+        this.pageLoading.set(false);
         this.toast.error('تعذر جلب الخطط.');
       },
     });
+  }
+
+  goToPage(page: number): void {
+    if (this.pageLoading() || this.selectingId()) return;
+    if (page < 1 || page > this.totalPages() || page === this.page()) return;
+    this.fetchPage(page);
+  }
+
+  prevPage(): void {
+    this.goToPage(this.page() - 1);
+  }
+
+  nextPage(): void {
+    this.goToPage(this.page() + 1);
+  }
+
+  paginationPages(): (number | '…')[] {
+    const total = this.totalPages();
+    const current = this.page();
+    if (total <= 5) {
+      return Array.from({ length: total }, (_, i) => i + 1);
+    }
+
+    const pages: (number | '…')[] = [1];
+    const start = Math.max(2, current - 1);
+    const end = Math.min(total - 1, current + 1);
+
+    if (start > 2) pages.push('…');
+    for (let i = start; i <= end; i++) pages.push(i);
+    if (end < total - 1) pages.push('…');
+    pages.push(total);
+    return pages;
+  }
+
+  toArabicDigits(value: number): string {
+    return String(value).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
   }
 
   statusLabel(status: PlanStatus): string {
