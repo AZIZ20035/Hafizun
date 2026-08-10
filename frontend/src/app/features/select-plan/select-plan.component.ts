@@ -36,7 +36,7 @@ export class SelectPlanComponent implements OnInit {
   readonly totalPages = signal(0);
   readonly statusLabels = PLAN_STATUS_LABELS;
 
-  readonly showPagination = computed(() => this.totalPages() > 1);
+  readonly showPagination = computed(() => !this.loading() && this.totalPages() >= 1);
 
   readonly firstName = computed(() => {
     const name =
@@ -98,10 +98,12 @@ export class SelectPlanComponent implements OnInit {
         const totalCount = Array.isArray(data) ? items.length : data.totalCount ?? items.length;
         const pageSize = Array.isArray(data) ? this.pageSize() : data.pageSize || PAGE_SIZE;
         const currentPage = Array.isArray(data) ? safePage : data.page || safePage;
-        const totalPages =
+        const totalPages = Math.max(
+          1,
           Array.isArray(data)
             ? 1
-            : data.totalPages || Math.max(1, Math.ceil(totalCount / pageSize));
+            : data.totalPages || Math.ceil(totalCount / pageSize) || 1,
+        );
 
         this.plans.set(items);
         this.page.set(currentPage);
