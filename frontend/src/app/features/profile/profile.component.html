@@ -231,10 +231,11 @@
         <div class="border-b border-gold-500/15 pb-4">
           <h3 class="text-xl font-bold theme-text flex items-center gap-2">
             <span class="text-gold-500">✦</span>
-            تفضيلات المصحف وتصميم العرض
+            تفضيلات العرض وجلسات التسميع
           </h3>
-          <p class="text-sm font-semibold theme-text-muted mt-1">خصص حجم الخط وحفص/عثماني ومظهر التطبيق لراحة عينك أثناء
-            التلاوة.</p>
+          <p class="text-sm font-semibold theme-text-muted mt-1">
+            خصّص مظهر التطبيق، وحجم وخط المصحف داخل جلسات التسميع فقط. تُحفظ التفضيلات على هذا الجهاز.
+          </p>
         </div>
 
         <!-- Theme Switcher Card -->
@@ -260,41 +261,62 @@
           </button>
         </div>
 
-        <!-- Font Size Selection -->
-        <div class="space-y-3">
-          <label class="block font-bold text-sm theme-text">حجم خط الآيات القرآنية</label>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <button (click)="prefs.fontSize = 'sm'" type="button" class="radio-pill"
-              [class.selected]="prefs.fontSize === 'sm'">
-              <span>صغير</span>
-            </button>
-            <button (click)="prefs.fontSize = 'md'" type="button" class="radio-pill"
-              [class.selected]="prefs.fontSize === 'md'">
-              <span>متوسط</span>
-            </button>
-            <button (click)="prefs.fontSize = 'lg'" type="button" class="radio-pill"
-              [class.selected]="prefs.fontSize === 'lg'">
-              <span>كبير</span>
-            </button>
-            <button (click)="prefs.fontSize = 'xl'" type="button" class="radio-pill"
-              [class.selected]="prefs.fontSize === 'xl'">
-              <span>ضخم</span>
-            </button>
+        <!-- Recitation session typography (local only) -->
+        <div class="recitation-font-card space-y-5">
+          <div class="space-y-1">
+            <span class="block font-bold text-base theme-text">خط جلسات التسميع</span>
+            <span class="block text-xs font-semibold theme-text-muted leading-relaxed">
+              يطبَّق فقط على نص المصحف أثناء جلسة التسميع، ولا يؤثر على باقي صفحات التطبيق.
+            </span>
           </div>
-        </div>
 
-        <!-- Quran Script Selection -->
-        <div class="space-y-3 pt-2">
-          <label class="block font-bold text-sm theme-text">رواية الخط والخط القرآني</label>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <button (click)="prefs.quranScript = 'uthmani'" type="button"
-              class="radio-pill justify-start px-4 text-right" [class.selected]="prefs.quranScript === 'uthmani'">
-              <span class="font-bold">رواية حفص — الخط العثماني</span>
-            </button>
-            <button (click)="prefs.quranScript = 'hafs'" type="button" class="radio-pill justify-start px-4 text-right"
-              [class.selected]="prefs.quranScript === 'hafs'">
-              <span class="font-bold">الخط الإملائي المبسط</span>
-            </button>
+          <div class="space-y-3">
+            <label class="block font-bold text-sm theme-text">حجم الخط</label>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <button (click)="prefs.fontSize = 'sm'" type="button" class="radio-pill"
+                [class.selected]="prefs.fontSize === 'sm'">
+                <span>صغير</span>
+              </button>
+              <button (click)="prefs.fontSize = 'md'" type="button" class="radio-pill"
+                [class.selected]="prefs.fontSize === 'md'">
+                <span>متوسط</span>
+              </button>
+              <button (click)="prefs.fontSize = 'lg'" type="button" class="radio-pill"
+                [class.selected]="prefs.fontSize === 'lg'">
+                <span>كبير</span>
+              </button>
+              <button (click)="prefs.fontSize = 'xl'" type="button" class="radio-pill"
+                [class.selected]="prefs.fontSize === 'xl'">
+                <span>ضخم</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <label class="block font-bold text-sm theme-text">نوع الخط</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button (click)="prefs.quranScript = 'uthmani'" type="button"
+                class="radio-pill justify-start px-4 text-right" [class.selected]="prefs.quranScript === 'uthmani'">
+                <span class="font-bold">الخط العثماني (QPC)</span>
+              </button>
+              <button (click)="prefs.quranScript = 'hafs'" type="button" class="radio-pill justify-start px-4 text-right"
+                [class.selected]="prefs.quranScript === 'hafs'">
+                <span class="font-bold">الخط الإملائي (أميري)</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="recitation-font-preview" aria-hidden="true" [attr.data-size]="prefs.fontSize">
+            <p class="recitation-font-preview__label">معاينة</p>
+            <p
+              class="recitation-font-preview__text"
+              [class.font-qpc-hafs]="prefs.quranScript === 'uthmani'"
+              [class.font-quran]="prefs.quranScript === 'hafs'"
+              dir="rtl"
+              lang="ar"
+            >
+              بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
+            </p>
           </div>
         </div>
 

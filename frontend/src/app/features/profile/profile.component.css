@@ -445,3 +445,87 @@
   color: #cfa83c;
   letter-spacing: 0.02em;
 }
+
+/* ── Recitation font settings card ── */
+.recitation-font-card {
+  padding: 1rem 1.15rem;
+  border-radius: 1.25rem;
+  border: 1px solid rgba(207, 168, 60, 0.22);
+  background: rgba(207, 168, 60, 0.05);
+}
+
+:host-context([data-theme="dark"]) .recitation-font-card {
+  border-color: rgba(207, 168, 60, 0.3);
+  background: rgba(207, 168, 60, 0.08);
+}
+
+@media (min-width: 640px) {
+  .recitation-font-card {
+    padding: 1.25rem 1.35rem;
+  }
+}
+
+/* ── Recitation font preview (settings) ── */
+.recitation-font-preview {
+  padding: 1rem 1.15rem;
+  border-radius: 1.1rem;
+  border: 1px solid rgba(207, 168, 60, 0.22);
+  background: rgba(250, 249, 245, 0.72);
+  transition: background 0.25s ease, border-color 0.25s ease;
+}
+
+:host-context([data-theme="dark"]) .recitation-font-preview {
+  background: rgba(26, 26, 26, 0.75);
+  border-color: rgba(207, 168, 60, 0.3);
+}
+
+.recitation-font-preview__label {
+  margin: 0 0 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #aa7c11;
+  font-family: Cairo, sans-serif;
+}
+
+:host-context([data-theme="dark"]) .recitation-font-preview__label {
+  color: #f3e5ab;
+}
+
+.recitation-font-preview__text {
+  margin: 0;
+  text-align: center;
+  line-height: 2.2;
+  color: #1a1a1a;
+  transition: font-size 0.25s ease, font-family 0.2s ease;
+}
+
+:host-context([data-theme="dark"]) .recitation-font-preview__text {
+  color: #faf9f5;
+}
+
+.recitation-font-preview__text.font-quran,
+.recitation-font-preview__text.font-amiri {
+  font-family: 'Amiri', serif !important;
+}
+
+.recitation-font-preview__text.font-qpc-hafs {
+  font-family: 'qpc-hafs', 'KFGQPC Uthman Taha Naskh', 'Amiri', serif !important;
+}
+
+.recitation-font-preview[data-size="sm"] .recitation-font-preview__text {
+  font-size: 1.15rem;
+}
+
+.recitation-font-preview[data-size="md"] .recitation-font-preview__text {
+  font-size: 1.45rem;
+}
+
+.recitation-font-preview[data-size="lg"] .recitation-font-preview__text {
+  font-size: 1.75rem;
+}
+
+.recitation-font-preview[data-size="xl"] .recitation-font-preview__text {
+  font-size: 2.1rem;
+}
+

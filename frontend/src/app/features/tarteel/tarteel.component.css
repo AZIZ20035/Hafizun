@@ -633,6 +633,27 @@
   word-spacing: normal !important;
   font-synthesis: none;
   color: #1a1a1a;
+  transition: font-size 0.25s ease, line-height 0.25s ease;
+}
+
+.mushaf-text[data-font-size='sm'] {
+  font-size: clamp(1.1rem, 2.8vw, 1.5rem);
+  line-height: 2.35;
+}
+
+.mushaf-text[data-font-size='md'] {
+  font-size: clamp(1.35rem, 3.6vw, 2rem);
+  line-height: 2.6;
+}
+
+.mushaf-text[data-font-size='lg'] {
+  font-size: clamp(1.6rem, 4.2vw, 2.35rem);
+  line-height: 2.75;
+}
+
+.mushaf-text[data-font-size='xl'] {
+  font-size: clamp(1.9rem, 5vw, 2.75rem);
+  line-height: 2.9;
 }
 
 :host-context([data-theme='dark']) .mushaf-text {
@@ -2694,9 +2715,24 @@
     font-size: clamp(2rem, 3.2vw, 2.85rem);
   }
 
-  .mushaf-text {
+  .mushaf-text[data-font-size='sm'] {
+    font-size: clamp(1.2rem, 2.2vw, 1.65rem);
+    line-height: 2.5;
+  }
+
+  .mushaf-text[data-font-size='md'] {
     font-size: clamp(1.5rem, 2.8vw, 2.2rem);
     line-height: 2.8;
+  }
+
+  .mushaf-text[data-font-size='lg'] {
+    font-size: clamp(1.75rem, 3.2vw, 2.55rem);
+    line-height: 2.95;
+  }
+
+  .mushaf-text[data-font-size='xl'] {
+    font-size: clamp(2rem, 3.6vw, 3rem);
+    line-height: 3.1;
   }
 
   .mushaf-scroll {

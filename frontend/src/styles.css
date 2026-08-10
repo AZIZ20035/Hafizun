@@ -39,6 +39,9 @@ textarea {
 .font-arabic,
 .font-quran,
 .font-amiri,
+.font-arabic *,
+.font-quran *,
+.font-amiri *,
 [class].font-arabic,
 [class].font-quran,
 [class].font-amiri {
