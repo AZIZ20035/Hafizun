@@ -56,9 +56,14 @@ export class SelectPlanComponent implements OnInit {
     this.loading.set(true);
 
     if (this.activePlan.hasPickedThisLogin()) {
-      await this.activePlan.resolveContext();
-      await this.router.navigateByUrl('/app/today', { replaceUrl: true });
-      return;
+      const state = await this.activePlan.resolveContext();
+      // Only leave the gate when the plan is actually hydrated in memory.
+      // A stale sessionStorage pick alone must NOT bounce back to /today
+      // (that caused an infinite today ↔ select-plan navigation loop).
+      if (state === 'ok' && this.activePlan.currentPlanId()) {
+        await this.router.navigateByUrl('/app/today', { replaceUrl: true });
+        return;
+      }
     }
 
     const state = await this.activePlan.resolveContext(true);
@@ -66,7 +71,7 @@ export class SelectPlanComponent implements OnInit {
       await this.router.navigateByUrl('/app/no-plans', { replaceUrl: true });
       return;
     }
-    if (state === 'ok') {
+    if (state === 'ok' && this.activePlan.currentPlanId()) {
       await this.router.navigateByUrl('/app/today', { replaceUrl: true });
       return;
     }

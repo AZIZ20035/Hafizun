@@ -23,6 +23,9 @@ export class ActivePlanService {
   private readonly planId = signal<string | null>(null);
   private readonly planName = signal<string | null>(null);
 
+  /** Dedupe concurrent resolveContext calls (parent + child guards). */
+  private resolveInFlight: Promise<PlanContextState> | null = null;
+
   readonly currentPlanId = this.planId.asReadonly();
   readonly currentPlanName = this.planName.asReadonly();
 
@@ -46,17 +49,34 @@ export class ActivePlanService {
   /**
    * Gate for this login session only.
    * Server CurrentPlanId is updated on select, but does not skip the picker across logins.
+   *
+   * Important: a sessionStorage pick alone is NOT enough — always hydrate `planId`
+   * into memory, otherwise Today ↔ Select-Plan can navigate in an infinite loop.
    */
   async resolveContext(force = false): Promise<PlanContextState> {
-    if (!force && this.hasPickedThisLogin()) {
+    if (!force && this.resolveInFlight) {
+      return this.resolveInFlight;
+    }
+
+    const run = this.doResolveContext(force).finally(() => {
+      if (this.resolveInFlight === run) {
+        this.resolveInFlight = null;
+      }
+    });
+
+    if (!force) {
+      this.resolveInFlight = run;
+    }
+    return run;
+  }
+
+  private async doResolveContext(force: boolean): Promise<PlanContextState> {
+    // Already hydrated in this JS session
+    if (!force && this.planId()) {
       return 'ok';
     }
 
-    if (!force && this.readSessionPick() && this.planId()) {
-      return 'ok';
-    }
-
-    // Restore in-memory from sessionStorage after refresh (same login tab session)
+    // Restore in-memory plan from sessionStorage (same tab after reload / idle remount)
     const sessionPlanId = this.readSessionPick();
     if (sessionPlanId && !force) {
       const matched = await this.fetchPlanById(sessionPlanId);
@@ -66,6 +86,10 @@ export class ActivePlanService {
         return 'ok';
       }
       this.clearSessionPick();
+    }
+
+    if (!force && this.planId()) {
+      return 'ok';
     }
 
     const hasPlans = await this.hasAnyPlans();
