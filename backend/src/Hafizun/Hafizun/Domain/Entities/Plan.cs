@@ -37,10 +37,13 @@ namespace Hafizun.Domain.Entities
         public DateTime CreatedAt { get; set; }
         public DateTime NextGenerationDate { get; set; }
         public DateTime UpdatedAt { get; set; }
+        public bool IsDeleted { get; set; }
+        public DateTime? DeletedAt { get; set; }
 
         public AppUser User { get; set; } = null!;
         public ICollection<PlanMemorizationSession> MemorizationSessions { get; set; } = new List<PlanMemorizationSession>();
         public ICollection<PlanReviewTask> ReviewTasks { get; set; } = new List<PlanReviewTask>();
+        public ICollection<Report> Reports { get; set; } = new List<Report>();
     }
 
 }
