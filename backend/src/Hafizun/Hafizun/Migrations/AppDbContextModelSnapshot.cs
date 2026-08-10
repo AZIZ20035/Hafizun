@@ -326,6 +326,38 @@ namespace Hafizun.Migrations
                     b.ToTable("RefreshTokens");
                 });
 
+            modelBuilder.Entity("Hafizun.Domain.Entities.Report", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("BestPracticeTimeRecommendation")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FocusAreas")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("NextSessionAdvice")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("PlanId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlanId");
+
+                    b.ToTable("Reports");
+                });
+
             modelBuilder.Entity("Hafizun.Domain.Entities.Word", b =>
                 {
                     b.Property<int>("Id")
@@ -541,6 +573,17 @@ namespace Hafizun.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Hafizun.Domain.Entities.Report", b =>
+                {
+                    b.HasOne("Hafizun.Domain.Entities.Plan", "Plan")
+                        .WithMany("Reports")
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Plan");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -600,6 +643,8 @@ namespace Hafizun.Migrations
             modelBuilder.Entity("Hafizun.Domain.Entities.Plan", b =>
                 {
                     b.Navigation("MemorizationSessions");
+
+                    b.Navigation("Reports");
 
                     b.Navigation("ReviewTasks");
                 });
