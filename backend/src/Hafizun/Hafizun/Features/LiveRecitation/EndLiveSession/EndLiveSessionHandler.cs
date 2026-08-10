@@ -123,21 +123,26 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 					: WordStatus.Hidden;
 
 				if (status == WordStatus.Correct)
+				{
 					correctWords++;
+				}
 				else if (status is WordStatus.Wrong or WordStatus.Missing or WordStatus.Extra)
+				{
 					mistakeCount++;
 
-				wordResults.Add(new RecitationWordResult
-				{
-					Id = Guid.NewGuid(),
-					GlobalIndex = expectedWord.GlobalIndex,
-					SurahNumber = expectedWord.SurahNumber,
-					AyahNumber = expectedWord.AyahNumber,
-					WordNumber = expectedWord.WordNumber,
-					ExpectedWord = expectedWord.Text,
-					SpokenWord = session.SpokenWords.TryGetValue(expectedWord.GlobalIndex, out var sw) ? sw : string.Empty,
-					Status = status
-				});
+					// Only store incorrect words to reduce storage
+					wordResults.Add(new RecitationWordResult
+					{
+						Id = Guid.NewGuid(),
+						GlobalIndex = expectedWord.GlobalIndex,
+						SurahNumber = expectedWord.SurahNumber,
+						AyahNumber = expectedWord.AyahNumber,
+						WordNumber = expectedWord.WordNumber,
+						ExpectedWord = expectedWord.Text,
+						SpokenWord = session.SpokenWords.TryGetValue(expectedWord.GlobalIndex, out var sw) ? sw : string.Empty,
+						Status = status
+					});
+				}
 			}
 
 			double accuracy = totalWords > 0
