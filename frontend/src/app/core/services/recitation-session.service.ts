@@ -59,6 +59,9 @@ export interface SessionSummaryStats {
   extraCount: number;
   accuracyScore: number;
   durationSeconds: number;
+  surahRanges?: SurahRange[];
+  isMultiSurah?: boolean;
+  surahDisplayLabel?: string;
 }
 
 @Injectable({
@@ -1093,8 +1096,31 @@ export class RecitationSessionService {
 
   public calculateSummaryStats(): SessionSummaryStats {
     const config = this.activeConfigSubject.value;
-    const surah = config ? this.quranDataService.getSurahById(config.surahId) : null;
     const words = this.evaluatedWordsSubject.value;
+
+    let surahNameArabic = 'سورة';
+    let isMultiSurah = false;
+    let surahDisplayLabel = '';
+
+    if (config?.surahRanges && config.surahRanges.length > 1) {
+      isMultiSurah = true;
+      const names = config.surahRanges.map((r) => {
+        const s = this.quranDataService.getSurahById(r.surahNumber);
+        return s ? s.nameArabic : `سورة ${r.surahNumber}`;
+      });
+      surahNameArabic = names.join(' و');
+      surahDisplayLabel = config.surahRanges
+        .map((r) => {
+          const s = this.quranDataService.getSurahById(r.surahNumber);
+          const name = s ? s.nameArabic : `سورة ${r.surahNumber}`;
+          return `${name} (${r.startAyah}-${r.endAyah})`;
+        })
+        .join('، ');
+    } else {
+      const surah = config ? this.quranDataService.getSurahById(config.surahId) : null;
+      surahNameArabic = surah ? surah.nameArabic : 'سورة';
+      surahDisplayLabel = config ? `${surahNameArabic} (${config.startAyah}-${config.endAyah})` : surahNameArabic;
+    }
 
     let correctCount = 0;
     let wrongCount = 0;
@@ -1114,7 +1140,7 @@ export class RecitationSessionService {
     const accuracyScore = Math.round((correctCount / totalWords) * 100);
 
     return {
-      surahNameArabic: surah ? surah.nameArabic : 'سورة',
+      surahNameArabic,
       surahId: config?.surahId || 1,
       startAyah: config?.startAyah || 1,
       endAyah: config?.endAyah || 1,
@@ -1125,6 +1151,9 @@ export class RecitationSessionService {
       extraCount,
       accuracyScore,
       durationSeconds: this.elapsedTimeSubject.value,
+      surahRanges: config?.surahRanges,
+      isMultiSurah,
+      surahDisplayLabel,
     };
   }
 }

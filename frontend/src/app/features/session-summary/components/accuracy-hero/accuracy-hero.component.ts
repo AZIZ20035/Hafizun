@@ -80,8 +80,13 @@ import { CommonModule } from '@angular/common';
         <h1 class="headline-text text-xl sm:text-2xl font-bold mt-4 max-w-md leading-relaxed">
           {{ headlineMessage }}
         </h1>
-        <p class="subhead-text text-sm opacity-80 mt-1 max-w-sm">
-          سورة {{ surahName }} · الآيات {{ toArabicNumerals(startAyah) }} إلى {{ toArabicNumerals(endAyah) }}
+        <p class="subhead-text text-sm opacity-80 mt-1 max-w-md">
+          <ng-container *ngIf="isMultiSurah && surahDisplayLabel; else singleSurahLabel">
+            {{ surahDisplayLabel }}
+          </ng-container>
+          <ng-template #singleSurahLabel>
+            سورة {{ surahName }} · الآيات {{ toArabicNumerals(startAyah) }} إلى {{ toArabicNumerals(endAyah) }}
+          </ng-template>
         </p>
       </div>
     </section>
@@ -151,6 +156,8 @@ export class AccuracyHeroComponent implements OnInit, OnChanges {
   @Input() surahName = 'الملك';
   @Input() startAyah = 1;
   @Input() endAyah = 30;
+  @Input() surahDisplayLabel?: string;
+  @Input() isMultiSurah?: boolean = false;
 
   readonly circumference = 2 * Math.PI * 52; // ~326.72
   dashOffset = this.circumference;

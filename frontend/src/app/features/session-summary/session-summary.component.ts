@@ -51,6 +51,16 @@ export class SessionSummaryComponent implements OnInit {
     const hasRealSession = stats && stats.totalWords > 1;
 
     if (hasRealSession && stats) {
+      const ranges = stats.surahRanges?.map((r) => {
+        const s = this.quranDataService.getSurahById(r.surahNumber);
+        return {
+          surahId: r.surahNumber,
+          surahName: s ? s.nameArabic : `سورة ${r.surahNumber}`,
+          startAyah: r.startAyah,
+          endAyah: r.endAyah,
+        };
+      });
+
       this.summaryData = {
         surahName: stats.surahNameArabic || 'الملك',
         surahId: stats.surahId || 67,
@@ -61,6 +71,9 @@ export class SessionSummaryComponent implements OnInit {
         correctWordsCount: stats.correctCount || 185,
         totalWordsCount: stats.totalWords || 200,
         ayahsCount: (stats.endAyah - stats.startAyah + 1) || 25,
+        isMultiSurah: stats.isMultiSurah || false,
+        surahDisplayLabel: stats.surahDisplayLabel,
+        surahRanges: ranges,
         dateFormatted: new Date().toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }),
       };
 
@@ -88,6 +101,8 @@ export class SessionSummaryComponent implements OnInit {
         correctWordsCount: 185,
         totalWordsCount: 200,
         ayahsCount: 30,
+        isMultiSurah: false,
+        surahDisplayLabel: 'سورة الملك (١-٣٠)',
         dateFormatted: new Date().toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }),
       };
     }

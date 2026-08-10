@@ -1,3 +1,10 @@
+export interface SurahRangeInfo {
+  surahId: number;
+  surahName: string;
+  startAyah: number;
+  endAyah: number;
+}
+
 export interface SessionSummaryViewModel {
   surahName: string;
   surahId: number;
@@ -8,6 +15,9 @@ export interface SessionSummaryViewModel {
   correctWordsCount: number;
   totalWordsCount: number;
   ayahsCount: number;
+  surahRanges?: SurahRangeInfo[];
+  surahDisplayLabel?: string;
+  isMultiSurah?: boolean;
   modeLabel?: string;
   dateFormatted?: string;
 }

@@ -14,7 +14,14 @@
       </div>
       <div class="flex flex-col gap-0.5">
         <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">نتيجة جلسة التلاوة</h1>
-        <p class="text-xs sm:text-sm opacity-70 font-semibold">سورة {{ summaryData.surahName }} · {{ summaryData.dateFormatted }}</p>
+        <p class="text-xs sm:text-sm opacity-70 font-semibold">
+          <ng-container *ngIf="summaryData.isMultiSurah; else singleSurahHeader">
+            {{ summaryData.surahName }} · {{ summaryData.dateFormatted }}
+          </ng-container>
+          <ng-template #singleSurahHeader>
+            سورة {{ summaryData.surahName }} · {{ summaryData.dateFormatted }}
+          </ng-template>
+        </p>
       </div>
     </div>
 
@@ -39,6 +46,8 @@
     [surahName]="summaryData.surahName"
     [startAyah]="summaryData.startAyah"
     [endAyah]="summaryData.endAyah"
+    [surahDisplayLabel]="summaryData.surahDisplayLabel"
+    [isMultiSurah]="summaryData.isMultiSurah"
   ></app-accuracy-hero>
 
   <!-- 2. Quick Stats Grid (3 Columns) -->
@@ -108,5 +117,7 @@
   [surahName]="summaryData.surahName"
   [startAyah]="summaryData.startAyah"
   [endAyah]="summaryData.endAyah"
+  [surahDisplayLabel]="summaryData.surahDisplayLabel"
+  [isMultiSurah]="summaryData.isMultiSurah"
   (close)="closeShare()"
 ></app-share-achievement-modal>

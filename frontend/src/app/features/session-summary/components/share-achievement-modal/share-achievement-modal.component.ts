@@ -60,8 +60,22 @@ import { CommonModule } from '@angular/common';
           <!-- Quran Surah & Score -->
           <div class="my-3">
             <span class="text-xs font-semibold opacity-70 block mb-1">جلسة تلاوة ومراجعة</span>
-            <h3 class="font-quran text-2xl font-bold text-gold">سورة {{ surahName }}</h3>
-            <p class="text-xs opacity-80 mt-0.5">الآيات {{ toArabicNumerals(startAyah) }} – {{ toArabicNumerals(endAyah) }}</p>
+            <h3 class="font-quran text-2xl font-bold text-gold">
+              <ng-container *ngIf="isMultiSurah; else singleSurahCardTitle">
+                {{ surahName }}
+              </ng-container>
+              <ng-template #singleSurahCardTitle>
+                سورة {{ surahName }}
+              </ng-template>
+            </h3>
+            <p class="text-xs opacity-80 mt-0.5">
+              <ng-container *ngIf="isMultiSurah && surahDisplayLabel; else singleSurahAyahs">
+                {{ surahDisplayLabel }}
+              </ng-container>
+              <ng-template #singleSurahAyahs>
+                الآيات {{ toArabicNumerals(startAyah) }} – {{ toArabicNumerals(endAyah) }}
+              </ng-template>
+            </p>
           </div>
 
           <!-- Score Circle -->
@@ -147,6 +161,8 @@ export class ShareAchievementModalComponent {
   @Input() surahName = 'الملك';
   @Input() startAyah = 1;
   @Input() endAyah = 30;
+  @Input() surahDisplayLabel?: string;
+  @Input() isMultiSurah?: boolean = false;
 
   @Output() close = new EventEmitter<void>();
 
