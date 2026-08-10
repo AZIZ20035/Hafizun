@@ -1,0 +1,112 @@
+<!-- Canvas Confetti Effect on Entry -->
+<app-confetti-canvas [score]="summaryData.accuracyPercentage"></app-confetti-canvas>
+
+<div class="summary-page-container w-full pt-6 sm:pt-8 pb-24 md:pb-12 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto space-y-6 sm:space-y-8 relative z-10 select-none">
+
+  <!-- Page Title Header (Clear Spacing Below Dashboard Topbar) -->
+  <header class="page-header relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gold/20">
+    <div class="flex items-center gap-3.5">
+      <div class="w-11 h-11 rounded-2xl bg-gold/15 text-gold flex items-center justify-center border border-gold/30 shrink-0 shadow-sm">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+          <polyline points="22 4 12 14.01 9 11.01"/>
+        </svg>
+      </div>
+      <div class="flex flex-col gap-0.5">
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">نتيجة جلسة التلاوة</h1>
+        <p class="text-xs sm:text-sm opacity-70 font-semibold">سورة {{ summaryData.surahName }} · {{ summaryData.dateFormatted }}</p>
+      </div>
+    </div>
+
+    <!-- Quick Action Share Button -->
+    <button
+      type="button"
+      (click)="openShare()"
+      class="btn-icon-gold self-start sm:self-auto h-11 px-4 rounded-2xl flex items-center justify-center gap-2 border border-gold/30 text-gold hover:bg-gold/20 transition-all duration-300 shadow-sm cursor-pointer text-xs font-bold"
+      title="مشاركة الإنجاز"
+    >
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+      </svg>
+      <span>مشاركة الإنجاز</span>
+    </button>
+  </header>
+
+  <!-- 1. Accuracy Gauge Hero Section -->
+  <app-accuracy-hero
+    [score]="summaryData.accuracyPercentage"
+    [surahName]="summaryData.surahName"
+    [startAyah]="summaryData.startAyah"
+    [endAyah]="summaryData.endAyah"
+  ></app-accuracy-hero>
+
+  <!-- 2. Quick Stats Grid (3 Columns) -->
+  <app-quick-stats-grid
+    [ayahsCount]="summaryData.ayahsCount"
+    [surahName]="summaryData.surahName"
+    [durationSeconds]="summaryData.durationSeconds"
+    [correctWords]="summaryData.correctWordsCount"
+    [totalWords]="summaryData.totalWordsCount"
+  ></app-quick-stats-grid>
+
+  <!-- 3. AI Coach Notes -->
+  <section class="p-5 sm:p-7 rounded-3xl border coach-section-wrapper backdrop-blur-md">
+    <app-ai-coach-notes
+      [comments]="aiComments"
+      [attentionWords]="attentionWords"
+    ></app-ai-coach-notes>
+  </section>
+
+  <!-- 4. Footer Primary Action Buttons Bar -->
+  <footer class="flex flex-col sm:flex-row items-center justify-between gap-3 p-4 rounded-2xl border backdrop-blur-xl shadow-lg footer-actions-bar">
+    <div class="flex items-center gap-3 w-full sm:w-auto">
+      <!-- Back to Today (Screen 19) -->
+      <button
+        type="button"
+        (click)="goToToday()"
+        class="btn-gold-primary flex-1 sm:flex-initial h-12 px-6 rounded-xl font-bold flex items-center justify-center gap-2 text-sm shadow-md transition-transform active:scale-95 cursor-pointer"
+      >
+        <svg class="w-4 h-4 rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+        </svg>
+        <span>العودة لليوم</span>
+      </button>
+
+      <!-- View Details (Screen 35 / Progress) -->
+      <button
+        type="button"
+        (click)="goToProgress()"
+        class="btn-secondary-surface flex-1 sm:flex-initial h-12 px-6 rounded-xl font-bold flex items-center justify-center gap-2 text-sm border transition-transform active:scale-95 cursor-pointer"
+      >
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+        </svg>
+        <span>عرض التفاصيل</span>
+      </button>
+    </div>
+
+    <!-- Share Achievement Button -->
+    <button
+      type="button"
+      (click)="openShare()"
+      class="btn-ghost-gold w-full sm:w-auto h-12 px-5 rounded-xl font-bold flex items-center justify-center gap-2 text-sm transition-colors cursor-pointer"
+    >
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+      </svg>
+      <span>مشاركة الإنجاز</span>
+    </button>
+  </footer>
+</div>
+
+<!-- Share Achievement Modal -->
+<app-share-achievement-modal
+  [isOpen]="showShareModal"
+  [score]="summaryData.accuracyPercentage"
+  [surahName]="summaryData.surahName"
+  [startAyah]="summaryData.startAyah"
+  [endAyah]="summaryData.endAyah"
+  (close)="closeShare()"
+></app-share-achievement-modal>

@@ -651,13 +651,14 @@
 }
 
 .mushaf-word--ghost {
-  opacity: 0.12;
-  color: inherit !important;
+  opacity: 0.6;
+  color: #757575 !important;
   cursor: default;
 }
 
 :host-context([data-theme='dark']) .mushaf-word--ghost {
-  opacity: 0.15;
+  opacity: 0.65;
+  color: #aaaaaa !important;
 }
 
 .mushaf-word--hidden {
@@ -686,14 +687,16 @@
 }
 
 .mushaf-word--provisional {
-  color: #81C784 !important;
-  border-bottom: 2px dashed rgba(129, 199, 132, 0.6);
+  color: #0d0d0d !important;
+  font-weight: 700;
+  border-bottom: 2px dashed rgba(207, 168, 60, 0.6);
   transition: all 0.2s ease;
 }
 
 :host-context([data-theme='dark']) .mushaf-word--provisional {
-  color: #A5D6A7 !important;
-  border-bottom: 2px dashed rgba(165, 214, 167, 0.6);
+  color: #ffffff !important;
+  font-weight: 700;
+  border-bottom: 2px dashed rgba(255, 215, 0, 0.6);
 }
 
 .mushaf-word--wrong {
@@ -978,22 +981,32 @@
   min-width: 0;
   font-size: clamp(1.1rem, 2.6vw, 1.45rem);
   line-height: 2;
-  color: #1a1a1a;
+  color: #0d0d0d;
+  font-weight: 700;
   word-break: break-word;
 }
 
 :host-context([data-theme='dark']) .realtime-text {
-  color: #faf9f5;
+  color: #ffffff;
 }
 
 .realtime-locked {
-  font-weight: 600;
-  color: inherit;
+  font-weight: 700;
+  color: #0d0d0d;
+}
+
+:host-context([data-theme='dark']) .realtime-locked {
+  color: #ffffff;
 }
 
 .realtime-tail {
-  font-weight: 400;
-  opacity: 0.65;
+  font-weight: 700;
+  color: #0d0d0d;
+  opacity: 1;
+}
+
+:host-context([data-theme='dark']) .realtime-tail {
+  color: #ffffff;
 }
 
 .realtime-locked + .realtime-tail::before {
@@ -1593,6 +1606,15 @@
 
 .rec-action:active {
   transform: scale(0.94);
+}
+
+.rec-action--active {
+  color: #cfa83c;
+}
+
+.rec-action--active .rec-action-icon {
+  background: rgba(207, 168, 60, 0.2);
+  border-color: #cfa83c;
 }
 
 .rec-action-icon {
@@ -2733,14 +2755,16 @@
 }
 
 .mushaf-word--provisional {
-  color: #81C784 !important;
-  border-bottom: 2px dashed rgba(129, 199, 132, 0.6);
+  color: #0d0d0d !important;
+  font-weight: 700;
+  border-bottom: 2px dashed rgba(207, 168, 60, 0.6);
   transition: all 0.2s ease;
 }
 
 :host-context([data-theme='dark']) .mushaf-word--provisional {
-  color: #A5D6A7 !important;
-  border-bottom: 2px dashed rgba(165, 214, 167, 0.6);
+  color: #ffffff !important;
+  font-weight: 700;
+  border-bottom: 2px dashed rgba(255, 215, 0, 0.6);
 }
 
 /* Intermission Modal Styles */

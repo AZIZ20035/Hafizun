@@ -75,6 +75,11 @@ export class RecitationSessionService {
   private activeConfigSubject = new BehaviorSubject<SessionConfig | null>(null);
   activeConfig$: Observable<SessionConfig | null> = this.activeConfigSubject.asObservable();
 
+  /** Last completed session summary stats for Screen 24 */
+  lastCompletedSummary: SessionSummaryStats | null = null;
+  /** Evaluated words from last session */
+  lastEvaluatedWords: EvaluatedWord[] = [];
+
   get activeConfig(): SessionConfig | null {
     return this.activeConfigSubject.value;
   }
@@ -252,7 +257,7 @@ export class RecitationSessionService {
               wordIndex: w.wordNumber,
               text: w.text,
               cleanText: w.normalizedText,
-              isAyahMarker: false
+              isAyahMarker: this.quranDataService.isAyahMarkerToken(w.text)
             };
             allTokens.push(token);
 
@@ -429,6 +434,7 @@ export class RecitationSessionService {
     this.isCompletedSubject.next(true);
 
     const stats = this.calculateSummaryStats();
+    this.lastEvaluatedWords = [...this.evaluatedWordsSubject.value];
     const serverStats = await this.teardownBackendSession();
     
     if (serverStats) {
@@ -439,6 +445,7 @@ export class RecitationSessionService {
       stats.durationSeconds = serverStats.durationSeconds;
     }
 
+    this.lastCompletedSummary = stats;
     return stats;
   }
 
@@ -449,6 +456,8 @@ export class RecitationSessionService {
     this.isPausedSubject.next(false);
     this.isCompletedSubject.next(true);
     const stats = this.calculateSummaryStats();
+    this.lastEvaluatedWords = [...this.evaluatedWordsSubject.value];
+    this.lastCompletedSummary = stats;
     void this.teardownBackendSession();
     return stats;
   }
