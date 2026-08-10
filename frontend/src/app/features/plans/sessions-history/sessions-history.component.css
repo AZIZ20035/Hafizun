@@ -1,0 +1,231 @@
+/* Styles for Sessions History Placeholder screen */
+
+.history-wrapper {
+  width: 100%;
+  padding: 2rem 2.5rem;
+  font-family: 'Cairo', sans-serif;
+  color: var(--text-primary);
+  background-color: var(--bg-app, #faf9f5);
+  min-height: 100vh;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+:host-context([data-theme="dark"]) .history-wrapper {
+  background-color: #0d0d0d;
+}
+
+.history-header-row {
+  margin-bottom: 2rem;
+}
+
+.breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.breadcrumb-link {
+  color: var(--text-secondary, #71717a);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.breadcrumb-link:hover {
+  color: var(--gold, #cfa83c);
+}
+
+.breadcrumb-separator {
+  color: var(--text-muted, #a1a1aa);
+}
+
+.breadcrumb-current {
+  color: var(--text-primary, #1a1a1a);
+  font-weight: 700;
+}
+
+/* Main Container card */
+.history-container {
+  position: relative;
+  background: var(--bg-card, rgba(255, 255, 255, 0.85));
+  border: 1px solid var(--border, rgba(207, 168, 60, 0.15));
+  border-radius: 1.5rem;
+  padding: 3rem 2rem;
+  max-width: 650px;
+  margin: 2rem auto;
+  overflow: hidden;
+  backdrop-filter: blur(10px);
+  text-align: center;
+}
+
+:host-context([data-theme="dark"]) .history-container {
+  background: linear-gradient(180deg, rgba(22, 22, 22, 0.96) 0%, rgba(13, 13, 13, 0.98) 100%);
+  border-color: rgba(207, 168, 60, 0.2);
+}
+
+.history-glow {
+  position: absolute;
+  top: -60px;
+  right: -60px;
+  width: 180px;
+  height: 180px;
+  background: radial-gradient(circle, rgba(207, 168, 60, 0.12) 0%, rgba(207, 168, 60, 0) 70%);
+  pointer-events: none;
+}
+
+.history-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.history-icon-box {
+  background: rgba(207, 168, 60, 0.08);
+  color: var(--gold, #cfa83c);
+  padding: 1.25rem;
+  border-radius: 50%;
+  margin-bottom: 1.5rem;
+  box-shadow: inset 0 0 15px rgba(207, 168, 60, 0.1);
+  display: inline-flex;
+}
+
+.history-title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  margin-bottom: 0.75rem;
+  color: var(--text-primary);
+}
+
+.history-subtitle {
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+  line-height: 1.7;
+  max-width: 480px;
+  margin-bottom: 2rem;
+}
+
+/* Preview card */
+.preview-card {
+  width: 100%;
+  background: rgba(207, 168, 60, 0.03);
+  border: 1px dashed var(--border, rgba(207, 168, 60, 0.15));
+  border-radius: 1rem;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+  text-align: right;
+}
+
+.preview-title {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--border, rgba(207, 168, 60, 0.15));
+  padding-bottom: 0.5rem;
+}
+
+.preview-items {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.preview-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border, rgba(207, 168, 60, 0.08));
+}
+
+.preview-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.item-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.item-session-num {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.item-badge {
+  padding: 0.2rem 0.6rem;
+  border-radius: 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.item-stats {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  font-weight: 600;
+  flex-wrap: wrap;
+}
+
+.stat-separator {
+  color: var(--text-muted);
+}
+
+.development-notice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  margin-bottom: 2rem;
+}
+
+.notice-sparkle {
+  color: var(--gold, #cfa83c);
+  animation: pulse-glow 2s infinite ease-in-out;
+}
+
+.actions-row {
+  display: flex;
+  gap: 1rem;
+}
+
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--text-primary);
+  color: var(--bg-body);
+  border: none;
+  padding: 0.75rem 1.5rem;
+  border-radius: 2rem;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  text-decoration: none;
+  transition: opacity 0.2s ease;
+}
+
+.back-btn:hover {
+  opacity: 0.9;
+}
+
+@keyframes pulse-glow {
+  0%, 100% {
+    opacity: 0.6;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}

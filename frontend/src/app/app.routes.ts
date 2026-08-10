@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { DashboardLayoutComponent } from './core/layout/dashboard-layout/dashboard-layout.component';
 import { authGuard, authChildGuard, authMatchGuard } from './core/guards/auth.guard';
+import { planContextGuard, planContextChildGuard } from './core/guards/plan-context.guard';
 
 export const routes: Routes = [
   {
@@ -20,6 +21,19 @@ export const routes: Routes = [
       import('./features/plans/plans.routes').then((m) => m.plansRoutes),
   },
   {
+    // One-time post-login plan gate (no dashboard chrome)
+    path: 'app/select-plan',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/select-plan/select-plan.component').then((m) => m.SelectPlanComponent),
+  },
+  {
+    path: 'app/no-plans',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/no-plans/no-plans.component').then((m) => m.NoPlansComponent),
+  },
+  {
     // Fullscreen recitation portal (no dashboard chrome) — F11-style immersion
     path: 'session',
     canActivate: [authGuard],
@@ -29,8 +43,8 @@ export const routes: Routes = [
   {
     path: 'app',
     component: DashboardLayoutComponent,
-    canActivate: [authGuard],
-    canActivateChild: [authChildGuard],
+    canActivate: [authGuard, planContextGuard],
+    canActivateChild: [authChildGuard, planContextChildGuard],
     children: [
       {
         path: 'today',
@@ -45,6 +59,18 @@ export const routes: Routes = [
         loadComponent: () => import('./features/plans/plan-details/plan-details.component').then(m => m.PlanDetailsComponent)
       },
       {
+        path: 'plans/:planId/reflection-report',
+        loadComponent: () => import('./features/plans/reflection-report/reflection-report.component').then(m => m.ReflectionReportComponent)
+      },
+      {
+        path: 'plans/:planId/focus-areas',
+        loadComponent: () => import('./features/plans/focus-areas/focus-areas.component').then(m => m.FocusAreasComponent)
+      },
+      {
+        path: 'plans/:planId/sessions-history',
+        loadComponent: () => import('./features/plans/sessions-history/sessions-history.component').then(m => m.SessionsHistoryComponent)
+      },
+      {
         path: 'manage-plans',
         loadComponent: () => import('./features/manage-plans/manage-plans.component').then(m => m.ManagePlansComponent)
       },
@@ -55,7 +81,7 @@ export const routes: Routes = [
       },
       {
         path: 'progress',
-        loadComponent: () => import('./features/progress/progress.component').then(m => m.ProgressComponent)
+        loadComponent: () => import('./features/plans/reflection-report/reflection-report.component').then(m => m.ReflectionReportComponent)
       },
       {
         path: 'profile',

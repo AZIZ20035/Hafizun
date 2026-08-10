@@ -7,6 +7,7 @@ import { PageRangeFormComponent } from '../page-range-form/page-range-form.compo
 import { SurahSelectorComponent } from '../surah-selector/surah-selector.component';
 import { PlanService } from '../../services/plan.service';
 import { ToastService } from '@core/services/toast.service';
+import { ActivePlanService } from '@core/services/active-plan.service';
 import { CreatePlanRequest } from '../../models/plan-wizard.models';
 import { HttpErrorResponse } from '@angular/common/http';
 
@@ -22,6 +23,7 @@ export class PreviousMemorizationComponent {
   readonly router = inject(Router);
   readonly planService = inject(PlanService);
   readonly toast = inject(ToastService);
+  readonly activePlan = inject(ActivePlanService);
 
   createdPlanId = signal<string | null>(null);
   createdSessionCount = signal<number>(0);
@@ -218,6 +220,7 @@ export class PreviousMemorizationComponent {
           this.createdPlanId.set(res.data.planId);
           this.createdSessionCount.set(res.data.sessionCount);
           this.createdReviewTaskCount.set(res.data.reviewTaskCount);
+          void this.activePlan.selectPlan(res.data.planId);
           this.toast.success(res.message || 'تم إنشاء الخطة بنجاح');
           this.generationStatus.set('success');
         },
@@ -238,7 +241,7 @@ export class PreviousMemorizationComponent {
     if (isEdit && planId) {
       this.router.navigate(['/app/plans', planId]);
     } else if (planId) {
-      this.router.navigate(['/app/plans', planId]);
+      this.router.navigate(['/app/today']);
     } else {
       this.router.navigate(['/app/plans']);
     }

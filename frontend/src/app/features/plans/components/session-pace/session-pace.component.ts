@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { PlanWizardStateService } from '../../services/plan-wizard-state.service';
 import { PlanService } from '../../services/plan.service';
 import { ToastService } from '@core/services/toast.service';
+import { ActivePlanService } from '@core/services/active-plan.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 
@@ -19,6 +20,7 @@ export class SessionPaceComponent {
   readonly router = inject(Router);
   readonly planService = inject(PlanService);
   readonly toast = inject(ToastService);
+  readonly activePlan = inject(ActivePlanService);
 
   generationStatus = signal<'idle' | 'generating' | 'success'>('idle');
   createdPlanId = signal<string | null>(null);
@@ -152,6 +154,7 @@ export class SessionPaceComponent {
           this.createdPlanId.set(res.data.planId);
           this.createdSessionCount.set(res.data.sessionCount);
           this.createdReviewTaskCount.set(res.data.reviewTaskCount);
+          void this.activePlan.selectPlan(res.data.planId);
           this.toast.success(res.message || 'تم إنشاء الخطة بنجاح');
           this.generationStatus.set('success');
         },
@@ -171,7 +174,7 @@ export class SessionPaceComponent {
     if (isEdit && planId) {
       this.router.navigate(['/app/plans', planId]);
     } else if (planId) {
-      this.router.navigate(['/app/plans', planId]); // Redirect to the newly created plan details page!
+      this.router.navigate(['/app/today']);
     } else {
       this.router.navigate(['/app/plans']);
     }

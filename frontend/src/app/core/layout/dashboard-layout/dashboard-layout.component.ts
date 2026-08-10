@@ -46,6 +46,7 @@ export class DashboardLayoutComponent implements OnInit, AfterViewInit, OnDestro
   ngOnInit() {
     this.currentHijriDate = this.generateHijriDate();
     this.profileService.fetchProfile();
+    void this.bootstrapOnboarding();
     this.navSub = this.router.events
       .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
       .subscribe(() => {
@@ -94,6 +95,16 @@ export class DashboardLayoutComponent implements OnInit, AfterViewInit, OnDestro
   confirmLogout(): void {
     this.showLogoutModal.set(false);
     this.authService.logout();
+  }
+
+  private async bootstrapOnboarding(): Promise<void> {
+    const userId = this.authService.currentUser()?.id;
+    if (!userId) return;
+    await this.onboarding.syncFromApi(userId);
+    if (this.onboarding.shouldAutoShow(userId, 'dashboard')) {
+      this.onboarding.requestTour('dashboard');
+    }
+    this.tryStartPendingTour();
   }
 
   private tryStartPendingTour(): void {

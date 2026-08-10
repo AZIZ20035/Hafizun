@@ -7,6 +7,7 @@ import { TokenService } from '@core/services/token.service';
 import { ThemeService } from '@core/services/theme.service';
 import { ToastService } from '@core/services/toast.service';
 import { OnboardingService } from '@features/onboarding/services/onboarding.service';
+import { ActivePlanService } from '@core/services/active-plan.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ErrorCode, ApiResponse, LoginResponse } from '@shared/models/auth.model';
 
@@ -26,6 +27,7 @@ export class LoginComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
   private readonly onboardingService = inject(OnboardingService);
+  private readonly activePlan = inject(ActivePlanService);
 
   showPassword = signal<boolean>(false);
   isLoading = signal<boolean>(false);
@@ -96,7 +98,7 @@ export class LoginComponent implements OnInit {
           return;
         }
         const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') || '/app/today';
-        this.router.navigateByUrl(this.resolvePostAuthUrl(returnUrl));
+        void this.navigateAfterAuth(returnUrl);
       },
       error: (err: HttpErrorResponse) => {
         this.isGoogleLoading.set(false);
@@ -121,14 +123,30 @@ export class LoginComponent implements OnInit {
     });
   }
 
-  /** First-time users → dashboard + coachmark tour; otherwise honor returnUrl / Today. */
-  private resolvePostAuthUrl(returnUrl: string): string {
+  /** Sync onboarding + one-time plan pick for this login, then enter the app. */
+  private async navigateAfterAuth(returnUrl: string): Promise<void> {
     const userId = this.authService.currentUser()?.id;
+    if (userId) {
+      await this.onboardingService.syncFromApi(userId);
+    }
+
+    this.activePlan.beginLoginGate();
+    const planState = await this.activePlan.resolveContext(true);
+    if (planState === 'no-plans') {
+      await this.router.navigateByUrl('/app/no-plans');
+      return;
+    }
+    if (planState === 'select') {
+      await this.router.navigateByUrl('/app/select-plan');
+      return;
+    }
+
     if (this.onboardingService.shouldAutoShow(userId)) {
       this.onboardingService.requestTour();
-      return '/app/today';
+      await this.router.navigateByUrl('/app/today');
+      return;
     }
-    return returnUrl || '/app/today';
+    await this.router.navigateByUrl(returnUrl || '/app/today');
   }
 
   private translateErrorToArabic(engError: string): string {
@@ -219,7 +237,7 @@ export class LoginComponent implements OnInit {
         }
         localStorage.removeItem('pending_confirmation_email');
         const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') || '/app/today';
-        this.router.navigateByUrl(this.resolvePostAuthUrl(returnUrl));
+        void this.navigateAfterAuth(returnUrl);
       },
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);
