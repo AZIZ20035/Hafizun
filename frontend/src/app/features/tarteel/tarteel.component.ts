@@ -69,11 +69,15 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
   elapsedSeconds = 0;
   volumeLevel = 0;
 
-  showPauseModal = false;
-  showMenuDropdown = false;
   showMistakesSheet = false;
   showCloseConfirmModal = false;
   showIntermissionModal = false;
+
+  /** Token identity of the word currently revealed by the hint button (null = no hint) */
+  private hintedToken: { surahId: number; ayahNumber: number; wordIndex: number } | null = null;
+  private hintTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Whether a hint is currently active (for button highlight) */
+  hintActive = false;
   isFullscreen = false;
   ayahEnter = true;
   summaryStats: SessionSummaryStats | null = null;
@@ -164,6 +168,7 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
       this.sessionService.evaluatedWords$.subscribe((words) => {
         this.evaluatedWords = words;
         this.updateComputedProperties();
+        this.checkSurahIntermission();
         this.queueTranscriptScroll();
       }),
     );
@@ -305,13 +310,9 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
   pause(): void {
     // Keep mic open; session pause stops hub streaming (avoids silent ASR end)
     this.sessionService.pauseSession();
-    this.showPauseModal = true;
-    this.showMenuDropdown = false;
   }
 
   async resume(): Promise<void> {
-    this.showPauseModal = false;
-    this.showMenuDropdown = false;
     const micOk = await this.audioService.startRecording();
     if (!micOk) {
       this.toast.error('تعذر تشغيل الميكروفون. تحقق من الصلاحيات.', { durationMs: 4000 });
@@ -332,22 +333,32 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
 
     this.isEndingSession = true;
     this.endingMessage = 'جاري إنهاء الجلسة وإغلاق الاتصال...';
-    this.showMenuDropdown = false;
     this.audioService.stopRecording();
 
     try {
       this.summaryStats = await this.sessionService.endLiveSession();
-      this.showPauseModal = false;
       this.showMistakesSheet = false;
       this.showCloseConfirmModal = false;
       this.toast.success('تم إنهاء الجلسة بنجاح', { durationMs: 2500 });
+
+      // Exit fullscreen and navigate to Screen 24 (Live Session Summary)
+      try {
+        if (document.fullscreenElement) {
+          await document.exitFullscreen();
+        }
+      } catch { /* ignore */ }
+
+      this.isEndingSession = false;
+      this.endingMessage = '';
+      this.router.navigate(['/app/session-summary']);
+      return;
     } catch (err) {
       const apiErr = RecitationApiError.fromHttp(err, 'تعذر إنهاء الجلسة بالكامل. تم إغلاق الواجهة محلياً.');
       this.toast.error(apiErr.message, { durationMs: 4500 });
       // Still mark local session complete so the user is not stuck
       this.summaryStats = this.sessionService.calculateSummaryStats();
-      this.showPauseModal = false;
       this.showCloseConfirmModal = false;
+      this.router.navigate(['/app/session-summary']);
     } finally {
       this.isEndingSession = false;
       this.endingMessage = '';
@@ -360,7 +371,6 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
       await this.sessionService.startLiveSession(this.activeConfig);
       this.audioService.startRecording();
       this.summaryStats = null;
-      this.showPauseModal = false;
       this.showCloseConfirmModal = false;
       this.lastAyahNumber = null;
       this.toast.success('تم إعادة بدء الجلسة', { durationMs: 2000 });
@@ -370,10 +380,10 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  /** Top-bar X — ask before leaving */
+  /** Top-bar X or Menu End — ask before leaving */
   requestClose(): void {
     if (this.isEndingSession) return;
-    this.showMenuDropdown = false;
+    this.showIntermissionModal = false;
     this.showCloseConfirmModal = true;
   }
 
@@ -391,7 +401,7 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
 
     try {
       await this.sessionService.abandonSession();
-      this.toast.success('تم إنهاء الجلسة', { durationMs: 2000 });
+      this.toast.success('تم إلغاء الجلسة دون حفظ التقدم', { durationMs: 2000 });
       this.showCloseConfirmModal = false;
       void this.exitFullscreen(true);
     } catch (err) {
@@ -409,6 +419,44 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
     this.requestClose();
   }
 
+  /**
+   * Reveals the current word as ghost text for 2.5 seconds (live sessions only).
+   * If a hint is already showing, it resets the timer.
+   */
+  showHint(): void {
+    if (!this.activeConfig?.isLiveTask) return;
+    if (this.currentWordIndex >= this.evaluatedWords.length) return;
+
+    const currentWord = this.evaluatedWords[this.currentWordIndex];
+    if (!currentWord) return;
+
+    if (this.hintTimer) {
+      clearTimeout(this.hintTimer);
+    }
+
+    this.hintedToken = {
+      surahId: currentWord.token.surahId,
+      ayahNumber: currentWord.token.ayahNumber,
+      wordIndex: currentWord.token.wordIndex,
+    };
+    this.hintActive = true;
+
+    this.hintTimer = setTimeout(() => {
+      this.hintedToken = null;
+      this.hintActive = false;
+      this.hintTimer = null;
+    }, 2500);
+  }
+
+  isHinted(w: EvaluatedWord): boolean {
+    if (!this.hintedToken || !w?.token) return false;
+    return (
+      w.token.surahId === this.hintedToken.surahId &&
+      w.token.ayahNumber === this.hintedToken.ayahNumber &&
+      w.token.wordIndex === this.hintedToken.wordIndex
+    );
+  }
+
   voiceBarHeight(factor: number): number {
     if (this.isPaused) return 12;
     return Math.max(12, Math.min(100, this.volumeLevel * factor * 0.9 + 12));
@@ -417,10 +465,6 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
   // ─── UI Helpers ──────────────────────────────────────────────────────────
   toggleTheme(): void {
     this.themeService.toggleTheme();
-  }
-
-  toggleMenu(): void {
-    this.showMenuDropdown = !this.showMenuDropdown;
   }
 
   toggleMistakesSheet(): void {
@@ -565,15 +609,43 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
     this.errorWords = errWords;
     this.noteWords = notes;
 
-    // Check for intermission logic (if we finished the current Surah's portion)
-    if (this.activeConfig?.surahRanges && this.activeConfig.surahRanges.length > 1) {
-      const allCurrentSurahEvaluated = currentSurahWords.length > 0 && currentSurahWords.every(isEvaluated);
-      const isLastSurah = this.currentSurahId === this.activeConfig.surahRanges[this.activeConfig.surahRanges.length - 1].surahNumber;
-      
-      if (allCurrentSurahEvaluated && !isLastSurah && !this.showIntermissionModal) {
-        this.pause();
-        this.showIntermissionModal = true;
+  }
+
+  /**
+   * Checks whether all words for the current surah have been fully evaluated.
+   * Called ONLY from the evaluatedWords$ subscription to avoid race conditions
+   * with the currentIndex$ subscription (which fires first with stale word data).
+   */
+  private checkSurahIntermission(): void {
+    if (!this.activeConfig?.surahRanges || this.activeConfig.surahRanges.length <= 1 || this.showIntermissionModal) {
+      return;
+    }
+
+    const words = this.evaluatedWords;
+    const currentSurahWords = words.filter(w => w.token.surahId === this.currentSurahId);
+
+    // Ensure the cursor has advanced past the last word of the current surah
+    let lastSurahWordIdx = -1;
+    for (let i = words.length - 1; i >= 0; i--) {
+      if (words[i].token.surahId === this.currentSurahId) {
+        lastSurahWordIdx = i;
+        break;
       }
+    }
+
+    const allWordsEvaluated = currentSurahWords.length > 0 &&
+      this.currentWordIndex > lastSurahWordIdx &&
+      currentSurahWords.every(w => w.status !== 'pending' && w.status !== 'current');
+
+    if (allWordsEvaluated) {
+      this.pause();
+      setTimeout(() => {
+        if (this.activeConfig?.isLiveTask) {
+          this.showIntermissionModal = true;
+        } else {
+          this.endSession();
+        }
+      }, 1500);
     }
   }
 

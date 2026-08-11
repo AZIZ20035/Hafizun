@@ -97,6 +97,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/session-setup/session-setup.component').then(m => m.SessionSetupComponent)
       },
       {
+        path: 'session-summary',
+        loadComponent: () => import('./features/session-summary/session-summary.component').then(m => m.SessionSummaryComponent)
+      },
+      {
         path: 'faq',
         loadComponent: () => import('./features/internal-faq/internal-faq.component').then(m => m.InternalFaqComponent)
       },

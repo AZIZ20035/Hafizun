@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, Observable, Subscription, firstValueFrom } from 'rxjs';
 import { QuranAyahData, QuranDataService, QuranWordToken } from './quran-data.service';
-import { RecitationApiError, RecitationApiService, SurahRange } from './recitation-api.service';
+import { RecitationApiError, RecitationApiService, LiveSessionEndSummaryDto, SurahRange } from './recitation-api.service';
 import { RecitationAudioService } from './recitation-audio.service';
 import {
   RecitationHubService,
@@ -59,6 +59,9 @@ export interface SessionSummaryStats {
   extraCount: number;
   accuracyScore: number;
   durationSeconds: number;
+  surahRanges?: SurahRange[];
+  isMultiSurah?: boolean;
+  surahDisplayLabel?: string;
 }
 
 @Injectable({
@@ -74,6 +77,13 @@ export class RecitationSessionService {
 
   private activeConfigSubject = new BehaviorSubject<SessionConfig | null>(null);
   activeConfig$: Observable<SessionConfig | null> = this.activeConfigSubject.asObservable();
+
+  /** Last completed session summary stats for Screen 24 */
+  lastCompletedSummary: SessionSummaryStats | null = null;
+  /** Full backend DTO from the live session end endpoint */
+  lastLiveEndSummary: LiveSessionEndSummaryDto | null = null;
+  /** Evaluated words from last session */
+  lastEvaluatedWords: EvaluatedWord[] = [];
 
   get activeConfig(): SessionConfig | null {
     return this.activeConfigSubject.value;
@@ -252,7 +262,7 @@ export class RecitationSessionService {
               wordIndex: w.wordNumber,
               text: w.text,
               cleanText: w.normalizedText,
-              isAyahMarker: false
+              isAyahMarker: this.quranDataService.isAyahMarkerToken(w.text)
             };
             allTokens.push(token);
 
@@ -429,16 +439,21 @@ export class RecitationSessionService {
     this.isCompletedSubject.next(true);
 
     const stats = this.calculateSummaryStats();
-    const serverStats = await this.teardownBackendSession();
+    this.lastEvaluatedWords = [...this.evaluatedWordsSubject.value];
+    const serverSummary = await this.teardownBackendSession();
     
-    if (serverStats) {
-      stats.accuracyScore = serverStats.accuracyPercentage;
-      stats.correctCount = serverStats.correctWords;
-      stats.totalWords = serverStats.totalWords;
-      stats.wrongCount = serverStats.mistakeCount;
-      stats.durationSeconds = serverStats.durationSeconds;
+    if (serverSummary) {
+      this.lastLiveEndSummary = serverSummary;
+      stats.accuracyScore = serverSummary.accuracyPercentage;
+      stats.correctCount = serverSummary.correctWords;
+      stats.totalWords = serverSummary.totalWords;
+      stats.wrongCount = serverSummary.mistakeCount;
+      stats.durationSeconds = serverSummary.durationSeconds;
+    } else {
+      this.lastLiveEndSummary = null;
     }
 
+    this.lastCompletedSummary = stats;
     return stats;
   }
 
@@ -449,6 +464,8 @@ export class RecitationSessionService {
     this.isPausedSubject.next(false);
     this.isCompletedSubject.next(true);
     const stats = this.calculateSummaryStats();
+    this.lastEvaluatedWords = [...this.evaluatedWordsSubject.value];
+    this.lastCompletedSummary = stats;
     void this.teardownBackendSession();
     return stats;
   }
@@ -472,7 +489,7 @@ export class RecitationSessionService {
     }
   }
 
-  private async teardownBackendSession(aborted: boolean = false): Promise<any | null> {
+  private async teardownBackendSession(aborted: boolean = false): Promise<LiveSessionEndSummaryDto | null> {
     if (this.teardownInFlight) {
       return this.teardownInFlight;
     }
@@ -540,6 +557,7 @@ export class RecitationSessionService {
     this.backendSessionIdSubject.next(null);
     this.isStreamingSubject.next(false);
     this.chunksSentSubject.next(0);
+    this.lastLiveEndSummary = null;
   }
 
   // ─── Audio Chunk Forwarding ──────────────────────────────────────────
@@ -1084,8 +1102,31 @@ export class RecitationSessionService {
 
   public calculateSummaryStats(): SessionSummaryStats {
     const config = this.activeConfigSubject.value;
-    const surah = config ? this.quranDataService.getSurahById(config.surahId) : null;
     const words = this.evaluatedWordsSubject.value;
+
+    let surahNameArabic = 'سورة';
+    let isMultiSurah = false;
+    let surahDisplayLabel = '';
+
+    if (config?.surahRanges && config.surahRanges.length > 1) {
+      isMultiSurah = true;
+      const names = config.surahRanges.map((r) => {
+        const s = this.quranDataService.getSurahById(r.surahNumber);
+        return s ? s.nameArabic : `سورة ${r.surahNumber}`;
+      });
+      surahNameArabic = names.join(' و');
+      surahDisplayLabel = config.surahRanges
+        .map((r) => {
+          const s = this.quranDataService.getSurahById(r.surahNumber);
+          const name = s ? s.nameArabic : `سورة ${r.surahNumber}`;
+          return `${name} (${r.startAyah}-${r.endAyah})`;
+        })
+        .join('، ');
+    } else {
+      const surah = config ? this.quranDataService.getSurahById(config.surahId) : null;
+      surahNameArabic = surah ? surah.nameArabic : 'سورة';
+      surahDisplayLabel = config ? `${surahNameArabic} (${config.startAyah}-${config.endAyah})` : surahNameArabic;
+    }
 
     let correctCount = 0;
     let wrongCount = 0;
@@ -1105,7 +1146,7 @@ export class RecitationSessionService {
     const accuracyScore = Math.round((correctCount / totalWords) * 100);
 
     return {
-      surahNameArabic: surah ? surah.nameArabic : 'سورة',
+      surahNameArabic,
       surahId: config?.surahId || 1,
       startAyah: config?.startAyah || 1,
       endAyah: config?.endAyah || 1,
@@ -1116,6 +1157,9 @@ export class RecitationSessionService {
       extraCount,
       accuracyScore,
       durationSeconds: this.elapsedTimeSubject.value,
+      surahRanges: config?.surahRanges,
+      isMultiSurah,
+      surahDisplayLabel,
     };
   }
 }

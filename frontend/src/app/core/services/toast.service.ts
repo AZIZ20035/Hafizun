@@ -64,6 +64,10 @@ export class ToastService {
     this.restartTimer(id, toast.durationMs);
   }
 
+  info(message: string, options: Omit<Parameters<ToastService['show']>[1], 'variant'> = {}): void {
+    this.show(message, { ...options, variant: 'info' });
+  }
+
   success(message: string, options: Omit<Parameters<ToastService['show']>[1], 'variant'> = {}): void {
     this.show(message, { ...options, variant: 'success' });
   }
