@@ -120,8 +120,9 @@ src/app/
 │   ├── plans/               # Plan wizard (create/edit) + Plans catalog grid + Plan details view
 │   │   ├── components/      # plan-wizard-shell, goal-selection, weekly-rhythm, session-pace, previous-memorization, etc.
 │   │   ├── plan-details/    # Plan details screen with timeline, review task buckets, edit CTA, delete modal
-│   │   ├── models/          # plan.models.ts, plan-wizard.models.ts
-│   │   ├── services/        # plan.service.ts, plan-wizard-state.service.ts, quran-metadata.service.ts
+│   │   ├── session-details/ # Memorization session details (Screen 35): page breakdown, lazy mutashabihat, similar verses
+│   │   ├── models/          # plan.models.ts, plan-wizard.models.ts, mutashabihat.models.ts
+│   │   ├── services/        # plan.service.ts, plan-wizard-state.service.ts, quran-metadata.service.ts, mutashabihat.service.ts
 │   │   └── utils/           # plan-estimate.util.ts
 │   ├── today/               # Daily tasks dashboard (spotlight, near/far filters, goal banner, task start)
 │   ├── session-setup/       # Recitation setup (surah/juz selection, range pickers, mic test modal, backend handshake)
@@ -174,6 +175,7 @@ Protected by `authGuard` AND `planContextGuard` (verifies an active plan has bee
 | `/app/today` | `TodayComponent` | **Implemented** | Main task dashboard: spotlight, near/far review streams, task launch |
 | `/app/plans` | `PlansComponent` | **Implemented** | Plans catalog: search, status filter, pagination, progress bars |
 | `/app/plans/:planId` | `PlanDetailsComponent` | **Implemented** | Plan details: progress ring, session timeline, review tasks, edit/delete |
+| `/app/plans/:planId/sessions/:sessionId` | `SessionDetailsComponent` | **Implemented** | Screen 35: Memorization session details, lazy mutashabihat, Quran text & statistics |
 | `/app/manage-plans` | `ManagePlansComponent` | **Implemented** | Manage plans container / post-creation redirect |
 | `/app/session-setup` | `SessionSetupComponent` | **Implemented** | Surah/juz picker, verse range config, mic check modal |
 | `/app/tarteel` | redirect | **Implemented** | Redirects to `/app/session-setup` |
@@ -374,6 +376,7 @@ export interface ApiResponse<T> {
 | **Quran Data** | `GET` | `/api/quran/metadata` | `QuranMetadataService` | Surahs & Juzs metadata |
 | | `GET` | `/api/quran/surahs` | `QuranDataService` | Live surahs list |
 | | `GET` | `/api/quran/ayahs` | `QuranDataService` | Ayah text & word tokens |
+| | `GET` | `/api/quran/pages/{pageNumber}/mutashabihat` | `MutashabihatService` | Mutashabihat phrases, occurrences & statistics for page |
 
 ---
 
@@ -417,6 +420,7 @@ export interface ApiResponse<T> {
 /app/today                 Daily Tasks & Review Dashboard
 /app/plans                 Plans Catalog Grid
 /app/plans/:planId         Plan Details & Sessions Timeline
+/app/plans/:planId/sessions/:sessionId Memorization Session Details (Screen 35)
 /app/session-setup         Recitation Configuration & Mic Check
 /session                   Fullscreen Live Recitation Portal
 /app/profile               User Settings & Preferences

@@ -497,9 +497,21 @@ export class PlanDetailsComponent implements OnInit {
     }
   }
 
-  // Session click / start handler placeholder
+  viewSessionDetails(sessionId: string): void {
+    if (!this.planId || !sessionId) return;
+    this.router.navigate(['/app/plans', this.planId, 'sessions', sessionId]);
+  }
+
+  // Session click / start handler
   startSession(sessionId: string): void {
-    console.log(`Start session triggered for ID: ${sessionId}. This is a presentational Phase 1 action.`);
+    if (this.planId && sessionId && sessionId !== 'today') {
+      this.viewSessionDetails(sessionId);
+    } else if (sessionId === 'today') {
+      const activeSession = this.mappedSessions.find(s => s.statusLabel === 'active') || this.mappedSessions[0];
+      if (activeSession && this.planId) {
+        this.viewSessionDetails(activeSession.sessionId);
+      }
+    }
   }
 }
 

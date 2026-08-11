@@ -59,6 +59,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/plans/plan-details/plan-details.component').then(m => m.PlanDetailsComponent)
       },
       {
+        path: 'plans/:planId/sessions/:sessionId',
+        loadComponent: () => import('./features/plans/session-details/session-details.component').then(m => m.SessionDetailsComponent)
+      },
+      {
         path: 'manage-plans',
         loadComponent: () => import('./features/manage-plans/manage-plans.component').then(m => m.ManagePlansComponent)
       },
