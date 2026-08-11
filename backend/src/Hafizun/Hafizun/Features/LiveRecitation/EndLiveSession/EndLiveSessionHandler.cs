@@ -146,6 +146,7 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 					{
 						Id = Guid.NewGuid(),
 						GlobalIndex = expectedWord.GlobalIndex,
+						PageNumber = expectedWord.PageNumber,
 						SurahNumber = expectedWord.SurahNumber,
 						AyahNumber = expectedWord.AyahNumber,
 						WordNumber = expectedWord.WordNumber,
@@ -165,6 +166,7 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 					wordsNeedingAttention.Add(new WordAttentionItemDto
 					{
 						WordIndex = expectedWord.GlobalIndex,
+						PageNumber = expectedWord.PageNumber,
 						SurahId = expectedWord.SurahNumber,
 						AyahNumber = expectedWord.AyahNumber,
 						ExpectedWord = expectedWord.Text,

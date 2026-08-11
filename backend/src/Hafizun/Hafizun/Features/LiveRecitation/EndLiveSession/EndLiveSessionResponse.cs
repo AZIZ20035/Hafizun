@@ -40,6 +40,7 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 	public class WordAttentionItemDto
 	{
 		public int WordIndex { get; set; }
+		public int PageNumber { get; set; }
 		public int SurahId { get; set; }
 		public int AyahNumber { get; set; }
 		public string ExpectedWord { get; set; } = string.Empty;

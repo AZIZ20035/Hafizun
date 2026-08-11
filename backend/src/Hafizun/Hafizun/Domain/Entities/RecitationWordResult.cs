@@ -11,6 +11,7 @@ namespace Hafizun.Domain.Entities
 		public Guid RecitationResultId { get; set; }
 
 		public int GlobalIndex { get; set; }
+		public int PageNumber { get; set; }
 		public int SurahNumber { get; set; }
 		public int AyahNumber { get; set; }
 		public int WordNumber { get; set; }
