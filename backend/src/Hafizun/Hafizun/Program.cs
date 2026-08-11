@@ -37,8 +37,10 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using System.Net.Http.Headers;
 using System.Threading.RateLimiting;
 using Hafizun.Features.PlanManagement.PlanReviewTask.Distant.Create;
 
@@ -91,6 +93,21 @@ namespace Hafizun
 			builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection(EmailSettings.SectionName));
 			builder.Services.Configure<RecitationAsrOptions>(
 				builder.Configuration.GetSection(RecitationAsrOptions.SectionName));
+			builder.Services.Configure<AiOptions>(
+				builder.Configuration.GetSection(AiOptions.SectionName));
+
+			builder.Services.AddHttpClient<IAiService, AiService>((sp, client) =>
+			{
+				var aiOptions = sp.GetRequiredService<IOptions<AiOptions>>().Value;
+				client.BaseAddress = new Uri(aiOptions.BaseUrl.TrimEnd('/') + "/");
+
+				if (!string.IsNullOrEmpty(aiOptions.ApiKey))
+				{
+					client.DefaultRequestHeaders.Authorization =
+						new AuthenticationHeaderValue("Bearer", aiOptions.ApiKey);
+				}
+			});
+
             builder.Services.AddScoped<IEmailService, SmtpEmailService>();
             builder.Services.AddScoped<IEmailConfirmationService, EmailConfirmationService>();
             builder.Services.AddScoped<ConfirmEmailHandler>();
@@ -194,6 +211,7 @@ namespace Hafizun
 			builder.Services.AddScoped<Hafizun.Features.PlanManagement.Plan.EditPlan.EditPlanOrchestrator>();
             builder.Services.AddScoped<Hafizun.Features.PlanManagement.Plan.DeletePlan.DeletePlanOrchestrator>();
             builder.Services.AddScoped<GenerateWeeklyTasksOrchestrator>();
+			builder.Services.AddScoped<Hafizun.Features.LiveRecitation.EndLiveSession.EndLiveSessionOrchestrator>();
 
 
 			// DI Container Configuration
