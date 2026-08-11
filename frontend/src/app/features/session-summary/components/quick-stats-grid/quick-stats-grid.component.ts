@@ -6,7 +6,7 @@ import { CommonModule } from '@angular/common';
   standalone: true,
   imports: [CommonModule],
   template: `
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 w-full">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 w-full">
       <!-- Ayahs Recited Stat Card -->
       <div class="stat-bento-card flex items-center gap-3.5 p-4 sm:p-5 rounded-2xl border transition-all duration-300">
         <div class="stat-icon-box w-12 h-12 rounded-xl flex items-center justify-center shrink-0">
@@ -64,6 +64,24 @@ import { CommonModule } from '@angular/common';
           </span>
         </div>
       </div>
+
+      <!-- Mistake Count Stat Card -->
+      <div class="stat-bento-card flex items-center gap-3.5 p-4 sm:p-5 rounded-2xl border transition-all duration-300">
+        <div class="stat-icon-box-mistake w-12 h-12 rounded-xl flex items-center justify-center shrink-0">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+          </svg>
+        </div>
+        <div class="flex flex-col text-right">
+          <span class="text-xs font-semibold opacity-75">الأخطاء</span>
+          <span class="stat-value font-extrabold text-lg sm:text-xl tracking-tight mt-0.5">
+            {{ toArabicNumerals(mistakeCount) }}
+          </span>
+          <span class="text-[11px] opacity-60 font-medium mt-0.5">
+            {{ mistakeCount === 0 ? 'بدون أخطاء' : 'كلمات تحتاج مراجعة' }}
+          </span>
+        </div>
+      </div>
     </div>
   `,
   styles: [
@@ -100,6 +118,18 @@ import { CommonModule } from '@angular/common';
         color: #cfa83c;
         border: 1px solid rgba(207, 168, 60, 0.25);
       }
+
+      .stat-icon-box-mistake {
+        background: rgba(245, 158, 11, 0.12);
+        color: #f59e0b;
+        border: 1px solid rgba(245, 158, 11, 0.25);
+      }
+
+      :host-context([data-theme="dark"]) .stat-icon-box-mistake {
+        background: rgba(245, 158, 11, 0.15);
+        color: #fbbf24;
+        border-color: rgba(245, 158, 11, 0.3);
+      }
     `,
   ],
 })
@@ -109,6 +139,7 @@ export class QuickStatsGridComponent {
   @Input() durationSeconds = 270;
   @Input() correctWords = 185;
   @Input() totalWords = 200;
+  @Input() mistakeCount = 0;
 
   formatDuration(sec: number): string {
     const m = Math.floor(sec / 60);

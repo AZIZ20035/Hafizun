@@ -2,6 +2,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { RecitationSessionService, SessionSummaryStats, EvaluatedWord } from '../../core/services/recitation-session.service';
+import { LiveSessionEndSummaryDto } from '../../core/services/recitation-api.service';
 import { QuranDataService } from '../../core/services/quran-data.service';
 import { ToastService } from '../../core/services/toast.service';
 import { SessionSummaryViewModel, AiCoachComment, WordAttentionItem } from './models/session-summary.models';
@@ -44,7 +45,15 @@ export class SessionSummaryComponent implements OnInit {
   }
 
   private loadSessionData(): void {
-    // Attempt to load stats from last completed session in service
+    // ─── Priority 1: Full backend DTO from live session end ───────────
+    const backendDto: LiveSessionEndSummaryDto | null = this.sessionService.lastLiveEndSummary;
+
+    if (backendDto) {
+      this.loadFromBackendDto(backendDto);
+      return;
+    }
+
+    // ─── Priority 2: Client-computed stats (non-live / fallback) ──────
     const stats: SessionSummaryStats | null = this.sessionService.lastCompletedSummary || this.sessionService.calculateSummaryStats();
     const evaluatedWords: EvaluatedWord[] = this.sessionService.lastEvaluatedWords || [];
 
@@ -70,6 +79,7 @@ export class SessionSummaryComponent implements OnInit {
         durationSeconds: stats.durationSeconds || 270,
         correctWordsCount: stats.correctCount || 185,
         totalWordsCount: stats.totalWords || 200,
+        mistakeCount: stats.wrongCount || 0,
         ayahsCount: (stats.endAyah - stats.startAyah + 1) || 25,
         isMultiSurah: stats.isMultiSurah || false,
         surahDisplayLabel: stats.surahDisplayLabel,
@@ -100,6 +110,7 @@ export class SessionSummaryComponent implements OnInit {
         durationSeconds: 270,
         correctWordsCount: 185,
         totalWordsCount: 200,
+        mistakeCount: 15,
         ayahsCount: 30,
         isMultiSurah: false,
         surahDisplayLabel: 'سورة الملك (١-٣٠)',
@@ -138,6 +149,73 @@ export class SessionSummaryComponent implements OnInit {
           reason: 'ترقيق الهاء وتفخيم القاف في مد العوض',
         },
       ];
+    }
+  }
+
+  /**
+   * Populate all summary data directly from the backend LiveSessionEndSummaryDto.
+   * AI coach comments and words needing attention come from the server — no client generation needed.
+   */
+  private loadFromBackendDto(dto: LiveSessionEndSummaryDto): void {
+    const surahRanges = dto.surahRanges?.map((r) => ({
+      surahId: r.surahNumber,
+      surahName: r.surahName,
+      startAyah: r.startAyah,
+      endAyah: r.endAyah,
+    }));
+
+    const surahDisplayLabel = dto.isMultiSurah && dto.surahRanges?.length
+      ? dto.surahRanges.map((r) => `${r.surahName} (${r.startAyah}-${r.endAyah})`).join('، ')
+      : `سورة ${dto.surahName} (${dto.startAyah}-${dto.endAyah})`;
+
+    // Compute ayah count across all ranges
+    let ayahsCount = 0;
+    if (dto.surahRanges?.length) {
+      for (const r of dto.surahRanges) {
+        ayahsCount += (r.endAyah - r.startAyah + 1);
+      }
+    } else {
+      ayahsCount = dto.endAyah - dto.startAyah + 1;
+    }
+
+    this.summaryData = {
+      surahName: dto.surahName,
+      surahId: dto.surahId,
+      startAyah: dto.startAyah,
+      endAyah: dto.endAyah,
+      accuracyPercentage: dto.accuracyPercentage,
+      durationSeconds: dto.durationSeconds,
+      correctWordsCount: dto.correctWords,
+      totalWordsCount: dto.totalWords,
+      mistakeCount: dto.mistakeCount,
+      ayahsCount,
+      isMultiSurah: dto.isMultiSurah,
+      surahDisplayLabel,
+      surahRanges,
+      dateFormatted: new Date().toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }),
+    };
+
+    // AI coach comments — directly from backend
+    this.aiComments = (dto.aiCoachComments || []).map((c) => ({
+      id: c.id,
+      kind: c.kind,
+      title: c.title,
+      text: c.text,
+    }));
+
+    // Words needing attention — directly from backend
+    this.attentionWords = (dto.wordsNeedingAttention || []).map((w) => ({
+      wordIndex: w.wordIndex,
+      surahId: w.surahId,
+      ayahNumber: w.ayahNumber,
+      expectedWord: w.expectedWord,
+      spokenWord: w.spokenWord ?? undefined,
+      reason: w.reason,
+    }));
+
+    // Fallback: if backend returned no AI comments, generate client-side defaults
+    if (this.aiComments.length === 0) {
+      this.generateAiComments(dto.accuracyPercentage);
     }
   }
 

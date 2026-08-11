@@ -14,6 +14,7 @@ export interface SessionSummaryViewModel {
   durationSeconds: number;
   correctWordsCount: number;
   totalWordsCount: number;
+  mistakeCount: number;
   ayahsCount: number;
   surahRanges?: SurahRangeInfo[];
   surahDisplayLabel?: string;

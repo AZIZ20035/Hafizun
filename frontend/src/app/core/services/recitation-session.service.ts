@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, Observable, Subscription, firstValueFrom } from 'rxjs';
 import { QuranAyahData, QuranDataService, QuranWordToken } from './quran-data.service';
-import { RecitationApiError, RecitationApiService, SurahRange } from './recitation-api.service';
+import { RecitationApiError, RecitationApiService, LiveSessionEndSummaryDto, SurahRange } from './recitation-api.service';
 import { RecitationAudioService } from './recitation-audio.service';
 import {
   RecitationHubService,
@@ -80,6 +80,8 @@ export class RecitationSessionService {
 
   /** Last completed session summary stats for Screen 24 */
   lastCompletedSummary: SessionSummaryStats | null = null;
+  /** Full backend DTO from the live session end endpoint */
+  lastLiveEndSummary: LiveSessionEndSummaryDto | null = null;
   /** Evaluated words from last session */
   lastEvaluatedWords: EvaluatedWord[] = [];
 
@@ -438,14 +440,17 @@ export class RecitationSessionService {
 
     const stats = this.calculateSummaryStats();
     this.lastEvaluatedWords = [...this.evaluatedWordsSubject.value];
-    const serverStats = await this.teardownBackendSession();
+    const serverSummary = await this.teardownBackendSession();
     
-    if (serverStats) {
-      stats.accuracyScore = serverStats.accuracyPercentage;
-      stats.correctCount = serverStats.correctWords;
-      stats.totalWords = serverStats.totalWords;
-      stats.wrongCount = serverStats.mistakeCount;
-      stats.durationSeconds = serverStats.durationSeconds;
+    if (serverSummary) {
+      this.lastLiveEndSummary = serverSummary;
+      stats.accuracyScore = serverSummary.accuracyPercentage;
+      stats.correctCount = serverSummary.correctWords;
+      stats.totalWords = serverSummary.totalWords;
+      stats.wrongCount = serverSummary.mistakeCount;
+      stats.durationSeconds = serverSummary.durationSeconds;
+    } else {
+      this.lastLiveEndSummary = null;
     }
 
     this.lastCompletedSummary = stats;
@@ -484,7 +489,7 @@ export class RecitationSessionService {
     }
   }
 
-  private async teardownBackendSession(aborted: boolean = false): Promise<any | null> {
+  private async teardownBackendSession(aborted: boolean = false): Promise<LiveSessionEndSummaryDto | null> {
     if (this.teardownInFlight) {
       return this.teardownInFlight;
     }
@@ -552,6 +557,7 @@ export class RecitationSessionService {
     this.backendSessionIdSubject.next(null);
     this.isStreamingSubject.next(false);
     this.chunksSentSubject.next(0);
+    this.lastLiveEndSummary = null;
   }
 
   // ─── Audio Chunk Forwarding ──────────────────────────────────────────
