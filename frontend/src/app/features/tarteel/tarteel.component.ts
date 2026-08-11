@@ -6,6 +6,8 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  computed,
+  inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
@@ -21,6 +23,7 @@ import { RecitationAudioService } from '../../core/services/recitation-audio.ser
 import { QuranAyahData, QuranDataService, Surah } from '../../core/services/quran-data.service';
 import { ThemeService } from '../../core/services/theme.service';
 import { ToastService } from '../../core/services/toast.service';
+import { UserProfileService } from '../../core/services/user-profile.service';
 import { RecitationApiError } from '../../core/services/recitation-api.service';
 import {
   RecitationHubService,
@@ -118,6 +121,14 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** Wave bar multipliers for mic visualizer */
   readonly voiceBars = [0.45, 0.75, 1.15, 0.65, 1.4, 0.9, 1.25, 0.8, 1.35, 0.55, 1.05];
+
+  /** Local mushaf typography prefs (settings → localStorage only) */
+  private readonly profileService = inject(UserProfileService);
+  readonly mushafFontSize = computed(() => this.profileService.preferences().fontSize);
+  readonly mushafUsesUthmani = computed(() => {
+    const script = this.profileService.preferences().quranScript;
+    return script === 'uthmani' || script === 'indopak';
+  });
 
   private lastAyahNumber: number | null = null;
   private subs = new Subscription();

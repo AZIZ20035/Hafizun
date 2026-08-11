@@ -171,13 +171,15 @@ export class TokenService {
 
   // ─── Private Helpers ──────────────────────────────────────
 
-  /** Check whether a JWT has expired based on its `exp` claim */
+  /** Check whether a JWT has expired based on its `exp` claim.
+   *  Treat tokens as expired 60s early so navigation/API can refresh before hard 401s. */
   private isTokenExpired(token: string): boolean {
     try {
       const payload = this.decodeJwtPayload(token);
       if (payload && typeof payload.exp === 'number') {
         const currentTime = Math.floor(Date.now() / 1000);
-        return payload.exp < currentTime;
+        const skewSeconds = 60;
+        return payload.exp <= currentTime + skewSeconds;
       }
       return false;
     } catch {

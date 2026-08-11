@@ -108,7 +108,10 @@
       <div class="mushaf-section" *ngIf="ayahs.length">
         <div class="mushaf-scroll" #transcriptScroll>
           <div
-            class="mushaf-text font-qpc-hafs"
+            class="mushaf-text"
+            [class.font-qpc-hafs]="mushafUsesUthmani()"
+            [class.font-quran]="!mushafUsesUthmani()"
+            [attr.data-font-size]="mushafFontSize()"
             dir="rtl"
             lang="ar"
             *ngIf="transcriptBlocks.length"
@@ -157,7 +160,7 @@
           <dl class="mushaf-note-grid">
             <div>
               <dt>المتوقع</dt>
-              <dd class="font-qpc-hafs">{{ nw.token.text }}</dd>
+              <dd [class.font-qpc-hafs]="mushafUsesUthmani()" [class.font-quran]="!mushafUsesUthmani()">{{ nw.token.text }}</dd>
             </div>
             <div>
               <dt>المنطوق</dt>

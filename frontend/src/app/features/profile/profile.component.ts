@@ -158,7 +158,7 @@ export class ProfileComponent implements OnInit {
 
   saveDisplaySettings(): void {
     this.profileService.updatePreferences(this.prefs);
-    this.toast.success('تم حفظ إعدادات المصحف والعرض بنجاح');
+    this.toast.success('تم حفظ تفضيلات خط جلسات التسميع على هذا الجهاز');
   }
 
   saveAccountSettings(): void {

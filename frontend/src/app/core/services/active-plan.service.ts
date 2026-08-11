@@ -23,6 +23,9 @@ export class ActivePlanService {
   private readonly planId = signal<string | null>(null);
   private readonly planName = signal<string | null>(null);
 
+  /** Dedupe concurrent resolveContext calls (parent + child guards). */
+  private resolveInFlight: Promise<PlanContextState> | null = null;
+
   readonly currentPlanId = this.planId.asReadonly();
   readonly currentPlanName = this.planName.asReadonly();
 
@@ -46,26 +49,37 @@ export class ActivePlanService {
   /**
    * Gate for this login session only.
    * Server CurrentPlanId is updated on select, but does not skip the picker across logins.
+   *
+   * Important: a sessionStorage pick alone is NOT enough — always hydrate `planId`
+   * into memory, otherwise Today ↔ Select-Plan can navigate in an infinite loop.
    */
   async resolveContext(force = false): Promise<PlanContextState> {
-    if (!force && this.hasPickedThisLogin()) {
+    if (!force && this.resolveInFlight) {
+      return this.resolveInFlight;
+    }
+
+    const run = this.doResolveContext(force).finally(() => {
+      if (this.resolveInFlight === run) {
+        this.resolveInFlight = null;
+      }
+    });
+
+    if (!force) {
+      this.resolveInFlight = run;
+    }
+    return run;
+  }
+
+  private async doResolveContext(force: boolean): Promise<PlanContextState> {
+    // Already hydrated in this JS session
+    if (!force && this.planId()) {
       return 'ok';
     }
 
-    if (!force && this.readSessionPick() && this.planId()) {
-      return 'ok';
-    }
-
-    // Restore in-memory from sessionStorage after refresh (same login tab session)
+    // Restore in-memory plan from sessionStorage (same tab after reload / idle remount)
     const sessionPlanId = this.readSessionPick();
     if (sessionPlanId && !force) {
-      const plans = await this.fetchPlans();
-      if (!plans.length) {
-        this.clearSessionPick();
-        this.planId.set(null);
-        return 'no-plans';
-      }
-      const matched = plans.find((p) => p.planId === sessionPlanId);
+      const matched = await this.fetchPlanById(sessionPlanId);
       if (matched) {
         this.planId.set(matched.planId);
         this.planName.set(matched.planName);
@@ -74,8 +88,12 @@ export class ActivePlanService {
       this.clearSessionPick();
     }
 
-    const plans = await this.fetchPlans();
-    if (!plans.length) {
+    if (!force && this.planId()) {
+      return 'ok';
+    }
+
+    const hasPlans = await this.hasAnyPlans();
+    if (!hasPlans) {
       this.planId.set(null);
       this.planName.set(null);
       this.clearSessionPick();
@@ -137,17 +155,42 @@ export class ActivePlanService {
     return isPlatformBrowser(this.platformId);
   }
 
-  private async fetchPlans(): Promise<PlanSummary[]> {
+  private async hasAnyPlans(): Promise<boolean> {
     try {
-      const res = await firstValueFrom(this.planService.getPlans());
+      const res = await firstValueFrom(this.planService.getPlans(1, 1));
       const ok = res?.success ?? res?.isSuccess;
       const data = res?.data;
-      if (!ok || !data) return [];
-      if (Array.isArray(data)) return data as PlanSummary[];
-      if (Array.isArray(data.items)) return data.items as PlanSummary[];
-      return [];
+      if (!ok || !data) return false;
+      if (Array.isArray(data)) return data.length > 0;
+      return (data.totalCount ?? data.items?.length ?? 0) > 0;
     } catch {
-      return [];
+      return false;
+    }
+  }
+
+  private async fetchPlanById(planId: string): Promise<PlanSummary | null> {
+    try {
+      const res = await firstValueFrom(this.planService.getPlanById(planId));
+      const ok = res?.success ?? res?.isSuccess;
+      const data = res?.data;
+      if (!ok || !data?.planId) return null;
+      return {
+        planId: data.planId,
+        planName: data.planName,
+        status: data.status,
+        startDate: data.createdAt || '',
+        memorizationSessionDays: data.memorizationSessionDays ?? [],
+        memorizedPagesCount: data.memorizationPageNumbers?.length ?? 0,
+        memorizationSessionCount: data.memorizationSessions?.length ?? 0,
+        completedMemorizationSessionCount:
+          data.memorizationSessions?.filter((s) => s.status === 2).length ?? 0,
+        reviewTaskCount: data.reviewTasks?.length ?? 0,
+        completedReviewTaskCount:
+          data.reviewTasks?.filter((t) => t.status === 2).length ?? 0,
+        remainingWeeks: 0,
+      };
+    } catch {
+      return null;
     }
   }
 }
