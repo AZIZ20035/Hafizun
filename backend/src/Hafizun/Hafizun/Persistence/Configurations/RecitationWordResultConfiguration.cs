@@ -11,6 +11,7 @@ namespace Hafizun.Persistence.Configurations
 			builder.HasKey(w => w.Id);
 
 			builder.Property(w => w.GlobalIndex);
+			builder.Property(w => w.PageNumber);
 			builder.Property(w => w.SurahNumber);
 			builder.Property(w => w.AyahNumber);
 			builder.Property(w => w.WordNumber);

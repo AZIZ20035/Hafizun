@@ -1,3 +1,5 @@
+using System.Text;
+using System.Text.Json;
 using Hafizun.Common.Contracts;
 using Hafizun.Common.Enums;
 using Hafizun.Common.Models;
@@ -11,6 +13,7 @@ using Hafizun.Persistence;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Hafizun.Features.LiveRecitation.EndLiveSession
 {
@@ -23,6 +26,7 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 		private readonly IRecitationStreamingService streamingService;
 		private readonly IStreamingConnectionStore connectionStore;
 		private readonly AppDbContext appContext;
+		private readonly QuranDbContext quranContext;
 
 		public EndLiveSessionHandler(
 			ICurrentUser currentUser,
@@ -30,7 +34,8 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 			IRecitationSessionStore sessionStore,
 			IRecitationStreamingService streamingService,
 			IStreamingConnectionStore connectionStore,
-			AppDbContext appContext)
+			AppDbContext appContext,
+			QuranDbContext quranContext)
 		{
 			this.currentUser = currentUser;
 			this.userManager = userManager;
@@ -38,6 +43,7 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 			this.streamingService = streamingService;
 			this.connectionStore = connectionStore;
 			this.appContext = appContext;
+			this.quranContext = quranContext;
 		}
 
 		public async Task<RequestResult<EndLiveSessionResponse>> Handle(
@@ -98,6 +104,7 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 				return RequestResult<EndLiveSessionResponse>.Success(
 					new EndLiveSessionResponse
 					{
+						SessionId = session.SessionId,
 						AccuracyPercentage = 0,
 						TotalWords = 0,
 						CorrectWords = 0,
@@ -116,6 +123,8 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 			int mistakeCount = 0;
 
 			var wordResults = new List<RecitationWordResult>();
+			var wordsNeedingAttention = new List<WordAttentionItemDto>();
+
 			foreach (var expectedWord in session.ExpectedWords)
 			{
 				var status = session.WordStatuses.TryGetValue(expectedWord.GlobalIndex, out var ws)
@@ -130,17 +139,39 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 				{
 					mistakeCount++;
 
+					string spoken = session.SpokenWords.TryGetValue(expectedWord.GlobalIndex, out var sw) ? sw : string.Empty;
+
 					// Only store incorrect words to reduce storage
 					wordResults.Add(new RecitationWordResult
 					{
 						Id = Guid.NewGuid(),
 						GlobalIndex = expectedWord.GlobalIndex,
+						PageNumber = expectedWord.PageNumber,
 						SurahNumber = expectedWord.SurahNumber,
 						AyahNumber = expectedWord.AyahNumber,
 						WordNumber = expectedWord.WordNumber,
 						ExpectedWord = expectedWord.Text,
-						SpokenWord = session.SpokenWords.TryGetValue(expectedWord.GlobalIndex, out var sw) ? sw : string.Empty,
+						SpokenWord = spoken,
 						Status = status
+					});
+
+					string reason = status switch
+					{
+						WordStatus.Wrong => "خطأ في النطق",
+						WordStatus.Missing => "كلمة محذوفة لم تُقرأ",
+						WordStatus.Extra => "زيادة في التلاوة",
+						_ => "تنبيه خطأ"
+					};
+
+					wordsNeedingAttention.Add(new WordAttentionItemDto
+					{
+						WordIndex = expectedWord.GlobalIndex,
+						PageNumber = expectedWord.PageNumber,
+						SurahId = expectedWord.SurahNumber,
+						AyahNumber = expectedWord.AyahNumber,
+						ExpectedWord = expectedWord.Text,
+						SpokenWord = string.IsNullOrEmpty(spoken) ? null : spoken,
+						Reason = reason
 					});
 				}
 			}
@@ -148,6 +179,35 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 			double accuracy = totalWords > 0
 				? Math.Round((double)correctWords / totalWords * 100, 2)
 				: 0;
+
+			// ── Resolve Surah names & Surah ranges ──
+			var surahNumbers = session.ExpectedWords
+				.Select(w => w.SurahNumber)
+				.Distinct()
+				.ToList();
+
+			var surahMap = await quranContext.Surahs
+				.AsNoTracking()
+				.Where(s => surahNumbers.Contains(s.Id))
+				.ToDictionaryAsync(s => s.Id, s => !string.IsNullOrWhiteSpace(s.NameArabic) ? s.NameArabic : s.Name, cancellationToken);
+
+			var surahRanges = session.ExpectedWords
+				.GroupBy(w => w.SurahNumber)
+				.OrderBy(g => g.Key)
+				.Select(g => new SurahRangeDto
+				{
+					SurahNumber = g.Key,
+					SurahName = surahMap.TryGetValue(g.Key, out var name) ? name : $"سورة {g.Key}",
+					StartAyah = g.Min(w => w.AyahNumber),
+					EndAyah = g.Max(w => w.AyahNumber)
+				})
+				.ToList();
+
+			bool isMultiSurah = surahRanges.Count > 1;
+			int topSurahId = surahRanges.FirstOrDefault()?.SurahNumber ?? 0;
+			string topSurahName = surahRanges.FirstOrDefault()?.SurahName ?? string.Empty;
+			int topStartAyah = surahRanges.FirstOrDefault()?.StartAyah ?? 0;
+			int topEndAyah = surahRanges.LastOrDefault()?.EndAyah ?? 0;
 
 			// ── Persist RecitationResult ──
 			var recitationResult = new RecitationResult
@@ -203,18 +263,25 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 
 			await appContext.SaveChangesAsync(cancellationToken);
 
-
-
 			return RequestResult<EndLiveSessionResponse>.Success(
 				new EndLiveSessionResponse
 				{
+					SessionId = session.SessionId,
+					SurahId = topSurahId,
+					SurahName = topSurahName,
+					StartAyah = topStartAyah,
+					EndAyah = topEndAyah,
+					IsMultiSurah = isMultiSurah,
+					SurahRanges = surahRanges,
 					AccuracyPercentage = accuracy,
+					DurationSeconds = Math.Round(duration.TotalSeconds, 1),
 					TotalWords = totalWords,
 					CorrectWords = correctWords,
 					MistakeCount = mistakeCount,
-					DurationSeconds = Math.Round(duration.TotalSeconds, 1)
+					AiCoachComments = new List<AiCoachCommentDto>(),
+					WordsNeedingAttention = wordsNeedingAttention
 				},
-				"تم الانتهاء من الجلسة بنجاح.");
+				"تم إنهاء الجلسة وحفظ الإنجاز بنجاح.");
 		}
 	}
 }

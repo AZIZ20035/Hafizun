@@ -149,7 +149,9 @@ namespace Hafizun.Features.LiveRecitation.StartLiveSession
 				.Where(pm => pm.PageNumber == maxPageInTask + 1)
 				.FirstOrDefaultAsync(cancellationToken);
 
-			var allWords = new List<Word>();
+			var sessionWords = new List<SessionWord>();
+			int globalIndex = 0;
+
 			for (int i = 0; i < pageMetas.Count; i++)
 			{
 				var current = pageMetas[i];
@@ -183,33 +185,29 @@ namespace Hafizun.Features.LiveRecitation.StartLiveSession
 					.OrderBy(w => w.Id)
 					.ToListAsync(cancellationToken);
 
-				allWords.AddRange(words);
+				foreach (var word in words)
+				{
+					var text = word.Text ?? string.Empty;
+					sessionWords.Add(new SessionWord
+					{
+						GlobalIndex = globalIndex++,
+						PageNumber = current.PageNumber,
+						SurahNumber = word.Surah,
+						AyahNumber = word.Ayah,
+						WordNumber = word.WordNumber,
+						Text = text,
+						NormalizedText = ArabicNormalizer.Normalize(text)
+					});
+				}
 			}
 
-			if (allWords.Count == 0)
+			if (sessionWords.Count == 0)
 			{
 				return RequestResult<StartLiveSessionResponse>.Failure(
 					default,
 					"لم يتم العثور على كلمات لهذه الصفحات.",
 					ErrorCode.NotFound);
 			}
-
-			// Build SessionState — identical to existing StartSessionHandler
-			var sessionWords = allWords
-				.Select((word, index) =>
-				{
-					var text = word.Text ?? string.Empty;
-					return new SessionWord
-					{
-						GlobalIndex = index,
-						SurahNumber = word.Surah,
-						AyahNumber = word.Ayah,
-						WordNumber = word.WordNumber,
-						Text = text,
-						NormalizedText = ArabicNormalizer.Normalize(text)
-					};
-				})
-				.ToList();
 
 			var now = DateTime.UtcNow;
 			var sessionId = Guid.NewGuid().ToString();
