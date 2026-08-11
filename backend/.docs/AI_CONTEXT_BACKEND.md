@@ -11,10 +11,14 @@
 Hafizun is an Arabic Quran memorization, revision, and recitation companion app. The backend is a RESTful and real-time API that:
 
 - **Authenticates and manages users:** Identity (email/password + email confirmation + Google OAuth), JWT tokens with hashed refresh token rotation, user profile updates (including avatar uploads), onboarding tour tracking, and current active plan selection.
-- **Serves Quran domain data:** Metadata (Surahs, Juz), full Surah listings, Juz-to-Surah breakdowns, and word-by-word Ayah details.
+- **Serves Quran domain data:** Metadata (Surahs, Juz), full Surah listings, Juz-to-Surah breakdowns, word-by-word Ayah details, and page metadata.
 - **Analyzes Quranic Mutashabihat:** Queries matching/repeated Quranic phrases at both ayah and page levels against a dedicated SQLite database.
 - **Manages memorization & revision plans:** Full CRUD lifecycle for custom plans (Create, List, Details, Edit, Soft Delete, and Paginated Review Tasks) with automatic session chunking and review task distribution.
-- **Evaluates real-time Quran recitation:** Live audio streaming via SignalR WebSockets connecting to an external Python ASR service (FastAPI/WebSocket), performing real-time word evaluation, Levenshtein distance matching, and state tracking.
+- **Evaluates real-time Quran recitation (Live & Free):**
+  - **Live Plan Recitation:** Sessions tied directly to active plan tasks (Memorization Sessions or Near/Far Review Tasks), loading page word bounds from `page_metadata`, auto-completing plan items upon completion, persisting session analytics & mistake snapshots (`RecitationResult` & `RecitationWordResult`), and orchestrating AI coaching feedback.
+  - **Free Recitation:** Ad-hoc recitation sessions for specific Surah/Ayah ranges.
+  - **Live Audio Streaming:** SignalR WebSockets connecting to an external Python ASR service (FastAPI/WebSocket), performing real-time word evaluation, Levenshtein distance matching, and state tracking.
+- **Integrates AI Insights & Reflections:** Connects to an external AI service (`deepseek.v3.2` via ITI AI gateway) to generate weekly reflection reports and real-time post-session coaching comments.
 - **Runs background automation:** Nightly Hangfire job to batch-generate weekly review tasks per active plan, plus periodic refresh token cleanup.
 
 **Frontend:** Angular SPA on `http://localhost:4200`. Backend CORS policy (`FrontendPolicy`) supports `http://localhost:4200` with credentials enabled for SignalR.
@@ -26,11 +30,14 @@ Hafizun is an Arabic Quran memorization, revision, and recitation companion app.
 | Authentication (Register, Login, Refresh, Logout, Forgot/Reset Password, Email Confirm, Resend Confirm) | 🟢 Implemented | Identity + JWT (15-min) + SHA-256 refresh tokens |
 | Google OAuth (Login, Register, Callbacks, Exchange) | 🟢 Implemented | Env var / config credentials, `/signin-google` callback |
 | Profile Management (Details, Edit, Avatar Upload, Onboarding Flags, Set Current Plan) | 🟢 Implemented | Avatar stored in `wwwroot/uploads/profile-images/` |
-| Quran Metadata & Ayahs (Surahs, Ayahs with Words, Juz-to-Surah mapping) | 🟢 Implemented | SQLite-backed read-only metadata |
-| Quran Mutashabihat (Ayah and Page phrase match queries) | 🟢 Implemented | SQLite database seeded from JSON seed data |
+| Quran Metadata & Ayahs (Surahs, Ayahs with Words, Juz-to-Surah mapping, PageMetadata) | 🟢 Implemented | SQLite-backed read-only metadata (`quran-metadata.sqlite`) |
+| Quran Mutashabihat (Ayah and Page phrase match queries) | 🟢 Implemented | SQLite database (`mutashabihat.sqlite`) seeded from JSON seed data |
 | Plan Management (Create, List, Details, Edit, Delete, Paginated Review Tasks) | 🟢 Implemented | Full CRUD, transactional orchestration, soft deletes |
-| Recitation & Live ASR (Session lifecycle + SignalR streaming to Python ASR) | 🟢 Implemented | Real-time audio forwarding, word comparison engine, VAD & transcript events |
-| Background Automation (Weekly review tasks, token cleanup) | 🟢 Implemented | Hangfire batch job (100 plans/batch) + IHostedService |
+| Free Recitation (Session start/end without plan task linkage) | 🟢 Implemented | In-memory evaluation and streaming |
+| Live Plan Recitation (Task-bound session start/end + persistence + task completion) | 🟢 Implemented | Page-driven word loading, `RecitationResult` & `RecitationWordResult` persistence, task status updates |
+| AI Service & Session Reflections / Reports | 🟢 Implemented | `IAiService` via ITI gateway (`deepseek.v3.2`), `GenerateWeeklyReflectionHandler`, `EndLiveSessionOrchestrator` AI coaching |
+| Real-Time ASR Streaming (SignalR Hub + Python WebSocket) | 🟢 Implemented | `/hubs/recitation` streaming `pcm_f32le` audio chunks to Python ASR |
+| Background Automation (Weekly review tasks, token cleanup) | 🟢 Implemented | Hangfire batch job (100 plans/batch) + `IHostedService` |
 
 ---
 
@@ -41,14 +48,15 @@ Hafizun is an Arabic Quran memorization, revision, and recitation companion app.
 | Runtime | **.NET 10 (`net10.0`)** | C# 13 / Minimal APIs |
 | API Style | **ASP.NET Core Minimal APIs** | No MVC controllers; endpoint slices implement `IEndpoint` |
 | ORM | **Entity Framework Core 10** | SQL Server + SQLite providers |
-| Primary Database | **SQL Server** | `MonsterConnection` in `appsettings.json` (AppDbContext) |
-| Quran Metadata DB | **SQLite** | `quran-metadata.sqlite` in `Persistence/` (QuranDbContext: Surahs, Juzs, Verses, Words) |
+| Primary Database | **SQL Server** | `MonsterConnection` in `appsettings.json` (AppDbContext: Users, Tokens, Plans, Tasks, RecitationResults, RecitationWordResults, Reports) |
+| Quran Metadata DB | **SQLite** | `quran-metadata.sqlite` in `Persistence/` (QuranDbContext: Surahs, Juzs, Verses, Words, PageMetadata) |
 | Mutashabihat DB | **SQLite** | `mutashabihat.sqlite` in `Persistence/` (MutashabihatDbContext: Phrases, Occurrences, Links, Pages) |
 | Identity & Auth | `Microsoft.AspNetCore.Identity` | `IdentityDbContext<AppUser>` |
 | JWT Tokens | `Microsoft.AspNetCore.Authentication.JwtBearer` | HS256, 15-min lifetime, query-string auth support for SignalR `/hubs` |
 | Refresh Tokens | Custom `RefreshTokens` table | SHA-256 hashed via `TokenHasherService`, 24h background cleanup |
 | Real-time Streaming | **ASP.NET Core SignalR** | `RecitationHub` on `/hubs/recitation`, 256KB max message size |
 | ASR Integration | **WebSocket Client (`ClientWebSocket`)** | Connects to external Python FastAPI/ASR service (`RecitationAsrOptions`) |
+| AI Service Integration | **HttpClient (`IAiService` / `AiService`)** | Connects to external ITI AI API (`AiOptions`, model: `deepseek.v3.2`) |
 | CQRS / Mediation | **MediatR 11** | Commands, Queries, Handlers auto-scanned from assembly |
 | Validation | **FluentValidation 12** | Scanned from assembly via `AddValidatorsFromAssemblyContaining<Program>()` |
 | Background Jobs | **Hangfire 1.8** with SQL Server storage | `WeeklyTasksJob` scheduled daily at midnight Egypt Standard Time |
@@ -63,6 +71,7 @@ Hafizun is an Arabic Quran memorization, revision, and recitation companion app.
 - `ConnectionStrings:MutashabihatConnection` — SQLite mutashabihat
 - `Jwt` — Issuer, Audience, Lifetime (Signing key loaded from `JwtOptions` / `Jwt__Key` env var)
 - `EmailSettings` — SMTP credentials and base URLs
+- `AiOptions` — `BaseUrl` (`http://apiaccess.iti.net.eg/api/v1`), `ModelId` (`deepseek.v3.2`), `ApiKey` (read from `SBG_API_KEY` env var)
 - `RecitationAsr` — Python ASR WebSocket URL, model, preset, audio encoding (`pcm_f32le`), sample rate (`16000`), timeouts
 - `Mutashabihat` — `SourceDirectory` (`Persistence/SeedData`), `SeedOnStartup` (`true`/`false`)
 
@@ -70,12 +79,17 @@ Hafizun is an Arabic Quran memorization, revision, and recitation companion app.
 
 ## 3. Architecture Style
 
-**Vertical Slice Architecture:** Features are grouped by business capability inside `Features/`. There is no traditional multi-tier service/repository layer. Slices directly interact with DbContexts, external clients, or MediatR commands/queries.
+**Vertical Slice Architecture:** Features are grouped by business capability inside `Features/`. Slices directly interact with DbContexts, external clients, or MediatR commands/queries without an arbitrary service/repository layer.
 
 ### Core Architectural Principles:
 1. **Self-Contained Slices:** Each slice folder contains its endpoint, request/response DTOs, MediatR command/query, handler, and validator.
 2. **Endpoint Discovery:** All HTTP endpoints implement `IEndpoint` (`Common/Contracts/IEndpoint.cs`). `AddEndpoints(assembly)` and `MapEndpoints()` automatically discover and map them during startup.
-3. **Orchestrators for Multi-Step Transactions:** When a write operation spans multiple sub-slices (such as `CreatePlan`, `EditPlan`, or `DeletePlan`), a dedicated Orchestrator coordinates MediatR commands inside a single `AppDbContext` database transaction. Orchestrators are registered in DI as `Scoped`.
+3. **Orchestrators for Multi-Step Transactions and Cross-Cutting Workflows:**
+   - `CreatePlanOrchestrator`: Coordinates Plan, Sessions, and FarReview tasks creation in one transaction.
+   - `EditPlanOrchestrator`: Handles plan update, session/task regeneration, and updated details loading.
+   - `DeletePlanOrchestrator`: Coordinates soft-delete cascade across plan, sessions, and tasks.
+   - `EndLiveSessionOrchestrator`: Coordinates live session finalization, persistence, task completion, and AI coaching reflection generation.
+   - Orchestrators are registered in DI as `Scoped`.
 4. **Envelope Standardization:**
    - Handlers return `RequestResult<T>` (`Common/Models/RequestResult.cs`).
    - Endpoints serialize HTTP responses as `EndpointResponse<T>` (`Common/Models/EndpointResponse.cs`).
@@ -88,23 +102,24 @@ Hafizun is an Arabic Quran memorization, revision, and recitation companion app.
 ```
 src/Hafizun/Hafizun/
 ├── Program.cs                                 ← DI registration, middleware pipeline, Hangfire, hubs, seeder
-├── appsettings.json                           ← DB connections, JWT, ASR, Email, Mutashabihat settings
+├── appsettings.json                           ← DB connections, JWT, ASR, AI, Email, Mutashabihat settings
 ├── Hafizun.csproj                             ← .NET 10 project file
 ├── Common/
-│   ├── Constants/Routes/                      ← ApiRoutes partial classes (Plans, Profile, Quran, Recitation, Auth...)
-│   ├── Contracts/                             ← IEndpoint, IJwtService, IEmailService, ICurrentUser, etc.
+│   ├── Constants/Routes/                      ← ApiRoutes partial classes (Plans, Profile, Quran, Recitation, LiveRecitation, Auth...)
+│   ├── Contracts/                             ← IEndpoint, IJwtService, IAiService, IEmailService, ICurrentUser, etc.
 │   ├── Enums/                                 ← ErrorCode (mapped to HTTP statuses)
 │   ├── Extensions/                            ← EndpointExtensions, HangfireExtensions
 │   ├── Middleware/                            ← ExceptionHandlingMiddleware
-│   ├── Models/                                ← EndpointResponse<T>, RequestResult<T>, PagedResponse<T>
-│   ├── Options/                               ← JwtOptions, EmailSettings, RecitationAsrOptions, MutashabihatOptions
-│   ├── Services/                              ← JwtService, RefreshTokenService, CurrentUser, TokenHasherService, OtpService...
+│   ├── Models/                                ← EndpointResponse<T>, RequestResult<T>, PagedResponse<T>, AiChatRequest/Response
+│   ├── Options/                               ← JwtOptions, EmailSettings, RecitationAsrOptions, MutashabihatOptions, AiOptions
+│   ├── Services/                              ← AiService, JwtService, RefreshTokenService, CurrentUser, TokenHasherService, OtpService...
 │   └── Validation/                            ← PasswordValidationExtensions (StrongPassword validator)
 ├── Domain/
 │   ├── Entities/                              ← AppUser, RefreshToken, Plan, PlanMemorizationSession, PlanReviewTask,
-│   │                                              Juz, Surah, QuranVerse, Word, MutashabihatPhrase,
-│   │                                              MutashabihatPhraseOccurrence, AyahMutashabihatPhrase, QuranPage
-│   └── Enums/                                 ← Day, PlanStatus, PlanItemStatus, ReviewType
+│   │                                              RecitationResult, RecitationWordResult, Report,
+│   │                                              Juz, Surah, QuranVerse, Word, PageMetadata,
+│   │                                              MutashabihatPhrase, MutashabihatPhraseOccurrence, AyahMutashabihatPhrase, QuranPage
+│   └── Enums/                                 ← Day, PlanStatus, PlanItemStatus, ReviewType, WordStatus
 ├── Features/
 │   ├── Authentication/
 │   │   ├── ConfirmEmail/                      ← GET/POST /api/confirm-email
@@ -134,15 +149,20 @@ src/Hafizun/Hafizun/
 │   │       ├── GetAyahMutashabihat/           ← GET /api/quran/surahs/{surahNumber}/ayahs/{ayahNumber}/mutashabihat
 │   │       ├── GetPageMutashabihat/           ← GET /api/quran/pages/{pageNumber}/mutashabihat
 │   │       └── Shared/                        ← IMutashabihatQueryService, MutashabihatQueryService, DTOs
-│   ├── Recitation/
+│   ├── LiveRecitation/
+│   │   ├── StartLiveSession/                  ← POST /api/live-recitation/session/start (bound to TaskId/TaskType, loads page words)
+│   │   └── EndLiveSession/                    ← DELETE /api/live-recitation/session/end/{sessionId} (EndLiveSessionOrchestrator)
+│   ├── Recitation/ (Free Recitation & Hub Infrastructure)
 │   │   ├── Asr/                               ← IPythonAsrClient, PythonAsrClient, PythonAsrClientFactory
-│   │   ├── EndSession/                        ← DELETE /api/recitation/session/end/{sessionId}
-│   │   ├── Enums/                             ← WordStatus (Correct, Incorrect, Missed, Pending, etc.)
+│   │   ├── EndSession/                        ← DELETE /api/recitation/session/end/{sessionId} (free recitation)
+│   │   ├── Enums/                             ← WordStatus (Correct, Wrong, Missing, Extra, Pending, Hidden)
 │   │   ├── Hubs/                              ← RecitationHub (/hubs/recitation)
 │   │   ├── Models/                            ← RecitationSession, SessionWord, SessionState, StreamingConnection
 │   │   ├── Services/                          ← RecitationStreamingService, WordComparisonEngine, ArabicNormalizer...
-│   │   ├── StartSession/                      ← POST /api/recitation/session/start
+│   │   ├── StartSession/                      ← POST /api/recitation/session/start (free recitation)
 │   │   └── Stores/                            ← MemoryRecitationSessionStore, MemoryStreamingConnectionStore
+│   ├── Common/
+│   │   └── SessionReflection/                 ← GenerateWeeklyReflectionCommand/Handler/Response, WeeklyReflectionPromptBuilder
 │   ├── PlanManagement/
 │   │   ├── Plan/
 │   │   │   ├── CreatePlan/                    ← POST /api/plans (CreatePlanOrchestrator)
@@ -163,14 +183,14 @@ src/Hafizun/Hafizun/
 │   │       └── GetByPlanId/                   ← GET /api/plans/{id}/review-tasks (GetPlanReviewTasksEndpoint, paginated)
 │   └── CheckHealth/                           ← GET /api/check-health
 ├── Persistence/
-│   ├── AppDbContext.cs                        ← IdentityDbContext<AppUser> (Users, RefreshTokens, Plans, Sessions, ReviewTasks)
-│   ├── QuranDbContext.cs                      ← SQLite DbContext (Surahs, Juzs, Verses, Words)
+│   ├── AppDbContext.cs                        ← IdentityDbContext<AppUser> (Users, RefreshTokens, Plans, Sessions, ReviewTasks, RecitationResults, RecitationWordResults, Reports)
+│   ├── QuranDbContext.cs                      ← SQLite DbContext (Surahs, Juzs, Verses, Words, PageMetadata)
 │   ├── MutashabihatDbContext.cs               ← SQLite DbContext (Phrases, Occurrences, AyahPhraseLinks, QuranPages)
 │   ├── MutashabihatDataSeeder.cs              ← JSON seeder for Mutashabihat SQLite database
 │   ├── SeedData/                              ← Seed JSON files for Mutashabihat
 │   ├── quran-metadata.sqlite                  ← SQLite database file for Quran text & metadata
 │   ├── mutashabihat.sqlite                    ← SQLite database file for Mutashabihat phrases
-│   └── Configurations/                        ← EF Core entity configurations (ValueConverters & Comparers for JSON lists)
+│   └── Configurations/                        ← EF Core entity configurations
 └── Migrations/                                ← AppDbContext migrations & Mutashabihat/ migrations
 ```
 
@@ -190,7 +210,55 @@ HTTP Request (e.g. POST /api/login or GET /api/quran/surahs)
       → Returns Results.Ok(...), Results.BadRequest(...), Results.NotFound(...), or Results.Unauthorized()
 ```
 
-### B) Orchestrated Plan Lifecycle Flows
+### B) Live Recitation Lifecycle Flow (`Features/LiveRecitation`)
+
+#### 1. Start Live Session (`POST /api/live-recitation/session/start`)
+```
+StartLiveSessionEndpoint
+  → Validates StartLiveSessionCommand (TaskId, TaskType: "NewMemorization" | "NearReview" | "FarReview")
+  → StartLiveSessionHandler
+      → Verifies user ownership and confirms task status == PlanItemStatus.Available
+      → Reads Task.Pages list
+      → Queries quranContext.PageMetadata to compute exact FirstWordId & LastWordId boundaries
+      → Queries quranContext.Words for word tokens in range (builds SessionWord list with NormalizedText & PageNumber)
+      → Groups words into exact SurahRanges (SurahNumber, StartAyah, EndAyah)
+      → Creates SessionState in IRecitationSessionStore with LiveTaskId, LiveTaskType, and StartedAtUtc
+  → Returns 200 OK with StartLiveSessionResponse (SessionId, StartedAt, SurahRanges, Words)
+```
+
+#### 2. SignalR Streaming on `/hubs/recitation`
+```
+Client connects: /hubs/recitation?access_token=<JWT>
+Client invokes: StartStreaming(sessionId)
+  → RecitationStreamingService connects WebSocket to Python ASR (wss://.../v1/ws/transcribe)
+Client streams: SendAudioChunk(samples) or SendAudioChunkBase64(base64Pcm)
+  → Audio forwarded as pcm_f32le
+Python ASR returns events:
+  → VadEvent, PartialTranscript, StableTranscript (WordComparisonEngine evaluates words)
+  → Hub broadcasts WordEvaluationResult & StableTranscript to client
+```
+
+#### 3. End Live Session (`DELETE /api/live-recitation/session/end/{sessionId}?aborted={bool}`)
+```
+EndLiveSessionEndpoint
+  → EndLiveSessionOrchestrator.OrchestrateAsync()
+      → mediator.Send(EndLiveSessionCommand) → EndLiveSessionHandler
+          → Validates session & LiveTaskId
+          → Stops streaming, cleans up connection & memory session
+          → If aborted == true: returns empty cancellation summary
+          → Computes accuracy, total words, correct words, mistakes
+          → Filters mistakes: instantiates RecitationWordResult records ONLY for incorrect words
+          → Persists RecitationResult in AppDbContext (linked to PlanMemorizationSessionId or PlanReviewTaskId)
+          → Updates underlying task: Status = PlanItemStatus.Completed, CompletedAt = UtcNow, Result = accuracy
+          → AppDbContext.SaveChangesAsync()
+      → Orchestrator invokes GenerateWeeklyReflectionCommand (ReflectionType.Session) via IAiService
+          → WeeklyReflectionPromptBuilder constructs Arabic prompt with mistakes & surahs
+          → IAiService (deepseek.v3.2) returns JSON with summary, focus areas, and advice
+          → Maps AI feedback into AiCoachCommentDto list (praise/improvement/rule)
+  → Returns 200 OK with EndLiveSessionResponse (Accuracy, SurahRanges, Mistake attention list, AI Coach Comments)
+```
+
+### C) Orchestrated Plan Lifecycle Flows
 
 #### 1. Create Plan (`POST /api/plans`)
 ```
@@ -244,41 +312,12 @@ DeletePlanEndpoint.MapEndpoint()
   → Returns 200 OK with DeletePlanResponse
 ```
 
-### C) Real-Time Recitation & ASR Streaming Lifecycle
-```
-1. Client calls POST /api/recitation/session/start (SurahNumber, StartAyah, EndAyah)
-   → StartSessionHandler loads verses from QuranDbContext, initializes MemoryRecitationSessionStore
-   → Returns SessionId
-
-2. Client connects to SignalR Hub at /hubs/recitation?access_token=<JWT>
-   → JwtBearerEvents intercepts query string token for /hubs and validates authentication
-
-3. Client invokes Hub method StartStreaming(sessionId):
-   → Ensures session ownership
-   → RecitationStreamingService connects WebSocket to Python ASR service (wss://.../v1/ws/transcribe)
-   → Waits for ASR session_ready event
-   → Joins SignalR group for sessionId
-
-4. Client streams audio: Hub method SendAudioChunk(float[] samples) or SendAudioChunkBase64(string)
-   → Audio is converted to pcm_f32le bytes and forwarded over WebSocket to Python ASR
-
-5. Python ASR pushes real-time events to RecitationStreamingService:
-   → VadEvent → Hub broadcasts "VadEvent" to caller
-   → PartialTranscript → Hub broadcasts "PartialTranscript"
-   → StableTranscript / word_stable → WordComparisonEngine evaluates words against Quran text
-       → Hub broadcasts "WordEvaluationResult" and "StableTranscript"
-   → FinalTranscript → Hub broadcasts "FinalTranscript" and "UtteranceComplete"
-
-6. Client invokes StopStreaming() or calls DELETE /api/recitation/session/end/{sessionId}
-   → Flushes ASR, closes WebSocket, cleans up memory session store.
-```
-
 ---
 
 ## 6. Persistence and Data Sources
 
 ### 1. `AppDbContext` (SQL Server — `MonsterConnection`)
-Extends `IdentityDbContext<AppUser>`. Owns user accounts, authentication tokens, and all plan management entities.
+Extends `IdentityDbContext<AppUser>`. Owns user accounts, authentication tokens, plan entities, recitation results, and AI reports.
 
 | Entity | Primary Key | Key Fields / Features |
 |---|---|---|
@@ -287,14 +326,12 @@ Extends `IdentityDbContext<AppUser>`. Owns user accounts, authentication tokens,
 | `Plan` | `Guid` (Id) | `UserId`, `PlanName`, `PagesCountPerSession`, `Status`, `MemorizationSessionDays` (JSON), `MemorizationSurahIds` (JSON), `MemorizationJuzNumbers` (JSON), `MemorizationPageNumbers` (JSON), `ReviewSurahIds` (JSON), `ReviewJuzNumbers` (JSON), `ReviewPageNumbers` (JSON), `NextGenerationDate`, `IsDeleted`, `DeletedAt` |
 | `PlanMemorizationSession` | `Guid` (Id) | `PlanId`, `OrderIndex`, `Pages` (JSON `List<int>`), `Status` (`Locked`/`Available`/`Completed`), `CompletedAt`, `IsDeleted`, `DeletedAt` |
 | `PlanReviewTask` | `Guid` (Id) | `PlanId`, `OrderIndex`, `ReviewType` (`FarReview`/`NearReview`), `Pages` (JSON `List<int>`), `Status`, `AvailableAt`, `ExpireAt`, `CompletedAt`, `Result`, `IsDeleted`, `DeletedAt` |
+| `RecitationResult` | `Guid` (Id) | `UserId`, `PlanMemorizationSessionId` (nullable FK), `PlanReviewTaskId` (nullable FK), `AccuracyPercentage`, `TotalWords`, `CorrectWords`, `MistakeCount`, `DurationTicks`, `StartedAt`, `CompletedAt` |
+| `RecitationWordResult` | `Guid` (Id) | `RecitationResultId` (FK), `GlobalIndex`, `PageNumber`, `SurahNumber`, `AyahNumber`, `WordNumber`, `ExpectedWord`, `SpokenWord`, `Status` (Only persisted for mistakes) |
+| `Report` | `Guid` (Id) | `PlanId` (FK), `Summary`, `BestPracticeTimeRecommendation`, `FocusAreas`, `NextSessionAdvice`, `CreatedAt` |
 
 **JSON-Backed Value Converters:**
 All `List<int>` and `List<Day>` columns in `Plan`, `PlanMemorizationSession`, and `PlanReviewTask` use custom EF Value Converters (`JsonSerializer`) and `ValueComparer<List<T>>` configured in `Persistence/Configurations/`.
-
-**Indexes & Constraints:**
-- `Plan.UserId`, `Plan.NextGenerationDate`
-- `(PlanId, OrderIndex)` UNIQUE index on `PlanMemorizationSessions` and `PlanReviewTasks`
-- Cascade soft-deletes handled at application/orchestrator level.
 
 ### 2. `QuranDbContext` (SQLite — `quran-metadata.sqlite`)
 Read-only metadata database bundled in `Persistence/`.
@@ -305,6 +342,7 @@ Read-only metadata database bundled in `Persistence/`.
 | `Juzs` | `Juz` | `juzs` | 30 Juz (JuzNumber, StartSurah, StartAyah, EndSurah, EndAyah, StartPage, EndPage) |
 | `Verses` | `QuranVerse` | `verses` | Complete Quran verses with SurahNumber, AyahNumber, PageNumber, and Arabic text |
 | `Words` | `Word` | `words` | Word-by-word Quran text with SurahNumber, AyahNumber, WordNumber, text, simple text, and Uthmani script |
+| `PageMetadata` | `PageMetadata` | `page_metadata` | Quran page metadata (PageNumber, SurahNumber, FirstWordId, LastWordId, LineCount, AyahCount) |
 
 > **Note:** `QuranDbContext` is read-only and has **no EF migrations**. Never execute `Add-Migration` for `QuranDbContext`.
 
@@ -336,20 +374,21 @@ Dedicated SQLite database for repeated Quranic phrases (Mutashabihat).
 - SignalR WebSocket Auth: Standard headers are not supported by browser WebSockets; the client passes the JWT as `?access_token=...`. `Program.cs` intercepts this query parameter in `JwtBearerEvents.OnMessageReceived` when the path begins with `/hubs`.
 - Refresh tokens: Stored as SHA-256 hashes (`TokenHasherService`). The hosted service `RefreshTokenCleanupService` runs every 24 hours to purge expired or revoked tokens.
 
-### Protected vs Anonymous Endpoints
-- Protected endpoints use `.RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme })` or `.RequireAuthorization()`.
-- Public/anonymous endpoints use `.AllowAnonymous()` (e.g., `GET /api/quran/metadata`, Mutashabihat search endpoints, Auth endpoints).
-
 ---
 
 ## 8. Plan Domain Overview
 
-### Domain Entities
+### Domain Relationships
 
 ```
 Plan (1) ───< (Many) PlanMemorizationSession
 Plan (1) ───< (Many) PlanReviewTask
+Plan (1) ───< (Many) Report
 AppUser (1) ───< (Many) Plan
+AppUser (1) ───< (Many) RecitationResult
+PlanMemorizationSession (1) ───< (Many) RecitationResult
+PlanReviewTask (1) ───< (Many) RecitationResult
+RecitationResult (1) ───< (Many) RecitationWordResult
 ```
 
 ### Review Types & Rules
@@ -364,17 +403,34 @@ AppUser (1) ───< (Many) Plan
   - `ExpireAt` expires exactly 1 day after `AvailableAt`.
 
 ### Soft Deletion
-All plan-related entities (`Plan`, `PlanMemorizationSession`, `PlanReviewTask`) implement soft delete properties:
-- `IsDeleted` (`bool`, default: `false`)
-- `DeletedAt` (`DateTime?`, UTC)
-
-Queries filter on `!IsDeleted`. Deleting a plan cascades the soft-delete timestamp to all active sessions and review tasks within a single transaction.
+All plan entities (`Plan`, `PlanMemorizationSession`, `PlanReviewTask`) implement `IsDeleted` (`bool`) and `DeletedAt` (`DateTime?`, UTC). Deleting a plan cascades soft-deletion to all its sessions and review tasks.
 
 ---
 
 ## 9. Key Feature Workflows
 
-### 1. Plan Management Endpoints
+### 1. Live Recitation Endpoints (`Features/LiveRecitation`)
+
+| Endpoint | Method | Auth | Details |
+|---|---|---|---|
+| `/api/live-recitation/session/start` | POST | JWT | Starts live recitation session bound to `taskId` & `taskType`. Loads words via `PageMetadata` and returns `sessionId`, `surahRanges`, and `words`. |
+| `/api/live-recitation/session/end/{sessionId}` | DELETE | JWT | Ends live recitation session (`?aborted=true/false`). Saves `RecitationResult`, persists mistake `RecitationWordResult` items, marks plan task completed, and generates AI coaching comments. |
+
+### 2. Free Recitation Endpoints & Real-Time Hub (`Features/Recitation`)
+
+| Endpoint / Hub | Protocol | Auth | Details |
+|---|---|---|---|
+| `/api/recitation/session/start` | POST | JWT | Ad-hoc free recitation session start for given Surah and Ayah range |
+| `/api/recitation/session/end/{sessionId}` | DELETE | JWT | Ends free recitation session without persisting plan task completion |
+| `/hubs/recitation` | SignalR | JWT (`?access_token=`) | Real-time WebSocket audio streaming and live evaluation events |
+
+### 3. AI Service & Session Reflections (`Features/Common/SessionReflection`)
+
+- `IAiService`: Connects to `http://apiaccess.iti.net.eg/api/v1/student/chat` using model `deepseek.v3.2` with `SBG_API_KEY`.
+- `GenerateWeeklyReflectionCommand`: Generates structured Arabic reflection analysis (`ReflectionType.Session` or `ReflectionType.Revision`).
+- Invoked automatically in `EndLiveSessionOrchestrator` to generate `AiCoachComments` (`praise`, `improvement`, `rule`).
+
+### 4. Plan Management Endpoints
 
 | Endpoint | Method | Auth | Purpose |
 |---|---|---|---|
@@ -385,40 +441,26 @@ Queries filter on `!IsDeleted`. Deleting a plan cascades the soft-delete timesta
 | `/api/plans/{id}` | DELETE | JWT | Cascade soft-deletes plan, sessions, and review tasks |
 | `/api/plans/{id}/review-tasks` | GET | JWT | Paginated list of review tasks (`pageNumber`, `pageSize`) |
 
-#### Session Distribution Logic (`CreateMemorizationSessionHandler` & `EditMemorizationSessionsHandler`):
-1. `sessionCount = Ceil(resolvedPages.Count / pagesCountPerSession)`
-2. `remainder = resolvedPages.Count % pagesCountPerSession`
-3. Remainder pages are distributed **1 extra page each to the earliest sessions** (e.g., 10 pages with 3/session → [4, 3, 3]).
-4. First session is set to `PlanItemStatus.Available`; subsequent sessions are initialized as `PlanItemStatus.Locked`.
-
-### 2. Profile Endpoints
+### 5. Profile Endpoints
 
 | Endpoint | Method | Auth | Details |
 |---|---|---|---|
 | `/api/profile/details` | GET | JWT | Returns user profile, `hasCompletedDashboardOnboarding`, `hasCompletedPlanWizardTour`, and `currentPlanId` |
-| `/api/profile/edit` | PUT | JWT | Updates `FullName`, `UserName`, `PhoneNumber`. Validates unique username (ignoring soft-deleted users) and verifies current password |
-| `/api/profile/image` | PUT | JWT | Uploads profile image via multipart form (`IFormFile`), stores to `wwwroot/uploads/profile-images/` |
-| `/api/profile/onboarding` | PATCH | JWT | Accepts `{ tourKind: "dashboard" | "planWizard" }` to mark onboarding tours completed |
-| `/api/profile/current-plan` | PUT | JWT | Sets user's active `currentPlanId` after verifying ownership |
+| `/api/profile/edit` | PUT | JWT | Updates profile info with unique username verification and password check |
+| `/api/profile/image` | PUT | JWT | Uploads profile image (`multipart/form-data`) to `wwwroot/uploads/profile-images/` |
+| `/api/profile/onboarding` | PATCH | JWT | Marks `"dashboard"` or `"planWizard"` tour completed |
+| `/api/profile/current-plan` | PUT | JWT | Sets active `currentPlanId` after verifying ownership |
 
-### 3. Quran & Mutashabihat Endpoints
+### 6. Quran & Mutashabihat Endpoints
 
 | Endpoint | Method | Auth | Details |
 |---|---|---|---|
 | `/api/quran/metadata` | GET | Anonymous | Returns full list of Juzs and Surahs metadata |
-| `/api/quran/surahs` | GET | JWT | Returns list of all Surahs (Number, ArabicName, TotalAyahs) |
-| `/api/quran/surahs/{surahNumber}/ayahs` | GET | JWT | Returns Ayahs in range with individual word tokens (`WordResponse`) |
-| `/api/quran/juz/{juzNumber}/surahs` | GET | JWT | Returns Surahs contained in the specified Juz with StartAyah/EndAyah bounds |
-| `/api/quran/surahs/{surahNumber}/ayahs/{ayahNumber}/mutashabihat` | GET | Anonymous | Returns all repeated phrase occurrences for a single Ayah |
-| `/api/quran/pages/{pageNumber}/mutashabihat` | GET | Anonymous | Returns repeated phrases for all Ayahs on the specified Quran page |
-
-### 4. Recitation Endpoints & Real-Time Hub
-
-| Endpoint / Hub | Protocol | Auth | Details |
-|---|---|---|---|
-| `/api/recitation/session/start` | POST | JWT | Starts recitation session for given Surah and Ayah range |
-| `/api/recitation/session/end/{sessionId}` | DELETE | JWT | Ends recitation session and cleans up memory store |
-| `/hubs/recitation` | SignalR | JWT (`?access_token=`) | Real-time WebSocket audio streaming and evaluation events |
+| `/api/quran/surahs` | GET | JWT | Returns list of all Surahs |
+| `/api/quran/surahs/{surahNumber}/ayahs` | GET | JWT | Returns Ayahs in range with individual word tokens |
+| `/api/quran/juz/{juzNumber}/surahs` | GET | JWT | Returns Surahs in specified Juz with ayah bounds |
+| `/api/quran/surahs/{surahNumber}/ayahs/{ayahNumber}/mutashabihat` | GET | Anonymous | Returns repeated phrase occurrences for an Ayah |
+| `/api/quran/pages/{pageNumber}/mutashabihat` | GET | Anonymous | Returns repeated phrases for all Ayahs on a Quran page |
 
 ---
 
@@ -428,6 +470,9 @@ All rules below are **enforced in code**:
 
 | Rule | Enforcement Location | Status |
 |---|---|---|
+| Live recitation task must exist, belong to user, and be `Available` | `StartLiveSessionHandler` | Enforced |
+| Live recitation session end marks task `Completed` and sets completion timestamp & score | `EndLiveSessionHandler` | Enforced |
+| Persist only incorrect words to `RecitationWordResult` table (optimizes DB storage) | `EndLiveSessionHandler` | Enforced |
 | PlanName required, max 200 chars | `CreatePlanValidator`, `EditPlanValidator` | Enforced |
 | PagesCountPerSession > 0 | `CreatePlanValidator`, `EditPlanValidator` | Enforced |
 | At least one memorization day required (`Day` enum) | `CreatePlanValidator`, `EditPlanValidator` | Enforced |
@@ -442,14 +487,95 @@ All rules below are **enforced in code**:
 | Email confirmation required before login | Identity options (`RequireConfirmedEmail = true`) | Enforced |
 | Rate limiting on forgot-password (5 req / 15 min per IP) | `ForgotPasswordPolicy` rate limiter | Enforced |
 | SignalR audio chunks must be valid `pcm_f32le` within size limits | `RecitationHub`, `RecitationAsrOptions.MaxPcmChunkBytes` | Enforced |
+| AI API Key must be set in `SBG_API_KEY` environment variable | `AiService` | Enforced |
 | Weekly review task regeneration runs in batches of 100 plans | `GenerateWeeklyTasksOrchestrator` | Enforced |
-| Weekly job target filter: `!IsDeleted && NextGenerationDate < tomorrow && Status == Active && User.EmailConfirmed` | `GenerateWeeklyTasksOrchestrator` | Enforced |
 
 ---
 
 ## 11. API Contracts Frontend Depends On
 
-### A) Plan Management Contracts
+### A) Live Recitation Contracts
+
+#### POST `/api/live-recitation/session/start` (Request Body)
+```typescript
+interface StartLiveSessionCommand {
+  taskId: string;       // Guid of PlanMemorizationSession or PlanReviewTask
+  taskType: "NewMemorization" | "NearReview" | "FarReview";
+}
+```
+
+#### POST `/api/live-recitation/session/start` (Response Data)
+```typescript
+interface StartLiveSessionResponse {
+  sessionId: string;
+  startedAt: string;
+  surahRanges: {
+    surahNumber: number;
+    startAyah: number;
+    endAyah: number;
+  }[];
+  words: {
+    globalIndex: number;
+    pageNumber: number;
+    surahNumber: number;
+    ayahNumber: number;
+    wordNumber: number;
+    text: string;
+    normalizedText: string;
+  }[];
+}
+```
+
+#### DELETE `/api/live-recitation/session/end/{sessionId}?aborted={bool}` (Response Data)
+```typescript
+interface EndLiveSessionResponse {
+  sessionId: string;
+  surahId: number;
+  surahName: string;
+  startAyah: number;
+  endAyah: number;
+  isMultiSurah: boolean;
+  surahRanges: {
+    surahNumber: number;
+    surahName: string;
+    startAyah: number;
+    endAyah: number;
+  }[];
+  accuracyPercentage: number;
+  durationSeconds: number;
+  totalWords: number;
+  correctWords: number;
+  mistakeCount: number;
+  aiCoachComments: {
+    id: string;
+    kind: "praise" | "improvement" | "rule";
+    title: string;
+    text: string;
+  }[];
+  wordsNeedingAttention: {
+    wordIndex: number;
+    pageNumber: number;
+    surahId: number;
+    ayahNumber: number;
+    expectedWord: string;
+    spokenWord: string | null;
+    reason: string;
+  }[];
+}
+```
+
+### B) SignalR Events (`/hubs/recitation`)
+- `VadEvent` → `{ isSpeech: boolean, prob: number }`
+- `ProvisionalEvaluationResult` → `WordEvaluationItem[]`
+- `PartialTranscript` → `{ text: string, words: any[] }`
+- `StableTranscript` → `{ text: string, words: any[] }`
+- `WordEvaluationResult` → `WordEvaluationItem[]` (`wordIndex`, `status`, `spokenWord`, `expectedWord`)
+- `FinalTranscript` → `{ text: string }`
+- `UtteranceComplete` → `{ text: string }`
+- `AsrError` → `string`
+- `AsrSessionEnd` → `void`
+
+### C) Plan Management Contracts
 
 #### POST `/api/plans` & PUT `/api/plans/{id}` (Request Body)
 ```typescript
@@ -466,128 +592,30 @@ interface CreatePlanRequest {
 }
 ```
 
-#### Response Envelopes
-```typescript
-interface EndpointResponse<T> {
-  data: T;
-  isSuccess: boolean;
-  message: string;
-  errorCode: number;    // ErrorCode enum (0 = None, 400 = BadRequest, 404 = NotFound, etc.)
-}
-
-interface CreatePlanResponse {
-  planId: string;
-  sessionCount: number;
-  reviewTaskCount: number;
-  memorizationSessionDays: number[];
-}
-
-interface DeletePlanResponse {
-  planId: string;
-  deletedSessionsCount: number;
-  deletedReviewTasksCount: number;
-}
-
-interface PagedResponse<T> {
-  items: T[];
-  pageNumber: number;
-  pageSize: number;
-  totalCount: number;
-  totalPages: number;
-}
-```
-
-### B) Profile Contracts
-
-#### GET `/api/profile/details` (Response Data)
-```typescript
-interface ViewProfileResponse {
-  fullName: string;
-  userName: string;
-  email: string;
-  phoneNumber: string | null;
-  joinedAt: string;
-  profileImageUrl: string | null;
-  hasCompletedDashboardOnboarding: boolean;
-  hasCompletedPlanWizardTour: boolean;
-  currentPlanId: string | null;
-}
-```
-
-#### PATCH `/api/profile/onboarding` (Request Body)
-```typescript
-interface CompleteOnboardingCommand {
-  tourKind: "dashboard" | "planWizard";
-}
-```
-
-#### PUT `/api/profile/current-plan` (Request Body)
-```typescript
-interface SetCurrentPlanCommand {
-  planId: string;
-}
-```
-
-### C) Recitation Contracts & SignalR Events
-
-#### POST `/api/recitation/session/start`
-```typescript
-interface StartSessionCommand {
-  surahNumber: number;
-  startAyah: number;
-  endAyah: number;
-}
-
-interface StartSessionResponse {
-  sessionId: string;
-  startedAt: string;
-}
-```
-
-#### SignalR Hub Methods (`/hubs/recitation`)
-- `StartStreaming(sessionId: string): Promise<void>`
-- `SendAudioChunk(samples: number[]): Promise<void>` *(Float32 array)*
-- `SendAudioChunkBase64(base64Pcm: string): Promise<void>`
-- `StopStreaming(): Promise<void>`
-
-#### SignalR Hub Events (Broadcasted to Client)
-- `VadEvent` → `{ isSpeech: boolean, prob: number }`
-- `ProvisionalEvaluationResult` → `WordEvaluationItem[]`
-- `PartialTranscript` → `{ text: string, words: any[] }`
-- `StableTranscript` → `{ text: string, words: any[] }`
-- `WordEvaluationResult` → `WordEvaluationItem[]` (`wordIndex`, `status`, `spokenWord`, `expectedWord`)
-- `FinalTranscript` → `{ text: string }`
-- `UtteranceComplete` → `{ text: string }`
-- `AsrError` → `string`
-- `AsrSessionEnd` → `void`
-
 ---
 
 ## 12. Current Mismatches / Risks / Technical Debt
 
 ### ✅ RESOLVED ITEMS
-- **`GetAllPlans` and `GetPlanDetails`:** Fully implemented under `Features/PlanManagement/Plan/`.
-- **Plan Soft-Deletion (`DELETE /api/plans/{id}`):** Implemented with transactional cascade soft-delete.
-- **Plan Editing (`PUT /api/plans/{id}`):** Fully implemented with metadata updates and active task/session recreation.
-- **Paginated Review Tasks (`GET /api/plans/{id}/review-tasks`):** Implemented with `PagedResponse`.
-- **Onboarding and Active Plan Flags:** Added to `AppUser`, exposed on profile details, with dedicated endpoints.
-- **Weekly Task Batching:** Hangfire job processes plans in batches of 100 with transactional commits.
+- **Live Recitation Integration:** Task-bound session initialization (`StartLiveSessionEndpoint`), page metadata resolution, database persistence (`RecitationResult` & `RecitationWordResult`), and plan task completion are fully implemented.
+- **AI Coaching Integration:** `IAiService` and `EndLiveSessionOrchestrator` generate real-time coaching comments for completed live recitation sessions.
+- **Word Result Optimization:** Only incorrect words (`WordStatus.Wrong`, `Missing`, `Extra`) are saved to `RecitationWordResults` to optimize SQL database storage.
+- **GetAllPlans, EditPlan, DeletePlan, and Paginated Review Tasks:** Fully implemented and orchestrated.
+- **Onboarding and Active Plan Flags:** Fully implemented on `AppUser` and exposed via `/api/profile/details`, `/api/profile/onboarding`, and `/api/profile/current-plan`.
 
 ### ⚠️ Active Technical Debt and Architectural Caveats
 
 1. **`CloseHandler` (`NearReview`) is not hooked into Plan Creation/Edit Orchestrators:**
    - `CloseHandler` exists and generates 7 `NearReview` tasks, but neither `CreatePlanOrchestrator` nor `EditPlanOrchestrator` invokes `CloseCommand`. Currently, plan creation generates only `FarReview` tasks.
-2. **Session Count is Page-Driven, Not Days-Driven:**
-   - `sessionCount` is calculated purely from `Ceil(resolvedPages / pagesCountPerSession)`. The `MemorizationSessionDays` list is stored for reference, but individual sessions do not have a dedicated `DayOfWeek` or `ScheduledDate` column in the database. The frontend derives session-to-day mappings.
-3. **Review Task Count is Hardcoded to 7:**
-   - FarReview creates 7 tasks regardless of the number of selected revision days.
-4. **External Python ASR Dependency:**
-   - Recitation real-time audio evaluation requires an active WebSocket server running the Python ASR service at `RecitationAsr:BaseUrl`. If the service is unreachable, starting an ASR session returns `503 Service Unavailable` or logs an error.
-5. **CORS Policy Hardcoded for Local Development:**
+2. **AI Service API Key Dependency:**
+   - `AiService` requires the `SBG_API_KEY` environment variable. If missing or invalid, AI reflection calls log a warning and fall back gracefully without failing the session end endpoint.
+3. **External Python ASR Dependency:**
+   - Recitation real-time audio evaluation requires an active WebSocket server running the Python ASR service at `RecitationAsr:BaseUrl`.
+4. **CORS Policy Hardcoded for Local Development:**
    - `FrontendPolicy` allows `http://localhost:4200` with credentials. Must be updated to support environment-specific domain origins before production deployment.
-6. **Plaintext Connection String in `appsettings.json`:**
+5. **Plaintext Connection String in `appsettings.json`:**
    - Database credentials in `MonsterConnection` should be migrated to environment variables or secret managers in production.
-7. **Hangfire Dashboard Open in Development:**
+6. **Hangfire Dashboard Open in Development:**
    - `/hangfire` is enabled without authentication filters in `app.Environment.IsDevelopment()`.
 
 ---
@@ -603,7 +631,7 @@ interface StartSessionResponse {
    - `<Name>Endpoint.cs` (implements `IEndpoint`, auto-registered)
    - `<Name>Request.cs` and `<Name>Response.cs` (DTO contracts)
 3. Add route constant to `Common/Constants/Routes/ApiRoutes.<Domain>.cs` (partial class).
-4. If the feature involves multi-step transactional persistence across slices, create a dedicated `Orchestrator` class and register it as `Scoped` in `Program.cs`.
+4. If the feature involves multi-step transactional persistence or AI orchestration, create a dedicated `Orchestrator` class and register it as `Scoped` in `Program.cs`.
 
 ### Persistence & Migrations Rules
 - When modifying `AppDbContext` entities, run:
@@ -630,8 +658,7 @@ interface StartSessionResponse {
 | User Profile Management | 🟢 Implemented | Details, edit info with username check, avatar upload |
 | Onboarding Tour Flags | 🟢 Implemented | "dashboard" and "planWizard" tours via PATCH `/api/profile/onboarding` |
 | Set Current Active Plan | 🟢 Implemented | PUT `/api/profile/current-plan` with ownership verification |
-| Quran Metadata Serving | 🟢 Implemented | GET `/api/quran/metadata` (anonymous) |
-| Quran Surahs & Ayahs API | 🟢 Implemented | GET `/api/quran/surahs`, Ayahs with words, Juz-to-Surahs |
+| Quran Metadata & Ayahs API | 🟢 Implemented | GET `/api/quran/metadata`, `/api/quran/surahs`, Ayahs with words, Juz-to-Surahs |
 | Quran Mutashabihat Queries | 🟢 Implemented | Ayah-level and Page-level repeated phrase lookup |
 | Create Custom Plan | 🟢 Implemented | POST `/api/plans` (orchestrated, transactional) |
 | List User Plans | 🟢 Implemented | GET `/api/plans` (lightweight summary cards) |
@@ -641,12 +668,13 @@ interface StartSessionResponse {
 | Paginated Review Tasks | 🟢 Implemented | GET `/api/plans/{id}/review-tasks` (PagedResponse) |
 | Distant Review Tasks (FarReview) | 🟢 Implemented | 7 tasks created per weekly cycle |
 | Close Review Tasks (NearReview) | 🟡 Partial | `CloseHandler` implemented; not yet invoked in main plan creation flow |
+| Free Recitation | 🟢 Implemented | POST `/api/recitation/session/start` & DELETE `/session/end/{sessionId}` |
+| Live Plan Recitation | 🟢 Implemented | POST `/api/live-recitation/session/start` & DELETE `/session/end/{sessionId}` (task-bound, persists results, marks task completed) |
 | Recitation Real-Time Streaming | 🟢 Implemented | SignalR hub `/hubs/recitation` connected to Python ASR service |
-| Recitation Word Evaluation | 🟢 Implemented | `WordComparisonEngine` + `ArabicNormalizer` live event streaming |
+| AI Service Integration | 🟢 Implemented | `IAiService` calling `http://apiaccess.iti.net.eg/api/v1/student/chat` (`deepseek.v3.2`) |
+| AI Coaching & Session Reflections | 🟢 Implemented | `GenerateWeeklyReflectionHandler` and `EndLiveSessionOrchestrator` |
 | Hangfire Weekly Task Job | 🟢 Implemented | Daily at midnight Egypt time, processes 100 plans per batch |
 | Refresh Token Cleanup Service | 🟢 Implemented | Runs every 24h as `IHostedService` |
-| Production CORS Configuration | 🟡 Needs Work | Hardcoded to `http://localhost:4200` |
-| Connection String Secrets | 🟡 Needs Work | Plaintext credentials in `appsettings.json` |
 
 ---
 
@@ -660,35 +688,25 @@ src/Hafizun/Hafizun/
 ├── Persistence/AppDbContext.cs                 → Primary EF Core DbContext (SQL Server)
 ├── Persistence/QuranDbContext.cs               → Read-only Quran SQLite DbContext
 ├── Persistence/MutashabihatDbContext.cs        → Mutashabihat SQLite DbContext
+├── Features/LiveRecitation/                    → Task-bound Live Recitation endpoints & orchestrator
+├── Features/Recitation/Hubs/RecitationHub.cs   → SignalR real-time recitation streaming hub
+├── Features/Common/SessionReflection/          → AI-generated reflections and coaching prompt builder
 ├── Features/PlanManagement/Plan/               → Plan CRUD feature slices
 ├── Features/Profile/                           → Profile, avatar upload, onboarding, active plan slices
-├── Features/Quran/Mutashabihat/                → Mutashabihat query service and endpoints
-└── Features/Recitation/Hubs/RecitationHub.cs   → SignalR real-time recitation streaming hub
-```
-
-### Critical Feature Slices to Inspect First
-```
-Features/PlanManagement/Plan/CreatePlan/          → Custom plan creation orchestrator & handler
-Features/PlanManagement/Plan/EditPlan/            → Plan edit orchestrator & handler
-Features/PlanManagement/Plan/DeletePlan/          → Soft-delete orchestrator & handler
-Features/PlanManagement/Plan/GetPlanDetails/       → Plan details query orchestrator
-Features/PlanManagement/PlanReviewTask/GetByPlanId/→ Paginated review tasks endpoint
-Features/Profile/                                 → View, Edit, Avatar upload, Onboarding, CurrentPlan
-Features/Quran/Mutashabihat/Shared/               → MutashabihatQueryService & DTOs
-Features/Recitation/Services/                     → RecitationStreamingService & WordComparisonEngine
-Features/Authentication/Login/                    → Authentication & JWT issuance reference
+└── Features/Quran/Mutashabihat/Shared/         → Mutashabihat query service and endpoints
 ```
 
 ### Important DbContexts Reference
 | Context | DB Provider | Primary Purpose |
 |---|---|---|
-| `AppDbContext` | SQL Server | Users, RefreshTokens, Plans, MemorizationSessions, ReviewTasks |
-| `QuranDbContext` | SQLite (`quran-metadata.sqlite`) | Read-only Quran metadata (Surahs, Juzs, Verses, Words) |
+| `AppDbContext` | SQL Server | Users, RefreshTokens, Plans, MemorizationSessions, ReviewTasks, RecitationResults, RecitationWordResults, Reports |
+| `QuranDbContext` | SQLite (`quran-metadata.sqlite`) | Read-only Quran metadata (Surahs, Juzs, Verses, Words, PageMetadata) |
 | `MutashabihatDbContext` | SQLite (`mutashabihat.sqlite`) | Mutashabihat phrases, occurrences, and page links |
 
 ### Common Pitfalls to Avoid
-1. **Never run EF migrations against `QuranDbContext`:** It maps to a pre-built static SQLite file.
-2. **Always include ValueComparers for JSON-backed list properties:** Modifying `List<int>` or `List<Day>` requires EF to detect changes via `SetValueComparer`.
-3. **Register non-MediatR orchestrators in DI:** MediatR handlers are auto-discovered, but Orchestrators require explicit `builder.Services.AddScoped<TOrchestrator>()` in `Program.cs`.
-4. **SignalR JWT Authentication:** Browser WebSockets cannot send standard HTTP auth headers; authentication relies on `?access_token=` query parameter handling configured in `Program.cs`.
-5. **Namespace Ambiguity in Plan Slices:** In `Features/PlanManagement/Plan/` subfolders, instantiate domain entities using the fully qualified name `new Hafizun.Domain.Entities.Plan` to avoid collision with the `Plan` namespace.
+1. **Live Recitation vs Free Recitation:** Use `/api/live-recitation/session/*` for plan tasks (saves results & marks task complete). Use `/api/recitation/session/*` only for ad-hoc free recitation.
+2. **Never run EF migrations against `QuranDbContext`:** It maps to a pre-built static SQLite file.
+3. **Only mistakes are saved in `RecitationWordResult`:** Correct words are not persisted to minimize database bloat.
+4. **AI Service Fallback:** Always handle AI service unavailability gracefully without interrupting the session termination flow.
+5. **Always include ValueComparers for JSON-backed list properties in EF Core:** Modifying `List<int>` or `List<Day>` requires EF to detect changes via `SetValueComparer`.
+6. **Register non-MediatR orchestrators in DI:** Orchestrators require explicit `builder.Services.AddScoped<TOrchestrator>()` in `Program.cs`.
