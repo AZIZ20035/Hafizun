@@ -180,7 +180,8 @@ src/Hafizun/Hafizun/
 │   │       ├── Distant/Create/                ← CreateReviewTaskCommand / Handler, WeeklyTasksJob, GenerateWeeklyTasksOrchestrator
 │   │       ├── Distant/Delete/                ← DeleteReviewTasksCommand / Handler (soft delete)
 │   │       ├── Distant/Edit/                  ← EditReviewTasksCommand / Handler (soft-delete old, add new)
-│   │       └── GetByPlanId/                   ← GET /api/plans/{id}/review-tasks (GetPlanReviewTasksEndpoint, paginated)
+│   │       ├── GetByPlanId/                   ← GET /api/plans/{id}/review-tasks (GetPlanReviewTasksEndpoint, paginated)
+│   │       └── GetMistakesByTaskId/           ← GET /api/plans/review-tasks/{taskId}/mistakes (errors grouped by page)
 │   └── CheckHealth/                           ← GET /api/check-health
 ├── Persistence/
 │   ├── AppDbContext.cs                        ← IdentityDbContext<AppUser> (Users, RefreshTokens, Plans, Sessions, ReviewTasks, RecitationResults, RecitationWordResults, Reports)
@@ -440,6 +441,7 @@ All plan entities (`Plan`, `PlanMemorizationSession`, `PlanReviewTask`) implemen
 | `/api/plans/{id}` | PUT | JWT | Edits plan metadata and regenerates active sessions & review tasks |
 | `/api/plans/{id}` | DELETE | JWT | Cascade soft-deletes plan, sessions, and review tasks |
 | `/api/plans/{id}/review-tasks` | GET | JWT | Paginated list of review tasks (`pageNumber`, `pageSize`) |
+| `/api/plans/review-tasks/{taskId}/mistakes` | GET | JWT | Per-page grouped mistake details for completed review tasks |
 
 ### 5. Profile Endpoints
 
@@ -592,6 +594,63 @@ interface CreatePlanRequest {
 }
 ```
 
+#### GET `/api/plans/review-tasks/{taskId}/mistakes` (Response Data)
+
+> **Data source:** `RecitationWordResult` (word coordinates + status) joined through `RecitationResult`
+> (user isolation + source classification). All historical sessions for the authenticated user are
+> searched — NOT only the result linked to the current `ReviewTaskId`.
+
+```typescript
+interface GetReviewTaskMistakesResponse {
+  // Total historical mistake occurrences across all pages.
+  // A single word recited incorrectly in 3 sessions counts as 3.
+  totalMistakes: number;
+  pages: {
+    pageNumber: number;
+    hasErrors: boolean;
+    // "لا توجد أخطاء في هذه الصفحة" when hasErrors is false
+    emptyMessage: string;
+    ayahs: {
+      surahNumber: number;
+      surahNameArabic: string;
+      ayahNumber: number;
+      // Distinct word positions with at least one historical mistake
+      words: {
+        globalIndex: number;
+        wordNumber: number;
+        expectedWord: string;
+        // All historical occurrences for this word; ordered oldest → newest
+        occurrences: {
+          recitationResultId: string;
+          // "Memorization" | "Review" | "Unknown"
+          sourceType: string;
+          // "حفظ" | "مراجعة" | "غير محدد"
+          sourceTypeArabic: string;
+          sourceSessionId: string | null;     // PlanMemorizationSessionId if Memorization
+          sourceReviewTaskId: string | null;  // PlanReviewTaskId if Review (may differ from requested taskId)
+          occurredAt: string;                 // ISO-8601 UTC
+          spokenWord: string | null;
+          status: number;                     // WordStatus: 2=Wrong, 3=Missing, 4=Extra
+        }[];
+      }[];
+    }[];
+  }[];
+}
+```
+
+**Source classification rule (server-enforced):**
+- `PlanMemorizationSessionId` set + `PlanReviewTaskId` null → `SourceType = "Memorization"`
+- `PlanReviewTaskId` set + `PlanMemorizationSessionId` null → `SourceType = "Review"`
+- Both null or both set → `SourceType = "Unknown"` (data integrity anomaly, row included with classification)
+
+**Empty-page guarantee:** Every page in `task.Pages` appears in the response even if it has
+no historical mistakes (`hasErrors=false`, `ayahs=[]`).
+
+**Repeated-mistake behavior:** Same word appearing wrong in N sessions produces N occurrences.
+No `Distinct()` collapses historical records.
+
+
+
 ---
 
 ## 12. Current Mismatches / Risks / Technical Debt
@@ -599,6 +658,7 @@ interface CreatePlanRequest {
 ### ✅ RESOLVED ITEMS
 - **Live Recitation Integration:** Task-bound session initialization (`StartLiveSessionEndpoint`), page metadata resolution, database persistence (`RecitationResult` & `RecitationWordResult`), and plan task completion are fully implemented.
 - **AI Coaching Integration:** `IAiService` and `EndLiveSessionOrchestrator` generate real-time coaching comments for completed live recitation sessions.
+- **Review Task Mistakes — corrected cross-session query:** `GetReviewTaskMistakesHandler` was rewritten to query **all** `RecitationWordResults` for the authenticated user whose `PageNumber` is in the task's pages. It no longer restricts to the latest `RecitationResult` linked to the requested `ReviewTaskId`. Source classification (`Memorization`/`Review`) and repeated-occurrence preservation are now correct.
 - **Word Result Optimization:** Only incorrect words (`WordStatus.Wrong`, `Missing`, `Extra`) are saved to `RecitationWordResults` to optimize SQL database storage.
 - **GetAllPlans, EditPlan, DeletePlan, and Paginated Review Tasks:** Fully implemented and orchestrated.
 - **Onboarding and Active Plan Flags:** Fully implemented on `AppUser` and exposed via `/api/profile/details`, `/api/profile/onboarding`, and `/api/profile/current-plan`.
@@ -666,6 +726,7 @@ interface CreatePlanRequest {
 | Edit Custom Plan | 🟢 Implemented | PUT `/api/plans/{id}` (orchestrated metadata & session/task regeneration) |
 | Soft Delete Plan | 🟢 Implemented | DELETE `/api/plans/{id}` (transactional cascade soft delete) |
 | Paginated Review Tasks | 🟢 Implemented | GET `/api/plans/{id}/review-tasks` (PagedResponse) |
+| Review Task Mistakes by Page | 🟢 Implemented | GET `/api/plans/review-tasks/{taskId}/mistakes` (grouped by page/ayah with empty-state) |
 | Distant Review Tasks (FarReview) | 🟢 Implemented | 7 tasks created per weekly cycle |
 | Close Review Tasks (NearReview) | 🟡 Partial | `CloseHandler` implemented; not yet invoked in main plan creation flow |
 | Free Recitation | 🟢 Implemented | POST `/api/recitation/session/start` & DELETE `/session/end/{sessionId}` |
