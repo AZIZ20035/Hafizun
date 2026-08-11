@@ -211,6 +211,7 @@ namespace Hafizun
 			builder.Services.AddScoped<Hafizun.Features.PlanManagement.Plan.EditPlan.EditPlanOrchestrator>();
             builder.Services.AddScoped<Hafizun.Features.PlanManagement.Plan.DeletePlan.DeletePlanOrchestrator>();
             builder.Services.AddScoped<GenerateWeeklyTasksOrchestrator>();
+			builder.Services.AddScoped<Hafizun.Features.LiveRecitation.EndLiveSession.EndLiveSessionOrchestrator>();
 
 
 			// DI Container Configuration

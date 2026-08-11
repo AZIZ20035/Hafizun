@@ -13,7 +13,7 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 			app.MapDelete(ApiRoutes.LiveRecitation.EndSession, async (
 				string sessionId,
 				[Microsoft.AspNetCore.Mvc.FromQuery] bool aborted,
-				IMediator mediator,
+				EndLiveSessionOrchestrator orchestrator,
 				FluentValidation.IValidator<EndLiveSessionCommand> validator) =>
 			{
 				var command = new EndLiveSessionCommand { SessionId = sessionId, IsAborted = aborted };
@@ -31,7 +31,7 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 							ErrorCode.BadRequest));
 				}
 
-				RequestResult<EndLiveSessionResponse> res = await mediator.Send(command);
+				RequestResult<EndLiveSessionResponse> res = await orchestrator.OrchestrateAsync(command);
 				if (!res.IsSuccess)
 				{
 					if (res.ErrorCode == ErrorCode.Unauthorized)
