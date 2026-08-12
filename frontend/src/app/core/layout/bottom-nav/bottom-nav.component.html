@@ -7,7 +7,7 @@
     <span>اليوم</span>
   </a>
 
-  <a routerLink="/app/plans" routerLinkActive="active" data-tour="plans">
+  <a routerLink="/app/plans" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" data-tour="plans">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
       <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
       <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
@@ -16,13 +16,13 @@
     <span>الخطط</span>
   </a>
 
-  <a routerLink="/app/manage-plans" routerLinkActive="active" data-tour="manage">
+  <a [routerLink]="activePlanLink()" routerLinkActive="active" data-tour="manage">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
       <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
       <rect x="9" y="3" width="6" height="4" rx="1"/>
       <path d="M9 12h6M9 16h4"/>
     </svg>
-    <span>إدارة</span>
+    <span>الخطة الحالية</span>
   </a>
 
   <a routerLink="/app/profile" routerLinkActive="active" data-tour="profile">
