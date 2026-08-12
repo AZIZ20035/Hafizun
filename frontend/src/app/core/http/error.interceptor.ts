@@ -1,7 +1,7 @@
-import { HttpInterceptorFn, HttpErrorResponse, HttpRequest, HttpHandlerFn } from '@angular/common/http';
+import { HttpInterceptorFn, HttpErrorResponse, HttpRequest, HttpHandlerFn, HttpEvent } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, throwError, switchMap, filter, take, Observable } from 'rxjs';
+import { catchError, throwError, switchMap, filter, take, Observable, finalize } from 'rxjs';
 import { BehaviorSubject } from 'rxjs';
 import { ErrorCode } from '@shared/models/api-response.model';
 import { AuthService } from '@core/services/auth.service';
@@ -15,12 +15,15 @@ import { TokenService } from '@core/services/token.service';
 let isRefreshing = false;
 const refreshTokenSubject = new BehaviorSubject<string | null>(null);
 
+/** Marks a request that already went through one silent refresh retry. */
+const AUTH_RETRY_HEADER = 'X-Auth-Retry';
+
 /**
  * Global HTTP error handler with automatic token refresh.
  *
  * 401 Unauthorized (non-auth URLs):
- *   1. If not already refreshing → call /auth/refresh, then retry original request.
- *   2. If already refreshing → queue until the active refresh completes, then retry.
+ *   1. If not already refreshing → call /auth/refresh, then retry original request once.
+ *   2. If already refreshing → queue until the active refresh completes, then retry once.
  *   3. If refresh fails → AuthService.refreshToken() handles toast + redirect.
  *
  * Other status codes are handled as before:
@@ -92,24 +95,47 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
 /**
  * Handle 401 with a single-flight refresh lock.
  * Only the first 401 triggers a refresh call; concurrent 401s queue
- * and replay once the refresh resolves.
+ * and replay once the refresh resolves. Each request is retried at most once.
  */
 function handle401(
-  req: HttpRequest<any>,
+  req: HttpRequest<unknown>,
   next: HttpHandlerFn,
   authService: AuthService,
   tokenService: TokenService
-): Observable<any> {
+): Observable<HttpEvent<unknown>> {
+  // Never refresh-loop: already retried, or refresh endpoint itself failed
+  if (req.headers.has(AUTH_RETRY_HEADER) || req.url.toLowerCase().includes('/refresh')) {
+    return throwError(() => new HttpErrorResponse({
+      status: 401,
+      statusText: 'Unauthorized',
+      url: req.url,
+    }));
+  }
+
   if (!isRefreshing) {
     isRefreshing = true;
     refreshTokenSubject.next(null); // Block queued requests
 
     return authService.refreshToken().pipe(
       switchMap((res) => {
-        isRefreshing = false;
-        const newToken = res?.data?.accessToken || tokenService.getAccessToken();
-        refreshTokenSubject.next(newToken); // Release queued requests
-        return next(addToken(req, newToken!));
+        const success = res?.success ?? res?.isSuccess;
+        const newToken =
+          (success && res?.data?.accessToken) ||
+          tokenService.getAccessToken() ||
+          null;
+
+        if (!newToken) {
+          isRefreshing = false;
+          refreshTokenSubject.next(null);
+          return throwError(() => new Error('Token refresh returned no access token'));
+        }
+
+        refreshTokenSubject.next(newToken);
+        return next(addToken(req, newToken)).pipe(
+          finalize(() => {
+            isRefreshing = false;
+          }),
+        );
       }),
       catchError((err) => {
         isRefreshing = false;
@@ -120,19 +146,20 @@ function handle401(
     );
   }
 
-  // Already refreshing — wait for the active refresh to complete
+  // Already refreshing — wait for a real token, then retry once
   return refreshTokenSubject.pipe(
-    filter((token) => token !== null),
+    filter((token): token is string => typeof token === 'string' && token.length > 0),
     take(1),
-    switchMap((token) => next(addToken(req, token!)))
+    switchMap((token) => next(addToken(req, token))),
   );
 }
 
-/** Clone a request with the new Bearer token */
-function addToken(req: HttpRequest<any>, token: string): HttpRequest<any> {
+/** Clone a request with the new Bearer token and a one-shot retry marker */
+function addToken(req: HttpRequest<unknown>, token: string): HttpRequest<unknown> {
   return req.clone({
     setHeaders: {
       Authorization: `Bearer ${token}`,
+      [AUTH_RETRY_HEADER]: '1',
     },
   });
 }

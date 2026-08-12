@@ -1,0 +1,76 @@
+:host {
+  display: block;
+  width: 100%;
+  position: relative;
+  z-index: 1;
+}
+
+:host-context([data-theme="dark"]) {
+  color: #faf9f5;
+}
+
+:host-context([data-theme="light"]) {
+  color: #1a1a1a;
+}
+
+.summary-page-container {
+  font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+}
+
+.coach-section-wrapper {
+  background: var(--section-bg, rgba(255, 255, 255, 0.7));
+  border-color: var(--section-border, rgba(207, 168, 60, 0.2));
+}
+
+:host-context([data-theme="dark"]) .coach-section-wrapper {
+  background: rgba(13, 13, 13, 0.8);
+  border-color: rgba(207, 168, 60, 0.2);
+}
+
+:host-context([data-theme="light"]) .coach-section-wrapper {
+  background: rgba(250, 249, 245, 0.85);
+  border-color: rgba(207, 168, 60, 0.25);
+}
+
+.footer-actions-bar {
+  background: var(--footer-bg, rgba(13, 13, 13, 0.85));
+  border-color: rgba(207, 168, 60, 0.3);
+}
+
+:host-context([data-theme="light"]) .footer-actions-bar {
+  background: rgba(250, 249, 245, 0.92);
+  border-color: rgba(207, 168, 60, 0.35);
+}
+
+.btn-gold-primary {
+  background: linear-gradient(135deg, #cfa83c 0%, #aa7c11 100%);
+  color: #ffffff;
+  min-height: 48px;
+}
+.btn-gold-primary:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 6px 20px -4px rgba(207, 168, 60, 0.4);
+}
+
+.btn-secondary-surface {
+  background: rgba(207, 168, 60, 0.1);
+  color: #cfa83c;
+  border-color: rgba(207, 168, 60, 0.3);
+  min-height: 48px;
+}
+.btn-secondary-surface:hover {
+  background: rgba(207, 168, 60, 0.2);
+  border-color: rgba(207, 168, 60, 0.45);
+}
+
+.btn-ghost-gold {
+  color: #cfa83c;
+  min-height: 48px;
+}
+.btn-ghost-gold:hover {
+  background: rgba(207, 168, 60, 0.12);
+}
+
+.text-gold {
+  color: #cfa83c;
+}

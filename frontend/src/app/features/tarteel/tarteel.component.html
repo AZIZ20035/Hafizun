@@ -81,19 +81,7 @@
         </svg>
       </button>
 
-      <div class="menu-wrap">
-        <button type="button" class="icon-btn" (click)="toggleMenu()" title="خيارات" aria-label="خيارات الجلسة" [attr.aria-expanded]="showMenuDropdown">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/>
-          </svg>
-        </button>
-        <div *ngIf="showMenuDropdown" class="dropdown-menu" role="menu">
-          <button type="button" class="dropdown-item" role="menuitem" (click)="resume()">متابعة الجلسة</button>
-          <button type="button" class="dropdown-item" role="menuitem" (click)="pause()">إيقاف مؤقت</button>
-          <div class="dropdown-divider"></div>
-          <button type="button" class="dropdown-item danger" role="menuitem" (click)="endSession()" [disabled]="isEndingSession">إنهاء الجلسة</button>
-        </div>
-      </div>
+
     </div>
   </header>
 
@@ -108,7 +96,10 @@
       <div class="mushaf-section" *ngIf="ayahs.length">
         <div class="mushaf-scroll" #transcriptScroll>
           <div
-            class="mushaf-text font-qpc-hafs"
+            class="mushaf-text"
+            [class.font-qpc-hafs]="mushafUsesUthmani()"
+            [class.font-quran]="!mushafUsesUthmani()"
+            [attr.data-font-size]="mushafFontSize()"
             dir="rtl"
             lang="ar"
             *ngIf="transcriptBlocks.length"
@@ -123,13 +114,14 @@
                 [class.mushaf-word--wrong]="w.status === 'wrong'"
                 [class.mushaf-word--missing]="w.status === 'missing'"
                 [class.mushaf-word--current]="w.status === 'current'"
-                [class.mushaf-word--ghost]="(w.status === 'pending' || w.status === 'current') && activeConfig?.showText"
-                [class.mushaf-word--hidden]="(w.status === 'pending' || w.status === 'current') && !activeConfig?.showText"
+                [class.mushaf-word--ghost]="((w.status === 'pending' || w.status === 'current') && activeConfig?.showText) || (isHinted(w) && (w.status === 'pending' || w.status === 'current'))"
+                [class.mushaf-word--hidden]="(w.status === 'pending' || w.status === 'current') && !activeConfig?.showText && !isHinted(w)"
                 [class.mushaf-word--has-notes]="(w.notes?.length ?? 0) > 0"
                 [class.mushaf-word--note-open]="isNoteOpen(w.token.surahId, w.token.ayahNumber, w.token.wordIndex)"
-                (click)="(w.status === 'correct' || w.status === 'wrong' || w.status === 'missing') ? onWordClick(w) : null"
-                [attr.aria-label]="(w.status === 'correct' || w.status === 'wrong' || w.status === 'missing') ? wordAriaLabel(w.token.surahId, w.token.ayahNumber, w.token.wordIndex, w.token.text) : w.token.text"
+                (click)="(w.status === 'correct' || w.status === 'wrong' || w.status === 'missing' || w.status === 'provisional') ? onWordClick(w) : null"
+                [attr.aria-label]="(w.status === 'correct' || w.status === 'wrong' || w.status === 'missing' || w.status === 'provisional') ? wordAriaLabel(w.token.surahId, w.token.ayahNumber, w.token.wordIndex, w.token.text) : w.token.text"
               >{{ w.token.text }}</span>&#32;
+              <span class="mushaf-verse-end" dir="rtl" lang="ar">{{ toAr(block.ayah.ayahNumber) }}</span>&#32;
             </ng-container>
           </div>
           <p class="mushaf-empty" *ngIf="!transcriptBlocks.length">
@@ -157,7 +149,7 @@
           <dl class="mushaf-note-grid">
             <div>
               <dt>المتوقع</dt>
-              <dd class="font-qpc-hafs">{{ nw.token.text }}</dd>
+              <dd [class.font-qpc-hafs]="mushafUsesUthmani()" [class.font-quran]="!mushafUsesUthmani()">{{ nw.token.text }}</dd>
             </div>
             <div>
               <dt>المنطوق</dt>
@@ -196,13 +188,25 @@
         <div class="rec-bar-glow" aria-hidden="true"></div>
 
         <div class="rec-bar-surface">
-          <button type="button" class="rec-action" (click)="restartSession()" title="إعادة التلاوة" aria-label="إعادة التلاوة">
+          <!-- Restart button (free recitation only) -->
+          <button *ngIf="!activeConfig?.isLiveTask" type="button" class="rec-action" (click)="restartSession()" title="إعادة التلاوة" aria-label="إعادة التلاوة">
             <span class="rec-action-icon" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
               </svg>
             </span>
             <span class="rec-action-label">إعادة</span>
+          </button>
+
+          <!-- Hint button (live sessions only) -->
+          <button *ngIf="activeConfig?.isLiveTask" type="button" class="rec-action" [class.rec-action--active]="hintActive" (click)="showHint()" title="تلميح — إظهار الكلمة التالية" aria-label="تلميح">
+            <span class="rec-action-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            </span>
+            <span class="rec-action-label">تلميح</span>
           </button>
 
           <div class="rec-core">
@@ -248,10 +252,10 @@
           </div>
 
           <button
-            *ngIf="showDevAsrMonitor"
+            *ngIf="showDevAsrMonitor && !activeConfig?.isLiveTask"
             type="button"
             class="rec-action"
-            (click)="advanceWord('correct')"
+            (click)="advanceWord('provisional')"
             title="الكلمة التالية (تطوير فقط)"
             aria-label="الكلمة التالية"
           >
@@ -362,18 +366,39 @@
   </div>
 </ng-template>
 
-<!-- Close confirmation -->
+<!-- Exit confirmation modal -->
 <div *ngIf="showCloseConfirmModal" class="modal-overlay" (click)="!isEndingSession && cancelClose()">
   <div class="modal-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="close-title">
-    <h2 id="close-title">إنهاء الجلسة؟</h2>
-    <p class="muted">هل تريد الخروج من جلسة الترتيل الآن؟ يمكنك البدء من جديد لاحقاً من إعداد الجلسة.</p>
-    <div class="modal-actions">
-      <button type="button" class="btn-gold" (click)="cancelClose()" [disabled]="isEndingSession">البقاء في الجلسة</button>
-      <button type="button" class="btn-danger" (click)="confirmClose()" [disabled]="isEndingSession">
-        <span *ngIf="isEndingSession" class="btn-spinner" aria-hidden="true"></span>
-        <span>{{ isEndingSession ? 'جاري الإنهاء...' : 'إنهاء الجلسة والخروج' }}</span>
-      </button>
-    </div>
+
+    <!-- Live Task: save vs discard -->
+    <ng-container *ngIf="activeConfig?.isLiveTask">
+      <h2 id="close-title">الخروج من الجلسة</h2>
+      <p class="muted" style="margin-bottom: 1.5rem;">هل تود إنهاء الجلسة وحفظ تقييمك، أم إلغاء التلاوة دون حفظ؟</p>
+      <div class="modal-actions" style="flex-direction: column; gap: 0.75rem;">
+        <button type="button" class="btn-gold" style="width: 100%; justify-content: center;" (click)="endSession()" [disabled]="isEndingSession">
+          <span *ngIf="isEndingSession" class="btn-spinner" aria-hidden="true"></span>
+          <span>{{ isEndingSession ? 'جاري الإنهاء...' : 'إنهاء الجلسة وحفظ التقييم' }}</span>
+        </button>
+        <button type="button" class="btn-danger" style="width: 100%; justify-content: center;" (click)="confirmClose()" [disabled]="isEndingSession">
+          <span>إلغاء الجلسة دون حفظ</span>
+        </button>
+        <button type="button" class="btn-ghost" style="width: 100%; justify-content: center;" (click)="cancelClose()" [disabled]="isEndingSession">البقاء في الجلسة</button>
+      </div>
+    </ng-container>
+
+    <!-- Free Recitation: end session or keep going -->
+    <ng-container *ngIf="!activeConfig?.isLiveTask">
+      <h2 id="close-title">إنهاء جلسة التلاوة؟</h2>
+      <p class="muted" style="margin-bottom: 1.5rem;">يمكنك إنهاء الجلسة وعرض ملخص التلاوة، أو الاستمرار في التلاوة.</p>
+      <div class="modal-actions" style="flex-direction: column; gap: 0.75rem;">
+        <button type="button" class="btn-gold" style="width: 100%; justify-content: center;" (click)="endSession()" [disabled]="isEndingSession">
+          <span *ngIf="isEndingSession" class="btn-spinner" aria-hidden="true"></span>
+          <span>{{ isEndingSession ? 'جاري الإنهاء...' : 'إنهاء وعرض الملخص' }}</span>
+        </button>
+        <button type="button" class="btn-ghost" style="width: 100%; justify-content: center;" (click)="cancelClose()" [disabled]="isEndingSession">الاستمرار في التلاوة</button>
+      </div>
+    </ng-container>
+
   </div>
 </div>
 
@@ -452,21 +477,7 @@
   </div>
 </div>
 
-<!-- Pause modal -->
-<div *ngIf="showPauseModal && !isCompleted && !isEndingSession" class="modal-overlay" (click)="resume()">
-  <div class="modal-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="pause-title">
-    <h2 id="pause-title">الجلسة متوقفة مؤقتاً</h2>
-    <p class="muted">يمكنك المتابعة الآن، أو إنهاء الجلسة والعودة للإعداد.</p>
-    <div class="modal-actions">
-      <button type="button" class="btn-gold" (click)="resume()">متابعة الجلسة</button>
-      <button type="button" class="btn-ghost" (click)="showPauseModal = false">إغلاق</button>
-      <button type="button" class="btn-danger" (click)="endSession()" [disabled]="isEndingSession">
-        <span *ngIf="isEndingSession" class="btn-spinner" aria-hidden="true"></span>
-        <span>{{ isEndingSession ? 'جاري الإنهاء...' : 'إنهاء الجلسة' }}</span>
-      </button>
-    </div>
-  </div>
-</div>
+
 
 <!-- Ending session progress overlay -->
 <div *ngIf="isEndingSession" class="modal-overlay ending-overlay" role="status" aria-live="polite" aria-busy="true">
@@ -492,8 +503,7 @@
       لقد أتممت الجزء المخصص من سورة {{ activeSurah?.nameArabic }}. خذ نفساً عميقاً واستعد للسورة التالية.
     </p>
     <div class="modal-actions">
-      <button type="button" class="btn-gold" (click)="nextSurah()">متابعة التلاوة</button>
-      <button type="button" class="btn-ghost" (click)="endSession()">إنهاء وحفظ</button>
+      <button type="button" class="btn-gold w-full" (click)="nextSurah()">متابعة التلاوة</button>
     </div>
   </div>
 </div>
@@ -529,10 +539,15 @@
       </div>
     </div>
     <div class="modal-actions">
-      <button type="button" class="btn-gold" (click)="restartSession()">إعادة التلاوة</button>
-      <button type="button" class="btn-ghost" (click)="confirmClose()">
-        {{ activeConfig?.isLiveTask ? 'العودة للمهام' : 'اختيار سورة أخرى' }}
-      </button>
+      <!-- Live Task: navigate back to tasks -->
+      <ng-container *ngIf="activeConfig?.isLiveTask">
+        <button type="button" class="btn-gold w-full" (click)="confirmClose()">العودة للمهام</button>
+      </ng-container>
+      <!-- Free Recitation: restart or choose another surah -->
+      <ng-container *ngIf="!activeConfig?.isLiveTask">
+        <button type="button" class="btn-gold" (click)="restartSession()">إعادة التلاوة</button>
+        <button type="button" class="btn-ghost" (click)="confirmClose()">اختيار سورة أخرى</button>
+      </ng-container>
     </div>
   </div>
 </div>

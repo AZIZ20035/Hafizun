@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, tap, catchError, throwError, of, firstValueFrom } from 'rxjs';
+import { Observable, tap, catchError, throwError, of, firstValueFrom, switchMap } from 'rxjs';
 import { shareReplay, finalize } from 'rxjs/operators';
 import { ApiService } from '@core/http/api.service';
 import { TokenService } from '@core/services/token.service';
@@ -132,24 +132,28 @@ export class AuthService {
       'refresh',
       { refreshToken }
     ).pipe(
-      tap((res) => {
+      switchMap((res) => {
         const success = res?.success ?? res?.isSuccess;
         if (success && res.data?.accessToken && res.data?.refreshToken) {
           this.tokenService.setTokens(res.data.accessToken, res.data.refreshToken, rememberMe);
           this.isLoggedIn.set(true);
           this.currentUser.set(this.tokenService.getUserFromToken());
-        } else {
-          this.handleSessionExpired();
+          return of(res);
         }
+        this.handleSessionExpired();
+        return throwError(() => new Error('Token refresh soft-failed'));
       }),
       catchError((err) => {
-        this.handleSessionExpired();
+        // Avoid double toast/clear if switchMap already expired the session
+        if (this.tokenService.getRefreshToken()) {
+          this.handleSessionExpired();
+        }
         return throwError(() => err);
       }),
       finalize(() => {
         this.activeRefresh$ = null;
       }),
-      shareReplay(1)
+      shareReplay({ bufferSize: 1, refCount: false }),
     );
 
     return this.activeRefresh$;

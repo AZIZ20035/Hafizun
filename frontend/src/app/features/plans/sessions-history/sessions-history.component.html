@@ -1,0 +1,76 @@
+<div class="history-wrapper">
+  <!-- Breadcrumbs -->
+  <div class="history-header-row">
+    <div class="breadcrumbs">
+      <a routerLink="/app/plans" class="breadcrumb-link">خططي ومساراتي</a>
+      <span class="breadcrumb-separator">/</span>
+      <a [routerLink]="['/app/plans', planId()]" class="breadcrumb-link">تفاصيل الخطة</a>
+      <span class="breadcrumb-separator">/</span>
+      <span class="breadcrumb-current">سجل الجلسات</span>
+    </div>
+  </div>
+
+  <!-- Main Themed Container -->
+  <div class="history-container shadow-goldGlow">
+    <div class="history-glow"></div>
+    
+    <div class="history-content">
+      <div class="history-icon-box">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 8v4l3 3"></path>
+          <path d="M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5"></path>
+        </svg>
+      </div>
+
+      <h1 class="history-title">سجل جلسات الحفظ والمراجعة</h1>
+      <p class="history-subtitle font-arabic">
+        تعرض هذه الشاشة تفاصيل جميع جلسات التلاوة والمراجعة السابقة، بما في ذلك التواريخ، الدقة المحققة، الأخطاء المصححة، ومدة كل جلسة.
+      </p>
+
+      <!-- Preview of history data list -->
+      <div class="preview-card">
+        <h3 class="preview-title">آخر الجلسات المنجزة</h3>
+        <div class="preview-items">
+          <div class="preview-item">
+            <div class="item-header">
+              <span class="item-session-num">جلسة الأحد (٩ أغسطس ٢٠٢٦)</span>
+              <span class="item-badge text-emerald-600 bg-emerald-500/10">مكتملة</span>
+            </div>
+            <div class="item-stats">
+              <span>الدقة: %٩٤.٥</span>
+              <span class="stat-separator">•</span>
+              <span>النوع: تلاوة وحفظ</span>
+              <span class="stat-separator">•</span>
+              <span>المدة: ٢٥ دقيقة</span>
+            </div>
+          </div>
+          
+          <div class="preview-item">
+            <div class="item-header">
+              <span class="item-session-num">جلسة السبت (٨ أغسطس ٢٠٢٦)</span>
+              <span class="item-badge text-emerald-600 bg-emerald-500/10">مكتملة</span>
+            </div>
+            <div class="item-stats">
+              <span>الدقة: %٩٢.٠</span>
+              <span class="stat-separator">•</span>
+              <span>النوع: مراجعة وتثبيت</span>
+              <span class="stat-separator">•</span>
+              <span>المدة: ٣٠ دقيقة</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="development-notice">
+        <span class="notice-sparkle">✦</span>
+        <span>هذه الشاشة تحت التطوير وسيتم ربطها بنظام قاعدة البيانات قريباً.</span>
+      </div>
+
+      <div class="actions-row">
+        <a [routerLink]="['/app/plans', planId(), 'reflection-report']" class="back-btn">
+          <span>العودة لتقرير الانعكاس</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>

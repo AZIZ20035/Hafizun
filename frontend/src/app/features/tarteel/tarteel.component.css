@@ -633,6 +633,27 @@
   word-spacing: normal !important;
   font-synthesis: none;
   color: #1a1a1a;
+  transition: font-size 0.25s ease, line-height 0.25s ease;
+}
+
+.mushaf-text[data-font-size='sm'] {
+  font-size: clamp(1.1rem, 2.8vw, 1.5rem);
+  line-height: 2.35;
+}
+
+.mushaf-text[data-font-size='md'] {
+  font-size: clamp(1.35rem, 3.6vw, 2rem);
+  line-height: 2.6;
+}
+
+.mushaf-text[data-font-size='lg'] {
+  font-size: clamp(1.6rem, 4.2vw, 2.35rem);
+  line-height: 2.75;
+}
+
+.mushaf-text[data-font-size='xl'] {
+  font-size: clamp(1.9rem, 5vw, 2.75rem);
+  line-height: 2.9;
 }
 
 :host-context([data-theme='dark']) .mushaf-text {
@@ -651,13 +672,14 @@
 }
 
 .mushaf-word--ghost {
-  opacity: 0.12;
-  color: inherit !important;
+  opacity: 0.6;
+  color: #757575 !important;
   cursor: default;
 }
 
 :host-context([data-theme='dark']) .mushaf-word--ghost {
-  opacity: 0.15;
+  opacity: 0.65;
+  color: #aaaaaa !important;
 }
 
 .mushaf-word--hidden {
@@ -686,14 +708,16 @@
 }
 
 .mushaf-word--provisional {
-  color: #81C784 !important;
-  border-bottom: 2px dashed rgba(129, 199, 132, 0.6);
+  color: #0d0d0d !important;
+  font-weight: 700;
+  border-bottom: 2px dashed rgba(207, 168, 60, 0.6);
   transition: all 0.2s ease;
 }
 
 :host-context([data-theme='dark']) .mushaf-word--provisional {
-  color: #A5D6A7 !important;
-  border-bottom: 2px dashed rgba(165, 214, 167, 0.6);
+  color: #ffffff !important;
+  font-weight: 700;
+  border-bottom: 2px dashed rgba(255, 215, 0, 0.6);
 }
 
 .mushaf-word--wrong {
@@ -978,22 +1002,32 @@
   min-width: 0;
   font-size: clamp(1.1rem, 2.6vw, 1.45rem);
   line-height: 2;
-  color: #1a1a1a;
+  color: #0d0d0d;
+  font-weight: 700;
   word-break: break-word;
 }
 
 :host-context([data-theme='dark']) .realtime-text {
-  color: #faf9f5;
+  color: #ffffff;
 }
 
 .realtime-locked {
-  font-weight: 600;
-  color: inherit;
+  font-weight: 700;
+  color: #0d0d0d;
+}
+
+:host-context([data-theme='dark']) .realtime-locked {
+  color: #ffffff;
 }
 
 .realtime-tail {
-  font-weight: 400;
-  opacity: 0.65;
+  font-weight: 700;
+  color: #0d0d0d;
+  opacity: 1;
+}
+
+:host-context([data-theme='dark']) .realtime-tail {
+  color: #ffffff;
 }
 
 .realtime-locked + .realtime-tail::before {
@@ -1593,6 +1627,15 @@
 
 .rec-action:active {
   transform: scale(0.94);
+}
+
+.rec-action--active {
+  color: #cfa83c;
+}
+
+.rec-action--active .rec-action-icon {
+  background: rgba(207, 168, 60, 0.2);
+  border-color: #cfa83c;
 }
 
 .rec-action-icon {
@@ -2694,9 +2737,24 @@
     font-size: clamp(2rem, 3.2vw, 2.85rem);
   }
 
-  .mushaf-text {
+  .mushaf-text[data-font-size='sm'] {
+    font-size: clamp(1.2rem, 2.2vw, 1.65rem);
+    line-height: 2.5;
+  }
+
+  .mushaf-text[data-font-size='md'] {
     font-size: clamp(1.5rem, 2.8vw, 2.2rem);
     line-height: 2.8;
+  }
+
+  .mushaf-text[data-font-size='lg'] {
+    font-size: clamp(1.75rem, 3.2vw, 2.55rem);
+    line-height: 2.95;
+  }
+
+  .mushaf-text[data-font-size='xl'] {
+    font-size: clamp(2rem, 3.6vw, 3rem);
+    line-height: 3.1;
   }
 
   .mushaf-scroll {
@@ -2733,14 +2791,16 @@
 }
 
 .mushaf-word--provisional {
-  color: #81C784 !important;
-  border-bottom: 2px dashed rgba(129, 199, 132, 0.6);
+  color: #0d0d0d !important;
+  font-weight: 700;
+  border-bottom: 2px dashed rgba(207, 168, 60, 0.6);
   transition: all 0.2s ease;
 }
 
 :host-context([data-theme='dark']) .mushaf-word--provisional {
-  color: #A5D6A7 !important;
-  border-bottom: 2px dashed rgba(165, 214, 167, 0.6);
+  color: #ffffff !important;
+  font-weight: 700;
+  border-bottom: 2px dashed rgba(255, 215, 0, 0.6);
 }
 
 /* Intermission Modal Styles */

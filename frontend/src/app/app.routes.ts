@@ -65,6 +65,16 @@ export const routes: Routes = [
       {
         path: 'plans/:planId/review-tasks/:taskId',
         loadComponent: () => import('./features/plans/review-task-details/review-task-details.component').then(m => m.ReviewTaskDetailsComponent)
+        path: 'plans/:planId/reflection-report',
+        loadComponent: () => import('./features/plans/reflection-report/reflection-report.component').then(m => m.ReflectionReportComponent)
+      },
+      {
+        path: 'plans/:planId/focus-areas',
+        loadComponent: () => import('./features/plans/focus-areas/focus-areas.component').then(m => m.FocusAreasComponent)
+      },
+      {
+        path: 'plans/:planId/sessions-history',
+        loadComponent: () => import('./features/plans/sessions-history/sessions-history.component').then(m => m.SessionsHistoryComponent)
       },
       {
         path: 'manage-plans',
@@ -77,7 +87,7 @@ export const routes: Routes = [
       },
       {
         path: 'progress',
-        loadComponent: () => import('./features/progress/progress.component').then(m => m.ProgressComponent)
+        loadComponent: () => import('./features/plans/reflection-report/reflection-report.component').then(m => m.ReflectionReportComponent)
       },
       {
         path: 'profile',
@@ -91,6 +101,10 @@ export const routes: Routes = [
       {
         path: 'session-setup',
         loadComponent: () => import('./features/session-setup/session-setup.component').then(m => m.SessionSetupComponent)
+      },
+      {
+        path: 'session-summary',
+        loadComponent: () => import('./features/session-summary/session-summary.component').then(m => m.SessionSummaryComponent)
       },
       {
         path: 'faq',

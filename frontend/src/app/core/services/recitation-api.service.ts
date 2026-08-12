@@ -37,12 +37,44 @@ export interface StartLiveRecitationSessionRequest {
   taskType: string;
 }
 
-export interface LiveSessionEndSummary {
+export interface SurahRangeDto {
+  surahNumber: number;
+  surahName: string;
+  startAyah: number;
+  endAyah: number;
+}
+
+export interface AiCoachCommentDto {
+  id: string;
+  kind: 'praise' | 'improvement' | 'rule';
+  title: string;
+  text: string;
+}
+
+export interface WordAttentionItemDto {
+  wordIndex: number;
+  surahId: number;
+  ayahNumber: number;
+  expectedWord: string;
+  spokenWord: string | null;
+  reason: string;
+}
+
+export interface LiveSessionEndSummaryDto {
+  sessionId: string;
+  surahId: number;
+  surahName: string;
+  startAyah: number;
+  endAyah: number;
+  isMultiSurah: boolean;
+  surahRanges: SurahRangeDto[];
   accuracyPercentage: number;
+  durationSeconds: number;
   totalWords: number;
   correctWords: number;
   mistakeCount: number;
-  durationSeconds: number;
+  aiCoachComments: AiCoachCommentDto[];
+  wordsNeedingAttention: WordAttentionItemDto[];
 }
 
 @Injectable({
@@ -99,12 +131,12 @@ export class RecitationApiService {
     }
   }
 
-  async endLiveTaskSession(sessionId: string, aborted: boolean = false): Promise<LiveSessionEndSummary | null> {
+  async endLiveTaskSession(sessionId: string, aborted: boolean = false): Promise<LiveSessionEndSummaryDto | null> {
     if (!sessionId) return null;
 
     try {
       const res = await firstValueFrom(
-        this.api.delete<ApiResponse<LiveSessionEndSummary>>(`live-recitation/session/end/${sessionId}?aborted=${aborted}`),
+        this.api.delete<ApiResponse<LiveSessionEndSummaryDto>>(`live-recitation/session/end?sessionId=${sessionId}&aborted=${aborted}`),
       );
       
       const ok = res?.success ?? res?.isSuccess;

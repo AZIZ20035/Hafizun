@@ -149,6 +149,31 @@
     </div>
   </div>
 
+  <!-- Smart Weekly Reflection Report Alert Banner -->
+  <div class="reflection-banner-container">
+    <div class="reflection-banner shadow-goldGlow">
+      <div class="reflection-banner-glow"></div>
+      <div class="reflection-banner-content">
+        <div class="reflection-banner-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+          </svg>
+        </div>
+        <div class="reflection-banner-text">
+          <span class="reflection-banner-title">تقرير الانعكاس وتحليل الأداء جاهز!</span>
+          <span class="reflection-banner-desc">أداءك الحالي ممتاز! لقد حققت تحسناً ملحوظاً في الدقة من ٨٢٪ إلى ٨٧.٥٪ مقارنة بالتقرير السابق...</span>
+        </div>
+        <a [routerLink]="['/app/plans', planId, 'reflection-report']" class="reflection-banner-btn">
+          <span>عرض تحليل الأداء الكامل</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="banner-arrow">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </div>
+
   <!-- Stats Cards Row -->
   <div class="stats-grid">
 
@@ -186,8 +211,8 @@
       <span class="stat-sublabel theme-text-muted">متوقع: {{ expectedCompletionDateText }}</span>
     </div>
 
-    <!-- Card 3: Mastery Percentage (TEMP DATA) -->
-    <div class="stat-card">
+    <!-- Card 3: Mastery Percentage (TEMP DATA) - Clickable Link -->
+    <a [routerLink]="['/app/plans', planId, 'reflection-report']" class="stat-card clickable-stat-card">
       <div class="stat-icon-wrapper">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
           stroke-linecap="round" stroke-linejoin="round" class="text-gold">
@@ -200,8 +225,11 @@
         <span class="stat-label">نسبة الإتقان</span>
         <span class="stat-value">%{{ tempFields.masteryPercentage }}</span>
       </div>
-      <span class="stat-sublabel text-emerald-600 dark:text-emerald-400 font-bold">{{ tempFields.masteryLabel }}</span>
-    </div>
+      <div class="flex items-center justify-between w-full mt-auto" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+        <span class="stat-sublabel text-emerald-600 dark:text-emerald-400 font-bold" style="margin: 0;">{{ tempFields.masteryLabel }}</span>
+        <span class="text-gold font-bold" style="font-size: 11px; margin-right: auto;">التفاصيل ←</span>
+      </div>
+    </a>
 
     <!-- Card 4: Total Memorized Pages -->
     <div class="stat-card">
