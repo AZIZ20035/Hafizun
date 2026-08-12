@@ -19,6 +19,8 @@ export interface SessionSummaryViewModel {
   surahRanges?: SurahRangeInfo[];
   surahDisplayLabel?: string;
   isMultiSurah?: boolean;
+  isLiveTask?: boolean;
+  sessionTypeLabel?: string;
   modeLabel?: string;
   dateFormatted?: string;
 }

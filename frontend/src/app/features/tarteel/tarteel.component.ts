@@ -864,8 +864,9 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   formatTimer(seconds: number): string {
-    const m = Math.floor(seconds / 60);
-    const s = seconds % 60;
+    const totalSec = Math.floor(seconds || 0);
+    const m = Math.floor(totalSec / 60);
+    const s = totalSec % 60;
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   }
 
@@ -877,7 +878,10 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** qpc-hafs: Arabic-Indic digits alone render as the circled ayah ornament (no U+06DD). */
   ayahEndMarker(n: number): string {
-    return this.toAr(n);
+    if (this.mushafUsesUthmani()) {
+      return this.toAr(n);
+    }
+    return ` ۝${this.toAr(n)}`;
   }
 }
 

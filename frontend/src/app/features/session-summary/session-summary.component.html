@@ -12,14 +12,24 @@
           <polyline points="22 4 12 14.01 9 11.01"/>
         </svg>
       </div>
-      <div class="flex flex-col gap-0.5">
-        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">نتيجة جلسة التلاوة</h1>
+      <div class="flex flex-col gap-1">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            {{ summaryData.isLiveTask ? 'نتيجة التسميع المباشر' : 'نتيجة جلسة الترتيل' }}
+          </h1>
+          <span
+            class="px-2.5 py-0.5 rounded-full text-xs font-bold border transition-colors shadow-2xs"
+            [ngClass]="summaryData.isLiveTask ? 'bg-gold/15 text-gold border-gold/30' : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'"
+          >
+            {{ summaryData.sessionTypeLabel }}
+          </span>
+        </div>
         <p class="text-xs sm:text-sm opacity-70 font-semibold">
-          <ng-container *ngIf="summaryData.isMultiSurah; else singleSurahHeader">
-            {{ summaryData.surahName }} · {{ summaryData.dateFormatted }}
+          <ng-container *ngIf="summaryData.surahDisplayLabel; else singleSurahText">
+            {{ summaryData.surahDisplayLabel }} · {{ summaryData.dateFormatted }}
           </ng-container>
-          <ng-template #singleSurahHeader>
-            سورة {{ summaryData.surahName }} · {{ summaryData.dateFormatted }}
+          <ng-template #singleSurahText>
+            {{ summaryData.surahName.startsWith('سورة') ? summaryData.surahName : ('سورة ' + summaryData.surahName) }} · {{ summaryData.dateFormatted }}
           </ng-template>
         </p>
       </div>
@@ -70,30 +80,73 @@
 
   <!-- 4. Footer Primary Action Buttons Bar -->
   <footer class="flex flex-col sm:flex-row items-center justify-between gap-3 p-4 rounded-2xl border backdrop-blur-xl shadow-lg footer-actions-bar">
-    <div class="flex items-center gap-3 w-full sm:w-auto">
-      <!-- Back to Today (Screen 19) -->
-      <button
-        type="button"
-        (click)="goToToday()"
-        class="btn-gold-primary flex-1 sm:flex-initial h-12 px-6 rounded-xl font-bold flex items-center justify-center gap-2 text-sm shadow-md transition-transform active:scale-95 cursor-pointer"
-      >
-        <svg class="w-4 h-4 rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
-        </svg>
-        <span>العودة لليوم</span>
-      </button>
+    <div class="flex items-center gap-3 w-full sm:w-auto flex-wrap sm:flex-nowrap">
+      
+      <!-- Live Task Actions (Plan Task Recitation) -->
+      <ng-container *ngIf="summaryData.isLiveTask; else tarteelActions">
+        <!-- Primary Gold Action: Return to Daily Tasks -->
+        <button
+          type="button"
+          (click)="goToToday()"
+          class="btn-gold-primary flex-1 sm:flex-initial h-12 px-6 rounded-xl font-bold flex items-center justify-center gap-2 text-sm shadow-md transition-transform active:scale-95 cursor-pointer"
+        >
+          <svg class="w-4 h-4 rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+          </svg>
+          <span>متابعة المهام اليومية</span>
+        </button>
 
-      <!-- View Details (Screen 35 / Progress) -->
-      <button
-        type="button"
-        (click)="goToProgress()"
-        class="btn-secondary-surface flex-1 sm:flex-initial h-12 px-6 rounded-xl font-bold flex items-center justify-center gap-2 text-sm border transition-transform active:scale-95 cursor-pointer"
-      >
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
-        </svg>
-        <span>عرض التفاصيل</span>
-      </button>
+        <!-- Secondary Action: View Progress Report -->
+        <button
+          type="button"
+          (click)="goToProgress()"
+          class="btn-secondary-surface flex-1 sm:flex-initial h-12 px-5 rounded-xl font-bold flex items-center justify-center gap-2 text-sm border transition-transform active:scale-95 cursor-pointer"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+          </svg>
+          <span>عرض تقرير الإنجاز</span>
+        </button>
+      </ng-container>
+
+      <!-- Tarteel Actions (Free/Standard Recitation) -->
+      <ng-template #tarteelActions>
+        <!-- Primary Gold Action: Start New Recitation Setup -->
+        <button
+          type="button"
+          (click)="goToNewSession()"
+          class="btn-gold-primary flex-1 sm:flex-initial h-12 px-6 rounded-xl font-bold flex items-center justify-center gap-2 text-sm shadow-md transition-transform active:scale-95 cursor-pointer"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          <span>تلاوة جديدة</span>
+        </button>
+
+        <!-- Secondary Action: Retry Recitation -->
+        <button
+          type="button"
+          (click)="retrySession()"
+          class="btn-secondary-surface flex-1 sm:flex-initial h-12 px-5 rounded-xl font-bold flex items-center justify-center gap-2 text-sm border transition-transform active:scale-95 cursor-pointer"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+          </svg>
+          <span>إعادة التلاوة</span>
+        </button>
+
+        <!-- Tertiary Action: View Progress Report -->
+        <button
+          type="button"
+          (click)="goToProgress()"
+          class="btn-secondary-surface hidden md:flex h-12 px-5 rounded-xl font-bold items-center justify-center gap-2 text-sm border transition-transform active:scale-95 cursor-pointer"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+          </svg>
+          <span>تقرير التقدم</span>
+        </button>
+      </ng-template>
     </div>
 
     <!-- Share Achievement Button -->

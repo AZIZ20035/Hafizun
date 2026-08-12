@@ -783,6 +783,7 @@
   line-height: inherit;
   vertical-align: baseline;
   transition: opacity 0.45s ease;
+  font-family: inherit !important;
 }
 
 .mushaf-verse-end--ghost {
@@ -1498,6 +1499,7 @@
   font-size: 1em;
   line-height: inherit;
   vertical-align: baseline;
+  font-family: inherit !important;
 }
 
 .ayah-peek {
