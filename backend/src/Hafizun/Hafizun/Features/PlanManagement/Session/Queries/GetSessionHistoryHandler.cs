@@ -100,8 +100,9 @@ namespace Hafizun.Features.PlanManagement.Session.Queries
                     r.AccuracyPercentage,
                     r.DurationTicks,
                     MemPages = r.PlanMemorizationSessionId != null ? r.MemorizationSession!.Pages : null,
-                    RevPages = r.PlanReviewTaskId != null ? r.ReviewTask!.Pages : null
-                })
+                    RevPages = r.PlanReviewTaskId != null ? r.ReviewTask!.Pages : null,
+                    Type = r.PlanMemorizationSessionId != null ? "Memorization" : "Review"
+				})
                 .ToListAsync(cancellationToken);
 
             if (!pagedResults.Any())
@@ -195,7 +196,9 @@ namespace Hafizun.Features.PlanManagement.Session.Queries
                     CompletedAt = result.CompletedAt,
                     SurahAyahs = surahAyahsText,
                     AccuracyPercentage = result.AccuracyPercentage,
-                    DurationTicks = result.DurationTicks
+                    DurationTicks = result.DurationTicks,
+                    Type = result.Type
+
                 });
             }
 
