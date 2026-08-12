@@ -1,0 +1,3 @@
+# Declare SQLite databases as binary files to prevent Git text-merge conflicts
+*.sqlite binary
+*.db binary
