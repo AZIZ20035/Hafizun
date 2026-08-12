@@ -1,625 +1,543 @@
-<div class="details-wrapper" dir="rtl">
+<div class="details-wrapper font-cairo" dir="rtl">
 
   <!-- Loading State Skeletons -->
   @if (isLoading) {
-  <div class="skeleton-wrapper">
-    <div class="skeleton-header skeleton-shimmer"></div>
-
-    <!-- Hero Card Skeleton -->
-    <div class="skeleton-hero skeleton-shimmer"></div>
-
-    <!-- Stats Grid Skeletons -->
-    <div class="skeleton-grid">
-      @for (i of [1, 2, 3, 4, 5, 6]; track i) {
-      <div class="skeleton-stat-card skeleton-shimmer"></div>
-      }
-    </div>
-
-    <!-- Timeline Skeleton -->
-    <div class="skeleton-timeline-section">
-      <div class="skeleton-title skeleton-shimmer" style="width: 200px; height: 24px; margin-bottom: 1.5rem;"></div>
-      <div class="skeleton-timeline-row">
-        @for (i of [1, 2, 3, 4]; track i) {
-        <div class="skeleton-timeline-card skeleton-shimmer"></div>
+    <div class="skeleton-wrapper select-none">
+      <div class="skeleton-header skeleton-shimmer"></div>
+      <div class="skeleton-hero skeleton-shimmer"></div>
+      <div class="skeleton-grid">
+        @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+          <div class="skeleton-stat-card skeleton-shimmer"></div>
         }
       </div>
+      <div class="skeleton-timeline-section">
+        <div class="skeleton-title skeleton-shimmer"></div>
+        <div class="skeleton-timeline-row">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <div class="skeleton-timeline-card skeleton-shimmer"></div>
+          }
+        </div>
+      </div>
     </div>
-  </div>
   }
 
   <!-- Error State -->
   @else if (error) {
-  <div class="error-container">
-    <div class="error-icon-box">
-      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <circle cx="12" cy="12" r="10"></circle>
-        <line x1="12" y1="8" x2="12" y2="12"></line>
-        <line x1="12" y1="16" x2="12.01" y2="16"></line>
-      </svg>
+    <div class="error-container font-cairo select-none">
+      <div class="error-icon-box">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+      </div>
+      <h2 class="error-heading font-cairo">فشل تحميل تفاصيل الخطة</h2>
+      <p class="error-text font-cairo">{{ error }}</p>
+      <button class="retry-btn font-cairo" (click)="retryLoad()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
+        </svg>
+        <span>إعادة المحاولة</span>
+      </button>
     </div>
-    <h2 class="error-heading">فشل تحميل تفاصيل الخطة</h2>
-    <p class="error-text">{{ error }}</p>
-    <button class="retry-btn" (click)="retryLoad()">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
-      </svg>
-      <span>إعادة المحاولة</span>
-    </button>
-  </div>
   }
 
   <!-- Main View -->
   @else if (plan) {
-  <!-- Top Action Row -->
-  <div class="details-top-row">
-    <div class="breadcrumbs">
-      <a routerLink="/app/plans" class="breadcrumb-link">خططي ومساراتي</a>
-      <span class="breadcrumb-separator">/</span>
-      <span class="breadcrumb-current">{{ plan.planName }}</span>
-    </div>
+    <!-- Top Action Toolbar -->
+    <div class="details-top-row font-cairo">
 
-    <div class="top-actions-group">
-      <a [routerLink]="['/plans/edit', plan.planId]" class="edit-plan-btn" title="تعديل الخطة">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-          stroke-linecap="round" stroke-linejoin="round">
-          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-          <path d="M18.5 2.5a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-        </svg>
-        <span>تعديل الخطة</span>
-      </a>
-
-      <button type="button" class="delete-plan-btn" (click)="openDeleteModal()" title="حذف الخطة">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-          stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="3 6 5 6 21 6"></polyline>
-          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-        </svg>
-        <span>حذف الخطة</span>
-      </button>
-
-      <button class="start-today-btn" (click)="startSession('today')">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" class="play-icon">
-          <polygon points="5 3 19 12 5 21 5 3"></polygon>
-        </svg>
-        <span>ابدأ جلسة اليوم</span>
-      </button>
-    </div>
-  </div>
-
-
-  <!-- Hero Summary Card -->
-  <div class="hero-card">
-    <div class="hero-card-pattern"></div>
-
-    <!-- Right Side (RTL): Info -->
-    <div class="hero-info">
-      <div class="active-badge">
-        <span class="pulse-dot"></span>
-        <span>الخطة الفعالة</span>
-      </div>
-      <h1 class="plan-name">{{ plan.planName }}</h1>
-      <p class="hero-subtitle">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" class="text-gold">
-          <polygon
-            points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
-          </polygon>
-        </svg>
-        <span>استمر على هذا النور</span>
-      </p>
-    </div>
-
-    <!-- Middle: Circular Progress Ring -->
-    <div class="hero-progress">
-      <div class="progress-ring-container">
-        <svg class="progress-ring" width="80" height="80">
-          <circle class="progress-ring-bg" stroke="rgba(255, 255, 255, 0.08)" stroke-width="6" fill="transparent" r="32"
-            cx="40" cy="40" />
-          <circle class="progress-ring-fill" stroke="var(--gold)" stroke-width="6" fill="transparent" r="32" cx="40"
-            cy="40" [style.stroke-dasharray]="strokeDasharray"
-            [style.stroke-dashoffset]="getStrokeDashoffset(progressPercentage)" />
-        </svg>
-        <div class="progress-ring-text">
-          <span class="progress-num">{{ progressPercentage }}%</span>
-          <span class="progress-lbl">التقدم</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Left Side: Bar & Actions -->
-    <div class="hero-actions">
-      <div class="horizontal-progress-section">
-        <div class="horizontal-progress-header">
-          <span>البداية</span>
-          <span class="sessions-fraction">{{ completedSessions }} من {{ totalSessions }} جلسة المنجز</span>
-          <span>الهدف</span>
-        </div>
-        <div class="horizontal-progress-bar-bg">
-          <div class="horizontal-progress-bar-fill" [style.width.%]="progressPercentage"></div>
-        </div>
-      </div>
-
-      <button class="switch-plan-btn" routerLink="/app/plans">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-          stroke-linecap="round" stroke-linejoin="round">
-          <path d="M17 2.1l4 4-4 4M3 22v-6h6M21 2v6h-6M7 21.9l-4-4 4-4"></path>
-          <path d="M3 16a9 9 0 0 1 18-3.9M21 8a9 9 0 0 1-18 3.9"></path>
-        </svg>
-        <span>تبديل الخطة</span>
-      </button>
-    </div>
-  </div>
-
-  <!-- Smart Weekly Reflection Report Alert Banner -->
-  <div class="reflection-banner-container">
-    <div class="reflection-banner shadow-goldGlow">
-      <div class="reflection-banner-glow"></div>
-      <div class="reflection-banner-content">
-        <div class="reflection-banner-icon">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+      <div class="top-actions-group font-cairo">
+        <a [routerLink]="['/plans/edit', plan.planId]" class="secondary-top-btn font-cairo" title="تعديل الخطة">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+            <path d="M18.5 2.5a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
           </svg>
-        </div>
-        <div class="reflection-banner-text">
-          <span class="reflection-banner-title">تقرير الانعكاس وتحليل الأداء جاهز!</span>
-          <span class="reflection-banner-desc">أداءك الحالي ممتاز! لقد حققت تحسناً ملحوظاً في الدقة من ٨٢٪ إلى ٨٧.٥٪ مقارنة بالتقرير السابق...</span>
-        </div>
-        <a [routerLink]="['/app/plans', planId, 'reflection-report']" class="reflection-banner-btn">
-          <span>عرض تحليل الأداء الكامل</span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="banner-arrow">
-            <line x1="19" y1="12" x2="5" y2="12"></line>
-            <polyline points="12 19 5 12 12 5"></polyline>
-          </svg>
+          <span>تعديل الخطة</span>
         </a>
-      </div>
-    </div>
-  </div>
 
-  <!-- Stats Cards Row -->
-  <div class="stats-grid">
+        <button type="button" class="secondary-top-btn font-cairo" routerLink="/app/plans" title="تبديل الخطة">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 2.1l4 4-4 4M3 22v-6h6M21 2v6h-6M7 21.9l-4-4 4-4"></path>
+            <path d="M3 16a9 9 0 0 1 18-3.9M21 8a9 9 0 0 1-18 3.9"></path>
+          </svg>
+          <span>تبديل الخطة</span>
+        </button>
 
-    <!-- Card 1: Completed Sessions -->
-    <div class="stat-card">
-      <div class="stat-icon-wrapper">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-          stroke-linecap="round" stroke-linejoin="round" class="text-gold">
-          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-          <polyline points="22 4 12 14.01 9 11.01"></polyline>
-        </svg>
-      </div>
-      <div class="stat-info">
-        <span class="stat-label">جلسات منجزة</span>
-        <span class="stat-value">{{ completedSessions }} <span class="stat-divider">/</span> {{ totalSessions }}</span>
-      </div>
-      <span class="stat-sublabel text-gold font-bold">{{ remainingSessions }} متبقية</span>
-    </div>
-
-    <!-- Card 2: Until Goal -->
-    <div class="stat-card">
-      <div class="stat-icon-wrapper">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-          stroke-linecap="round" stroke-linejoin="round" class="text-gold">
-          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-          <line x1="16" y1="2" x2="16" y2="6"></line>
-          <line x1="8" y1="2" x2="8" y2="6"></line>
-          <line x1="3" y1="10" x2="21" y2="10"></line>
-        </svg>
-      </div>
-      <div class="stat-info">
-        <span class="stat-label">حتى الهدف</span>
-        <span class="stat-value weeks-value">{{ remainingWeeksText }}</span>
-      </div>
-      <span class="stat-sublabel theme-text-muted">متوقع: {{ expectedCompletionDateText }}</span>
-    </div>
-
-    <!-- Card 3: Mastery Percentage (TEMP DATA) - Clickable Link -->
-    <a [routerLink]="['/app/plans', planId, 'reflection-report']" class="stat-card clickable-stat-card">
-      <div class="stat-icon-wrapper">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-          stroke-linecap="round" stroke-linejoin="round" class="text-gold">
-          <circle cx="12" cy="12" r="10"></circle>
-          <circle cx="12" cy="12" r="6"></circle>
-          <circle cx="12" cy="12" r="2"></circle>
-        </svg>
-      </div>
-      <div class="stat-info">
-        <span class="stat-label">نسبة الإتقان</span>
-        <span class="stat-value">%{{ tempFields.masteryPercentage }}</span>
-      </div>
-      <div class="flex items-center justify-between w-full mt-auto" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
-        <span class="stat-sublabel text-emerald-600 dark:text-emerald-400 font-bold" style="margin: 0;">{{ tempFields.masteryLabel }}</span>
-        <span class="text-gold font-bold" style="font-size: 11px; margin-right: auto;">التفاصيل ←</span>
-      </div>
-    </a>
-
-    <!-- Card 4: Total Memorized Pages -->
-    <div class="stat-card">
-      <div class="stat-icon-wrapper">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-          stroke-linecap="round" stroke-linejoin="round" class="text-gold">
-          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-        </svg>
-      </div>
-      <div class="stat-info">
-        <span class="stat-label">إجمالي المحفوظ</span>
-        <span class="stat-value">{{ memorizedPagesText }}</span>
-        <span class="stat-desc theme-text-muted">من صفحات القرآن الكريم</span>
+        <button type="button" class="danger-top-btn font-cairo" (click)="openDeleteModal()" title="حذف الخطة">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          </svg>
+          <span>حذف الخطة</span>
+        </button>
       </div>
     </div>
 
-    <!-- Card 5: Today's Recitation (TEMP DATA) -->
-    <div class="stat-card">
-      <div class="stat-icon-wrapper">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-          stroke-linecap="round" stroke-linejoin="round" class="text-gold">
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-        </svg>
+    <!-- Modern Hero Dashboard Banner Card -->
+    <div class="hero-dashboard-card font-cairo">
+      <div class="hero-ambient-glow" aria-hidden="true"></div>
+
+      <!-- Right Column: Hero Identity -->
+      <div class="hero-identity-column font-cairo">
+        <h1 class="hero-plan-title font-cairo">{{ plan.planName }}</h1>
       </div>
-      <div class="stat-info">
-        <span class="stat-label">وقت تلاوة اليوم</span>
-        <span class="stat-value">{{ tempFields.todayRecitationMinutes }} <span class="stat-unit">دقيقة</span></span>
-        <span class="stat-desc theme-text-muted">معدل القراءة اليومي</span>
+
+      <!-- Middle Column: Circular SVG Progress Ring -->
+      <div class="hero-ring-column font-cairo">
+        <div class="ring-wrapper">
+          <svg class="ring-svg" width="90" height="90">
+            <circle class="ring-bg" stroke="rgba(207, 168, 60, 0.15)" stroke-width="7" fill="transparent" r="36" cx="45" cy="45"/>
+            <circle 
+              class="ring-fill" 
+              stroke="url(#goldGradient)" 
+              stroke-width="7" 
+              stroke-linecap="round"
+              fill="transparent" 
+              r="36" 
+              cx="45" 
+              cy="45" 
+              [style.stroke-dasharray]="strokeDasharray" 
+              [style.stroke-dashoffset]="getStrokeDashoffset(progressPercentage)"
+            />
+            <defs>
+              <linearGradient id="goldGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#ffd700"/>
+                <stop offset="100%" stop-color="#cfa83c"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div class="ring-text font-cairo">
+            <strong class="ring-pct font-cairo">{{ toArabicDigits(progressPercentage) }}٪</strong>
+            <span class="ring-lbl font-cairo">التقدم</span>
+          </div>
+        </div>
       </div>
     </div>
 
-    <!-- Card 6: Error Rate (TEMP DATA) -->
-    <div class="stat-card">
-      <div class="stat-icon-wrapper">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-          stroke-linecap="round" stroke-linejoin="round" class="text-gold">
-          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-          <path d="M18.5 2.5a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-        </svg>
+    <!-- Smart AI Performance Reflection Banner -->
+    <div class="reflection-banner-container font-cairo">
+      <div class="reflection-banner font-cairo">
+        <div class="banner-gold-glow"></div>
+        <div class="banner-content font-cairo">
+          <div class="banner-icon-box font-cairo">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+            </svg>
+          </div>
+          <div class="banner-text-group font-cairo">
+            <h3 class="banner-title font-cairo">تقرير الانعكاس وتحليل الأداء جاهز!</h3>
+            <p class="banner-desc font-cairo">أداؤك الحالي ممتاز! لقد حققت تحسناً ملحوظاً في الدقة من ٨٢٪ إلى ٨٧.٥٪ مقارنة بالتقرير السابق...</p>
+          </div>
+          <a [routerLink]="['/app/plans', planId, 'reflection-report']" class="banner-action-btn font-cairo">
+            <span>عرض تحليل الأداء الكامل</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="banner-arrow">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+          </a>
+        </div>
       </div>
-      <div class="stat-info">
-        <span class="stat-label">معدل الأخطاء</span>
-        <span class="stat-value">{{ tempFields.averageErrorsPerSession }} <span class="stat-unit">/جلسة</span></span>
-      </div>
-      <span class="stat-sublabel text-gold font-bold">{{ tempFields.averageErrorsLabel }}</span>
     </div>
 
-  </div>
+    <!-- Metrics Bento Grid Section (3 Clean Cards) -->
+    <div class="metrics-bento-grid font-cairo">
 
-  <!-- Weekly Sessions Path -->
-  <div class="timeline-section">
-    <div class="timeline-header">
-      <div class="timeline-title-row">
-        <div class="timeline-icon-box">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"></circle>
-            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+      <!-- Bento Card 1: Completed Sessions -->
+      <div class="bento-card font-cairo">
+        <div class="bento-icon-box">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
           </svg>
         </div>
-        <div>
-          <h2 class="timeline-title">مسار الجلسات الأسبوعي</h2>
-          <p class="timeline-subtitle">تنقَّل بين الجلسات المنجزة والقادمة في خطتك الأسبوعية</p>
+        <div class="bento-body font-cairo">
+          <span class="bento-label font-cairo">جلسات منجزة</span>
+          <strong class="bento-val font-cairo">{{ toArabicDigits(completedSessions) }} <span class="bento-slash">/</span> {{ toArabicDigits(totalSessions) }}</strong>
         </div>
+        <span class="bento-footer-tag text-gold font-cairo">{{ toArabicDigits(remainingSessions) }} متبقية</span>
       </div>
+
+      <!-- Bento Card 2: Until Goal -->
+      <div class="bento-card font-cairo">
+        <div class="bento-icon-box">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+        </div>
+        <div class="bento-body font-cairo">
+          <span class="bento-label font-cairo">حتى الهدف</span>
+          <strong class="bento-val font-cairo">{{ remainingWeeksText }}</strong>
+        </div>
+        <span class="bento-footer-tag muted font-cairo">متوقع: {{ expectedCompletionDateText }}</span>
+      </div>
+
+      <!-- Bento Card 3: Recitation Time -->
+      <div class="bento-card font-cairo">
+        <div class="bento-icon-box">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </div>
+        <div class="bento-body font-cairo">
+          <span class="bento-label font-cairo">وقت تلاوة اليوم</span>
+          <strong class="bento-val font-cairo">{{ toArabicDigits(tempFields.todayRecitationMinutes) }} <span class="unit">دقيقة</span></strong>
+        </div>
+        <span class="bento-footer-tag muted font-cairo">معدل القراءة اليومي</span>
+      </div>
+
     </div>
 
-    <!-- Horizontal scroll container triggered by vertical wheel -->
-    <div class="timeline-scroll-container" #timelineContainer (wheel)="onTimelineWheel($event, timelineContainer)">
-
-      <div class="timeline-inner-row">
-        @for (session of mappedSessions; track session.sessionId; let i = $index) {
-
-        <!-- Completed Session Card -->
-        @if (session.statusLabel === 'completed') {
-        <div class="timeline-card completed-card">
-          <div class="card-status-badge badge-completed">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
-              stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="20 6 9 17 4 12"></polyline>
+    <!-- Real Calendar Grid Sheet Section -->
+    <div class="calendar-section font-cairo">
+      
+      <!-- Top Bar: Title & Simple Week Picker Dropdown -->
+      <div class="calendar-top-header font-cairo">
+        <div class="calendar-title-badge font-cairo">
+          <div class="calendar-icon-circle font-cairo">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
             </svg>
-            <span>مكتملة</span>
           </div>
-          <div class="card-day">{{ session.dayName }}</div>
-          <div class="card-date">{{ session.dateLabel }}</div>
-          <div class="card-mastery">الإتقان: %{{ tempFields.timelineItemMastery }}</div>
-          <button class="card-action-btn btn-completed" (click)="startSession(session.sessionId)">
-            <span>التفاصيل</span>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
-              stroke-linecap="round" stroke-linejoin="round">
-              <line x1="19" y1="12" x2="5" y2="12"></line>
-              <polyline points="12 19 5 12 12 5"></polyline>
-            </svg>
-          </button>
+          <div class="calendar-title-text font-cairo">
+            <h2 class="calendar-main-title font-cairo">تقويم الجلسات الأسبوعي</h2>
+            <p class="calendar-sub-title font-cairo">جدول تفاعلي أسبوعي يعرض الجلسات اليومية وتوزيعها على الأيام</p>
+          </div>
         </div>
-        }
 
-        <!-- Active / Available Session Card -->
-        @else if (session.statusLabel === 'active') {
-        <div class="timeline-card active-card">
-          <div class="card-status-badge badge-active">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
-              <polygon
-                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
-              </polygon>
-            </svg>
-            <span>مستحقة اليوم</span>
+        <!-- Modern Clean Segmented Week Tabs Bar -->
+        @if (mappedWeeks.length > 0) {
+          <div class="calendar-week-tabs-bar font-cairo">
+            @for (w of mappedWeeks; track w.weekNumber; let idx = $index) {
+              <button 
+                type="button" 
+                class="cal-tab-item font-cairo" 
+                [class.is-active-tab]="selectedWeekIndex === idx"
+                (click)="selectWeek(idx)"
+              >
+                <span class="tab-label font-cairo">{{ w.weekLabel }}</span>
+              </button>
+            }
           </div>
-          <div class="card-day text-white">{{ session.dayName }}</div>
-          <div class="card-date text-gold">جلسة اليوم الحالية</div>
-          <button class="card-action-btn btn-active" (click)="startSession(session.sessionId)">
-            <span>ابدأ الآن</span>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
-              stroke-linecap="round" stroke-linejoin="round">
-              <line x1="19" y1="12" x2="5" y2="12"></line>
-              <polyline points="12 19 5 12 12 5"></polyline>
-            </svg>
-          </button>
+        }
+      </div>
+
+      <!-- Real Calendar Table Sheet (Unified Grid) -->
+      @if (selectedWeek) {
+        <div class="calendar-table-sheet font-cairo">
+          
+          <!-- 7-Column Calendar Day Headers Row -->
+          <div class="cal-table-header-row font-cairo">
+            @for (slot of selectedWeek.days; track slot.dayIndex) {
+              <div 
+                class="cal-header-cell font-cairo" 
+                [class.is-today-header]="slot.hasSession && slot.session?.statusLabel === 'active'"
+              >
+                <span class="cal-header-dayname font-cairo">{{ slot.dayName }}</span>
+                <span class="cal-header-date-num font-cairo">{{ extractNumericDate(slot.dateLabel) }}</span>
+              </div>
+            }
+          </div>
+
+          <!-- 7-Column Calendar Body Cells Row -->
+          <div class="cal-table-body-row font-cairo">
+            @for (slot of selectedWeek.days; track slot.dayIndex) {
+              <div 
+                class="cal-body-cell font-cairo" 
+                [class.has-event]="slot.hasSession"
+                [class.is-today-body]="slot.hasSession && slot.session?.statusLabel === 'active'"
+              >
+                
+                <!-- STATE 1: ACTIVE TODAY EVENT BLOCK -->
+                @if (slot.hasSession && slot.session?.statusLabel === 'active') {
+                  <div class="cal-event-block event-active font-cairo">
+                    <div class="event-header-row font-cairo">
+                      <span class="event-status-tag tag-active font-cairo">
+                        <span class="event-live-dot"></span>
+                        <span>مستحقة اليوم</span>
+                      </span>
+                    </div>
+                    <div class="event-title font-cairo">جلسة الحفظ</div>
+                    <div class="event-subtitle font-cairo">{{ formatPagesText(slot.session?.pages) }}</div>
+                    <button class="event-action-btn btn-active font-cairo" (click)="startSession(slot.session!.sessionId)">
+                      <span>ابدأ الآن</span>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <line x1="19" y1="12" x2="5" y2="12"></line>
+                        <polyline points="12 19 5 12 12 5"></polyline>
+                      </svg>
+                    </button>
+                  </div>
+                }
+
+                <!-- STATE 2: COMPLETED EVENT BLOCK -->
+                @else if (slot.hasSession && slot.session?.statusLabel === 'completed') {
+                  <div class="cal-event-block event-completed font-cairo">
+                    <div class="event-header-row font-cairo">
+                      <span class="event-status-tag tag-completed font-cairo">
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                          <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                        <span>مكتملة</span>
+                      </span>
+                    </div>
+                    <div class="event-title font-cairo">جلسة منجزة</div>
+                    <div class="event-mastery-txt font-cairo">الإتقان: ٪{{ toArabicDigits(tempFields.timelineItemMastery) }}</div>
+                    <button class="event-action-btn btn-completed font-cairo" (click)="startSession(slot.session!.sessionId)">
+                      <span>التفاصيل</span>
+                    </button>
+                  </div>
+                }
+
+                <!-- STATE 3: LOCKED / UPCOMING EVENT BLOCK -->
+                @else if (slot.hasSession) {
+                  <div class="cal-event-block event-locked font-cairo">
+                    <div class="event-header-row font-cairo">
+                      <span class="event-status-tag tag-locked font-cairo">
+                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                        </svg>
+                        <span>مغلقة</span>
+                      </span>
+                    </div>
+                    <div class="event-title font-cairo">جلسة قادمة</div>
+                    <div class="event-subtitle font-cairo">جلسة رقم {{ toArabicDigits(slot.session?.orderIndex || 0) }}</div>
+                  </div>
+                }
+
+                <!-- STATE 4: EMPTY CELL (No session) -->
+                @else {
+                  <div class="cal-empty-slot font-cairo" aria-hidden="true"></div>
+                }
+
+              <div class="task-card-left">
+                <!-- Duration chip (Item 4: Temp data) -->
+                <span class="duration-chip">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                    class="clock-icon">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                  </svg>
+                  <span>{{ task.tempDurationLabel }}</span>
+                </span>
+
+                <!-- Action button -->
+                <button class="task-action-arrow" (click)="viewReviewTaskDetails(task.taskId)">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                  </svg>
+                </button>
+              </div>
+            }
+          </div>
+
         </div>
-        }
+      }
+    </div>
 
-        <!-- Locked Session Card -->
-        @else {
-        <div class="timeline-card locked-card">
-          <div class="card-status-badge badge-locked">
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
-              stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-            </svg>
-            <span>مغلقة</span>
+    <!-- Dual Review Section (Phase 2 Queues) -->
+    <div class="review-section font-cairo">
+      <div class="review-dual-grid font-cairo">
+
+        <!-- Column 1: Near Review Queue (المراجعة القريبة) -->
+        <div class="review-column font-cairo">
+          <div class="review-column-header font-cairo">
+            <div class="header-title-box font-cairo">
+              <div class="review-icon-badge font-cairo">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                </svg>
+              </div>
+              <div class="header-titles font-cairo">
+                <h2 class="review-main-title font-cairo">ورد المراجعة القريبة</h2>
+                <p class="review-sub-title font-cairo">المهام مرتبة حسب الأولوية لتثبيت الحفظ</p>
+              </div>
+            </div>
+
           </div>
-          <div class="card-day opacity-50">{{ session.dayName }}</div>
-          <div class="card-date opacity-50">{{ session.dateLabel }}</div>
-          <div class="card-locked-footer">
-            @if (session.prevDayName) {
-            <span>بعد إتمام جلسة {{ session.prevDayName }}</span>
+
+          <div class="review-queue-list font-cairo">
+            @if (nearReviewTasks.length === 0) {
+              <div class="review-empty-box font-cairo">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+                <p class="empty-main-txt font-cairo">لا توجد مهام مراجعة قريبة</p>
+                <p class="empty-sub-txt font-cairo">أنت مواكب لجدول حفظك بشكل ممتاز!</p>
+              </div>
             } @else {
-            <span>بعد إتمام الجلسة السابقة</span>
+              @for (task of nearReviewTasks; track task.taskId) {
+                <div class="review-task-row font-cairo">
+                  <div class="sequence-pill font-cairo" [class.completed]="task.statusLabel === 'completed'">
+                    {{ toArabicDigits(task.sequenceNumber) }}
+                  </div>
+
+                  <div class="review-item-card font-cairo" [class.completed-task]="task.statusLabel === 'completed'">
+                    <div class="task-info-side font-cairo">
+                      <h3 class="task-surah-title font-cairo">{{ task.surahNames }}</h3>
+                      <div class="task-badges-row font-cairo">
+                        <span class="level-badge {{ task.tempLevelClass }} font-cairo">{{ task.tempLevelLabel }}</span>
+                        <span class="queue-status font-cairo">{{ task.tempStatusLabel }}</span>
+                      </div>
+                      <p class="task-pages-desc font-cairo">{{ task.pageRangeText }}</p>
+                    </div>
+
+                    <div class="task-action-side font-cairo">
+                      <span class="duration-badge font-cairo">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                          <circle cx="12" cy="12" r="10"></circle>
+                          <polyline points="12 6 12 12 16 14"></polyline>
+                        </svg>
+                        <span>{{ task.tempDurationLabel }}</span>
+                      </span>
+
+                      <button class="task-arrow-btn font-cairo" (click)="startSession(task.taskId)" title="ابدأ المراجعة">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                          <line x1="19" y1="12" x2="5" y2="12"></line>
+                          <polyline points="12 19 5 12 12 5"></polyline>
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              }
             }
           </div>
         </div>
-        }
 
-        }
+        <!-- Column 2: Far Review Queue (المراجعة البعيدة) -->
+        <div class="review-column font-cairo">
+          <div class="review-column-header font-cairo">
+            <div class="header-title-box font-cairo">
+              <div class="review-icon-badge font-cairo">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+              </div>
+              <div class="header-titles font-cairo">
+                <h2 class="review-main-title font-cairo">ورد المراجعة البعيدة</h2>
+                <p class="review-sub-title font-cairo">مراجعة دورية للأجزاء القديمة مرتبة للعمل عليها</p>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="review-queue-list font-cairo">
+            @if (farReviewTasks.length === 0) {
+              <div class="review-empty-box font-cairo">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+                <p class="empty-main-txt font-cairo">لا توجد مهام مراجعة بعيدة</p>
+                <p class="empty-sub-txt font-cairo">أنت مواكب لجدول مراجعتك بشكل ممتاز!</p>
+              </div>
+            } @else {
+              @for (task of farReviewTasks; track task.taskId) {
+                <div class="review-task-row font-cairo">
+                  <div class="sequence-pill font-cairo" [class.completed]="task.statusLabel === 'completed'">
+                    {{ toArabicDigits(task.sequenceNumber) }}
+                  </div>
+
+                  <div class="review-item-card font-cairo" [class.completed-task]="task.statusLabel === 'completed'">
+                    <div class="task-info-side font-cairo">
+                      <h3 class="task-surah-title font-cairo">{{ task.surahNames }}</h3>
+                      <div class="task-badges-row font-cairo">
+                        <span class="level-badge {{ task.tempLevelClass }} font-cairo">{{ task.tempLevelLabel }}</span>
+                        <span class="queue-status font-cairo">{{ task.tempStatusLabel }}</span>
+                      </div>
+                      <p class="task-pages-desc font-cairo">{{ task.pageRangeText }}</p>
+                    </div>
+
+                    <div class="task-action-side font-cairo">
+                      <span class="duration-badge font-cairo">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                          <circle cx="12" cy="12" r="10"></circle>
+                          <polyline points="12 6 12 12 16 14"></polyline>
+                        </svg>
+                        <span>{{ task.tempDurationLabel }}</span>
+                      </span>
+
+                      <button class="task-arrow-btn font-cairo" (click)="startSession(task.taskId)" title="ابدأ المراجعة">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                          <line x1="19" y1="12" x2="5" y2="12"></line>
+                          <polyline points="12 19 5 12 12 5"></polyline>
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              }
+            }
+          </div>
+        </div>
+
       </div>
     </div>
-  </div>
-
-  <!-- Review Section (Phase 2) -->
-  <div class="review-section">
-    <div class="review-grid">
-
-      <!-- Right Column: Near Review Queue -->
-      <div class="review-column">
-        <div class="review-column-header">
-          <div class="header-right-side">
-            <div class="review-icon-box gold-icon-bg">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                class="text-gold">
-                <polygon
-                  points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
-                </polygon>
-              </svg>
-            </div>
-            <div class="header-title-box">
-              <h2 class="review-column-title">ورد المراجعة القريبة</h2>
-              <p class="review-column-subtitle">المهام مرتبة حسب الأولوية لتثبيت الحفظ</p>
-            </div>
-          </div>
-          <!-- Streak badge (Item 1: Temp data) -->
-          <div class="streak-badge near-streak">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-              class="fire-icon">
-              <path
-                d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z">
-              </path>
-            </svg>
-            <span>{{ phase2TempData.nearReview.streakText }}</span>
-          </div>
-        </div>
-
-        <div class="review-queue-container">
-          @if (nearReviewTasks.length === 0) {
-          <div class="review-empty-state">
-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
-              stroke-linecap="round" stroke-linejoin="round">
-              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-              <polyline points="22 4 12 14.01 9 11.01"></polyline>
-            </svg>
-            <p class="empty-title">لا توجد مهام مراجعة قريبة</p>
-            <p class="empty-subtitle">أنت مواكب لجدول حفظك بشكل ممتاز!</p>
-          </div>
-          } @else {
-          <div class="queue-path-line"></div>
-
-          @for (task of nearReviewTasks; track task.taskId) {
-          <div class="review-item-row">
-            <!-- Sequence number -->
-            <div class="sequence-number-circle" [class.completed]="task.statusLabel === 'completed'">
-              {{ toArabicDigits(task.sequenceNumber) }}
-            </div>
-
-            <!-- Task Card -->
-            <div class="review-task-card" [class.completed-card]="task.statusLabel === 'completed'">
-              <div class="task-card-right">
-                <h3 class="task-surah-title">{{ task.surahNames }}</h3>
-                <div class="task-meta-row">
-                  <!-- Level Chip (Item 3: Temp data) -->
-                  <span class="level-chip {{ task.tempLevelClass }}">{{ task.tempLevelLabel }}</span>
-                  <!-- Status/Queue label -->
-                  <span class="queue-status-lbl">{{ task.tempStatusLabel }}</span>
-                </div>
-                <p class="task-pages-text">{{ task.pageRangeText }}</p>
-              </div>
-
-              <div class="task-card-left">
-                <!-- Duration chip (Item 4: Temp data) -->
-                <span class="duration-chip">
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                    class="clock-icon">
-                    <circle cx="12" cy="12" r="10"></circle>
-                    <polyline points="12 6 12 12 16 14"></polyline>
-                  </svg>
-                  <span>{{ task.tempDurationLabel }}</span>
-                </span>
-
-                <!-- Action button -->
-                <button class="task-action-arrow" (click)="startSession(task.taskId)">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
-                    stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="19" y1="12" x2="5" y2="12"></line>
-                    <polyline points="12 19 5 12 12 5"></polyline>
-                  </svg>
-                </button>
-              </div>
-            </div>
-          </div>
-          }
-          }
-        </div>
-      </div>
-
-      <!-- Left Column: Far Review Queue -->
-      <div class="review-column">
-        <div class="review-column-header">
-          <div class="header-right-side">
-            <div class="review-icon-box gold-icon-bg">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                class="text-gold">
-                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-              </svg>
-            </div>
-            <div class="header-title-box">
-              <h2 class="review-column-title">ورد المراجعة البعيدة</h2>
-              <p class="review-column-subtitle">مراجعة دورية للأجزاء القديمة مرتبة للعمل عليها</p>
-            </div>
-          </div>
-          <!-- Streak badge (Item 2: Temp data) -->
-          <div class="streak-badge far-streak">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-              class="bolt-icon">
-              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-            </svg>
-            <span>{{ phase2TempData.farReview.streakText }}</span>
-          </div>
-        </div>
-
-        <div class="review-queue-container">
-          @if (farReviewTasks.length === 0) {
-          <div class="review-empty-state">
-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
-              stroke-linecap="round" stroke-linejoin="round">
-              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-              <polyline points="22 4 12 14.01 9 11.01"></polyline>
-            </svg>
-            <p class="empty-title">لا توجد مهام مراجعة بعيدة</p>
-            <p class="empty-subtitle">أنت مواكب لجدول مراجعتك بشكل ممتاز!</p>
-          </div>
-          } @else {
-          <div class="queue-path-line"></div>
-
-          @for (task of farReviewTasks; track task.taskId) {
-          <div class="review-item-row">
-            <!-- Sequence number -->
-            <div class="sequence-number-circle" [class.completed]="task.statusLabel === 'completed'">
-              {{ toArabicDigits(task.sequenceNumber) }}
-            </div>
-
-            <!-- Task Card -->
-            <div class="review-task-card" [class.completed-card]="task.statusLabel === 'completed'">
-              <div class="task-card-right">
-                <h3 class="task-surah-title">{{ task.surahNames }}</h3>
-                <div class="task-meta-row">
-                  <!-- Level Chip (Item 3: Temp data) -->
-                  <span class="level-chip {{ task.tempLevelClass }}">{{ task.tempLevelLabel }}</span>
-                  <!-- Status/Queue label -->
-                  <span class="queue-status-lbl">{{ task.tempStatusLabel }}</span>
-                </div>
-                <p class="task-pages-text">{{ task.pageRangeText }}</p>
-              </div>
-
-              <div class="task-card-left">
-                <!-- Duration chip (Item 4: Temp data) -->
-                <span class="duration-chip">
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                    class="clock-icon">
-                    <circle cx="12" cy="12" r="10"></circle>
-                    <polyline points="12 6 12 12 16 14"></polyline>
-                  </svg>
-                  <span>{{ task.tempDurationLabel }}</span>
-                </span>
-
-                <!-- Action button -->
-                <button class="task-action-arrow" (click)="startSession(task.taskId)">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
-                    stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="19" y1="12" x2="5" y2="12"></line>
-                    <polyline points="12 19 5 12 12 5"></polyline>
-                  </svg>
-                </button>
-              </div>
-            </div>
-          </div>
-          }
-          }
-        </div>
-      </div>
-
-    </div>
-  </div>
 
   }
 
   <!-- Delete Confirmation Modal -->
   @if (isDeleteModalOpen) {
-  <div class="delete-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title"
-    (keydown)="onModalKeyDown($event)" tabindex="-1">
-    <div class="delete-modal-backdrop" (click)="closeDeleteModal()"></div>
+    <div class="delete-modal-overlay font-cairo" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title" (keydown)="onModalKeyDown($event)" tabindex="-1">
+      <div class="delete-modal-backdrop" (click)="closeDeleteModal()"></div>
 
-    <div class="delete-modal-box">
-      <div class="delete-modal-icon-wrapper">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-          stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="3 6 5 6 21 6"></polyline>
-          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-          <line x1="10" y1="11" x2="10" y2="17"></line>
-          <line x1="14" y1="11" x2="14" y2="17"></line>
-        </svg>
-      </div>
-
-      <h3 id="delete-modal-title" class="delete-modal-title">تأكيد حذف الخطة</h3>
-      <p class="delete-modal-message">
-        هل أنت متأكد من حذف خطة "{{ plan?.planName }}"؟ سيتم إزالة جميع الجلسات والمهام المرتبطة بها .
-      </p>
-
-      @if (deleteError) {
-      <div class="delete-modal-error">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="10"></circle>
-          <line x1="12" y1="8" x2="12" y2="12"></line>
-          <line x1="12" y1="16" x2="12.01" y2="16"></line>
-        </svg>
-        <span>{{ deleteError }}</span>
-      </div>
-      }
-
-      <div class="delete-modal-actions">
-        <button type="button" class="cancel-delete-btn" [disabled]="isDeleting" (click)="closeDeleteModal()">
-          إلغاء
-        </button>
-
-        <button type="button" class="confirm-delete-btn" [disabled]="isDeleting" (click)="confirmDeletePlan()">
-          @if (isDeleting) {
-          <span class="btn-spinner"></span>
-          <span>جاري الحذف...</span>
-          } @else {
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round">
+      <div class="delete-modal-box font-cairo">
+        <div class="delete-modal-icon-wrapper">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="3 6 5 6 21 6"></polyline>
             <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            <line x1="10" y1="11" x2="10" y2="17"></line>
+            <line x1="14" y1="11" x2="14" y2="17"></line>
           </svg>
-          <span>نعم، احذف الخطة</span>
-          }
-        </button>
+        </div>
+
+        <h3 id="delete-modal-title" class="delete-modal-title font-cairo">تأكيد حذف الخطة</h3>
+        <p class="delete-modal-message font-cairo">
+          هل أنت متأكد من حذف خطة "{{ plan?.planName }}"؟ سيتم إزالة جميع الجلسات والمهام المرتبطة بها.
+        </p>
+
+        @if (deleteError) {
+          <div class="delete-modal-error font-cairo">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+            <span>{{ deleteError }}</span>
+          </div>
+        }
+
+        <div class="delete-modal-actions font-cairo">
+          <button type="button" class="cancel-delete-btn font-cairo" [disabled]="isDeleting" (click)="closeDeleteModal()">
+            إلغاء
+          </button>
+
+          <button type="button" class="confirm-delete-btn font-cairo" [disabled]="isDeleting" (click)="confirmDeletePlan()">
+            @if (isDeleting) {
+              <span class="btn-spinner"></span>
+              <span>جاري الحذف...</span>
+            } @else {
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              </svg>
+              <span>نعم، احذف الخطة</span>
+            }
+          </button>
+        </div>
       </div>
     </div>
-  </div>
   }
 
 </div>

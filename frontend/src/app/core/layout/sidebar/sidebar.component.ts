@@ -1,6 +1,7 @@
-import { Component, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { ActivePlanService } from '@core/services/active-plan.service';
 
 const STORAGE_KEY = 'hafizun_sidebar_expanded';
 const WIDTH_COLLAPSED = '84px';
@@ -16,20 +17,20 @@ const WIDTH_EXPANDED = '220px';
   },
 })
 export class SidebarComponent implements OnInit, OnDestroy {
+  private readonly activePlanService = inject(ActivePlanService);
+
   readonly expanded = signal(false);
 
-  readonly navItems = [
-    { link: '/app/today', label: 'اليوم', tour: 'today', icon: 'today' },
-    { link: '/app/plans', label: 'الخطط', tour: 'plans', icon: 'plans' },
-    { link: '/app/manage-plans', label: 'إدارة الخطط', tour: 'manage', icon: 'manage' },
-    { link: '/app/session-setup', label: 'التلاوة الحرة', tour: 'tarteel', icon: 'tarteel' },
-    { link: '/app/progress', label: 'التقدم', tour: 'progress', icon: 'progress' },
-  ] as const;
+  readonly activePlanLink = computed(() => {
+    const planId = this.activePlanService.currentPlanId();
+    return planId ? `/app/plans/${planId}` : '/app/plans';
+  });
 
   ngOnInit(): void {
     const isExpanded = localStorage.getItem(STORAGE_KEY) === '1';
     this.expanded.set(isExpanded);
     this.applyExpandedState(isExpanded);
+    this.activePlanService.resolveContext();
   }
 
   ngOnDestroy(): void {

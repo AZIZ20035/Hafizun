@@ -7,6 +7,7 @@ import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { PlanService } from './services/plan.service';
 import { PlanSummary, PlanStatus } from './models/plan.models';
 import { formatArabicWeeks } from './utils/plan-estimate.util';
+import { PlanWizardStateService } from './services/plan-wizard-state.service';
 
 @Component({
   selector: 'app-plans',
@@ -17,6 +18,7 @@ import { formatArabicWeeks } from './utils/plan-estimate.util';
 })
 export class PlansComponent implements OnInit, OnDestroy {
   private readonly planService = inject(PlanService);
+  private readonly wizardStateService = inject(PlanWizardStateService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
@@ -316,9 +318,36 @@ export class PlansComponent implements OnInit, OnDestroy {
     return 'status-cancelled';
   }
 
+  isPlanActive(plan: PlanSummary): boolean {
+    return this.getStatusClass(plan.status) === 'status-active';
+  }
+
+  createNewPlan(event?: MouseEvent): void {
+    if (event) event.preventDefault();
+    this.wizardStateService.resetWizard();
+    this.router.navigate(['/plans/create']);
+  }
+
   onPlanClick(planId: string): void {
     console.log('Navigating to plan details for ID:', planId);
     this.router.navigate(['/app/plans', planId]);
+  }
+
+  onEditPlan(planId: string, event: MouseEvent): void {
+    event.stopPropagation();
+    this.router.navigate(['/plans/edit', planId]);
+  }
+
+  getPlanSubtitle(plan: PlanSummary): string {
+    const statusStr = this.getStatusLabel(plan.status);
+    if (plan.reviewTaskCount && plan.reviewTaskCount > 0) {
+      return `حفظ ومراجعة مستمرة • ${statusStr}`;
+    }
+    return `مسار مخصص • ${statusStr}`;
+  }
+
+  get hasActiveFilters(): boolean {
+    return !!(this.searchControl.value || this.selectedStatus || this.selectedWeeks);
   }
 
   toArabicDigits(val: number): string {
