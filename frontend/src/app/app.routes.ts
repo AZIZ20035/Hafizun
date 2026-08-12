@@ -65,6 +65,8 @@ export const routes: Routes = [
       {
         path: 'plans/:planId/review-tasks/:taskId',
         loadComponent: () => import('./features/plans/review-task-details/review-task-details.component').then(m => m.ReviewTaskDetailsComponent)
+      },
+      {
         path: 'plans/:planId/reflection-report',
         loadComponent: () => import('./features/plans/reflection-report/reflection-report.component').then(m => m.ReflectionReportComponent)
       },
