@@ -138,9 +138,10 @@ namespace Hafizun.Features.Recitation.Services
 
 				var expected = expectedWords[current];
 				var expectedText = expected.Text ?? string.Empty;
+				var expectedImlaei = !string.IsNullOrWhiteSpace(expected.ImlaeiText) ? expected.ImlaeiText : expectedText;
 				var expectedNorm = ExpectedNorm(expected);
 				var match = ArabicNormalizer.MatchLettersPrecomputed(
-					expectedText,
+					expectedImlaei,
 					expectedNorm,
 					spoken,
 					spokenNorm);
@@ -152,7 +153,7 @@ namespace Hafizun.Features.Recitation.Services
 						expectedText,
 						spoken,
 						WordStatus.Correct,
-						BuildNotes(expectedText, spoken, match.IsSoft)));
+						BuildNotes(expectedImlaei, spoken, match.IsSoft)));
 					current++;
 					continue;
 				}
@@ -163,7 +164,7 @@ namespace Hafizun.Features.Recitation.Services
 					for (var i = current; i < hit.Index; i++)
 					{
 						var w = expectedWords[i];
-						if (ArabicNormalizer.IsNonRecitableMarker(w.Text))
+						if (ArabicNormalizer.IsNonRecitableMarker(w.Text) || ArabicNormalizer.IsNonRecitableMarker(w.ImlaeiText))
 						{
 							evaluations.Add(MakeEval(w.GlobalIndex, w.Text ?? "", "", WordStatus.Correct, []));
 							continue;
@@ -196,12 +197,13 @@ namespace Hafizun.Features.Recitation.Services
 					}
 
 					var hitWord = expectedWords[hit.Index];
+					var hitImlaei = !string.IsNullOrWhiteSpace(hitWord.ImlaeiText) ? hitWord.ImlaeiText : (hitWord.Text ?? "");
 					evaluations.Add(MakeEval(
 						hitWord.GlobalIndex,
 						hitWord.Text ?? "",
 						spoken,
 						WordStatus.Correct,
-						BuildNotes(hitWord.Text ?? "", spoken, hit.Match.IsSoft)));
+						BuildNotes(hitImlaei, spoken, hit.Match.IsSoft)));
 					current = hit.Index + 1;
 					continue;
 				}
@@ -236,7 +238,7 @@ namespace Hafizun.Features.Recitation.Services
 		private static string ExpectedNorm(SessionWord word) =>
 			!string.IsNullOrEmpty(word.NormalizedText)
 				? word.NormalizedText
-				: ArabicNormalizer.Normalize(word.Text);
+				: ArabicNormalizer.Normalize(!string.IsNullOrWhiteSpace(word.ImlaeiText) ? word.ImlaeiText : word.Text);
 
 		private static int StatusPriority(WordStatus status) => status switch
 		{
@@ -284,7 +286,8 @@ namespace Hafizun.Features.Recitation.Services
 			List<WordEvaluation> evaluations)
 		{
 			while (cursor < expectedWords.Count &&
-			       ArabicNormalizer.IsNonRecitableMarker(expectedWords[cursor].Text))
+			       (ArabicNormalizer.IsNonRecitableMarker(expectedWords[cursor].Text) ||
+			        ArabicNormalizer.IsNonRecitableMarker(expectedWords[cursor].ImlaeiText)))
 			{
 				var m = expectedWords[cursor];
 				evaluations.Add(MakeEval(m.GlobalIndex, m.Text ?? "", "", WordStatus.Correct, []));
@@ -316,12 +319,13 @@ namespace Hafizun.Features.Recitation.Services
 			{
 				var word = expectedWords[i];
 				var text = word.Text;
-				if (ArabicNormalizer.IsNonRecitableMarker(text) || string.IsNullOrWhiteSpace(text))
+				var imlaeiText = !string.IsNullOrWhiteSpace(word.ImlaeiText) ? word.ImlaeiText : text;
+				if (ArabicNormalizer.IsNonRecitableMarker(text) || ArabicNormalizer.IsNonRecitableMarker(imlaeiText) || string.IsNullOrWhiteSpace(text))
 					continue;
 
 				var expectedNorm = ExpectedNorm(word);
 
-				if (ArabicNormalizer.LettersMatchExactPrecomputed(text, expectedNorm, spoken, spokenNorm))
+				if (ArabicNormalizer.LettersMatchExactPrecomputed(imlaeiText, expectedNorm, spoken, spokenNorm))
 				{
 					exactAtNext = new LookAheadHit(i, LetterMatchResult.Exact);
 					break;

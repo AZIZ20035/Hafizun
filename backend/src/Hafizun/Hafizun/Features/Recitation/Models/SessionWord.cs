@@ -10,8 +10,13 @@ namespace Hafizun.Features.FreeRecitation.Models
 		public string Text { get; set; } = string.Empty;
 
 		/// <summary>
+		/// Regular Imla'i Quran text from imlaei.db used for comparison engine.
+		/// </summary>
+		public string ImlaeiText { get; set; } = string.Empty;
+
+		/// <summary>
 		/// Precomputed letter form (dagger→alef) for fast compare / look-ahead.
-		/// Filled at session start.
+		/// Filled at session start from ImlaeiText.
 		/// </summary>
 		public string NormalizedText { get; set; } = string.Empty;
 	}

@@ -199,6 +199,29 @@ public class WordComparisonEngineTests
 		r.Evaluations[0].Status.Should().Be(WordStatus.Correct);
 	}
 
+	[Fact]
+	public void CompareNextWord_ImlaeiText_MatchesImlaeiSpelling_ReturnsUthmaniText()
+	{
+		// Expected word has Uthmani Text and Imla'i ImlaeiText
+		var expected = new List<SessionWord>
+		{
+			new SessionWord
+			{
+				GlobalIndex = 0,
+				SurahNumber = 1,
+				AyahNumber = 1,
+				WordNumber = 1,
+				Text = "ٱلرَّحۡمَٰنِ", // Uthmani
+				ImlaeiText = "الرَّحْمَٰنِ", // Imla'i
+				NormalizedText = ArabicNormalizer.Normalize("الرَّحْمَٰنِ")
+			}
+		};
+
+		var r = _engine.CompareNextWord(expected, 0, "الرحمن");
+		r.Evaluations[0].Status.Should().Be(WordStatus.Correct);
+		r.Evaluations[0].ExpectedWord.Should().Be("ٱلرَّحۡمَٰنِ"); // Uthmani script retained in evaluation
+	}
+
 	private static List<SessionWord> CreateExpected(params string[] words) =>
 		words
 			.Select((text, index) => new SessionWord
@@ -208,6 +231,7 @@ public class WordComparisonEngineTests
 				AyahNumber = 1,
 				WordNumber = index + 1,
 				Text = text,
+				ImlaeiText = text,
 				NormalizedText = ArabicNormalizer.Normalize(text)
 			})
 			.ToList();

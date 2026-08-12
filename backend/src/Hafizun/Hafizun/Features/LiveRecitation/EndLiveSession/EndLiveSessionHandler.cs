@@ -71,6 +71,24 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 			var session = await sessionStore.GetAsync(command.SessionId);
 			if (session is null)
 			{
+				if (command.IsAborted)
+				{
+					await streamingService.StopStreamingAsync(command.SessionId, cancellationToken);
+					await connectionStore.RemoveBySessionIdAsync(command.SessionId);
+
+					return RequestResult<EndLiveSessionResponse>.Success(
+						new EndLiveSessionResponse
+						{
+							SessionId = command.SessionId,
+							AccuracyPercentage = 0,
+							TotalWords = 0,
+							CorrectWords = 0,
+							MistakeCount = 0,
+							DurationSeconds = 0
+						},
+						"تم إلغاء الجلسة بنجاح.");
+				}
+
 				return RequestResult<EndLiveSessionResponse>.Failure(
 					default,
 					"الجلسة غير موجودة.",

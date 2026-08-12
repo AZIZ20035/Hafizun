@@ -58,6 +58,7 @@ setup-secrets.bat
 
 # Local database and storage files
 *.db
+!src/Hafizun/Hafizun/Persistence/imlaei.db
 *.db-shm
 *.db-wal
 *.sqlite-shm

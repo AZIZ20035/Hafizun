@@ -6,7 +6,8 @@ namespace Hafizun.Features.Common.WeeklyReflection
 	public enum ReflectionType
 	{
 		Session,
-		Revision
+		Revision,
+		Tarteel
 	}
 
 	public class GenerateWeeklyReflectionCommand
