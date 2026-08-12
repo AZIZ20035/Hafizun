@@ -574,6 +574,17 @@
   cursor: pointer;
   transition: all 0.2s ease;
   border: none;
+  text-decoration: none;
+}
+
+.card-locked-link {
+  text-decoration: none;
+  color: inherit;
+  display: block;
+}
+
+.card-locked-link:hover {
+  color: var(--gold, #cfa83c);
 }
 
 /* Completed Card Styles */

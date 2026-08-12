@@ -317,14 +317,14 @@
           <div class="card-day">{{ session.dayName }}</div>
           <div class="card-date">{{ session.dateLabel }}</div>
           <div class="card-mastery">الإتقان: %{{ tempFields.timelineItemMastery }}</div>
-          <button class="card-action-btn btn-completed" (click)="startSession(session.sessionId)">
+          <a [routerLink]="['/app/plans', plan.planId, 'sessions', session.sessionId]" class="card-action-btn btn-completed">
             <span>التفاصيل</span>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
               stroke-linecap="round" stroke-linejoin="round">
               <line x1="19" y1="12" x2="5" y2="12"></line>
               <polyline points="12 19 5 12 12 5"></polyline>
             </svg>
-          </button>
+          </a>
         </div>
         }
 
@@ -341,14 +341,14 @@
           </div>
           <div class="card-day text-white">{{ session.dayName }}</div>
           <div class="card-date text-gold">جلسة اليوم الحالية</div>
-          <button class="card-action-btn btn-active" (click)="startSession(session.sessionId)">
-            <span>ابدأ الآن</span>
+          <a [routerLink]="['/app/plans', plan.planId, 'sessions', session.sessionId]" class="card-action-btn btn-active">
+            <span>عرض التفاصيل</span>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
               stroke-linecap="round" stroke-linejoin="round">
               <line x1="19" y1="12" x2="5" y2="12"></line>
               <polyline points="12 19 5 12 12 5"></polyline>
             </svg>
-          </button>
+          </a>
         </div>
         }
 
@@ -366,11 +366,13 @@
           <div class="card-day opacity-50">{{ session.dayName }}</div>
           <div class="card-date opacity-50">{{ session.dateLabel }}</div>
           <div class="card-locked-footer">
-            @if (session.prevDayName) {
-            <span>بعد إتمام جلسة {{ session.prevDayName }}</span>
-            } @else {
-            <span>بعد إتمام الجلسة السابقة</span>
-            }
+            <a [routerLink]="['/app/plans', plan.planId, 'sessions', session.sessionId]" class="card-locked-link">
+              @if (session.prevDayName) {
+              <span>بعد إتمام جلسة {{ session.prevDayName }}</span>
+              } @else {
+              <span>بعد إتمام الجلسة السابقة</span>
+              }
+            </a>
           </div>
         </div>
         }
@@ -459,7 +461,7 @@
                 </span>
 
                 <!-- Action button -->
-                <button class="task-action-arrow" (click)="startSession(task.taskId)">
+                <button class="task-action-arrow" (click)="viewReviewTaskDetails(task.taskId)">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
                     stroke-linecap="round" stroke-linejoin="round">
                     <line x1="19" y1="12" x2="5" y2="12"></line>
@@ -546,7 +548,7 @@
                 </span>
 
                 <!-- Action button -->
-                <button class="task-action-arrow" (click)="startSession(task.taskId)">
+                <button class="task-action-arrow" (click)="viewReviewTaskDetails(task.taskId)">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
                     stroke-linecap="round" stroke-linejoin="round">
                     <line x1="19" y1="12" x2="5" y2="12"></line>

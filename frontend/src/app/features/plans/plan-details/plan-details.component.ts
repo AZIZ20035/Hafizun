@@ -148,18 +148,40 @@ export class PlanDetailsComponent implements OnInit {
 
   private mapReviewTasks(rawTasks: PlanReviewTask[], surahs: SurahMetadata[]): MappedReviewTask[] {
     return (rawTasks || []).map((t, index) => {
+      // Extract flat list of page numbers
+      const flatPages: number[] = [];
+      if (t.pages && t.pages.length > 0) {
+        t.pages.forEach(p => {
+          if (typeof p === 'number') {
+            flatPages.push(p);
+          } else if (p && p.pageNumbers) {
+            flatPages.push(...p.pageNumbers);
+          }
+        });
+      }
+
       let startPage = 0;
       let endPage = 0;
-      if (t.pages && t.pages.length > 0) {
-        startPage = Math.min(...t.pages);
-        endPage = Math.max(...t.pages);
+      if (flatPages.length > 0) {
+        startPage = Math.min(...flatPages);
+        endPage = Math.max(...flatPages);
       }
 
       let surahNames = '';
-      if (surahs && surahs.length > 0 && startPage > 0 && endPage > 0) {
-        const overlapping = surahs.filter(s => s.startPage <= endPage && s.endPage >= startPage);
-        if (overlapping.length > 0) {
-          surahNames = overlapping.map(s => s.nameArabic || s.name).join(' • ');
+      if (t.pages && t.pages.length > 0) {
+        surahNames = t.pages
+          .map(p => typeof p === 'number' ? '' : p.surahName)
+          .filter(name => !!name)
+          .join(' • ');
+      }
+
+      if (!surahNames) {
+        // Fallback to local surahs metadata check
+        if (surahs && surahs.length > 0 && startPage > 0 && endPage > 0) {
+          const overlapping = surahs.filter(s => s.startPage <= endPage && s.endPage >= startPage);
+          if (overlapping.length > 0) {
+            surahNames = overlapping.map(s => s.nameArabic || s.name).join(' • ');
+          }
         }
       }
 
@@ -196,7 +218,7 @@ export class PlanDetailsComponent implements OnInit {
         taskId: t.taskId,
         orderIndex: t.orderIndex,
         sequenceNumber: index + 1,
-        pages: t.pages || [],
+        pages: flatPages,
         startPage,
         endPage,
         status: t.status,
@@ -497,9 +519,26 @@ export class PlanDetailsComponent implements OnInit {
     }
   }
 
-  // Session click / start handler placeholder
+  viewSessionDetails(sessionId: string): void {
+    if (!this.planId || !sessionId) return;
+    this.router.navigate(['/app/plans', this.planId, 'sessions', sessionId]);
+  }
+
+  viewReviewTaskDetails(taskId: string): void {
+    if (!this.planId || !taskId) return;
+    this.router.navigate(['/app/plans', this.planId, 'review-tasks', taskId]);
+  }
+
+  // Session click / start handler
   startSession(sessionId: string): void {
-    console.log(`Start session triggered for ID: ${sessionId}. This is a presentational Phase 1 action.`);
+    if (this.planId && sessionId && sessionId !== 'today') {
+      this.viewSessionDetails(sessionId);
+    } else if (sessionId === 'today') {
+      const activeSession = this.mappedSessions.find(s => s.statusLabel === 'active') || this.mappedSessions[0];
+      if (activeSession && this.planId) {
+        this.viewSessionDetails(activeSession.sessionId);
+      }
+    }
   }
 }
 
