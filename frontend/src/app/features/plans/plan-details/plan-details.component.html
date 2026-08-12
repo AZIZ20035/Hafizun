@@ -316,6 +316,25 @@
                   <div class="cal-empty-slot font-cairo" aria-hidden="true"></div>
                 }
 
+              <div class="task-card-left">
+                <!-- Duration chip (Item 4: Temp data) -->
+                <span class="duration-chip">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                    class="clock-icon">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                  </svg>
+                  <span>{{ task.tempDurationLabel }}</span>
+                </span>
+
+                <!-- Action button -->
+                <button class="task-action-arrow" (click)="viewReviewTaskDetails(task.taskId)">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                  </svg>
+                </button>
               </div>
             }
           </div>
