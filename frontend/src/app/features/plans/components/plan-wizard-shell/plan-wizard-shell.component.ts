@@ -99,8 +99,7 @@ export class PlanWizardShellComponent implements OnInit, AfterViewInit, OnDestro
     if (planId) {
       this.loadPlanForEditing(planId);
     } else {
-      this.stateService.mode.set('create');
-      this.stateService.editingPlanId.set(null);
+      this.stateService.resetWizard();
     }
   }
 
