@@ -78,7 +78,8 @@ export const routes: Routes = [
       },
       {
         path: 'manage-plans',
-        loadComponent: () => import('./features/manage-plans/manage-plans.component').then(m => m.ManagePlansComponent)
+        redirectTo: '/app/plans',
+        pathMatch: 'full',
       },
       {
         path: 'tarteel',
