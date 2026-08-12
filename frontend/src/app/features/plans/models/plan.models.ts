@@ -63,11 +63,16 @@ export interface PlanMemorizationSession {
   completedAt?: string;
 }
 
+export interface PlanReviewTaskPage {
+  surahName: string;
+  pageNumbers: number[];
+}
+
 export interface PlanReviewTask {
   taskId: string;
   orderIndex: number;
   reviewType: ReviewType;
-  pages: number[];
+  pages: any[];
   status: PlanItemStatus;
   availableAt?: string;
   expireAt?: string;
@@ -95,4 +100,42 @@ export interface DeletePlanResponse {
   deletedSessionsCount: number;
   deletedReviewTasksCount: number;
 }
+
+export interface MistakeOccurrence {
+  recitationResultId: string;
+  sourceType: string;
+  sourceTypeArabic: string;
+  sourceSessionId?: string | null;
+  sourceReviewTaskId?: string | null;
+  occurredAt: string;
+  spokenWord?: string | null;
+  status: number;
+}
+
+export interface ReviewTaskWordError {
+  globalIndex: number;
+  wordNumber: number;
+  expectedWord: string;
+  occurrences: MistakeOccurrence[];
+}
+
+export interface ReviewTaskAyahErrors {
+  surahNumber: number;
+  surahNameArabic: string;
+  ayahNumber: number;
+  words: ReviewTaskWordError[];
+}
+
+export interface ReviewTaskPageErrors {
+  pageNumber: number;
+  hasErrors: boolean;
+  emptyMessage: string;
+  ayahs: ReviewTaskAyahErrors[];
+}
+
+export interface GetReviewTaskMistakesResponse {
+  totalMistakes: number;
+  pages: ReviewTaskPageErrors[];
+}
+
 

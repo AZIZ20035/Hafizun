@@ -1,0 +1,460 @@
+<div class="session-details-wrapper" dir="rtl">
+
+  <!-- Loading State Skeleton -->
+  @if (isLoading) {
+  <div class="skeleton-wrapper">
+    <div class="skeleton-header skeleton-shimmer"></div>
+    <div class="skeleton-hero skeleton-shimmer"></div>
+    <div class="skeleton-pages-title skeleton-shimmer"></div>
+    <div class="skeleton-page-card skeleton-shimmer"></div>
+    <div class="skeleton-page-card skeleton-shimmer"></div>
+  </div>
+  }
+
+  <!-- Error State -->
+  @else if (error) {
+  <div class="error-container">
+    <div class="error-icon-box">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+    </div>
+    <h2 class="error-heading">تعذر تحميل تفاصيل مهمة المراجعة</h2>
+    <p class="error-text">{{ error }}</p>
+    <div class="error-actions">
+      <button type="button" class="retry-btn" (click)="retryLoad()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
+        </svg>
+        <span>إعادة المحاولة</span>
+      </button>
+      <button type="button" class="back-btn" (click)="goBack()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+        <span>العودة للخطة</span>
+      </button>
+    </div>
+  </div>
+  }
+
+  <!-- Main Review Task Details View -->
+  @else if (task && plan) {
+
+  <!-- Top Navigation & Breadcrumbs Row -->
+  <div class="top-nav-row">
+    <div class="breadcrumbs">
+      <a routerLink="/app/plans" class="breadcrumb-link">خططي ومساراتي</a>
+      <span class="breadcrumb-separator">/</span>
+      <a [routerLink]="['/app/plans', plan.planId]" class="breadcrumb-link">{{ plan.planName }}</a>
+      <span class="breadcrumb-separator">/</span>
+      <span class="breadcrumb-current">تفاصيل مهمة المراجعة</span>
+    </div>
+
+    <button type="button" class="back-action-btn" (click)="goBack()" title="العودة لتفاصيل الخطة">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="9 18 15 12 9 6"></polyline>
+      </svg>
+      <span>العودة للخطة</span>
+    </button>
+  </div>
+
+  <!-- Task Summary Hero Card -->
+  <div class="session-hero-card">
+    <div class="hero-pattern-bg"></div>
+
+    <div class="hero-content">
+      <div class="hero-top-badges">
+        <div class="session-badge">
+          <span class="badge-dot"></span>
+          <span>مهمة مراجعة ({{ taskTypeLabel }})</span>
+        </div>
+
+        <!-- Status Badge -->
+        <div class="status-badge {{ taskStatusClass }}">
+          @if (taskStatusClass === 'status-completed') {
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          } @else if (taskStatusClass === 'status-active') {
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+          </svg>
+          } @else {
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          }
+          <span>{{ taskStatusLabel }}</span>
+        </div>
+      </div>
+
+      <h1 class="session-main-title">
+        <span>مهمة مراجعة: {{ taskSurahsText }}</span>
+      </h1>
+
+      <p class="session-subtitle">
+        <span>الخطة: {{ plan.planName }}</span>
+        <span class="dot-separator">•</span>
+        <span>الورد: {{ pagesCountFormatted }} ({{ pageRangeText }})</span>
+        @if (completedDateFormatted) {
+        <span class="dot-separator">•</span>
+        <span>أُنجزت في: {{ completedDateFormatted }}</span>
+        }
+        @if (totalMistakesCount > 0) {
+        <span class="dot-separator">•</span>
+        <span class="text-wrong font-bold">إجمالي الأخطاء: {{ toArabicDigits(totalMistakesCount) }}</span>
+        }
+      </p>
+
+      <!-- Key Metadata Chips Row -->
+      <div class="hero-chips-row">
+        <div class="hero-chip">
+          <div class="chip-icon">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            </svg>
+          </div>
+          <div class="chip-text">
+            <span class="chip-label">عدد الصفحات</span>
+            <span class="chip-val">{{ pagesCountFormatted }}</span>
+          </div>
+        </div>
+
+        <div class="hero-chip">
+          <div class="chip-icon">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+            </svg>
+          </div>
+          <div class="chip-text">
+            <span class="chip-label">نطاق الصفحات</span>
+            <span class="chip-val">{{ pageRangeText }}</span>
+          </div>
+        </div>
+
+        <div class="hero-chip">
+          <div class="chip-icon">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path>
+            </svg>
+          </div>
+          <div class="chip-text">
+            <span class="chip-label">السور المتضمنة</span>
+            <span class="chip-val">{{ taskSurahsText }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pages and Details Section -->
+  <div class="pages-section">
+    <div class="section-header">
+      <div class="section-title-wrapper">
+        <div class="section-icon-box">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+          </svg>
+        </div>
+        <div>
+          <h2 class="section-title">أخطاء التلاوة والمتشابهات اللفظية بالصفحات</h2>
+          <p class="section-subtitle">
+            تابع الأخطاء التراكمية المسجلة لكل صفحة واستعرض المتشابهات اللفظية لتجنب تكرار الخطأ
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Accordion List of Pages in the Review Task -->
+    <div class="pages-list">
+      @for (page of pagesState; track page.pageNumber) {
+      <div class="page-card" [class.is-expanded]="page.isExpanded">
+
+        <!-- Card Header / Toggle -->
+        <button
+          type="button"
+          class="page-card-header"
+          (click)="togglePage(page.pageNumber)"
+          [attr.aria-expanded]="page.isExpanded"
+        >
+          <div class="page-header-right">
+            <div class="page-number-badge">
+              <span>صفحة {{ toArabicDigits(page.pageNumber) }}</span>
+            </div>
+            <div class="page-surahs-info">
+              <span class="page-surahs-name">{{ page.surahNames }}</span>
+            </div>
+          </div>
+
+          <div class="page-header-left">
+            <!-- Mistakes Indicator Pill -->
+            @if (page.hasMistakes) {
+            <span class="state-pill error-pill">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+              </svg>
+              <span>بها أخطاء مسجلة</span>
+            </span>
+            } @else {
+            <span class="state-pill success-pill">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <span>خالية من الأخطاء</span>
+            </span>
+            }
+
+            <!-- Chevron Icon -->
+            <div class="chevron-icon" [class.rotated]="page.isExpanded">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </div>
+          </div>
+        </button>
+
+        <!-- Card Body Content -->
+        @if (page.isExpanded) {
+        <div class="page-card-body">
+
+          <!-- ═══════════════════════════════════════════════════════
+               Section 1: Previous Recitation Mistakes (Historical)
+               ═══════════════════════════════════════════════════════ -->
+          <div class="mistakes-section-container">
+            <h3 class="subsection-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                <line x1="12" y1="9" x2="12" y2="13"></line>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+              </svg>
+              <span>أخطاء التلاوة السابقة المسجلة في الصفحة</span>
+            </h3>
+
+            @if (!page.hasMistakes) {
+            <div class="mistake-empty-box">
+              <div class="empty-icon-circle-green">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+              </div>
+              <p class="empty-text-green">{{ page.emptyMistakesMessage }}</p>
+            </div>
+            } @else {
+            <div class="ayah-mistakes-wrapper">
+              @for (ayah of page.ayahMistakes; track ayah.surahNumber + '_' + ayah.ayahNumber) {
+              <div class="ayah-mistake-group">
+                <div class="ayah-mistake-header">
+                  <span class="surah-badge-name">{{ ayah.surahNameArabic }}</span>
+                  <span class="ayah-badge-number">الآية {{ toArabicDigits(ayah.ayahNumber) }}</span>
+                </div>
+
+                <div class="word-mistakes-flex">
+                  @for (word of ayah.words; track word.globalIndex) {
+                  <div class="word-mistake-block">
+                    <div class="expected-word-header">
+                      <span class="expected-label">الكلمة الصحيحة:</span>
+                      <span class="expected-text font-quran">{{ word.expectedWord }}</span>
+                    </div>
+
+                    <div class="occurrences-timeline">
+                      @for (occ of word.occurrences; track occ.recitationResultId + '_' + occ.occurredAt) {
+                      <div class="occurrence-card">
+                        <div class="occ-header">
+                          <span class="source-badge" [class.badge-memorization]="occ.sourceType === 'Memorization'" [class.badge-review]="occ.sourceType === 'Review'">
+                            {{ occ.sourceTypeArabic }}
+                          </span>
+                          <span class="occ-date">{{ formatDate(occ.occurredAt) }}</span>
+                        </div>
+
+                        <div class="occ-details">
+                          <span class="status-pill-small" [ngClass]="getWordStatusClass(occ.status)">
+                            {{ getWordStatusText(occ.status) }}
+                          </span>
+                          @if (occ.spokenWord) {
+                          <span class="spoken-word-val">
+                            قرأها: <span class="spoken-arabic font-quran">"{{ occ.spokenWord }}"</span>
+                          </span>
+                          } @else {
+                          <span class="spoken-word-val no-spoken">(لم يقرأ الكلمة)</span>
+                          }
+                        </div>
+                      </div>
+                      }
+                    </div>
+                  </div>
+                  }
+                </div>
+              </div>
+              }
+            </div>
+            }
+          </div>
+
+          <!-- ═══════════════════════════════════════════════════════
+               Section 2: Loaded Mutashabihat (Lazy Loaded)
+               ═══════════════════════════════════════════════════════ -->
+          <div class="mutashabihat-section-container">
+            <h3 class="subsection-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+              </svg>
+              <span>المتشابهات اللفظية لصفحة {{ toArabicDigits(page.pageNumber) }}</span>
+            </h3>
+
+            <!-- Loading State inside page -->
+            @if (page.mutashabihatState === 'loading') {
+            <div class="page-loading-box">
+              <div class="page-spinner"></div>
+              <p>جاري استخراج المتشابهات اللفظية لصفحة {{ toArabicDigits(page.pageNumber) }}...</p>
+            </div>
+            }
+
+            <!-- Error State inside page -->
+            @else if (page.mutashabihatState === 'error') {
+            <div class="page-error-box">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+              <p>{{ page.mutashabihatError || 'تعذر تحميل متشابهات الصفحة.' }}</p>
+              <button type="button" class="page-retry-btn" (click)="retryPage(page.pageNumber, $event)">
+                <span>إعادة المحاولة</span>
+              </button>
+            </div>
+            }
+
+            <!-- Empty State inside page -->
+            @else if (page.mutashabihatState === 'empty') {
+            <div class="page-empty-box">
+              <div class="empty-icon-circle">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+              </div>
+              <h4 class="empty-heading">لا توجد متشابهات مسجلة لهذه الصفحة</h4>
+              <p class="empty-subtext">صفحة {{ toArabicDigits(page.pageNumber) }} لا تحتوي على متشابهات لفظية مسجلة في قاعدة البيانات الحالية.</p>
+            </div>
+            }
+
+            <!-- Loaded Mutashabihat list -->
+            @else if (page.mutashabihatState === 'loaded' && page.mutashabihatData) {
+            <div class="mutashabihat-light-area">
+
+              @for (mutaAyah of getAyahsWithPhrases(page.mutashabihatData); track mutaAyah.surahNumber + '_' + mutaAyah.ayahNumber) {
+
+              <!-- Ayah Card -->
+              <div class="muta-ayah-card" [class.muta-ayah-open]="isAyahExpanded(mutaAyah.surahNumber, mutaAyah.ayahNumber)">
+
+                <!-- Ayah Toggle Header -->
+                <button
+                  type="button"
+                  class="muta-ayah-toggle"
+                  (click)="toggleAyah(mutaAyah.surahNumber, mutaAyah.ayahNumber)"
+                  [attr.aria-expanded]="isAyahExpanded(mutaAyah.surahNumber, mutaAyah.ayahNumber)"
+                >
+                  <div class="muta-ayah-label-row">
+                    <span class="muta-surah-name">{{ mutaAyah.surahNameArabic }}</span>
+                    <span class="muta-ayah-sep">—</span>
+                    <span class="muta-ayah-num">الآية {{ toArabicDigits(mutaAyah.ayahNumber) }}</span>
+                  </div>
+                  <div class="muta-ayah-toggle-right">
+                    <span class="muta-phrase-count-badge">{{ toArabicDigits(mutaAyah.phrases.length) }} متشابهات</span>
+                    <div class="muta-chevron" [class.muta-chevron-open]="isAyahExpanded(mutaAyah.surahNumber, mutaAyah.ayahNumber)">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                      </svg>
+                    </div>
+                  </div>
+                </button>
+
+                <!-- Ayah Body (expanded) -->
+                @if (isAyahExpanded(mutaAyah.surahNumber, mutaAyah.ayahNumber)) {
+                <div class="muta-ayah-body">
+
+                  <!-- Ayah Quranic Text -->
+                  <p class="muta-ayah-text font-quran">
+                    {{ mutaAyah.ayahTextArabic }}
+                  </p>
+
+                  <!-- Phrases List -->
+                  <div class="muta-phrases-list">
+                    @for (phrase of mutaAyah.phrases; track phrase.phraseId; let pIdx = $index) {
+                    <div class="muta-phrase-item" [class.muta-phrase-open]="isPhraseExpanded(phrase.phraseId)">
+
+                      <!-- Phrase Toggle Row -->
+                      <button
+                        type="button"
+                        class="muta-phrase-toggle"
+                        (click)="togglePhrase(phrase.phraseId)"
+                        [attr.aria-expanded]="isPhraseExpanded(phrase.phraseId)"
+                      >
+                        <div class="muta-phrase-toggle-label">
+                          <span class="muta-phrase-num">{{ toArabicDigits(pIdx + 1) }}</span>
+                          <span class="muta-phrase-text font-quran">{{ phrase.phraseTextArabic }}</span>
+                        </div>
+                        <div class="muta-phrase-toggle-meta">
+                          @if (phrase.similarOccurrences && phrase.similarOccurrences.length > 0) {
+                          <span class="muta-sim-count">{{ toArabicDigits(phrase.similarOccurrences.length) }} مواضع</span>
+                          }
+                          <div class="muta-chevron" [class.muta-chevron-open]="isPhraseExpanded(phrase.phraseId)">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                              <polyline points="6 9 12 15 18 9"></polyline>
+                            </svg>
+                          </div>
+                        </div>
+                      </button>
+
+                      <!-- Similar Occurrences -->
+                      @if (isPhraseExpanded(phrase.phraseId) && phrase.similarOccurrences && phrase.similarOccurrences.length > 0) {
+                      <div class="muta-sim-list">
+                        @for (sim of phrase.similarOccurrences; track sim.surahNumber + '_' + sim.ayahNumber) {
+                        <div class="muta-sim-row">
+                          <div class="muta-sim-meta">
+                            <span class="muta-sim-surah">{{ sim.surahNameArabic }}</span>
+                            <span class="muta-sim-dot">•</span>
+                            <span class="muta-sim-ayah-num">الآية {{ toArabicDigits(sim.ayahNumber) }}</span>
+                          </div>
+                          <p class="muta-sim-text font-quran">
+                            {{ sim.ayahTextArabic }}
+                          </p>
+                        </div>
+                        }
+                      </div>
+                      }
+
+                    </div>
+                    }
+                  </div>
+
+                </div>
+                }
+
+              </div>
+              }
+
+            </div>
+            }
+          </div>
+
+        </div>
+        }
+
+      </div>
+      }
+    </div>
+  </div>
+
+  }
+
+</div>
