@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, OnChanges, SimpleChanges, Input, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
@@ -18,6 +18,23 @@ export interface MappedSession {
   dayName: string;
   dateLabel: string;
   prevDayName?: string;
+}
+
+export interface DaySlot {
+  dayIndex: number; // 0..6 (Sunday..Saturday)
+  dayName: string;
+  dateLabel: string;
+  hasSession: boolean;
+  session?: MappedSession;
+}
+
+export interface MappedWeek {
+  weekNumber: number;
+  weekLabel: string;
+  days: DaySlot[];
+  completedCount: number;
+  totalSessionCount: number;
+  isCurrentWeek: boolean;
 }
 
 export interface MappedReviewTask {
@@ -46,7 +63,9 @@ export interface MappedReviewTask {
   templateUrl: './plan-details.component.html',
   styleUrls: ['./plan-details.component.css']
 })
-export class PlanDetailsComponent implements OnInit {
+export class PlanDetailsComponent implements OnInit, OnChanges {
+  @Input() targetPlanId?: string;
+
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly planService = inject(PlanService);
@@ -55,6 +74,9 @@ export class PlanDetailsComponent implements OnInit {
   planId: string | null = null;
   plan: GetPlanDetailsResponse | null = null;
   mappedSessions: MappedSession[] = [];
+  mappedWeeks: MappedWeek[] = [];
+  selectedWeekIndex = 0;
+
   nearReviewTasks: MappedReviewTask[] = [];
   farReviewTasks: MappedReviewTask[] = [];
   private surahsMetadata: SurahMetadata[] = [];
@@ -67,9 +89,7 @@ export class PlanDetailsComponent implements OnInit {
   isDeleting = false;
   deleteError: string | null = null;
 
-
   // Temporary mockup data for fields not yet ready in the backend
-  // keeping them centrally located as requested in Phase 1
   readonly tempFields = {
     masteryPercentage: 96,
     masteryLabel: 'ممتاز',
@@ -98,12 +118,22 @@ export class PlanDetailsComponent implements OnInit {
   };
 
   ngOnInit(): void {
-    this.planId = this.route.snapshot.paramMap.get('planId');
+    this.planId = this.targetPlanId || this.route.snapshot.paramMap.get('planId');
     if (this.planId) {
       this.loadPlanDetails(this.planId);
     } else {
       this.error = 'معرّف الخطة غير صالح.';
       this.isLoading = false;
+    }
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['targetPlanId'] && changes['targetPlanId'].currentValue) {
+      const newId = changes['targetPlanId'].currentValue;
+      if (newId !== this.planId) {
+        this.planId = newId;
+        this.loadPlanDetails(newId);
+      }
     }
   }
 
@@ -127,7 +157,7 @@ export class PlanDetailsComponent implements OnInit {
           this.plan = planResponse.data;
           this.surahsMetadata = result.metadata?.surahs || [];
           
-          this.mapSessions(planResponse.data);
+          this.mapWeeks(planResponse.data);
           
           // Map and group review tasks
           const rawReviewTasks = planResponse.data.reviewTasks || [];
@@ -252,13 +282,168 @@ export class PlanDetailsComponent implements OnInit {
     return String(val).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
   }
 
+  extractNumericDate(dateLabel?: string): string {
+    if (!dateLabel) return '';
+    return dateLabel.replace(/^جلسة\s*/, '').trim();
+  }
+
+  formatPagesText(pages?: number[]): string {
+    if (!pages || pages.length === 0) return 'جلسة حفظ';
+    const minPage = Math.min(...pages);
+    const maxPage = Math.max(...pages);
+    if (minPage === maxPage) {
+      return `صفحة ${this.toArabicDigits(minPage)}`;
+    }
+    return `صفحات ${this.toArabicDigits(minPage)} - ${this.toArabicDigits(maxPage)}`;
+  }
+
   retryLoad(): void {
     if (this.planId) {
       this.loadPlanDetails(this.planId);
     }
   }
 
-  // Centralized mapper to construct clean view-model properties for the timeline
+  selectWeek(index: number): void {
+    if (index >= 0 && index < this.mappedWeeks.length) {
+      this.selectedWeekIndex = index;
+    }
+  }
+
+  onWeekSelectChange(event: Event): void {
+    const target = event.target as HTMLSelectElement;
+    if (target && target.value !== undefined) {
+      this.selectWeek(Number(target.value));
+    }
+  }
+
+  prevWeek(): void {
+    if (this.selectedWeekIndex > 0) {
+      this.selectedWeekIndex--;
+    }
+  }
+
+  nextWeek(): void {
+    if (this.selectedWeekIndex < this.mappedWeeks.length - 1) {
+      this.selectedWeekIndex++;
+    }
+  }
+
+  get selectedWeek(): MappedWeek | null {
+    return this.mappedWeeks[this.selectedWeekIndex] || null;
+  }
+
+  private mapWeeks(planData: GetPlanDetailsResponse): void {
+    this.mapSessions(planData);
+
+    // Week starts on Friday (JS index 5)
+    // 0: الجمعة (5), 1: السبت (6), 2: الأحد (0), 3: الإثنين (1), 4: الثلاثاء (2), 5: الأربعاء (3), 6: الخميس (4)
+    const weekDayIndices = [5, 6, 0, 1, 2, 3, 4];
+    const weekDayNames = ['الجمعة', 'السبت', 'الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس'];
+    
+    const dayMapping: Record<string, number> = {
+      'Sunday': 0, 'Monday': 1, 'Tuesday': 2, 'Wednesday': 3,
+      'Thursday': 4, 'Friday': 5, 'Saturday': 6,
+      'الأحد': 0, 'الإثنين': 1, 'الثلاثاء': 2, 'الأربعاء': 3,
+      'الخميس': 4, 'الجمعة': 5, 'السبت': 6
+    };
+
+    const sessionDaysRaw = planData.memorizationSessionDays || [];
+    const normalizedDays = sessionDaysRaw.map(d => {
+      if (typeof d === 'number') return d;
+      if (typeof d === 'string') return dayMapping[d] ?? 0;
+      return 0;
+    });
+
+    const activeDays = normalizedDays.length > 0 ? Array.from(new Set(normalizedDays)).sort((a, b) => a - b) : [0, 1, 3];
+    const startDate = new Date(planData.createdAt || Date.now());
+
+    // Calculate Friday of start week
+    const dayOfWeek = startDate.getDay();
+    const offsetFromFriday = (dayOfWeek + 2) % 7;
+    const startFriday = new Date(startDate);
+    startFriday.setDate(startDate.getDate() - offsetFromFriday);
+
+    const totalSessions = this.mappedSessions.length;
+    const sessionDaysPerWeek = activeDays.length || 3;
+    const totalWeeks = Math.max(1, Math.ceil(totalSessions / sessionDaysPerWeek));
+
+    let sessionIndexPointer = 0;
+    const weeks: MappedWeek[] = [];
+    let currentWeekFoundIndex = 0;
+
+    for (let w = 0; w < totalWeeks; w++) {
+      const weekNumber = w + 1;
+      const days: DaySlot[] = [];
+      let weekCompleted = 0;
+      let weekSessionsCount = 0;
+      let hasActiveInWeek = false;
+
+      for (let d = 0; d < 7; d++) {
+        const jsDayIndex = weekDayIndices[d];
+        const dayName = weekDayNames[d];
+
+        const slotDate = new Date(startFriday);
+        slotDate.setDate(startFriday.getDate() + (w * 7 + d));
+        const dateLabel = this.getSessionDateLabel(slotDate);
+
+        const isConfiguredSessionDay = activeDays.includes(jsDayIndex);
+        if (isConfiguredSessionDay && sessionIndexPointer < totalSessions) {
+          const sess = this.mappedSessions[sessionIndexPointer];
+          sessionIndexPointer++;
+          weekSessionsCount++;
+
+          if (sess.statusLabel === 'completed') {
+            weekCompleted++;
+          }
+          if (sess.statusLabel === 'active') {
+            hasActiveInWeek = true;
+          }
+
+          days.push({
+            dayIndex: d,
+            dayName,
+            dateLabel,
+            hasSession: true,
+            session: sess
+          });
+        } else {
+          days.push({
+            dayIndex: d,
+            dayName,
+            dateLabel,
+            hasSession: false
+          });
+        }
+      }
+
+      if (hasActiveInWeek) {
+        currentWeekFoundIndex = w;
+      }
+
+      weeks.push({
+        weekNumber,
+        weekLabel: this.getArabicWeekLabel(weekNumber),
+        days,
+        completedCount: weekCompleted,
+        totalSessionCount: weekSessionsCount,
+        isCurrentWeek: hasActiveInWeek
+      });
+    }
+
+    this.mappedWeeks = weeks;
+    const activeIndex = weeks.findIndex(w => w.isCurrentWeek);
+    this.selectedWeekIndex = activeIndex !== -1 ? activeIndex : 0;
+  }
+
+  getArabicWeekLabel(weekNum: number): string {
+    const ordinals: Record<number, string> = {
+      1: 'الأول', 2: 'الثاني', 3: 'الثالث', 4: 'الرابع', 5: 'الخامس',
+      6: 'السادس', 7: 'السابع', 8: 'الثامن', 9: 'التاسع', 10: 'العاشر'
+    };
+    const word = ordinals[weekNum] || this.toArabicDigits(weekNum);
+    return `الأسبوع ${word}`;
+  }
+
   private mapSessions(planData: GetPlanDetailsResponse): void {
     const rawSessions = planData.memorizationSessions || [];
     this.mappedSessions = rawSessions.map((s, index) => {
@@ -323,7 +508,7 @@ export class PlanDetailsComponent implements OnInit {
 
   get remainingWeeks(): number {
     if (this.remainingSessions === 0) return 0;
-    const sessionDaysCount = this.plan?.memorizationSessionDays?.length || 3; // default to 3 if none specified
+    const sessionDaysCount = this.plan?.memorizationSessionDays?.length || 3;
     return Math.ceil(this.remainingSessions / sessionDaysCount);
   }
 
@@ -357,12 +542,12 @@ export class PlanDetailsComponent implements OnInit {
   }
 
   formatArabicPages(count: number): string {
-    const toArabicDigits = (val: number) => String(val).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+    const toArabicDigitsStr = (val: number) => String(val).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
     if (count === 0) return 'لا يوجد';
     if (count === 1) return 'صفحة واحدة';
     if (count === 2) return 'صفحتان';
-    if (count >= 3 && count <= 10) return `${toArabicDigits(count)} صفحات`;
-    return `${toArabicDigits(count)} صفحة`;
+    if (count >= 3 && count <= 10) return `${toArabicDigitsStr(count)} صفحات`;
+    return `${toArabicDigitsStr(count)} صفحة`;
   }
 
   getHijriMonthYear(date: Date): string {
@@ -390,8 +575,6 @@ export class PlanDetailsComponent implements OnInit {
   private getSessionDate(startDateStr: string, sessionDays: any[], orderIndex: number): Date {
     const start = new Date(startDateStr);
     
-    // Extract raw day numbers. The backend returns Day enum values.
-    // If they are numbers (0-6) or day name strings, map them:
     const dayMapping: Record<string, number> = {
       'Sunday': 0, 'Monday': 1, 'Tuesday': 2, 'Wednesday': 3,
       'Thursday': 4, 'Friday': 5, 'Saturday': 6
@@ -413,7 +596,6 @@ export class PlanDetailsComponent implements OnInit {
     let currentDate = new Date(start);
     let count = 0;
     
-    // Find matching days of week sequentially matching the order index
     for (let loopLimit = 0; loopLimit < 1000; loopLimit++) {
       const dayOfWeek = currentDate.getDay();
       if (sortedDays.includes(dayOfWeek)) {
@@ -502,4 +684,3 @@ export class PlanDetailsComponent implements OnInit {
     console.log(`Start session triggered for ID: ${sessionId}. This is a presentational Phase 1 action.`);
   }
 }
-
