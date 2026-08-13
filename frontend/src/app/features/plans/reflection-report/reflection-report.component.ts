@@ -48,7 +48,7 @@ export class ReflectionReportComponent implements OnInit, OnDestroy {
   // Calculations for session chart baseline and range
   readonly sessionScale = computed(() => {
     const data = this.reportData();
-    if (!data || !data.sessionAccuracies.length) return { baseline: 50, range: 50 };
+    if (!data || !data.sessionAccuracies || !data.sessionAccuracies.length) return { baseline: 50, range: 50 };
  
     const accs = data.sessionAccuracies.map(p => p.accuracy);
     const minAcc = Math.min(...accs);
@@ -61,7 +61,7 @@ export class ReflectionReportComponent implements OnInit, OnDestroy {
   // Calculations for revision chart baseline and range
   readonly revisionScale = computed(() => {
     const data = this.reportData();
-    if (!data || !data.revisionAccuracies.length) return { baseline: 50, range: 50 };
+    if (!data || !data.revisionAccuracies || !data.revisionAccuracies.length) return { baseline: 50, range: 50 };
  
     const accs = data.revisionAccuracies.map(p => p.accuracy);
     const minAcc = Math.min(...accs);
@@ -75,7 +75,7 @@ export class ReflectionReportComponent implements OnInit, OnDestroy {
   readonly sessionPoints = computed(() => {
     const data = this.reportData();
     const { baseline, range } = this.sessionScale();
-    if (!data || !data.sessionAccuracies.length) return [];
+    if (!data || !data.sessionAccuracies || !data.sessionAccuracies.length) return [];
  
     const len = data.sessionAccuracies.length;
     const divider = len > 1 ? len - 1 : 1;
@@ -90,7 +90,7 @@ export class ReflectionReportComponent implements OnInit, OnDestroy {
   readonly revisionPoints = computed(() => {
     const data = this.reportData();
     const { baseline, range } = this.revisionScale();
-    if (!data || !data.revisionAccuracies.length) return [];
+    if (!data || !data.revisionAccuracies || !data.revisionAccuracies.length) return [];
  
     const len = data.revisionAccuracies.length;
     const divider = len > 1 ? len - 1 : 1;
@@ -158,11 +158,11 @@ export class ReflectionReportComponent implements OnInit, OnDestroy {
   // Dynamic improvements calculations for Comparison Section
   readonly comparisonMetrics = computed(() => {
     const data = this.reportData();
-    if (!data) return null;
+    if (!data || !data.currentReport) return null;
 
     // Current Report
-    const curSummary = data.currentReport.summary;
-    const prevSummary = data.previousReport ? data.previousReport.summary : '';
+    const curSummary = data.currentReport.summary ?? '';
+    const prevSummary = data.previousReport ? (data.previousReport.summary ?? '') : '';
 
     // Extract accuracies from summary text or default
     const curAccMatch = curSummary.match(/(\d+(?:\.\d+)?)%/g);
@@ -246,7 +246,16 @@ export class ReflectionReportComponent implements OnInit, OnDestroy {
       next: (response) => {
         const isSuccess = response.isSuccess ?? response.success;
         if (isSuccess && response.data) {
-          this.reportData.set(response.data);
+          const normalizedData: ReflectionReportData = {
+            ...response.data,
+            // Normalize any list that the API may return as null
+            sessionAccuracies: response.data.sessionAccuracies ?? [],
+            revisionAccuracies: response.data.revisionAccuracies ?? [],
+            // Keep currentReport/previousReport as-is; computed signals guard them
+            currentReport: response.data.currentReport ?? null as any,
+            previousReport: response.data.previousReport ?? null
+          };
+          this.reportData.set(normalizedData);
         } else {
           this.error.set(response.message || 'فشل في تحميل بيانات تقرير الانعكاس.');
         }

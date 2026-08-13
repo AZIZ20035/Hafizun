@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { ApiService } from '@core/http/api.service';
 import { Observable } from 'rxjs';
 import { CreatePlanRequest, CreatePlanResponse } from '../models/plan-wizard.models';
-import { PlanSummary, GetPlanDetailsResponse, PagedPlansResponse, DeletePlanResponse, GetReviewTaskMistakesResponse } from '../models/plan.models';
+import { PlanSummary, GetPlanDetailsResponse, PagedPlansResponse, DeletePlanResponse, GetReviewTaskMistakesResponse, PaginatedSessionsResponse } from '../models/plan.models';
 import { ApiResponse } from '@shared/models/api-response.model';
 import { ReflectionReportData } from '../models/reflection-report.models';
 import { HttpParams } from '@angular/common/http';
@@ -82,6 +82,13 @@ export class PlanService {
 
   getReviewTaskMistakes(taskId: string): Observable<ApiResponse<GetReviewTaskMistakesResponse>> {
     return this.api.get<ApiResponse<GetReviewTaskMistakesResponse>>(`plans/review-tasks/${taskId}/mistakes`);
+  }
+
+  getSessionHistory(planId: string, pageNumber: number = 1, pageSize: number = 10): Observable<ApiResponse<PaginatedSessionsResponse>> {
+    const params = new HttpParams()
+      .set('pageNumber', pageNumber.toString())
+      .set('pageSize', pageSize.toString());
+    return this.api.get<ApiResponse<PaginatedSessionsResponse>>(`plans/${planId}/sessions`, params);
   }
 }
 

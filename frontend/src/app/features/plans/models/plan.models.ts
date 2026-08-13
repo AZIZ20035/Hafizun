@@ -138,4 +138,20 @@ export interface GetReviewTaskMistakesResponse {
   pages: ReviewTaskPageErrors[];
 }
 
+export interface SessionHistoryDto {
+  id: string;
+  completedAt: string;
+  surahAyahs: string;
+  accuracyPercentage: number;
+  durationTicks: number;
+  durationSeconds: number;
+  type: string;
+}
 
+export interface PaginatedSessionsResponse {
+  items: SessionHistoryDto[];
+  pageNumber: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+}
