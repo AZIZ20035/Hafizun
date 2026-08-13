@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, HostListener, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
@@ -6,6 +6,7 @@ import { catchError } from 'rxjs/operators';
 import { PlanService } from '../services/plan.service';
 import { QuranMetadataService } from '../services/quran-metadata.service';
 import { MutashabihatService } from '../services/mutashabihat.service';
+import { ThemeService } from '../../../core/services/theme.service';
 import {
   GetPlanDetailsResponse,
   PlanMemorizationSession,
@@ -16,7 +17,29 @@ import {
   GetPageMutashabihatResponse,
   PageMutashabihatState,
   AyahMutashabihat,
+  PhraseMutashabihat,
+  SimilarOccurrence,
 } from '../models/mutashabihat.models';
+
+/** A single phrase flattened with its parent ayah context */
+export interface FlatPhrase {
+  phrase: PhraseMutashabihat;
+  surahNameArabic: string;
+  surahNumber: number;
+  ayahNumber: number;
+  ayahTextArabic: string;
+  pageNumber: number;
+}
+
+export interface OccurrenceModalData {
+  surahNameArabic: string;
+  ayahNumber: number;
+  ayahTextArabic: string;
+  phraseTextArabic?: string;
+  pageNumber?: number;
+}
+
+export type SessionViewMode = 'summary' | 'mutashabihat' | 'mic-check';
 
 @Component({
   selector: 'app-session-details',
@@ -25,10 +48,11 @@ import {
   templateUrl: './session-details.component.html',
   styleUrls: ['./session-details.component.css'],
 })
-export class SessionDetailsComponent implements OnInit {
+export class SessionDetailsComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly planService = inject(PlanService);
+  public readonly themeService = inject(ThemeService);
   private readonly quranMetadataService = inject(QuranMetadataService);
   private readonly mutashabihatService = inject(MutashabihatService);
 
@@ -39,23 +63,34 @@ export class SessionDetailsComponent implements OnInit {
   session: PlanMemorizationSession | null = null;
   surahsMetadata: SurahMetadata[] = [];
 
+  // Inside full-screen view mode: 'summary' (Session Details) | 'mutashabihat' | 'mic-check'
+  viewMode: SessionViewMode = 'summary';
+
+  // Old page-based state (kept for spec compatibility)
   pagesState: PageMutashabihatState[] = [];
+
+  // Flat phrase list & selection
+  flatPhrases: FlatPhrase[] = [];
+  selectedPhraseIndex = 0;
+  showMicCheck = false;
+
+  // Selected occurrence for ultra-clear modal inspection
+  selectedOccurrenceModal: OccurrenceModalData | null = null;
 
   isLoading = true;
   error: string | null = null;
   sessionNotFound = false;
+  isFullscreenMode = false;
 
-  /**
-   * Tracks which ayahs are expanded: key = `${surahNumber}_${ayahNumber}`
-   * All ayahs start expanded (open by default for readability).
-   */
-  private expandedAyahs = new Set<string>();
+  // Microphone Check State
+  isTestingMic = false;
+  micAudioLevel = 0;
+  micErrorMessage: string | null = null;
+  micPermissionState: 'idle' | 'testing' | 'granted' | 'denied' | 'success' = 'idle';
 
-  /**
-   * Tracks which phrases are expanded: key = phraseId (number).
-   * All phrases start expanded (open by default so similar occurrences are visible).
-   */
-  private expandedPhrases = new Set<number>();
+  private mediaStream: MediaStream | null = null;
+  private audioContext: AudioContext | null = null;
+  private animFrameId: number | null = null;
 
   // ─── Lifecycle ──────────────────────────────────────────────────────────────
 
@@ -63,12 +98,59 @@ export class SessionDetailsComponent implements OnInit {
     this.planId = this.route.snapshot.paramMap.get('planId');
     this.sessionId = this.route.snapshot.paramMap.get('sessionId');
 
+    // Auto-enter Fullscreen mode on entry
+    if (typeof document !== 'undefined') {
+      document.body.classList.add('session-fullscreen-active');
+    }
+    this.enterNativeFullscreen();
+
     if (this.planId && this.sessionId) {
       this.loadSessionData(this.planId, this.sessionId);
     } else {
       this.error = 'معرّف الخطة أو الجلسة غير صالح.';
       this.isLoading = false;
     }
+  }
+
+  ngOnDestroy(): void {
+    this.stopMicTest();
+    this.exitNativeFullscreen();
+  }
+
+  @HostListener('window:keydown', ['$event'])
+  handleKeyDown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      if (this.selectedOccurrenceModal) {
+        this.closeOccurrenceModal();
+      } else if (this.viewMode !== 'summary') {
+        this.goToSummaryView();
+      }
+    }
+  }
+
+  openOccurrenceModal(data: OccurrenceModalData): void {
+    this.selectedOccurrenceModal = data;
+  }
+
+  closeOccurrenceModal(): void {
+    this.selectedOccurrenceModal = null;
+  }
+
+  // ─── Full-screen Sub-view Navigation ───────────────────────────────────────
+
+  goToSummaryView(): void {
+    this.viewMode = 'summary';
+    this.showMicCheck = false;
+  }
+
+  goToMutashabihatView(): void {
+    this.viewMode = 'mutashabihat';
+    this.showMicCheck = false;
+  }
+
+  goToMicCheckView(): void {
+    this.viewMode = 'mic-check';
+    this.showMicCheck = true;
   }
 
   // ─── Data Loading ────────────────────────────────────────────────────────────
@@ -99,15 +181,16 @@ export class SessionDetailsComponent implements OnInit {
 
           if (found) {
             this.session = found;
-            this.initPagesState(found.pages || []);
+            this.initAndFlatten(found.pages || []);
           } else {
             this.sessionNotFound = true;
             this.error = 'لم يتم العثور على جلسة الحفظ المحددة في هذه الخطة.';
+            this.isLoading = false;
           }
         } else {
           this.error = planRes.message || 'تعذر تحميل تفاصيل الخطة.';
+          this.isLoading = false;
         }
-        this.isLoading = false;
       },
       error: (err) => {
         console.error('Error loading session details:', err);
@@ -117,185 +200,207 @@ export class SessionDetailsComponent implements OnInit {
     });
   }
 
-  private initPagesState(pages: number[]): void {
-    this.pagesState = pages.map((pageNum, index) => {
-      const cached = this.mutashabihatService.getCachedPage(pageNum);
-      const surahNames = this.getSurahNamesForPage(pageNum);
-
-      if (cached) {
-        const hasPhrases = (cached.ayahs || []).some(
-          (a) => a.phrases && a.phrases.length > 0
-        );
-        return {
-          pageNumber: pageNum,
-          state: hasPhrases ? 'loaded' : 'empty',
-          data: cached,
-          error: null,
-          surahNames,
-          isExpanded: index === 0,
-        } as PageMutashabihatState;
-      }
-
-      return {
-        pageNumber: pageNum,
-        state: 'idle',
-        data: null,
-        error: null,
-        surahNames,
-        isExpanded: index === 0,
-      } as PageMutashabihatState;
-    });
-
-    if (this.pagesState.length > 0 && this.pagesState[0].state === 'idle') {
-      this.loadPageMutashabihat(this.pagesState[0].pageNumber);
+  private initAndFlatten(pages: number[]): void {
+    if (!pages || pages.length === 0) {
+      this.flatPhrases = [];
+      this.isLoading = false;
+      return;
     }
-  }
 
-  // ─── Page Accordion ───────────────────────────────────────────────────────────
+    const requests = pages.map((pageNum) =>
+      this.mutashabihatService.getPageMutashabihat(pageNum).pipe(
+        catchError((err) => {
+          console.error(`Error loading mutashabihat for page ${pageNum}:`, err);
+          return of({ success: false, isSuccess: false, data: null, message: 'Error' });
+        })
+      )
+    );
 
-  togglePage(pageNumber: number): void {
-    const pageItem = this.pagesState.find((p) => p.pageNumber === pageNumber);
-    if (!pageItem) return;
+    forkJoin(requests).subscribe({
+      next: (responses) => {
+        const allFlat: FlatPhrase[] = [];
 
-    pageItem.isExpanded = !pageItem.isExpanded;
+        pages.forEach((pageNum, idx) => {
+          const res = responses[idx];
+          const isSuccess = res?.isSuccess ?? res?.success;
+          const data: GetPageMutashabihatResponse | null = isSuccess ? res.data : null;
 
-    if (pageItem.isExpanded && (pageItem.state === 'idle' || pageItem.state === 'error')) {
-      this.loadPageMutashabihat(pageNumber);
-    }
-  }
+          if (data && data.ayahs) {
+            for (const ayah of data.ayahs) {
+              if (ayah.phrases && ayah.phrases.length > 0) {
+                for (const phrase of ayah.phrases) {
+                  allFlat.push({
+                    phrase,
+                    surahNameArabic: ayah.surahNameArabic,
+                    surahNumber: ayah.surahNumber,
+                    ayahNumber: ayah.ayahNumber,
+                    ayahTextArabic: ayah.ayahTextArabic,
+                    pageNumber: pageNum,
+                  });
+                }
+              }
+            }
+          }
+        });
 
-  loadPageMutashabihat(pageNumber: number): void {
-    const pageItem = this.pagesState.find((p) => p.pageNumber === pageNumber);
-    if (!pageItem) return;
-
-    pageItem.state = 'loading';
-    pageItem.error = null;
-
-    this.mutashabihatService.getPageMutashabihat(pageNumber).subscribe({
-      next: (res) => {
-        const isSuccess = res.isSuccess ?? res.success;
-        if (isSuccess && res.data) {
-          pageItem.data = res.data;
-          const totalPhrases = (res.data.ayahs || []).reduce(
-            (acc, a) => acc + (a.phrases?.length || 0),
-            0
-          );
-          pageItem.state = totalPhrases > 0 ? 'loaded' : 'empty';
-
-          // Auto-expand all ayahs and phrases when a page loads
-          (res.data.ayahs || []).forEach((ayah) => {
-            this.expandedAyahs.add(`${ayah.surahNumber}_${ayah.ayahNumber}`);
-            (ayah.phrases || []).forEach((phrase) => {
-              this.expandedPhrases.add(phrase.phraseId);
-            });
-          });
-        } else {
-          pageItem.state = 'error';
-          pageItem.error = res.message || 'تعذر تحميل متشابهات الصفحة.';
-        }
+        this.flatPhrases = allFlat;
+        this.selectedPhraseIndex = 0;
+        this.isLoading = false;
       },
       error: (err) => {
-        console.error(`Failed to fetch mutashabihat for page ${pageNumber}:`, err);
-        pageItem.state = 'error';
-        pageItem.error = 'تعذر الاتصال بالخادم لتحميل متشابهات الصفحة.';
+        console.error('Error fetching mutashabihat pages:', err);
+        this.flatPhrases = [];
+        this.isLoading = false;
       },
     });
   }
 
-  // ─── Ayah Accordion ───────────────────────────────────────────────────────────
+  // ─── Selection ──────────────────────────────────────────────────────────────
 
-  toggleAyah(surahNumber: number, ayahNumber: number): void {
-    const key = `${surahNumber}_${ayahNumber}`;
-    if (this.expandedAyahs.has(key)) {
-      this.expandedAyahs.delete(key);
-    } else {
-      this.expandedAyahs.add(key);
+  selectPhrase(index: number): void {
+    this.showMicCheck = false;
+    this.viewMode = 'mutashabihat';
+    if (index >= 0 && index < this.flatPhrases.length) {
+      this.selectedPhraseIndex = index;
     }
   }
 
-  isAyahExpanded(surahNumber: number, ayahNumber: number): boolean {
-    return this.expandedAyahs.has(`${surahNumber}_${ayahNumber}`);
+  get selectedFlat(): FlatPhrase | null {
+    if (this.selectedPhraseIndex >= 0 && this.selectedPhraseIndex < this.flatPhrases.length) {
+      return this.flatPhrases[this.selectedPhraseIndex];
+    }
+    return null;
   }
 
-  // ─── Phrase Accordion ─────────────────────────────────────────────────────────
+  openMicCheck(): void {
+    this.goToMicCheckView();
+  }
 
-  togglePhrase(phraseId: number): void {
-    if (this.expandedPhrases.has(phraseId)) {
-      this.expandedPhrases.delete(phraseId);
-    } else {
-      this.expandedPhrases.add(phraseId);
+  @HostListener('document:fullscreenchange', ['$event'])
+  @HostListener('document:webkitfullscreenchange', ['$event'])
+  @HostListener('document:msfullscreenchange', ['$event'])
+  onFullscreenChange(): void {
+    if (typeof document !== 'undefined') {
+      const doc = document as any;
+      this.isFullscreenMode = !!(doc.fullscreenElement || doc.webkitFullscreenElement || doc.msFullscreenElement);
     }
   }
 
-  isPhraseExpanded(phraseId: number): boolean {
-    return this.expandedPhrases.has(phraseId);
-  }
+  // ─── Fullscreen ─────────────────────────────────────────────────────────────
 
-  // ─── Actions ─────────────────────────────────────────────────────────────────
-
-  retryPage(pageNumber: number, event?: Event): void {
-    if (event) {
-      event.stopPropagation();
+  toggleNativeFullscreen(): void {
+    if (typeof document !== 'undefined') {
+      const doc = document as any;
+      const isFull = !!(doc.fullscreenElement || doc.webkitFullscreenElement || doc.msFullscreenElement);
+      if (isFull) {
+        this.exitNativeFullscreen();
+      } else {
+        this.enterNativeFullscreen();
+      }
     }
-    this.loadPageMutashabihat(pageNumber);
   }
+
+  enterNativeFullscreen(): void {
+    this.isFullscreenMode = true;
+    const elem = document.documentElement as any;
+    if (elem.requestFullscreen) {
+      void elem.requestFullscreen().catch(() => {});
+    } else if (elem.webkitRequestFullscreen) {
+      void elem.webkitRequestFullscreen();
+    } else if (elem.msRequestFullscreen) {
+      void elem.msRequestFullscreen();
+    }
+  }
+
+  exitNativeFullscreen(): void {
+    this.isFullscreenMode = false;
+    if (typeof document !== 'undefined') {
+      document.body.classList.remove('session-fullscreen-active');
+      const doc = document as any;
+      if (doc.fullscreenElement || doc.webkitFullscreenElement || doc.msFullscreenElement) {
+        if (doc.exitFullscreen) {
+          void doc.exitFullscreen().catch(() => {});
+        } else if (doc.webkitExitFullscreen) {
+          void doc.webkitExitFullscreen();
+        } else if (doc.msExitFullscreen) {
+          void doc.msExitFullscreen();
+        }
+      }
+    }
+  }
+
+  exitFullscreenMode(): void {
+    this.exitNativeFullscreen();
+    this.goBack();
+  }
+
+  // ─── Microphone Testing ─────────────────────────────────────────────────────
+
+  async toggleMicTest(): Promise<void> {
+    if (this.isTestingMic) {
+      this.stopMicTest();
+      return;
+    }
+    try {
+      this.isTestingMic = true;
+      this.micErrorMessage = null;
+      this.micPermissionState = 'testing';
+
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      this.mediaStream = stream;
+      this.micPermissionState = 'granted';
+
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (AudioCtx) {
+        this.audioContext = new AudioCtx();
+        const source = this.audioContext.createMediaStreamSource(stream);
+        const analyser = this.audioContext.createAnalyser();
+        analyser.fftSize = 256;
+        source.connect(analyser);
+        const dataArray = new Uint8Array(analyser.frequencyBinCount);
+        const updateLevel = () => {
+          if (!this.isTestingMic) return;
+          analyser.getByteFrequencyData(dataArray);
+          let sum = 0;
+          for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+          this.micAudioLevel = Math.min(100, Math.round((sum / dataArray.length / 128) * 100));
+          this.animFrameId = requestAnimationFrame(updateLevel);
+        };
+        updateLevel();
+      }
+      this.micPermissionState = 'success';
+    } catch (err: any) {
+      this.isTestingMic = false;
+      this.micPermissionState = 'denied';
+      this.micErrorMessage = 'لم يتم السماح بالوصول للميكروفون. يرجى تفعيل الإذن من إعدادات المتصفح.';
+    }
+  }
+
+  stopMicTest(): void {
+    this.isTestingMic = false;
+    this.micAudioLevel = 0;
+    if (this.animFrameId) { cancelAnimationFrame(this.animFrameId); this.animFrameId = null; }
+    if (this.mediaStream) { this.mediaStream.getTracks().forEach((t) => t.stop()); this.mediaStream = null; }
+    if (this.audioContext) { void this.audioContext.close(); this.audioContext = null; }
+  }
+
+  startRecitation(): void {
+    this.stopMicTest();
+    this.router.navigate(['/tarteel']);
+  }
+
+  // ─── Actions ────────────────────────────────────────────────────────────────
 
   retryLoad(): void {
-    if (this.planId && this.sessionId) {
-      this.loadSessionData(this.planId, this.sessionId);
-    }
+    if (this.planId && this.sessionId) this.loadSessionData(this.planId, this.sessionId);
   }
 
   goBack(): void {
-    if (this.planId) {
-      this.router.navigate(['/app/plans', this.planId]);
-    } else {
-      this.router.navigate(['/app/plans']);
-    }
+    if (this.planId) this.router.navigate(['/app/plans', this.planId]);
+    else this.router.navigate(['/app/plans']);
   }
 
-  // ─── Helper / Computed Values ─────────────────────────────────────────────────
-
-  getSurahNamesForPage(pageNumber: number): string {
-    if (!this.surahsMetadata || this.surahsMetadata.length === 0) {
-      return `صفحة ${this.toArabicDigits(pageNumber)}`;
-    }
-
-    const matching = this.surahsMetadata.filter(
-      (s) => s.startPage <= pageNumber && s.endPage >= pageNumber
-    );
-
-    if (matching.length === 0) {
-      return `صفحة ${this.toArabicDigits(pageNumber)}`;
-    }
-
-    return matching.map((s) => s.nameArabic || s.name).join(' • ');
-  }
-
-  get sessionSurahsText(): string {
-    if (!this.session || !this.session.pages || this.session.pages.length === 0) {
-      return 'غير محدد';
-    }
-
-    const minPage = Math.min(...this.session.pages);
-    const maxPage = Math.max(...this.session.pages);
-
-    if (!this.surahsMetadata || this.surahsMetadata.length === 0) {
-      return minPage === maxPage
-        ? `صفحة ${this.toArabicDigits(minPage)}`
-        : `الصفحات ${this.toArabicDigits(minPage)} - ${this.toArabicDigits(maxPage)}`;
-    }
-
-    const matching = this.surahsMetadata.filter(
-      (s) => s.startPage <= maxPage && s.endPage >= minPage
-    );
-
-    if (matching.length === 0) {
-      return `الصفحات ${this.toArabicDigits(minPage)} - ${this.toArabicDigits(maxPage)}`;
-    }
-
-    return matching.map((s) => s.nameArabic || s.name).join(' • ');
-  }
+  // ─── Spec Compatibility ─────────────────────────────────────────────────────
 
   get sessionOrderArabic(): string {
     if (!this.session) return '١';
@@ -305,64 +410,71 @@ export class SessionDetailsComponent implements OnInit {
   get sessionStatusLabel(): string {
     if (!this.session) return 'غير محدد';
     const s = this.session.status;
-    if (s === PlanItemStatus.Completed || (s as any) === 'Completed' || (s as any) === 2) {
-      return 'مكتملة';
-    }
-    if (s === PlanItemStatus.Available || (s as any) === 'Available' || (s as any) === 1) {
-      return 'مستحقة للبدء';
-    }
+    if (s === PlanItemStatus.Completed || (s as any) === 'Completed' || (s as any) === 2) return 'مكتملة';
+    if (s === PlanItemStatus.Available || (s as any) === 'Available' || (s as any) === 1) return 'مستحقة للبدء';
     return 'مغلقة';
   }
 
   get sessionStatusClass(): string {
     if (!this.session) return 'status-locked';
     const s = this.session.status;
-    if (s === PlanItemStatus.Completed || (s as any) === 'Completed' || (s as any) === 2) {
-      return 'status-completed';
-    }
-    if (s === PlanItemStatus.Available || (s as any) === 'Available' || (s as any) === 1) {
-      return 'status-active';
-    }
+    if (s === PlanItemStatus.Completed || (s as any) === 'Completed' || (s as any) === 2) return 'status-completed';
+    if (s === PlanItemStatus.Available || (s as any) === 'Available' || (s as any) === 1) return 'status-active';
     return 'status-locked';
   }
 
-  get pageRangeText(): string {
-    if (!this.session || !this.session.pages || this.session.pages.length === 0) {
-      return 'لا توجد صفحات';
-    }
-    const minPage = Math.min(...this.session.pages);
-    const maxPage = Math.max(...this.session.pages);
-    if (minPage === maxPage) {
-      return `صفحة ${this.toArabicDigits(minPage)}`;
-    }
-    return `من صفحة ${this.toArabicDigits(minPage)} إلى ${this.toArabicDigits(maxPage)}`;
+  togglePage(pageNumber: number): void {
+    const p = this.pagesState.find((x) => x.pageNumber === pageNumber);
+    if (p) p.isExpanded = !p.isExpanded;
   }
 
-  get pagesCountFormatted(): string {
-    const count = this.session?.pages?.length || 0;
-    if (count === 0) return 'لا يوجد';
-    if (count === 1) return 'صفحة واحدة';
-    if (count === 2) return 'صفحتان';
-    if (count >= 3 && count <= 10) return `${this.toArabicDigits(count)} صفحات`;
-    return `${this.toArabicDigits(count)} صفحة`;
+  // ─── Quran Text Helpers ─────────────────────────────────────────────────────
+
+  getCleanAyahText(text: string): string {
+    if (!text) return '';
+    return text.replace(/[\s\d٠-٩]+$/, '').trim();
   }
 
-  get completedDateFormatted(): string | null {
-    if (!this.session?.completedAt) return null;
-    try {
-      const d = new Date(this.session.completedAt);
-      return new Intl.DateTimeFormat('ar-SA', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      }).format(d);
-    } catch {
-      return null;
-    }
+  getAyahEndSymbol(ayahNumber: number): string {
+    return `﴿ ${this.toArabicDigits(ayahNumber)} ﴾`;
   }
 
   toArabicDigits(val: number | string): string {
     return String(val).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+  }
+
+  get sessionSurahsText(): string {
+    if (!this.session || !this.session.pages || this.session.pages.length === 0) return 'غير محدد';
+    const minP = Math.min(...this.session.pages);
+    const maxP = Math.max(...this.session.pages);
+    if (!this.surahsMetadata || this.surahsMetadata.length === 0) {
+      return minP === maxP ? `صفحة ${this.toArabicDigits(minP)}` : `الصفحات ${this.toArabicDigits(minP)} - ${this.toArabicDigits(maxP)}`;
+    }
+    const m = this.surahsMetadata.filter((s) => s.startPage <= maxP && s.endPage >= minP);
+    return m.length === 0 ? `الصفحات ${this.toArabicDigits(minP)} - ${this.toArabicDigits(maxP)}` : m.map((s) => s.nameArabic || s.name).join(' • ');
+  }
+
+  get pageRangeText(): string {
+    if (!this.session || !this.session.pages || this.session.pages.length === 0) return 'لا توجد صفحات';
+    const minP = Math.min(...this.session.pages);
+    const maxP = Math.max(...this.session.pages);
+    if (minP === maxP) return `صفحة ${this.toArabicDigits(minP)}`;
+    return `من صفحة ${this.toArabicDigits(minP)} إلى ${this.toArabicDigits(maxP)}`;
+  }
+
+  get pagesCountFormatted(): string {
+    const c = this.session?.pages?.length || 0;
+    if (c === 0) return 'لا يوجد';
+    if (c === 1) return 'صفحة واحدة';
+    if (c === 2) return 'صفحتان';
+    if (c >= 3 && c <= 10) return `${this.toArabicDigits(c)} صفحات`;
+    return `${this.toArabicDigits(c)} صفحة`;
+  }
+
+  getSurahNamesForPage(pageNumber: number): string {
+    if (!this.surahsMetadata || this.surahsMetadata.length === 0) return `صفحة ${this.toArabicDigits(pageNumber)}`;
+    const m = this.surahsMetadata.filter((s) => s.startPage <= pageNumber && s.endPage >= pageNumber);
+    return m.length === 0 ? `صفحة ${this.toArabicDigits(pageNumber)}` : m.map((s) => s.nameArabic || s.name).join(' • ');
   }
 
   getAyahsWithPhrases(pageData: GetPageMutashabihatResponse | null): AyahMutashabihat[] {

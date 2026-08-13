@@ -437,6 +437,29 @@ body.modal-open .app-main,
   z-index: 999999 !important;
 }
 
+/* ─── FULLSCREEN SESSION MODE — HIDE HEADER & SIDEBAR COMPLETELY ─── */
+body.session-fullscreen-active .app-header,
+body.session-fullscreen-active app-sidebar,
+body.session-fullscreen-active app-bottom-nav,
+body.session-fullscreen-active .app-bottom-nav,
+body.session-fullscreen-active .glow-top,
+body.session-fullscreen-active .bg-islamic-pattern,
+body.session-fullscreen-active .mesh-bg {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+}
+
+body.session-fullscreen-active .app-shell,
+body.session-fullscreen-active .dashboard-frame,
+body.session-fullscreen-active .app-main {
+  padding: 0 !important;
+  margin: 0 !important;
+  max-width: 100% !important;
+  width: 100% !important;
+  z-index: 999999 !important;
+}
+
 /* Sidebar host: hidden on phones, push column on desktop */
 app-sidebar {
   display: none;
