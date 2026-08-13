@@ -142,8 +142,9 @@ export class QuickStatsGridComponent {
   @Input() mistakeCount = 0;
 
   formatDuration(sec: number): string {
-    const m = Math.floor(sec / 60);
-    const s = sec % 60;
+    const totalSec = Math.round(sec || 0);
+    const m = Math.floor(totalSec / 60);
+    const s = totalSec % 60;
     const mAr = this.toArabicNumerals(m);
     const sAr = this.toArabicNumerals(s < 10 ? `0${s}` : s);
     return `${mAr}:${sAr} دقيقة`;

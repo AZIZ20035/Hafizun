@@ -121,7 +121,7 @@
                 (click)="(w.status === 'correct' || w.status === 'wrong' || w.status === 'missing' || w.status === 'provisional') ? onWordClick(w) : null"
                 [attr.aria-label]="(w.status === 'correct' || w.status === 'wrong' || w.status === 'missing' || w.status === 'provisional') ? wordAriaLabel(w.token.surahId, w.token.ayahNumber, w.token.wordIndex, w.token.text) : w.token.text"
               >{{ w.token.text }}</span>&#32;
-              <span class="mushaf-verse-end" dir="rtl" lang="ar">{{ toAr(block.ayah.ayahNumber) }}</span>&#32;
+              <span class="mushaf-verse-end" [class.font-qpc-hafs]="mushafUsesUthmani()" [class.font-quran]="!mushafUsesUthmani()" dir="rtl" lang="ar">{{ ayahEndMarker(block.ayah.ayahNumber) }}</span>&#32;
             </ng-container>
           </div>
           <p class="mushaf-empty" *ngIf="!transcriptBlocks.length">

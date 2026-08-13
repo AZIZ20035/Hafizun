@@ -31,7 +31,7 @@ textarea {
 }
 
 /* Tailwind utility classes that are not Quran faces still default to Cairo */
-[class]:not(.font-surah-icon):not(.font-juz-icon):not(.font-quran):not(.font-amiri):not(.font-arabic):not(.font-qpc-hafs):not(.font-quran-uthmanic) {
+[class]:not(.font-surah-icon):not(.font-juz-icon):not(.font-quran):not(.font-amiri):not(.font-arabic):not(.font-qpc-hafs):not(.font-quran-uthmanic):not(.mushaf-verse-end):not(.ayah-verse-end) {
   font-family: 'Cairo', sans-serif !important;
 }
 

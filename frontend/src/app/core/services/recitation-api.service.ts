@@ -115,17 +115,22 @@ export class RecitationApiService {
     return res.data;
   }
 
-  async endSession(sessionId: string): Promise<void> {
-    if (!sessionId) return;
+  async endSession(sessionId: string, aborted: boolean = false): Promise<LiveSessionEndSummaryDto | null> {
+    if (!sessionId) return null;
 
     try {
-      await firstValueFrom(
-        this.api.delete<ApiResponse<unknown>>(`recitation/session/end/${sessionId}`),
+      const res = await firstValueFrom(
+        this.api.delete<ApiResponse<LiveSessionEndSummaryDto>>(`recitation/session/end/${sessionId}?aborted=${aborted}`),
       );
+      
+      const ok = res?.success ?? res?.isSuccess;
+      if (ok && res?.data) {
+        return res.data;
+      }
+      return null;
     } catch (err) {
-      // Still allow local teardown if the server session is already gone
       if (err instanceof HttpErrorResponse && (err.status === 404 || err.status === 401)) {
-        return;
+        return null;
       }
       throw err;
     }
@@ -136,7 +141,7 @@ export class RecitationApiService {
 
     try {
       const res = await firstValueFrom(
-        this.api.delete<ApiResponse<LiveSessionEndSummaryDto>>(`live-recitation/session/end?sessionId=${sessionId}&aborted=${aborted}`),
+        this.api.delete<ApiResponse<LiveSessionEndSummaryDto>>(`live-recitation/session/end/${sessionId}?aborted=${aborted}`),
       );
       
       const ok = res?.success ?? res?.isSuccess;

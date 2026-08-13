@@ -80,6 +80,8 @@ export class RecitationSessionService {
 
   /** Last completed session summary stats for Screen 24 */
   lastCompletedSummary: SessionSummaryStats | null = null;
+  /** Session configuration of the last completed session */
+  lastCompletedConfig: SessionConfig | null = null;
   /** Full backend DTO from the live session end endpoint */
   lastLiveEndSummary: LiveSessionEndSummaryDto | null = null;
   /** Evaluated words from last session */
@@ -438,6 +440,7 @@ export class RecitationSessionService {
     this.isPausedSubject.next(false);
     this.isCompletedSubject.next(true);
 
+    this.lastCompletedConfig = this.activeConfigSubject.value;
     const stats = this.calculateSummaryStats();
     this.lastEvaluatedWords = [...this.evaluatedWordsSubject.value];
     const serverSummary = await this.teardownBackendSession();
@@ -463,6 +466,7 @@ export class RecitationSessionService {
     this.isLiveSubject.next(false);
     this.isPausedSubject.next(false);
     this.isCompletedSubject.next(true);
+    this.lastCompletedConfig = this.activeConfigSubject.value;
     const stats = this.calculateSummaryStats();
     this.lastEvaluatedWords = [...this.evaluatedWordsSubject.value];
     this.lastCompletedSummary = stats;
@@ -499,6 +503,7 @@ export class RecitationSessionService {
       this.unbindHubEvents();
 
       const sessionId = this.backendSessionIdSubject.value;
+      let summaryResult: LiveSessionEndSummaryDto | null = null;
 
       try {
         await this.recitationHub.stopStreaming();
@@ -510,9 +515,9 @@ export class RecitationSessionService {
         if (sessionId) {
           const config = this.activeConfigSubject.value;
           if (config?.isLiveTask) {
-            return await this.recitationApi.endLiveTaskSession(sessionId, aborted);
+            summaryResult = await this.recitationApi.endLiveTaskSession(sessionId, aborted);
           } else {
-            await this.recitationApi.endSession(sessionId);
+            summaryResult = await this.recitationApi.endSession(sessionId, aborted);
           }
         }
       } catch (err) {
@@ -526,7 +531,7 @@ export class RecitationSessionService {
       }
 
       this.backendSessionIdSubject.next(null);
-      return null;
+      return summaryResult;
     })();
 
     try {

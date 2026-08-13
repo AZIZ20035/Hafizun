@@ -2,7 +2,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { RecitationSessionService, SessionSummaryStats, EvaluatedWord } from '../../core/services/recitation-session.service';
-import { LiveSessionEndSummaryDto } from '../../core/services/recitation-api.service';
+import { LiveSessionEndSummaryDto, RecitationApiError } from '../../core/services/recitation-api.service';
 import { QuranDataService } from '../../core/services/quran-data.service';
 import { ToastService } from '../../core/services/toast.service';
 import { SessionSummaryViewModel, AiCoachComment, WordAttentionItem } from './models/session-summary.models';
@@ -59,6 +59,8 @@ export class SessionSummaryComponent implements OnInit {
 
     const hasRealSession = stats && stats.totalWords > 1;
 
+    const isLiveTask = this.sessionService.lastCompletedConfig?.isLiveTask ?? false;
+
     if (hasRealSession && stats) {
       const ranges = stats.surahRanges?.map((r) => {
         const s = this.quranDataService.getSurahById(r.surahNumber);
@@ -76,12 +78,15 @@ export class SessionSummaryComponent implements OnInit {
         startAyah: stats.startAyah || 1,
         endAyah: stats.endAyah || 30,
         accuracyPercentage: stats.accuracyScore ?? 94,
-        durationSeconds: stats.durationSeconds || 270,
+        durationSeconds: Math.round(stats.durationSeconds || 270),
         correctWordsCount: stats.correctCount || 185,
         totalWordsCount: stats.totalWords || 200,
         mistakeCount: stats.wrongCount || 0,
         ayahsCount: (stats.endAyah - stats.startAyah + 1) || 25,
         isMultiSurah: stats.isMultiSurah || false,
+        isLiveTask,
+        sessionTypeLabel: isLiveTask ? 'تسميع المهمة اليومية' : 'جلسة الترتيل الحُر',
+        modeLabel: isLiveTask ? 'مهمة مجدولة' : 'تسميع مباشر',
         surahDisplayLabel: stats.surahDisplayLabel,
         surahRanges: ranges,
         dateFormatted: new Date().toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }),
@@ -113,6 +118,9 @@ export class SessionSummaryComponent implements OnInit {
         mistakeCount: 15,
         ayahsCount: 30,
         isMultiSurah: false,
+        isLiveTask,
+        sessionTypeLabel: isLiveTask ? 'تسميع المهمة اليومية' : 'جلسة الترتيل الحُر',
+        modeLabel: isLiveTask ? 'مهمة مجدولة' : 'تسميع مباشر',
         surahDisplayLabel: 'سورة الملك (١-٣٠)',
         dateFormatted: new Date().toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }),
       };
@@ -157,6 +165,7 @@ export class SessionSummaryComponent implements OnInit {
    * AI coach comments and words needing attention come from the server — no client generation needed.
    */
   private loadFromBackendDto(dto: LiveSessionEndSummaryDto): void {
+    const isLiveTask = this.sessionService.lastCompletedConfig?.isLiveTask ?? false;
     const surahRanges = dto.surahRanges?.map((r) => ({
       surahId: r.surahNumber,
       surahName: r.surahName,
@@ -164,9 +173,10 @@ export class SessionSummaryComponent implements OnInit {
       endAyah: r.endAyah,
     }));
 
+    const surahNameClean = dto.surahName?.startsWith('سورة') ? dto.surahName : `سورة ${dto.surahName}`;
     const surahDisplayLabel = dto.isMultiSurah && dto.surahRanges?.length
-      ? dto.surahRanges.map((r) => `${r.surahName} (${r.startAyah}-${r.endAyah})`).join('، ')
-      : `سورة ${dto.surahName} (${dto.startAyah}-${dto.endAyah})`;
+      ? dto.surahRanges.map((r) => `${r.surahName?.startsWith('سورة') ? r.surahName : 'سورة ' + r.surahName} (${r.startAyah}-${r.endAyah})`).join('، ')
+      : `${surahNameClean} (${dto.startAyah}-${dto.endAyah})`;
 
     // Compute ayah count across all ranges
     let ayahsCount = 0;
@@ -184,12 +194,15 @@ export class SessionSummaryComponent implements OnInit {
       startAyah: dto.startAyah,
       endAyah: dto.endAyah,
       accuracyPercentage: dto.accuracyPercentage,
-      durationSeconds: dto.durationSeconds,
+      durationSeconds: Math.round(dto.durationSeconds || 0),
       correctWordsCount: dto.correctWords,
       totalWordsCount: dto.totalWords,
       mistakeCount: dto.mistakeCount,
       ayahsCount,
       isMultiSurah: dto.isMultiSurah,
+      isLiveTask,
+      sessionTypeLabel: isLiveTask ? 'تسميع المهمة اليومية' : 'جلسة الترتيل الحُر',
+      modeLabel: isLiveTask ? 'مهمة مجدولة' : 'تسميع مباشر',
       surahDisplayLabel,
       surahRanges,
       dateFormatted: new Date().toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }),
@@ -220,6 +233,22 @@ export class SessionSummaryComponent implements OnInit {
   }
 
   private generateAiComments(score: number): void {
+    if (
+      !this.summaryData ||
+      this.summaryData.totalWordsCount === 0 ||
+      (this.summaryData.correctWordsCount === 0 && this.summaryData.mistakeCount === 0)
+    ) {
+      this.aiComments = [
+        {
+          id: '1',
+          kind: 'improvement',
+          title: 'لم تُسجل تلاوة',
+          text: 'لم يتم التقاط أي كلمات منطوقة خلال هذه الجلسة. تأكد من تفعيل الميكروفون والتحدث بوضوح.',
+        },
+      ];
+      return;
+    }
+
     if (score >= 90) {
       this.aiComments = [
         {
@@ -291,8 +320,31 @@ export class SessionSummaryComponent implements OnInit {
     this.router.navigate(['/app/today']);
   }
 
+  goToNewSession(): void {
+    this.router.navigate(['/app/session-setup']);
+  }
+
   goToProgress(): void {
     this.router.navigate(['/app/progress']);
+  }
+
+  async retrySession(): Promise<void> {
+    const lastConfig = this.sessionService.lastCompletedConfig;
+    if (!lastConfig) {
+      if (this.summaryData?.isLiveTask) {
+        this.goToToday();
+      } else {
+        this.goToNewSession();
+      }
+      return;
+    }
+    try {
+      await this.sessionService.startLiveSession(lastConfig);
+      this.router.navigate(['/session']);
+    } catch (err) {
+      const apiErr = RecitationApiError.fromHttp(err, 'تعذر إعادة بدء الجلسة.');
+      this.toast.error(apiErr.message, { durationMs: 4000 });
+    }
   }
 
   openShare(): void {
