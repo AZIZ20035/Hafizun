@@ -8,6 +8,7 @@ import { PlanService } from './services/plan.service';
 import { PlanSummary, PlanStatus } from './models/plan.models';
 import { formatArabicWeeks } from './utils/plan-estimate.util';
 import { PlanWizardStateService } from './services/plan-wizard-state.service';
+import { ActivePlanService } from '@core/services/active-plan.service';
 
 @Component({
   selector: 'app-plans',
@@ -19,6 +20,7 @@ import { PlanWizardStateService } from './services/plan-wizard-state.service';
 export class PlansComponent implements OnInit, OnDestroy {
   private readonly planService = inject(PlanService);
   private readonly wizardStateService = inject(PlanWizardStateService);
+  private readonly activePlanService = inject(ActivePlanService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
@@ -43,6 +45,8 @@ export class PlansComponent implements OnInit, OnDestroy {
   private queryParamsSub?: Subscription;
 
   ngOnInit(): void {
+    void this.activePlanService.resolveContext();
+
     // 1. Subscribe to route query parameters
     this.queryParamsSub = this.route.queryParams.subscribe(params => {
       const searchVal = params['q'] || '';
@@ -319,7 +323,8 @@ export class PlansComponent implements OnInit, OnDestroy {
   }
 
   isPlanActive(plan: PlanSummary): boolean {
-    return this.getStatusClass(plan.status) === 'status-active';
+    const currentId = this.activePlanService.currentPlanId();
+    return !!currentId && plan.planId === currentId;
   }
 
   createNewPlan(event?: MouseEvent): void {
@@ -328,8 +333,9 @@ export class PlansComponent implements OnInit, OnDestroy {
     this.router.navigate(['/plans/create']);
   }
 
-  onPlanClick(planId: string): void {
-    console.log('Navigating to plan details for ID:', planId);
+  async onPlanClick(planId: string): Promise<void> {
+    console.log('Selecting active plan and navigating to details for ID:', planId);
+    await this.activePlanService.selectPlan(planId);
     this.router.navigate(['/app/plans', planId]);
   }
 
