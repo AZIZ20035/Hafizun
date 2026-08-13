@@ -19,5 +19,10 @@ namespace Hafizun.Features.FreeRecitation.Models
 		/// Filled at session start from ImlaeiText.
 		/// </summary>
 		public string NormalizedText { get; set; } = string.Empty;
+
+		/// <summary>
+		/// In-progress sub-token text for compound Imlaei words across streaming ASR calls.
+		/// </summary>
+		public string? PartialSpokenText { get; set; }
 	}
 }

@@ -222,6 +222,81 @@ public class WordComparisonEngineTests
 		r.Evaluations[0].ExpectedWord.Should().Be("ٱلرَّحۡمَٰنِ"); // Uthmani script retained in evaluation
 	}
 
+	[Fact]
+	public void Compare_MultiTokenImlaei_SurahMaryam12_FullSequence_EvaluatesAllWordsCorrect()
+	{
+		// Surah Maryam 19:12: يَٰيَحۡيَىٰ خُذِ ٱلۡكِتَٰبَ بِقُوَّةٖۖ
+		// Uthmani:  [0] يَٰيَحۡيَىٰ, [1] خُذِ, [2] ٱلۡكِتَٰبَ, [3] بِقُوَّةٖۖ
+		// Imla'i:   [0] يَا يَحْيَىٰ (2 tokens!), [1] خُذِ, [2] الْكِتَابَ, [3] بِقُوَّةٍ ۖ
+		var expected = new List<SessionWord>
+		{
+			new SessionWord { GlobalIndex = 0, Text = "يَٰيَحۡيَىٰ", ImlaeiText = "يَا يَحْيَىٰ", NormalizedText = ArabicNormalizer.Normalize("يَا يَحْيَىٰ") },
+			new SessionWord { GlobalIndex = 1, Text = "خُذِ", ImlaeiText = "خُذِ", NormalizedText = ArabicNormalizer.Normalize("خُذِ") },
+			new SessionWord { GlobalIndex = 2, Text = "ٱلۡكِتَٰبَ", ImlaeiText = "الْكِتَابَ", NormalizedText = ArabicNormalizer.Normalize("الْكِتَابَ") },
+			new SessionWord { GlobalIndex = 3, Text = "بِقُوَّةٖۖ", ImlaeiText = "بِقُوَّةٍ ۖ", NormalizedText = ArabicNormalizer.Normalize("بِقُوَّةٍ") }
+		};
+
+		var spoken = new[] { "يا", "يحيى", "خذ", "الكتاب", "بقوة" };
+		var result = _engine.Compare(expected, 0, spoken);
+
+		foreach (var ev in result.Evaluations)
+		{
+			Console.WriteLine($"Index={ev.WordIndex}, Expected={ev.ExpectedWord}, Spoken={ev.SpokenWord}, Status={ev.Status}");
+		}
+
+		result.Evaluations.Should().HaveCount(4);
+		result.Evaluations[0].Status.Should().Be(WordStatus.Correct);
+		result.Evaluations[0].ExpectedWord.Should().Be("يَٰيَحۡيَىٰ");
+		result.Evaluations[0].SpokenWord.Should().Be("يا يحيى");
+
+		result.Evaluations[1].Status.Should().Be(WordStatus.Correct);
+		result.Evaluations[1].ExpectedWord.Should().Be("خُذِ");
+
+		result.Evaluations[2].Status.Should().Be(WordStatus.Correct);
+		result.Evaluations[2].ExpectedWord.Should().Be("ٱلۡكِتَٰبَ");
+
+		result.Evaluations[3].Status.Should().Be(WordStatus.Correct);
+		result.Evaluations[3].ExpectedWord.Should().Be("بِقُوَّةٖۖ");
+
+		result.NewCursor.Should().Be(4);
+	}
+
+	[Fact]
+	public void Compare_StreamingSubTokens_FirstToken_HoldsCursorAtCurrentWord()
+	{
+		var expected = new List<SessionWord>
+		{
+			new SessionWord { GlobalIndex = 0, Text = "يَٰيَحۡيَىٰ", ImlaeiText = "يَا يَحْيَىٰ", NormalizedText = ArabicNormalizer.Normalize("يَا يَحْيَىٰ") },
+			new SessionWord { GlobalIndex = 1, Text = "خُذِ", ImlaeiText = "خُذِ", NormalizedText = ArabicNormalizer.Normalize("خُذِ") }
+		};
+
+		// Event 1: ASR sends "يا" (first sub-token)
+		var r1 = _engine.CompareNextWord(expected, 0, "يا");
+		r1.Evaluations.Should().ContainSingle(e => e.WordIndex == 0 && e.Status == WordStatus.Correct && e.SpokenWord == "يا");
+		r1.NewCursor.Should().Be(0); // Cursor held at 0 for remaining sub-tokens
+
+		// Event 2: ASR sends "يحيى" (second sub-token) at cursor 0
+		var r2 = _engine.Compare(expected, 0, new[] { "يحيى" });
+		r2.Evaluations.Should().ContainSingle(e => e.WordIndex == 0 && e.Status == WordStatus.Correct && e.SpokenWord == "يا يحيى");
+		r2.NewCursor.Should().Be(1); // Completed! Cursor advances to 1
+	}
+
+	[Fact]
+	public void Compare_MultiTokenImlaei_OmittedFirstToken_EvaluatesAsWrong()
+	{
+		var expected = new List<SessionWord>
+		{
+			new SessionWord { GlobalIndex = 0, Text = "يَٰيَحۡيَىٰ", ImlaeiText = "يَا يَحْيَىٰ", NormalizedText = ArabicNormalizer.Normalize("يَا يَحْيَىٰ") },
+			new SessionWord { GlobalIndex = 1, Text = "خُذِ", ImlaeiText = "خُذِ", NormalizedText = ArabicNormalizer.Normalize("خُذِ") }
+		};
+
+		// User skipped "يا" and said "يحيى" directly
+		var r = _engine.CompareNextWord(expected, 0, "يحيى");
+		r.Evaluations[0].WordIndex.Should().Be(0);
+		r.Evaluations[0].Status.Should().Be(WordStatus.Wrong);
+		r.NewCursor.Should().Be(1);
+	}
+
 	private static List<SessionWord> CreateExpected(params string[] words) =>
 		words
 			.Select((text, index) => new SessionWord

@@ -94,8 +94,9 @@ namespace Hafizun.Features.Recitation.Services
 			var current = SkipMarkers(expectedWords, cursor, evaluations);
 
 			var spokenIndex = 0;
-			foreach (var raw in spokenWords)
+			while (spokenIndex < spokenWords.Count)
 			{
+				var raw = spokenWords[spokenIndex];
 				spokenIndex++;
 				if (string.IsNullOrWhiteSpace(raw))
 					continue;
@@ -139,6 +140,103 @@ namespace Hafizun.Features.Recitation.Services
 				var expected = expectedWords[current];
 				var expectedText = expected.Text ?? string.Empty;
 				var expectedImlaei = !string.IsNullOrWhiteSpace(expected.ImlaeiText) ? expected.ImlaeiText : expectedText;
+				var subWords = ExtractRecitableSubWords(expectedImlaei);
+
+				// ── Multi-token Imlaei compound word matching (e.g., "يَا يَحْيَىٰ" -> ["يَا", "يَحْيَىٰ"]) ──
+				if (subWords.Count > 1)
+				{
+					// Option 1: Multi-word spoken window in current spokenWords batch
+					var multiSpokenTokens = new List<string> { spoken };
+					var peekIdx = spokenIndex;
+					while (peekIdx < spokenWords.Count && multiSpokenTokens.Count < subWords.Count)
+					{
+						var peekRaw = spokenWords[peekIdx];
+						if (!string.IsNullOrWhiteSpace(peekRaw))
+						{
+							multiSpokenTokens.Add(peekRaw.Trim());
+						}
+						peekIdx++;
+					}
+
+					if (multiSpokenTokens.Count == subWords.Count)
+					{
+						var allSubWordsMatch = true;
+						for (int i = 0; i < subWords.Count; i++)
+						{
+							if (!ArabicNormalizer.LettersMatch(subWords[i], multiSpokenTokens[i]))
+							{
+								allSubWordsMatch = false;
+								break;
+							}
+						}
+
+						if (allSubWordsMatch || ArabicNormalizer.LettersMatch(expectedImlaei, string.Join(" ", multiSpokenTokens)))
+						{
+							var combinedSpoken = string.Join(" ", multiSpokenTokens);
+							evaluations.Add(MakeEval(
+								expected.GlobalIndex,
+								expectedText,
+								combinedSpoken,
+								WordStatus.Correct,
+								BuildNotes(expectedImlaei, combinedSpoken, false)));
+
+							expected.PartialSpokenText = null;
+							current++;
+							spokenIndex = peekIdx;
+							continue;
+						}
+					}
+
+					// Option 2: Single spoken token matching subWords[0] (streaming first sub-token arrival)
+					if (ArabicNormalizer.LettersMatch(subWords[0], spoken))
+					{
+						expected.PartialSpokenText = spoken;
+						evaluations.Add(MakeEval(
+							expected.GlobalIndex,
+							expectedText,
+							spoken,
+							WordStatus.Correct,
+							BuildNotes(subWords[0], spoken, false)));
+
+						// Keep current at current (hold cursor for next sub-token to arrive)
+						continue;
+					}
+
+					// Option 3: Subsequent sub-token arrival matching subWords[i] (i > 0) when PartialSpokenText was set
+					if (!string.IsNullOrWhiteSpace(expected.PartialSpokenText))
+					{
+						var subIdx = subWords.FindIndex(sw => ArabicNormalizer.LettersMatch(sw, spoken));
+						if (subIdx > 0)
+						{
+							var combinedSpoken = expected.PartialSpokenText + " " + spoken;
+							expected.PartialSpokenText = combinedSpoken;
+
+							var existingEval = evaluations.FirstOrDefault(e => e.WordIndex == expected.GlobalIndex);
+							if (existingEval != null)
+							{
+								evaluations.Remove(existingEval);
+							}
+
+							evaluations.Add(MakeEval(
+								expected.GlobalIndex,
+								expectedText,
+								combinedSpoken,
+								WordStatus.Correct,
+								BuildNotes(expectedImlaei, combinedSpoken, false)));
+
+							if (subIdx == subWords.Count - 1)
+							{
+								expected.PartialSpokenText = null;
+								current++; // All sub-tokens completed! Advance cursor.
+							}
+							continue;
+						}
+					}
+
+					// Omitting sub-tokens -> clear partial state
+					expected.PartialSpokenText = null;
+				}
+
 				var expectedNorm = ExpectedNorm(expected);
 				var match = ArabicNormalizer.MatchLettersPrecomputed(
 					expectedImlaei,
@@ -235,6 +333,20 @@ namespace Hafizun.Features.Recitation.Services
 			return new WordComparisonResult { Evaluations = ordered, NewCursor = current };
 		}
 
+		public static List<string> ExtractRecitableSubWords(string? text)
+		{
+			if (string.IsNullOrWhiteSpace(text))
+				return [];
+
+			var cleaned = System.Text.RegularExpressions.Regex.Replace(
+				text,
+				@"[\u06D6-\u06ED\u06DE\u06E9\u06DF\u06E0\u06E2\u06E3\u06E4\u06E5\u06E6\u06E7\u06E8\u06EA\u06EB\u06EC]",
+				"").Trim();
+
+			var parts = cleaned.Split([' ', '\u00A0', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
+			return parts.Where(p => !ArabicNormalizer.IsNonRecitableMarker(p)).ToList();
+		}
+
 		private static string ExpectedNorm(SessionWord word) =>
 			!string.IsNullOrEmpty(word.NormalizedText)
 				? word.NormalizedText
@@ -325,7 +437,17 @@ namespace Hafizun.Features.Recitation.Services
 
 				var expectedNorm = ExpectedNorm(word);
 
-				if (ArabicNormalizer.LettersMatchExactPrecomputed(imlaeiText, expectedNorm, spoken, spokenNorm))
+				var isExactMatch = ArabicNormalizer.LettersMatchExactPrecomputed(imlaeiText, expectedNorm, spoken, spokenNorm);
+				if (!isExactMatch)
+				{
+					var subWords = ExtractRecitableSubWords(imlaeiText);
+					if (subWords.Count > 0 && ArabicNormalizer.LettersMatchExact(subWords[0], spoken))
+					{
+						isExactMatch = true;
+					}
+				}
+
+				if (isExactMatch)
 				{
 					exactAtNext = new LookAheadHit(i, LetterMatchResult.Exact);
 					break;
