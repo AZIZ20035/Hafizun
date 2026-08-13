@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { PlanService } from '../services/plan.service';
 import { ActivePlanService } from '@core/services/active-plan.service';
+import { ThemeService } from '@core/services/theme.service';
 import { ReflectionReportData, AccuracyPoint } from '../models/reflection-report.models';
 
 @Component({
@@ -18,6 +19,7 @@ export class ReflectionReportComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly planService = inject(PlanService);
   private readonly activePlanService = inject(ActivePlanService);
+  public readonly themeService = inject(ThemeService);
 
   planId = signal<string | null>(null);
   reportData = signal<ReflectionReportData | null>(null);

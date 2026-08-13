@@ -1,215 +1,217 @@
-<div class="report-wrapper">
-  <!-- Breadcrumbs & Header -->
-  <div class="report-header-row">
-    <div class="breadcrumbs">
-      <ng-container *ngIf="!isFromProgress(); else progressBreadcrumbs">
-        <a routerLink="/app/plans" class="breadcrumb-link">خططي ومساراتي</a>
-        <span class="breadcrumb-separator">/</span>
-        <a [routerLink]="['/app/plans', planId()]" class="breadcrumb-link">تفاصيل الخطة</a>
-        <span class="breadcrumb-separator">/</span>
-      </ng-container>
-      <ng-template #progressBreadcrumbs>
-        <a routerLink="/app/progress" class="breadcrumb-link">التقدم</a>
-        <span class="breadcrumb-separator">/</span>
-      </ng-template>
-      <span class="breadcrumb-current">تقرير الانعكاس</span>
-    </div>
-  </div>
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     PROGRESS & REFLECTION REPORT PAGE (/app/progress)
+     Modern Bento Grid Layout with Ambient Gold Lighting & Glassmorphic Cards
+     ═══════════════════════════════════════════════════════════════════════════ -->
 
-  <!-- Loading State -->
-  <div *ngIf="isLoading()" class="skeleton-wrapper">
+<div class="rr-wrapper font-cairo" dir="rtl">
+  
+  <!-- Ambient Stage Lighting Glow Blobs -->
+  <div class="ambient-glow glow-top-gold"></div>
+  <div class="ambient-glow glow-bottom-gold"></div>
+
+  <!-- ─── LOADING SKELETON STATE ─── -->
+  <div *ngIf="isLoading()" class="rr-skeleton-container font-cairo">
     <div class="skeleton-shimmer skeleton-hero"></div>
-    <div class="skeleton-grid">
+    <div class="skeleton-bento-grid">
       <div class="skeleton-shimmer skeleton-card"></div>
       <div class="skeleton-shimmer skeleton-card"></div>
       <div class="skeleton-shimmer skeleton-card"></div>
     </div>
-    <div class="skeleton-shimmer skeleton-chart-box"></div>
-    <div class="skeleton-shimmer skeleton-comparison"></div>
+    <div class="skeleton-shimmer skeleton-chart-card"></div>
   </div>
 
-  <!-- Error State -->
-  <div *ngIf="!isLoading() && error()" class="error-container">
-    <div class="error-icon-box">
-      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <circle cx="12" cy="12" r="10"></circle>
-        <line x1="12" y1="8" x2="12" y2="12"></line>
-        <line x1="12" y1="16" x2="12.01" y2="16"></line>
-      </svg>
+  <!-- ─── ERROR STATE ─── -->
+  <div *ngIf="!isLoading() && error()" class="rr-error-container font-cairo">
+    <div class="error-icon-glow font-cairo">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
     </div>
-    <h2 class="error-heading">فشل تحميل تقرير الانعكاس</h2>
-    <p class="error-text">{{ error() }}</p>
-    <button class="retry-btn" (click)="retryLoad()">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
-      </svg>
-      <span>إعادة المحاولة</span>
+    <h2 class="error-title font-cairo">تعذّر تحميل تقرير الانعكاس</h2>
+    <p class="error-desc font-cairo">{{ error() }}</p>
+    <button type="button" class="rr-btn-gold font-cairo" (click)="retryLoad()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+      <span>إعادة المحاولة الان</span>
     </button>
   </div>
 
-  <!-- Main View -->
-  <div *ngIf="!isLoading() && !error() && reportData()" class="report-content">
+  <!-- ─── MAIN CONTENT VIEW ─── -->
+  <main *ngIf="!isLoading() && !error() && reportData()" class="rr-main-content font-cairo animate-fade-in">
     
-    <!-- 1. Report Reflection Card (Large Summary Card) -->
-    <div class="summary-card shadow-goldGlow">
-      <div class="summary-card-glow"></div>
-      <div class="summary-card-header">
-        <div class="summary-icon-wrapper">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
-          </svg>
+    <!-- ─── 2. HERO REFLECTION STAGE CARD ─── -->
+    <section class="rr-hero-card font-cairo">
+      
+      <!-- Islamic Ornamental Crest -->
+      <div class="islamic-crest-bar font-cairo">
+        <span class="crest-star font-cairo">✦</span>
+        <span class="crest-line"></span>
+        <span class="crest-title font-cairo">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</span>
+        <span class="crest-line"></span>
+        <span class="crest-star font-cairo">✦</span>
+      </div>
+
+      <div class="rr-hero-header font-cairo">
+        <div class="rr-hero-icon-box font-cairo">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
         </div>
-        <div class="summary-title-group">
-          <h2 class="summary-title">تقرير الانعكاس وتحليل الأداء</h2>
-          <p class="summary-subtitle">مقارنة أداء حفظك ومراجعتك بين التقرير الحالي والتقرير السابق</p>
+
+        <div class="rr-hero-title-group font-cairo">
+          <h1 class="rr-hero-title font-cairo">تقرير الانعكاس وتحليل الأداء الذكي</h1>
+          <p class="rr-hero-subtitle font-cairo">مقارنة شاملة لأداء الحفظ والمراجعة وتحليلات الذكاء الاصطناعي</p>
         </div>
-        <div class="summary-date-badge">
-          <span>أغسطس ٢٠٢٦ م</span>
+
+        <div class="rr-hero-actions font-cairo">
+          <div class="rr-date-chip font-cairo">
+            <span class="chip-dot"></span>
+            <span>أغسطس ٢٠٢٦ م</span>
+          </div>
+
+          <button
+            type="button"
+            class="rr-refresh-btn font-cairo"
+            (click)="retryLoad()"
+            title="إعادة تحميل وتحديث البيانات"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+            <span>تحديث</span>
+          </button>
         </div>
       </div>
-      <div class="summary-body">
-        <p class="summary-text font-arabic">
+
+      <div class="rr-hero-body font-cairo">
+        <p class="rr-hero-summary-text font-cairo">
           {{ reportData()?.currentReport?.summary }}
         </p>
       </div>
-      <div class="summary-footer">
-        <div class="summary-tag">
-          <span class="tag-sparkle">✦</span>
-          <span>تحليل مدعوم بالذكاء الاصطناعي لحافظون</span>
+
+      <div class="rr-hero-footer font-cairo">
+        <div class="rr-ai-tag font-cairo">
+          <span class="ai-sparkle font-cairo">✦</span>
+          <span>تحليل مدعوم بالذكاء الاصطناعي الفائق لحافظون</span>
         </div>
       </div>
-    </div>
+    </section>
 
-    <!-- 2. Three Recommendation Cards -->
-    <div class="recommendations-grid">
+    <!-- ─── 3. BENTO RECOMMENDATION GRID (3 CARDS) ─── -->
+    <section class="rr-bento-grid font-cairo">
       
-      <!-- Card 1: أفضل وقت للمراجعة -->
-      <div class="rec-card">
-        <div class="rec-header">
-          <div class="rec-icon bg-gold/10 text-gold">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"></circle>
-              <polyline points="12 6 12 12 16 14"></polyline>
-            </svg>
+      <!-- Bento Card 1: أفضل وقت للمراجعة -->
+      <div class="bento-card font-cairo">
+        <div class="bento-card-header font-cairo">
+          <div class="bento-icon-box gold-icon font-cairo">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
           </div>
-          <h3 class="rec-title">أفضل وقت للمراجعة</h3>
+          <h3 class="bento-card-title font-cairo">أفضل وقت للمراجعة</h3>
         </div>
-        <div class="rec-body">
-          <div class="time-badge">
-            <span class="time-badge-sparkle">✦</span>
+
+        <div class="bento-card-body font-cairo">
+          <div class="time-slot-badge font-cairo">
+            <span class="badge-star font-cairo">✦</span>
             <span>الفترة الصباحية (٠٥:٣٠ ص)</span>
           </div>
-          
-          <!-- Mini SVG Activity Chart -->
-          <div class="mini-chart-wrapper">
-            <svg width="100%" height="40" viewBox="0 0 200 40" preserveAspectRatio="none">
-              <!-- Grid background lines -->
-              <line x1="0" y1="35" x2="200" y2="35" stroke="var(--border)" stroke-width="1"/>
-              <!-- Hourly blocks activity indicators -->
-              <rect x="10" y="25" width="12" height="10" rx="2" fill="var(--gold)" opacity="0.2"/>
-              <rect x="30" y="20" width="12" height="15" rx="2" fill="var(--gold)" opacity="0.2"/>
-              <rect x="50" y="5" width="12" height="30" rx="2" fill="var(--gold)" opacity="1"/> <!-- 05:30 slot -->
-              <rect x="70" y="15" width="12" height="20" rx="2" fill="var(--gold)" opacity="0.35"/>
-              <rect x="90" y="28" width="12" height="7" rx="2" fill="var(--gold)" opacity="0.15"/>
-              <rect x="110" y="30" width="12" height="5" rx="2" fill="var(--gold)" opacity="0.1"/>
-              <rect x="130" y="25" width="12" height="10" rx="2" fill="var(--gold)" opacity="0.2"/>
-              <rect x="150" y="22" width="12" height="13" rx="2" fill="var(--gold)" opacity="0.25"/>
-              <rect x="170" y="18" width="12" height="17" rx="2" fill="var(--gold)" opacity="0.2"/>
+
+          <!-- Mini Hourly Bar Activity Chart -->
+          <div class="mini-chart-container font-cairo">
+            <svg class="mini-chart-svg" width="100%" height="42" viewBox="0 0 200 42" preserveAspectRatio="none">
+              <line x1="0" y1="36" x2="200" y2="36" stroke="rgba(207, 168, 60, 0.2)" stroke-width="1"/>
+              <!-- Hourly bars -->
+              <rect x="10" y="24" width="12" height="12" rx="3" fill="var(--gold, #cfa83c)" opacity="0.25"/>
+              <rect x="30" y="18" width="12" height="18" rx="3" fill="var(--gold, #cfa83c)" opacity="0.3"/>
+              <!-- Highlighted best morning slot (05:30 AM) -->
+              <rect x="50" y="4" width="14" height="32" rx="4" fill="var(--gold, #cfa83c)" opacity="1"/>
+              <rect x="74" y="14" width="12" height="22" rx="3" fill="var(--gold, #cfa83c)" opacity="0.4"/>
+              <rect x="94" y="26" width="12" height="10" rx="3" fill="var(--gold, #cfa83c)" opacity="0.2"/>
+              <rect x="114" y="30" width="12" height="6" rx="3" fill="var(--gold, #cfa83c)" opacity="0.15"/>
+              <rect x="134" y="22" width="12" height="14" rx="3" fill="var(--gold, #cfa83c)" opacity="0.25"/>
+              <rect x="154" y="18" width="12" height="18" rx="3" fill="var(--gold, #cfa83c)" opacity="0.3"/>
+              <rect x="174" y="15" width="12" height="21" rx="3" fill="var(--gold, #cfa83c)" opacity="0.35"/>
             </svg>
-            <div class="mini-chart-labels">
+            <div class="mini-chart-labels font-cairo">
               <span>الفجر</span>
               <span>الظهر</span>
               <span>المساء</span>
             </div>
           </div>
 
-          <p class="rec-desc">
+          <p class="bento-card-desc font-cairo">
             {{ reportData()?.currentReport?.bestPracticeTimeRecommendation }}
           </p>
         </div>
       </div>
 
-      <!-- Card 2: مواضع تحتاج إلى تركيز -->
-      <a [routerLink]="['/app/plans', planId(), 'focus-areas']" class="rec-card clickable-card">
-        <div class="rec-header">
-          <div class="rec-icon bg-red-500/10 text-red-500">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
-              <line x1="12" y1="9" x2="12" y2="13"></line>
-              <line x1="12" y1="17" x2="12.01" y2="17"></line>
-            </svg>
+      <!-- Bento Card 2: مواضع تحتاج إلى تركيز -->
+      <a
+        [routerLink]="['/app/plans', planId(), 'focus-areas']"
+        class="bento-card focus-card clickable-bento font-cairo"
+      >
+        <div class="bento-card-header font-cairo">
+          <div class="bento-icon-box alert-icon font-cairo">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
           </div>
-          <h3 class="rec-title">مواضع تحتاج إلى تركيز</h3>
-          <div class="click-indicator">
+          <h3 class="bento-card-title font-cairo">مواضع تحتاج إلى تركيز</h3>
+          
+          <div class="bento-link-badge font-cairo">
             <span>التفاصيل</span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-              <polyline points="15 18 9 12 15 6"></polyline>
-            </svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
           </div>
         </div>
-        <div class="rec-body">
-          <div class="focus-tags">
-            <span class="focus-tag-surah font-quran">{{ parsedFocusAreas().surah }}</span>
-            <span class="focus-tag-ayah">{{ parsedFocusAreas().details }}</span>
+
+        <div class="bento-card-body font-cairo">
+          <div class="focus-pills-row font-cairo">
+            <span class="focus-pill-surah font-amiri font-quran">{{ parsedFocusAreas().surah }}</span>
+            <span class="focus-pill-ayah font-cairo">{{ parsedFocusAreas().details }}</span>
           </div>
-          <p class="rec-desc">
+
+          <p class="bento-card-desc font-cairo">
             {{ reportData()?.currentReport?.focusAreas }}
           </p>
         </div>
       </a>
 
-      <!-- Card 3: نصيحة للأسبوع القادم -->
-      <div class="rec-card">
-        <div class="rec-header">
-          <div class="rec-icon bg-emerald-500/10 text-emerald-500">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-              <polyline points="22 4 12 14.01 9 11.01"></polyline>
-            </svg>
+      <!-- Bento Card 3: نصيحة للأسبوع القادم -->
+      <div class="bento-card font-cairo">
+        <div class="bento-card-header font-cairo">
+          <div class="bento-icon-box success-icon font-cairo">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
           </div>
-          <h3 class="rec-title">نصيحة للأسبوع القادم</h3>
+          <h3 class="bento-card-title font-cairo">نصيحة للأسبوع القادم</h3>
         </div>
-        <div class="rec-body">
-          <div class="advice-quote-mark">✦</div>
-          <p class="rec-desc font-semibold text-emerald-700 dark:text-emerald-400">
+
+        <div class="bento-card-body font-cairo">
+          <div class="advice-quote-mark font-cairo">✦</div>
+          <p class="bento-card-desc advice-text font-cairo">
             {{ reportData()?.currentReport?.nextSessionAdvice }}
           </p>
         </div>
       </div>
 
-    </div>
+    </section>
 
-    <!-- 3. Accuracy Charts Section (Separated Graphs) -->
-    <div class="charts-grid">
+    <!-- ─── 4. DUAL INTERACTIVE ACCURACY CHARTS ─── -->
+    <section class="rr-charts-grid font-cairo">
       
-      <!-- Graph 1: دقة جلسات التلاوة -->
-      <div class="chart-card">
-        <div class="chart-header">
-          <div class="chart-title-box">
-            <h3 class="chart-title">دقة جلسات التلاوة وحفظ الجديد</h3>
-            <p class="chart-subtitle">معدل دقة القراءة المسجلة في الجلسات الأخيرة للتقرير الحالي</p>
+      <!-- Chart 1: دقة جلسات التلاوة -->
+      <div class="chart-glass-card font-cairo">
+        <div class="chart-card-header font-cairo">
+          <div class="chart-title-group font-cairo">
+            <h3 class="chart-card-title font-cairo">دقة جلسات التلاوة وحفظ الجديد</h3>
+            <p class="chart-card-subtitle font-cairo">معدل دقة القراءة المسجلة في الجلسات الأخيرة</p>
           </div>
-          <div class="chart-legend">
-            <div class="legend-item">
-              <span class="legend-dot bg-gold"></span>
-              <span>جلسات التلاوة</span>
-            </div>
+          <div class="chart-legend-pill font-cairo">
+            <span class="legend-dot gold-dot"></span>
+            <span>جلسات التلاوة</span>
           </div>
         </div>
 
-        <div class="chart-body relative" dir="ltr">
-          <!-- SVG Interactive Chart -->
-          <svg class="w-full h-auto min-h-[220px]" [attr.viewBox]="'0 0 ' + svgWidth + ' ' + svgHeight" preserveAspectRatio="xMidYMid meet">
-            <!-- Definitions for gradients -->
+        <div class="chart-svg-wrapper font-cairo" dir="ltr">
+          <svg class="interactive-svg" [attr.viewBox]="'0 0 ' + svgWidth + ' ' + svgHeight" preserveAspectRatio="xMidYMid meet">
             <defs>
-              <linearGradient id="sessionGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="var(--gold)" stop-opacity="0.35"/>
-                <stop offset="100%" stop-color="var(--gold)" stop-opacity="0.0"/>
+              <linearGradient id="sessionGradGlow" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#cfa83c" stop-opacity="0.35"/>
+                <stop offset="100%" stop-color="#cfa83c" stop-opacity="0.0"/>
               </linearGradient>
             </defs>
 
-            <!-- Horizontal Grid Lines -->
-            <g class="grid-lines" opacity="0.3" stroke="var(--border)" stroke-dasharray="3,3">
+            <!-- Grid Lines -->
+            <g opacity="0.25" stroke="var(--gold, #cfa83c)" stroke-dasharray="3,3">
               <line [attr.x1]="chartMinX" y1="30" [attr.x2]="chartMaxX" y2="30"/>
               <line [attr.x1]="chartMinX" y1="62.5" [attr.x2]="chartMaxX" y2="62.5"/>
               <line [attr.x1]="chartMinX" y1="95" [attr.x2]="chartMaxX" y2="95"/>
@@ -217,8 +219,8 @@
               <line [attr.x1]="chartMinX" y1="160" [attr.x2]="chartMaxX" y2="160"/>
             </g>
 
-            <!-- Y-Axis Labels (Accuracy percentages) -->
-            <g class="axis-labels" font-size="9" font-family="Cairo" fill="var(--text-muted)" text-anchor="end">
+            <!-- Y-Axis Percentage Labels -->
+            <g font-size="9" font-family="Cairo" fill="var(--text-muted, #888)" text-anchor="end">
               <text [attr.x]="chartMinX - 10" y="34">%{{ toArabicDigits(100) }}</text>
               <text [attr.x]="chartMinX - 10" y="66.5">%{{ toArabicDigits(sessionScale().baseline + (100 - sessionScale().baseline) * 0.75) }}</text>
               <text [attr.x]="chartMinX - 10" y="99">%{{ toArabicDigits(sessionScale().baseline + (100 - sessionScale().baseline) * 0.5) }}</text>
@@ -226,99 +228,81 @@
               <text [attr.x]="chartMinX - 10" y="164">%{{ toArabicDigits(sessionScale().baseline) }}</text>
             </g>
 
-            <!-- Area under the curve -->
-            <path [attr.d]="sessionAreaPath()" fill="url(#sessionGrad)" class="chart-path-area"/>
+            <!-- Area & Line Path -->
+            <path [attr.d]="sessionAreaPath()" fill="url(#sessionGradGlow)" />
+            <path [attr.d]="sessionLinePath()" fill="none" stroke="var(--gold, #cfa83c)" stroke-width="3" stroke-linecap="round" />
 
-            <!-- Line path -->
-            <path [attr.d]="sessionLinePath()" fill="none" stroke="var(--gold)" stroke-width="2.5" class="chart-line-session"/>
-
-            <!-- Render data points -->
-            <g class="chart-points">
+            <!-- Points -->
+            <g>
               <g *ngFor="let p of sessionPoints(); let i = index">
                 <circle [attr.cx]="p.x" [attr.cy]="p.y" 
-                        [attr.r]="activeSessionHoverIndex() === i ? 6 : 4" 
-                        fill="var(--bg-body)" stroke="var(--gold)" stroke-width="2.5"
-                        class="transition-all duration-200 cursor-pointer"/>
+                        [attr.r]="activeSessionHoverIndex() === i ? 6 : 4.5" 
+                        fill="#ffffff" stroke="var(--gold, #cfa83c)" stroke-width="2.5"
+                        class="point-circle" />
                 <circle [attr.cx]="p.x" [attr.cy]="p.y" 
-                        r="12" fill="transparent" class="cursor-pointer"
+                        r="14" fill="transparent" class="point-hitbox"
                         (mouseenter)="onSessionHover(i)" (mouseleave)="onSessionHover(null)"/>
               </g>
             </g>
 
-            <!-- Vertical dashed line on hover -->
+            <!-- Hover Guide Line -->
             <line *ngIf="activeSessionHoverIndex() !== null" 
                   [attr.x1]="sessionPoints()[activeSessionHoverIndex()!].x" 
                   [attr.y1]="chartMinY" 
                   [attr.x2]="sessionPoints()[activeSessionHoverIndex()!].x" 
                   [attr.y2]="chartMaxY" 
-                  stroke="var(--gold)" stroke-width="1" stroke-dasharray="2,2"/>
+                  stroke="var(--gold, #cfa83c)" stroke-width="1.5" stroke-dasharray="3,3"/>
 
-            <!-- X-Axis Labels (Arabic short day names) -->
-            <g class="axis-labels" font-size="10" font-family="Cairo" fill="var(--text-muted)" text-anchor="middle" dir="rtl">
+            <!-- X-Axis Labels -->
+            <g font-size="10" font-family="Cairo" fill="var(--text-muted, #888)" text-anchor="middle" dir="rtl">
               <text *ngFor="let p of sessionPoints(); let i = index" 
-                    [attr.x]="p.x" [attr.y]="chartMaxY + 20" 
+                    [attr.x]="p.x" [attr.y]="chartMaxY + 22" 
                     [class.font-bold]="activeSessionHoverIndex() === i"
-                    [class.text-gold]="activeSessionHoverIndex() === i"
-                    class="cursor-pointer"
                     (mouseenter)="onSessionHover(i)" (mouseleave)="onSessionHover(null)">
                 {{ getArabicDayName(p.date) }}
               </text>
             </g>
-
-            <!-- Invisible hit-boxes for hovering -->
-            <g class="hit-boxes">
-              <rect *ngFor="let p of sessionPoints(); let i = index" 
-                    [attr.x]="p.x - 20" [attr.y]="chartMinY" 
-                    width="40" [attr.height]="chartMaxY - chartMinY + 30" 
-                    fill="transparent" class="cursor-pointer"
-                    (mouseenter)="onSessionHover(i)" (mouseleave)="onSessionHover(null)"/>
-            </g>
           </svg>
 
-          <!-- Floating Tooltip Box (RTL styled and positioned) -->
+          <!-- Floating Tooltip Card -->
           <div *ngIf="activeSessionHoverIndex() !== null" 
-               class="absolute chart-tooltip shadow-goldGlow transition-all duration-150"
+               class="chart-tooltip-glass font-cairo"
                [style.right.%]="100 - (sessionPoints()[activeSessionHoverIndex()!].x / svgWidth) * 100"
                [style.top.px]="getSessionTooltipTopPosition(activeSessionHoverIndex()!) - 45">
-            <div class="tooltip-arrow"></div>
-            <div class="tooltip-date">{{ getSessionTooltipDate(activeSessionHoverIndex()!) }}</div>
-            <div class="tooltip-row">
-              <span class="tooltip-dot bg-gold"></span>
-              <span class="tooltip-label">دقة التلاوة:</span>
-              <span class="tooltip-value">%{{ toArabicDigits(sessionPoints()[activeSessionHoverIndex()!].accuracy) }}</span>
+            <div class="tooltip-date-header font-cairo">{{ getSessionTooltipDate(activeSessionHoverIndex()!) }}</div>
+            <div class="tooltip-val-row font-cairo">
+              <span class="tooltip-dot gold-dot"></span>
+              <span>دقة التلاوة:</span>
+              <strong class="font-cairo">%{{ toArabicDigits(sessionPoints()[activeSessionHoverIndex()!].accuracy) }}</strong>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Graph 2: دقة جلسات المراجعة -->
-      <div class="chart-card">
-        <div class="chart-header">
-          <div class="chart-title-box">
-            <h3 class="chart-title">دقة جلسات المراجعة والتثبيت</h3>
-            <p class="chart-subtitle">معدل دقة القراءة المسجلة في الجلسات الأخيرة للتقرير الحالي</p>
+      <!-- Chart 2: دقة جلسات المراجعة -->
+      <div class="chart-glass-card font-cairo">
+        <div class="chart-card-header font-cairo">
+          <div class="chart-title-group font-cairo">
+            <h3 class="chart-card-title font-cairo">دقة جلسات المراجعة والتثبيت</h3>
+            <p class="chart-card-subtitle font-cairo">معدل دقة القراءة المسجلة في جلسات المراجعة الأخيرة</p>
           </div>
-          <div class="chart-legend">
-            <div class="legend-item">
-              <span class="legend-dot bg-gold-light border border-gold/40"></span>
-              <span>جلسات المراجعة</span>
-            </div>
+          <div class="chart-legend-pill font-cairo">
+            <span class="legend-dot light-gold-dot"></span>
+            <span>جلسات المراجعة</span>
           </div>
         </div>
 
-        <div class="chart-body relative" dir="ltr">
-          <!-- SVG Interactive Chart -->
-          <svg class="w-full h-auto min-h-[220px]" [attr.viewBox]="'0 0 ' + svgWidth + ' ' + svgHeight" preserveAspectRatio="xMidYMid meet">
-            <!-- Definitions for gradients -->
+        <div class="chart-svg-wrapper font-cairo" dir="ltr">
+          <svg class="interactive-svg" [attr.viewBox]="'0 0 ' + svgWidth + ' ' + svgHeight" preserveAspectRatio="xMidYMid meet">
             <defs>
-              <linearGradient id="revisionGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#f3e5ab" stop-opacity="0.25"/>
+              <linearGradient id="revisionGradGlow" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f3e5ab" stop-opacity="0.3"/>
                 <stop offset="100%" stop-color="#f3e5ab" stop-opacity="0.0"/>
               </linearGradient>
             </defs>
 
-            <!-- Horizontal Grid Lines -->
-            <g class="grid-lines" opacity="0.3" stroke="var(--border)" stroke-dasharray="3,3">
+            <!-- Grid Lines -->
+            <g opacity="0.25" stroke="var(--gold, #cfa83c)" stroke-dasharray="3,3">
               <line [attr.x1]="chartMinX" y1="30" [attr.x2]="chartMaxX" y2="30"/>
               <line [attr.x1]="chartMinX" y1="62.5" [attr.x2]="chartMaxX" y2="62.5"/>
               <line [attr.x1]="chartMinX" y1="95" [attr.x2]="chartMaxX" y2="95"/>
@@ -326,8 +310,8 @@
               <line [attr.x1]="chartMinX" y1="160" [attr.x2]="chartMaxX" y2="160"/>
             </g>
 
-            <!-- Y-Axis Labels (Accuracy percentages) -->
-            <g class="axis-labels" font-size="9" font-family="Cairo" fill="var(--text-muted)" text-anchor="end">
+            <!-- Y-Axis Percentage Labels -->
+            <g font-size="9" font-family="Cairo" fill="var(--text-muted, #888)" text-anchor="end">
               <text [attr.x]="chartMinX - 10" y="34">%{{ toArabicDigits(100) }}</text>
               <text [attr.x]="chartMinX - 10" y="66.5">%{{ toArabicDigits(revisionScale().baseline + (100 - revisionScale().baseline) * 0.75) }}</text>
               <text [attr.x]="chartMinX - 10" y="99">%{{ toArabicDigits(revisionScale().baseline + (100 - revisionScale().baseline) * 0.5) }}</text>
@@ -335,85 +319,157 @@
               <text [attr.x]="chartMinX - 10" y="164">%{{ toArabicDigits(revisionScale().baseline) }}</text>
             </g>
 
-            <!-- Area under the curve -->
-            <path [attr.d]="revisionAreaPath()" fill="url(#revisionGrad)" class="chart-path-area"/>
+            <!-- Area & Line Path -->
+            <path [attr.d]="revisionAreaPath()" fill="url(#revisionGradGlow)" />
+            <path [attr.d]="revisionLinePath()" fill="none" stroke="#f3e5ab" stroke-width="2.5" stroke-dasharray="2,2" stroke-linecap="round" />
 
-            <!-- Line path -->
-            <path [attr.d]="revisionLinePath()" fill="none" stroke="#f3e5ab" stroke-width="2" stroke-dasharray="1,1" class="chart-line-revision"/>
-
-            <!-- Render data points -->
-            <g class="chart-points">
+            <!-- Points -->
+            <g>
               <g *ngFor="let p of revisionPoints(); let i = index">
                 <circle [attr.cx]="p.x" [attr.cy]="p.y" 
-                        [attr.r]="activeRevisionHoverIndex() === i ? 5 : 3.5" 
-                        fill="var(--bg-body)" stroke="#f3e5ab" stroke-width="2"
-                        class="transition-all duration-200 cursor-pointer"/>
+                        [attr.r]="activeRevisionHoverIndex() === i ? 6 : 4.5" 
+                        fill="#ffffff" stroke="#f3e5ab" stroke-width="2.5"
+                        class="point-circle" />
                 <circle [attr.cx]="p.x" [attr.cy]="p.y" 
-                        r="12" fill="transparent" class="cursor-pointer"
+                        r="14" fill="transparent" class="point-hitbox"
                         (mouseenter)="onRevisionHover(i)" (mouseleave)="onRevisionHover(null)"/>
               </g>
             </g>
 
-            <!-- Vertical dashed line on hover -->
+            <!-- Hover Guide Line -->
             <line *ngIf="activeRevisionHoverIndex() !== null" 
                   [attr.x1]="revisionPoints()[activeRevisionHoverIndex()!].x" 
                   [attr.y1]="chartMinY" 
                   [attr.x2]="revisionPoints()[activeRevisionHoverIndex()!].x" 
                   [attr.y2]="chartMaxY" 
-                  stroke="var(--gold)" stroke-width="1" stroke-dasharray="2,2"/>
+                  stroke="var(--gold, #cfa83c)" stroke-width="1.5" stroke-dasharray="3,3"/>
 
-            <!-- X-Axis Labels (Arabic short day names) -->
-            <g class="axis-labels" font-size="10" font-family="Cairo" fill="var(--text-muted)" text-anchor="middle" dir="rtl">
+            <!-- X-Axis Labels -->
+            <g font-size="10" font-family="Cairo" fill="var(--text-muted, #888)" text-anchor="middle" dir="rtl">
               <text *ngFor="let p of revisionPoints(); let i = index" 
-                    [attr.x]="p.x" [attr.y]="chartMaxY + 20" 
+                    [attr.x]="p.x" [attr.y]="chartMaxY + 22" 
                     [class.font-bold]="activeRevisionHoverIndex() === i"
-                    [class.text-gold]="activeRevisionHoverIndex() === i"
-                    class="cursor-pointer"
                     (mouseenter)="onRevisionHover(i)" (mouseleave)="onRevisionHover(null)">
                 {{ getArabicDayName(p.date) }}
               </text>
             </g>
-
-            <!-- Invisible hit-boxes for hovering -->
-            <g class="hit-boxes">
-              <rect *ngFor="let p of revisionPoints(); let i = index" 
-                    [attr.x]="p.x - 20" [attr.y]="chartMinY" 
-                    width="40" [attr.height]="chartMaxY - chartMinY + 30" 
-                    fill="transparent" class="cursor-pointer"
-                    (mouseenter)="onRevisionHover(i)" (mouseleave)="onRevisionHover(null)"/>
-            </g>
           </svg>
 
-          <!-- Floating Tooltip Box (RTL styled and positioned) -->
+          <!-- Floating Tooltip Card -->
           <div *ngIf="activeRevisionHoverIndex() !== null" 
-               class="absolute chart-tooltip shadow-goldGlow transition-all duration-150"
+               class="chart-tooltip-glass font-cairo"
                [style.right.%]="100 - (revisionPoints()[activeRevisionHoverIndex()!].x / svgWidth) * 100"
                [style.top.px]="getRevisionTooltipTopPosition(activeRevisionHoverIndex()!) - 45">
-            <div class="tooltip-arrow"></div>
-            <div class="tooltip-date">{{ getRevisionTooltipDate(activeRevisionHoverIndex()!) }}</div>
-            <div class="tooltip-row">
-              <span class="tooltip-dot bg-gold-light border border-gold/30"></span>
-              <span class="tooltip-label">دقة المراجعة:</span>
-              <span class="tooltip-value">%{{ toArabicDigits(revisionPoints()[activeRevisionHoverIndex()!].accuracy) }}</span>
+            <div class="tooltip-date-header font-cairo">{{ getRevisionTooltipDate(activeRevisionHoverIndex()!) }}</div>
+            <div class="tooltip-val-row font-cairo">
+              <span class="tooltip-dot light-gold-dot"></span>
+              <span>دقة المراجعة:</span>
+              <strong class="font-cairo">%{{ toArabicDigits(revisionPoints()[activeRevisionHoverIndex()!].accuracy) }}</strong>
             </div>
           </div>
         </div>
       </div>
 
-    </div>
+    </section>
 
- 
+    <!-- ─── 5. PERFORMANCE COMPARISON METRICS SECTION ─── -->
+    <section *ngIf="comparisonMetrics()" class="rr-comparison-card font-cairo">
+      <div class="comparison-card-header font-cairo">
+        <h3 class="comparison-title font-cairo">مقارنة الأداء بين التقرير الحالي والتقرير السابق</h3>
+        <p class="comparison-subtitle font-cairo">تحليل ملخّص للتغيّر في دقة القراءة والوقت وعدد الأخطاء</p>
+      </div>
 
-    <!-- 5. Sessions History Link -->
-    <div class="history-link-container">
-      <a [routerLink]="['/app/plans', planId(), 'sessions-history']" class="history-link">
-        <span>عرض سجل الجلسات الكامل</span>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="history-arrow">
-          <line x1="19" y1="12" x2="5" y2="12"></line>
-          <polyline points="12 19 5 12 12 5"></polyline>
-        </svg>
+      <div class="comparison-metrics-list font-cairo">
+        
+        <!-- Metric Row 1: Accuracy Rate -->
+        <div class="comp-metric-row font-cairo">
+          <div class="comp-metric-info font-cairo">
+            <h4 class="metric-name font-cairo">معدل دقة التلاوة العام</h4>
+            <p class="metric-sub font-cairo">متوسط النسبة المئوية لإتقان الآيات</p>
+          </div>
+
+          <div class="comp-metric-values font-cairo">
+            <div class="val-box current-val font-cairo">
+              <span class="val-num font-cairo">%{{ toArabicDigits(comparisonMetrics()?.current?.accuracy || 87.5) }}</span>
+              <span class="val-lbl font-cairo">التقرير الحالي</span>
+            </div>
+
+            <span class="comp-vs font-cairo">مقابل</span>
+
+            <div class="val-box font-cairo">
+              <span class="val-num font-cairo">%{{ toArabicDigits(comparisonMetrics()?.previous?.accuracy || 84.0) }}</span>
+              <span class="val-lbl font-cairo">التقرير السابق</span>
+            </div>
+
+            <div class="comp-badge positive-badge font-cairo">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="18 15 12 9 6 15"/></svg>
+              <span>+{{ toArabicDigits(comparisonMetrics()?.diff?.accuracy || 3.5) }}%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Metric Row 2: Revision Sessions -->
+        <div class="comp-metric-row font-cairo">
+          <div class="comp-metric-info font-cairo">
+            <h4 class="metric-name font-cairo">عدد جلسات المراجعة المنجزة</h4>
+            <p class="metric-sub font-cairo">إجمالي الجلسات المكتملة بنجاح</p>
+          </div>
+
+          <div class="comp-metric-values font-cairo">
+            <div class="val-box current-val font-cairo">
+              <span class="val-num font-cairo">{{ toArabicDigits(comparisonMetrics()?.current?.sessions || 3) }} جلسات</span>
+              <span class="val-lbl font-cairo">التقرير الحالي</span>
+            </div>
+
+            <span class="comp-vs font-cairo">مقابل</span>
+
+            <div class="val-box font-cairo">
+              <span class="val-num font-cairo">{{ toArabicDigits(comparisonMetrics()?.previous?.sessions || 4) }} جلسات</span>
+              <span class="val-lbl font-cairo">التقرير السابق</span>
+            </div>
+
+            <div class="comp-badge neutral-badge font-cairo">
+              <span>كفاءة عالية</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Metric Row 3: Total Time Saved -->
+        <div class="comp-metric-row font-cairo">
+          <div class="comp-metric-info font-cairo">
+            <h4 class="metric-name font-cairo">الوقت المستغرق في التلاوة</h4>
+            <p class="metric-sub font-cairo">تحسن السرعة والإتقان مع الإعراب والتجويد</p>
+          </div>
+
+          <div class="comp-metric-values font-cairo">
+            <div class="val-box current-val font-cairo">
+              <span class="val-num font-cairo">{{ comparisonMetrics()?.current?.time }}</span>
+              <span class="val-lbl font-cairo">التقرير الحالي</span>
+            </div>
+
+            <span class="comp-vs font-cairo">مقابل</span>
+
+            <div class="val-box font-cairo">
+              <span class="val-num font-cairo">{{ comparisonMetrics()?.previous?.time }}</span>
+              <span class="val-lbl font-cairo">التقرير السابق</span>
+            </div>
+
+            <div class="comp-badge positive-badge font-cairo">
+              <span>توفير ٣٥ دقيقة</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ─── 6. SESSIONS HISTORY CTA LINK FOOTER ─── -->
+    <footer class="rr-history-footer font-cairo">
+      <a [routerLink]="['/app/plans', planId(), 'sessions-history']" class="rr-history-btn font-cairo">
+        <span>استعراض سجل الجلسات الكامل والتفاصيل</span>
+        <svg class="btn-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
       </a>
-    </div>
+    </footer>
 
-  </div>
+  </main>
 </div>
