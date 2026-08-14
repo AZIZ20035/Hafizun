@@ -204,39 +204,52 @@
         </div>
       </div>
 
-      <!-- ═══ Live Speech Recognition HUD — Prominent, real-time live transcript ═══ -->
+      <!-- ═══ Live transcript — readable caption of what ASR heard ═══ -->
       <div
         class="live-transcription-hud"
         [class.is-live]="!isPaused"
         [class.is-paused]="isPaused"
-        [class.has-speech]="!isPaused && !!(lockedText || liveTail)"
+        [class.has-speech]="hasLiveCaption"
+        [class.is-listening]="!isPaused && !hasLiveCaption"
         *ngIf="ayahs.length && !isCompleted"
         aria-live="polite"
       >
-        <div class="hud-status-badge">
-          <span class="hud-pulse-dot" aria-hidden="true"></span>
-          <span class="hud-status-label">{{ isPaused ? 'موقوف مؤقتاً' : (isSpeaking || lockedText || liveTail ? 'جاري الاستماع...' : 'يستمع لصوتك...') }}</span>
+        <div class="hud-status-row">
+          <div class="hud-status-badge">
+            <span class="hud-pulse-dot" aria-hidden="true"></span>
+            <span class="hud-status-label">
+              {{
+                isPaused
+                  ? 'موقوف'
+                  : isEndingSpeech
+                    ? 'يُنهي العبارة…'
+                    : isSpeaking || liveTail
+                      ? 'يستمع…'
+                      : 'جاهز'
+              }}
+            </span>
+          </div>
+          <div class="hud-voice-meter" *ngIf="!isPaused" aria-hidden="true">
+            <span class="hud-meter-bar" [style.height.%]="voiceBarHeight(0.6)"></span>
+            <span class="hud-meter-bar" [style.height.%]="voiceBarHeight(1.2)"></span>
+            <span class="hud-meter-bar" [style.height.%]="voiceBarHeight(0.8)"></span>
+            <span class="hud-meter-bar" [style.height.%]="voiceBarHeight(1.0)"></span>
+          </div>
         </div>
 
-        <div class="hud-transcript-wrap">
+        <div class="hud-transcript-wrap" #captionScroll>
           <p class="hud-transcript-text font-quran" dir="rtl" lang="ar">
-            <ng-container *ngIf="lockedText || liveTail; else hudEmptyState">
-              <span class="hud-locked-text" *ngIf="lockedText">{{ lockedText }}</span>
+            <ng-container *ngIf="hasLiveCaption; else hudEmptyState">
+              <span class="hud-locked-text" *ngIf="lockedText && !liveTail">{{ lockedText }}</span>
               <span class="hud-tail-text" *ngIf="liveTail">{{ liveTail }}</span>
+              <span class="hud-locked-text" *ngIf="!lockedText && !liveTail && finalCaption">{{ finalCaption }}</span>
             </ng-container>
             <ng-template #hudEmptyState>
               <span class="hud-placeholder">
-                {{ isPaused ? 'التلاوة متوقفة — اضغط زر الميكروفون للاستئناف' : 'اقرأ بتمهل وخشوع، النظام يتعرف على تلاوتك مباشرة' }}
+                {{ isPaused ? 'اضغط الميكروفون للاستئناف' : 'ابدأ التلاوة — يظهر هنا ما يُسمَع' }}
               </span>
             </ng-template>
           </p>
-        </div>
-
-        <!-- Voice activity meter -->
-        <div class="hud-voice-meter" *ngIf="!isPaused" aria-hidden="true">
-          <span class="hud-meter-bar" [style.height.%]="voiceBarHeight(0.6)"></span>
-          <span class="hud-meter-bar" [style.height.%]="voiceBarHeight(1.2)"></span>
-          <span class="hud-meter-bar" [style.height.%]="voiceBarHeight(0.8)"></span>
         </div>
       </div>
 

@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, Observable, Subscription, firstValueFrom } from 'rxjs';
 import { QuranAyahData, QuranDataService, QuranWordToken } from './quran-data.service';
-import { RecitationApiError, RecitationApiService, LiveSessionEndSummaryDto, SurahRange } from './recitation-api.service';
+import { RecitationApiError, RecitationApiService, LiveSessionEndSummaryDto, SurahRange, SessionWord } from './recitation-api.service';
 import { RecitationAudioService } from './recitation-audio.service';
 import {
   RecitationHubService,
@@ -201,7 +201,7 @@ export class RecitationSessionService {
    * 2) SignalR connect (JWT)
    * 3) StartStreaming(sessionId)
    * 4) SendAudioChunk(Float32Array) via non-blocking send — never before step 3
-   *    16 kHz mono, ~20–40 ms chunks (no long buffering / no await per chunk)
+   *    16 kHz mono float32 samples in [-1,1], chunks ~100–250 ms
    * 5) StopStreaming (pause/stop take) → UtteranceComplete saves/clears caption
    * 6) Leave page: EndStreaming → DELETE end → connection.stop()
    */
@@ -249,56 +249,7 @@ export class RecitationSessionService {
         }
 
         if (res.words && res.words.length > 0) {
-          // Build Ayah Data directly from backend SessionWords!
-          const allAyahs: QuranAyahData[] = [];
-          const allTokens: QuranWordToken[] = [];
-
-          let currentAyah: QuranAyahData | null = null;
-          let currentAyahWords: string[] = [];
-
-          for (const w of res.words) {
-            const token: QuranWordToken = {
-              id: w.globalIndex.toString(),
-              surahId: w.surahNumber,
-              ayahNumber: w.ayahNumber,
-              wordIndex: w.wordNumber,
-              text: w.text,
-              cleanText: w.normalizedText,
-              isAyahMarker: this.quranDataService.isAyahMarkerToken(w.text)
-            };
-            allTokens.push(token);
-
-            if (!currentAyah || currentAyah.surahId !== w.surahNumber || currentAyah.ayahNumber !== w.ayahNumber) {
-              if (currentAyah) {
-                currentAyah.text = currentAyahWords.join(' ');
-                allAyahs.push(currentAyah);
-              }
-              currentAyah = {
-                surahId: w.surahNumber,
-                ayahNumber: w.ayahNumber,
-                text: '',
-                words: []
-              };
-              currentAyahWords = [];
-            }
-            
-            currentAyah.words.push(token);
-            currentAyahWords.push(w.text);
-          }
-
-          if (currentAyah) {
-            currentAyah.text = currentAyahWords.join(' ');
-            allAyahs.push(currentAyah);
-          }
-
-          this.ayahsSubject.next(allAyahs);
-
-          const initialEvaluated: EvaluatedWord[] = allTokens.map((token, index) => ({
-            token,
-            status: index === 0 ? 'current' : 'pending',
-          }));
-
-          this.evaluatedWordsSubject.next(initialEvaluated);
+          this.hydrateMushafFromSessionWords(res.words);
         } else if (ranges.length > 0) {
           // Fallback to fetch by ranges if words weren't included (older backend compatibility)
           const allAyahs: QuranAyahData[] = [];
@@ -308,50 +259,31 @@ export class RecitationSessionService {
             );
             allAyahs.push(...rangeAyahs);
           }
-
-          this.ayahsSubject.next(allAyahs);
-
-          const allTokens: QuranWordToken[] = [];
-          allAyahs.forEach((a) => allTokens.push(...a.words));
-
-          const initialEvaluated: EvaluatedWord[] = allTokens.map((token, index) => ({
-            token,
-            status: index === 0 ? 'current' : 'pending',
-          }));
-
-          this.evaluatedWordsSubject.next(initialEvaluated);
+          this.hydrateMushafFromAyahs(allAyahs);
         } else {
           // Fallback: no ranges returned, load single surah
           const ayahsData = await firstValueFrom(
             this.quranDataService.getSurahAyahsFromApi(config.surahId, config.startAyah, config.endAyah),
           );
-          this.ayahsSubject.next(ayahsData);
-          const allTokens: QuranWordToken[] = [];
-          ayahsData.forEach((a) => allTokens.push(...a.words));
-          this.evaluatedWordsSubject.next(allTokens.map((token, index) => ({
-            token,
-            status: index === 0 ? 'current' : 'pending',
-          })));
+          this.hydrateMushafFromAyahs(ayahsData);
         }
       } else {
-        // Non-live: standard single-surah session
-        const ayahsData = await firstValueFrom(
-          this.quranDataService.getSurahAyahsFromApi(config.surahId, config.startAyah, config.endAyah),
-        );
-        this.ayahsSubject.next(ayahsData);
-        const allTokens: QuranWordToken[] = [];
-        ayahsData.forEach((a) => allTokens.push(...a.words));
-        this.evaluatedWordsSubject.next(allTokens.map((token, index) => ({
-          token,
-          status: index === 0 ? 'current' : 'pending',
-        })));
-
+        // Non-live: start session first when possible so BE GlobalIndex is source of truth
         const res = await this.recitationApi.startSession({
           surahNumber: config.surahId,
           startAyah: config.startAyah,
           endAyah: config.endAyah,
         });
         sessionId = res.sessionId;
+
+        if (res.words && res.words.length > 0) {
+          this.hydrateMushafFromSessionWords(res.words);
+        } else {
+          const ayahsData = await firstValueFrom(
+            this.quranDataService.getSurahAyahsFromApi(config.surahId, config.startAyah, config.endAyah),
+          );
+          this.hydrateMushafFromAyahs(ayahsData);
+        }
       }
 
       this.backendSessionIdSubject.next(sessionId);
@@ -575,8 +507,8 @@ export class RecitationSessionService {
     this.hubEventsSub.add(
       this.recitationHub.partialTranscript$.subscribe((p) => {
         const text = (p.text || '').trim();
-        // held + empty → keep last good caption (do not flash empty)
-        if (p.held && !text) {
+        // Contract: held === true and/or empty text → keep last caption (do not flash blank)
+        if (p.held === true || !text) {
           return;
         }
         // Replace — Partial.text is the full live caption
@@ -642,45 +574,12 @@ export class RecitationSessionService {
       }),
     );
 
+    // ProvisionalEvaluationResult is optional soft-hint only — never paints mushaf (contract).
     this.hubEventsSub.add(
-      this.recitationHub.provisionalEvaluationResult$.subscribe((evals) => {
-        this.applyProvisionalEvaluations(evals);
+      this.recitationHub.provisionalEvaluationResult$.subscribe(() => {
+        /* intentionally ignored for mushaf coloring */
       }),
     );
-  }
-
-  private applyProvisionalEvaluations(evaluations: WordEvaluation[]): void {
-    if (!Array.isArray(evaluations) || evaluations.length === 0) return;
-
-    const words = this.evaluatedWordsSubject.value.map((w) => ({ ...w }));
-    if (!words.length) return;
-
-    let changed = false;
-
-    for (const e of evaluations) {
-      const i = e.wordIndex;
-      if (i < 0 || i >= words.length) continue;
-
-      const currentStatus = words[i].status;
-      // Only apply provisional style if the word isn't already permanently locked
-      if (currentStatus === 'pending' || currentStatus === 'current' || currentStatus === 'provisional') {
-        const statusNum = this.statusToNumber(e.status);
-        // 1 = Correct, 2 = Wrong. Both get provisional styling so the user feels immediate tracking
-        // even if the partial hypothesis has merged words or slight errors.
-        if (statusNum === 1 || statusNum === 2) {
-          words[i] = {
-            ...words[i],
-            status: 'provisional',
-            userSpokenText: e.spokenWord ?? words[i].userSpokenText,
-          };
-          changed = true;
-        }
-      }
-    }
-
-    if (changed) {
-      this.evaluatedWordsSubject.next(words);
-    }
   }
 
   /**
@@ -772,8 +671,11 @@ export class RecitationSessionService {
     this.isSpeakingSubject.next(false);
     this.isEndingSpeechSubject.next(false);
     this.lastLockedWordSubject.next('');
-    // ONLY place that clears/saves the live caption
-    this.clearLiveBuffers();
+    // Freeze last line into lockedText so pause / between-phrases still shows caption.
+    // Next Partial replaces (liveTail set, locked cleared).
+    this.liveTailSubject.next('');
+    this.lockedTextSubject.next(line);
+    this.publishLiveCaption();
     this.liveTranscriptSubject.next(this.committedTextSubject.value);
   }
 
@@ -811,8 +713,8 @@ export class RecitationSessionService {
     let changed = false;
 
     for (const e of ordered) {
-      const i = e.wordIndex;
-      if (i < 0 || i >= words.length) {
+      const i = this.resolveEvalWordIndex(words, e.wordIndex);
+      if (i < 0) {
         console.warn('[RecitationSession] WordEvaluationResult wordIndex out of range', e);
         continue;
       }
@@ -861,12 +763,14 @@ export class RecitationSessionService {
 
     if (!changed) return;
 
-    // Cursor: highest Correct/Wrong/Missing in this batch (may jump back on re-say)
+    // Cursor = last advancing eval wordIndex + 1 (contract)
     let maxAdvancing = -1;
     for (const e of evaluations) {
       const st = this.statusToNumber(e.status);
-      if ((st === 1 || st === 2 || st === 3) && e.wordIndex > maxAdvancing) {
-        maxAdvancing = e.wordIndex;
+      const i = this.resolveEvalWordIndex(words, e.wordIndex);
+      if (i < 0) continue;
+      if ((st === 1 || st === 2 || st === 3) && i > maxAdvancing) {
+        maxAdvancing = i;
       }
     }
     let cursor = this.currentIndexSubject.value;
@@ -875,6 +779,114 @@ export class RecitationSessionService {
     }
 
     this.publishWordState(words, cursor);
+  }
+
+  /**
+   * Map BE GlobalIndex (wordIndex) → FE evaluatedWords array index.
+   * Prefers token.id === globalIndex when present (session words), else array index.
+   */
+  private resolveEvalWordIndex(words: EvaluatedWord[], wordIndex: number): number {
+    if (!Number.isFinite(wordIndex) || wordIndex < 0) return -1;
+
+    if (
+      wordIndex < words.length &&
+      Number(words[wordIndex].token.id) === wordIndex
+    ) {
+      return wordIndex;
+    }
+
+    const byId = words.findIndex((w) => Number(w.token.id) === wordIndex);
+    if (byId >= 0) return byId;
+
+    if (wordIndex < words.length) return wordIndex;
+    return -1;
+  }
+
+  /**
+   * Build mushaf + evaluated list from backend SessionWords (GlobalIndex = wordIndex).
+   * Words are sorted by globalIndex so array index matches BE when contiguous 0..n-1.
+   */
+  private hydrateMushafFromSessionWords(sessionWords: SessionWord[]): void {
+    const sorted = [...sessionWords].sort((a, b) => a.globalIndex - b.globalIndex);
+
+    if (!environment.production) {
+      for (let i = 0; i < sorted.length; i++) {
+        if (sorted[i].globalIndex !== i) {
+          console.warn(
+            '[RecitationSession] SessionWord.globalIndex not contiguous',
+            { expected: i, got: sorted[i].globalIndex },
+          );
+          break;
+        }
+      }
+    }
+
+    const allAyahs: QuranAyahData[] = [];
+    const allTokens: QuranWordToken[] = [];
+    let currentAyah: QuranAyahData | null = null;
+    let currentAyahWords: string[] = [];
+
+    for (const w of sorted) {
+      const token: QuranWordToken = {
+        id: String(w.globalIndex),
+        surahId: w.surahNumber,
+        ayahNumber: w.ayahNumber,
+        wordIndex: w.wordNumber,
+        text: w.text,
+        cleanText: w.normalizedText,
+        isAyahMarker: this.quranDataService.isAyahMarkerToken(w.text),
+      };
+      allTokens.push(token);
+
+      if (
+        !currentAyah ||
+        currentAyah.surahId !== w.surahNumber ||
+        currentAyah.ayahNumber !== w.ayahNumber
+      ) {
+        if (currentAyah) {
+          currentAyah.text = currentAyahWords.join(' ');
+          allAyahs.push(currentAyah);
+        }
+        currentAyah = {
+          surahId: w.surahNumber,
+          ayahNumber: w.ayahNumber,
+          text: '',
+          words: [],
+        };
+        currentAyahWords = [];
+      }
+
+      currentAyah.words.push(token);
+      currentAyahWords.push(w.text);
+    }
+
+    if (currentAyah) {
+      currentAyah.text = currentAyahWords.join(' ');
+      allAyahs.push(currentAyah);
+    }
+
+    this.ayahsSubject.next(allAyahs);
+    this.evaluatedWordsSubject.next(
+      allTokens.map((token, index) => ({
+        token,
+        status: index === 0 ? ('current' as const) : ('pending' as const),
+      })),
+    );
+    this.currentIndexSubject.next(0);
+  }
+
+  /** Flatten GET ayah words in order into GlobalIndex-aligned evaluated list. */
+  private hydrateMushafFromAyahs(ayahs: QuranAyahData[]): void {
+    this.ayahsSubject.next(ayahs);
+    const allTokens: QuranWordToken[] = [];
+    ayahs.forEach((a) => allTokens.push(...a.words));
+    this.evaluatedWordsSubject.next(
+      allTokens.map((token, index) => ({
+        token,
+        status: index === 0 ? ('current' as const) : ('pending' as const),
+      })),
+    );
+    this.currentIndexSubject.next(0);
   }
 
   private publishWordState(words: EvaluatedWord[], cursor: number): void {
