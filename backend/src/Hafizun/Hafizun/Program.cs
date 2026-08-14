@@ -214,6 +214,7 @@ namespace Hafizun
 			builder.Services.AddScoped<Hafizun.Features.LiveRecitation.EndLiveSession.EndLiveSessionOrchestrator>();
 			builder.Services.AddScoped<Hafizun.Features.PlanManagement.PlanMemorizationSession.ExpiryJob.ProcessExpiredMemorizationSessionsOrchestrator>();
 			builder.Services.AddScoped<Hafizun.Features.PlanManagement.PlanMemorizationSession.ExpiryJob.ProcessExpiredMemorizationSessionsJob>();
+			builder.Services.AddScoped<Hafizun.Common.Contracts.IEgyptDateTimeHelper, Hafizun.Common.Services.EgyptDateTimeHelper>();
 
 
 			// DI Container Configuration

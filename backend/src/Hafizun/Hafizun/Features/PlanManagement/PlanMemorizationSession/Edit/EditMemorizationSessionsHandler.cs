@@ -1,4 +1,4 @@
-using Hafizun.Common.Services;
+using Hafizun.Common.Contracts;
 using Hafizun.Domain.Enums;
 using Hafizun.Persistence;
 using MediatR;
@@ -9,10 +9,12 @@ namespace Hafizun.Features.PlanManagement.PlanMemorizationSession.Edit
     public class EditMemorizationSessionsHandler : IRequestHandler<EditMemorizationSessionsCommand, EditMemorizationSessionsResponse>
     {
         private readonly AppDbContext _context;
+        private readonly IEgyptDateTimeHelper _egyptDateTime;
 
-        public EditMemorizationSessionsHandler(AppDbContext context)
+        public EditMemorizationSessionsHandler(AppDbContext context, IEgyptDateTimeHelper egyptDateTime)
         {
             _context = context;
+            _egyptDateTime = egyptDateTime;
         }
 
         public async Task<EditMemorizationSessionsResponse> Handle(EditMemorizationSessionsCommand request, CancellationToken cancellationToken)
@@ -25,7 +27,7 @@ namespace Hafizun.Features.PlanManagement.PlanMemorizationSession.Edit
                 return new EditMemorizationSessionsResponse();
             }
 
-            var now = DateTime.UtcNow;
+            var now = _egyptDateTime.UtcNow();
 
             var activeSessions = await _context.PlanMemorizationSessions
                 .Where(s => s.PlanId == request.PlanId && !s.IsDeleted)
@@ -51,8 +53,8 @@ namespace Hafizun.Features.PlanManagement.PlanMemorizationSession.Edit
                 .MaxAsync(cancellationToken) ?? 0;
 
             // Compute scheduling for the first new session using Egypt local date at edit time
-            var todayEgypt = EgyptDateTimeHelper.NowEgyptDate();
-            var firstExpireAt = EgyptDateTimeHelper.ComputeExpireAtUtc(todayEgypt, request.MemorizationSessionDays);
+            var todayEgypt = _egyptDateTime.NowEgyptDate();
+            var firstExpireAt = _egyptDateTime.ComputeExpireAtUtc(todayEgypt, request.MemorizationSessionDays);
 
             var pages = request.ResolvedMemorizationPages;
             int totalPages = pages.Count;
@@ -83,7 +85,8 @@ namespace Hafizun.Features.PlanManagement.PlanMemorizationSession.Edit
                     Status = isFirst ? PlanItemStatus.Available : PlanItemStatus.Locked,
                     AvailableAt = isFirst ? now : null,
                     ExpireAt = isFirst ? firstExpireAt : null,
-                    CompletedAt = null
+                    CompletedAt = null,
+                    IsFirstAttemptWindow = isFirst
                 };
 
                 sessions.Add(session);
@@ -99,4 +102,4 @@ namespace Hafizun.Features.PlanManagement.PlanMemorizationSession.Edit
             };
         }
     }
-}
+}

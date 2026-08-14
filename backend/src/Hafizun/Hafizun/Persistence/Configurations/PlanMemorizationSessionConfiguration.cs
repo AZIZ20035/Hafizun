@@ -27,6 +27,14 @@ namespace Hafizun.Persistence.Configurations
             builder.Property(s => s.AvailableAt);
             builder.Property(s => s.ExpireAt);
 
+            // Initial/retry state:
+            //   true  = first attempt, recitation gated to ExpireAt Egypt local day.
+            //   false = retry/recovery, recitation allowed in AvailableAt..ExpireAt.
+            // Default false for legacy rows so they remain startable.
+            builder.Property(s => s.IsFirstAttemptWindow)
+                   .IsRequired()
+                   .HasDefaultValue(false);
+
             builder.Property(s => s.CompletedAt);
 
             // JSON-backed List<int> Pages

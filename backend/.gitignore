@@ -76,3 +76,6 @@ docs for me/
 # Temporary IDE & Copilot build artifacts
 .copilot-temp-build/
 **/.copilot-temp-build/
+build_temp/
+*_temp/
+

@@ -4,7 +4,6 @@ using Hafizun.Common.Constants;
 using Hafizun.Common.Contracts;
 using Hafizun.Common.Enums;
 using Hafizun.Common.Models;
-using Hafizun.Common.Services;
 using Hafizun.Domain.Entities;
 using Hafizun.Domain.Enums;
 using Hafizun.Features.FreeRecitation.Enums;
@@ -30,6 +29,7 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 		private readonly AppDbContext appContext;
 		private readonly QuranDbContext quranContext;
 		private readonly ILogger<EndLiveSessionHandler> logger;
+		private readonly IEgyptDateTimeHelper egyptDateTime;
 
 		public EndLiveSessionHandler(
 			ICurrentUser currentUser,
@@ -39,7 +39,8 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 			IStreamingConnectionStore connectionStore,
 			AppDbContext appContext,
 			QuranDbContext quranContext,
-			ILogger<EndLiveSessionHandler> logger)
+			ILogger<EndLiveSessionHandler> logger,
+			IEgyptDateTimeHelper egyptDateTime)
 		{
 			this.currentUser = currentUser;
 			this.userManager = userManager;
@@ -49,6 +50,7 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 			this.appContext = appContext;
 			this.quranContext = quranContext;
 			this.logger = logger;
+			this.egyptDateTime = egyptDateTime;
 		}
 
 		public async Task<RequestResult<EndLiveSessionResponse>> Handle(
@@ -339,7 +341,7 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 				return;
 			}
 
-			var todayEgypt = EgyptDateTimeHelper.ToEgyptDate(nowUtc);
+			var todayEgypt = egyptDateTime.ToEgyptDate(nowUtc);
 			var selectedDays = plan.MemorizationSessionDays;
 
 			if (accuracy >= MemorizationSchedulingConstants.PassThreshold)
@@ -376,7 +378,9 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 					{
 						nextSession.Status = PlanItemStatus.Available;
 						nextSession.AvailableAt = nowUtc;
-						nextSession.ExpireAt = EgyptDateTimeHelper.ComputeExpireAtUtc(todayEgypt, selectedDays);
+						nextSession.ExpireAt = egyptDateTime.ComputeExpireAtUtc(todayEgypt, selectedDays);
+						// Newly unlocked session is the user's first attempt — recitation is gated to ExpireAt day.
+						nextSession.IsFirstAttemptWindow = true;
 
 						logger.LogInformation(
 							"EndLiveSession: unlocked next memorization session {NextSessionId} for plan {PlanId}. ExpireAt={ExpireAt}.",
@@ -397,12 +401,15 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 					"EndLiveSession: session {SessionId} failed with {Accuracy}% (below pass threshold). Rescheduling same session ExpireAt.",
 					memSessionId, accuracy);
 
-				var newExpireAt = EgyptDateTimeHelper.ComputeExpireAtUtc(todayEgypt, selectedDays);
+				var newExpireAt = egyptDateTime.ComputeExpireAtUtc(todayEgypt, selectedDays);
 				memSession.ExpireAt = newExpireAt;
+				// Mark as retry window — user can start anytime in AvailableAt..ExpireAt, no deadline-day restriction.
+				// Once false, this must stay false for this session (never reset to true for the same session).
+				memSession.IsFirstAttemptWindow = false;
 				// Status remains Available; AvailableAt unchanged.
 
 				logger.LogInformation(
-					"EndLiveSession: session {SessionId} rescheduled ExpireAt to {ExpireAt}. Balance unchanged at {Balance}.",
+					"EndLiveSession: session {SessionId} rescheduled ExpireAt to {ExpireAt}. IsFirstAttemptWindow=false (retry). Balance unchanged at {Balance}.",
 					memSessionId, newExpireAt, plan.ConsecutiveAbsenceBalance);
 			}
 		}

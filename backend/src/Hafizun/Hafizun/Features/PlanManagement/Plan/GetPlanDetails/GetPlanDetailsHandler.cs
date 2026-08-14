@@ -28,16 +28,17 @@ namespace Hafizun.Features.PlanManagement.Plan.GetPlanDetails
                 .Where(p => p.Id == request.PlanId && p.UserId == request.UserId && !p.IsDeleted)
                 .Select(p => new GetPlanDetailsBasicResult
                 {
-                    PlanId                  = p.Id,
-                    PlanName                = p.PlanName,
-                    Status                  = p.Status,
-                    CreatedAt               = p.CreatedAt,
-                    NextGenerationDate      = p.NextGenerationDate,
-                    UpdatedAt               = p.UpdatedAt,
-                    MemorizationSessionDays = p.MemorizationSessionDays,
-                    PagesCountPerSession    = p.PagesCountPerSession,
-                    MemorizationPageNumbers = p.MemorizationPageNumbers,
-                    ReviewPageNumbers       = p.ReviewPageNumbers
+                    PlanId                    = p.Id,
+                    PlanName                  = p.PlanName,
+                    Status                    = p.Status,
+                    ConsecutiveAbsenceBalance = p.ConsecutiveAbsenceBalance,
+                    CreatedAt                 = p.CreatedAt,
+                    NextGenerationDate        = p.NextGenerationDate,
+                    UpdatedAt                 = p.UpdatedAt,
+                    MemorizationSessionDays   = p.MemorizationSessionDays,
+                    PagesCountPerSession      = p.PagesCountPerSession,
+                    MemorizationPageNumbers   = p.MemorizationPageNumbers,
+                    ReviewPageNumbers         = p.ReviewPageNumbers
                 })
                 .FirstOrDefaultAsync(cancellationToken);
         }

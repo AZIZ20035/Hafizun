@@ -1,4 +1,4 @@
-using Hafizun.Common.Services;
+using Hafizun.Common.Contracts;
 using Hafizun.Domain.Enums;
 using Hafizun.Persistence;
 using MediatR;
@@ -14,14 +14,20 @@ namespace Hafizun.Features.PlanManagement.PlanMemorizationSession.Create
     /// Scheduling rule: only the FIRST session is set to Available with AvailableAt = UtcNow
     /// and ExpireAt = next selected memorization day strictly after today's Egypt local date.
     /// All other sessions remain Locked with null AvailableAt / ExpireAt.
+    ///
+    /// Initial/retry state: the first session always has IsFirstAttemptWindow = true because
+    /// it is the user's first opportunity for that memorization chunk.
+    /// All subsequent (Locked) sessions default to false (safe: they cannot be started while Locked).
     /// </summary>
     public class CreateMemorizationSessionHandler : IRequestHandler<CreateMemorizationSessionCommand, List<Guid>>
     {
         private readonly AppDbContext _context;
+        private readonly IEgyptDateTimeHelper _egyptDateTime;
 
-        public CreateMemorizationSessionHandler(AppDbContext context)
+        public CreateMemorizationSessionHandler(AppDbContext context, IEgyptDateTimeHelper egyptDateTime)
         {
             _context = context;
+            _egyptDateTime = egyptDateTime;
         }
 
         public async Task<List<Guid>> Handle(CreateMemorizationSessionCommand request, CancellationToken cancellationToken)
@@ -40,9 +46,9 @@ namespace Hafizun.Features.PlanManagement.PlanMemorizationSession.Create
                 .MaxAsync(cancellationToken) ?? 0;
 
             // Compute AvailableAt and ExpireAt for the first session using Egypt-local scheduling
-            var nowUtc = EgyptDateTimeHelper.UtcNow();
-            var todayEgypt = EgyptDateTimeHelper.NowEgyptDate();
-            var firstExpireAt = EgyptDateTimeHelper.ComputeExpireAtUtc(todayEgypt, request.MemorizationSessionDays);
+            var nowUtc = _egyptDateTime.UtcNow();
+            var todayEgypt = _egyptDateTime.NowEgyptDate();
+            var firstExpireAt = _egyptDateTime.ComputeExpireAtUtc(todayEgypt, request.MemorizationSessionDays);
 
             // Distribute pages into sessions
             // Remainder pages are added to the first `remainder` sessions (one extra each)
@@ -74,7 +80,10 @@ namespace Hafizun.Features.PlanManagement.PlanMemorizationSession.Create
                     Status = isFirst ? PlanItemStatus.Available : PlanItemStatus.Locked,
                     AvailableAt = isFirst ? nowUtc : null,
                     ExpireAt = isFirst ? firstExpireAt : null,
-                    CompletedAt = null
+                    CompletedAt = null,
+                    // First session: user must wait for the ExpireAt Egypt-local day before recitation.
+                    // Subsequent locked sessions: false by default (safe — they cannot be started while Locked).
+                    IsFirstAttemptWindow = isFirst
                 };
 
                 sessions.Add(session);

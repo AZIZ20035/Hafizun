@@ -29,11 +29,14 @@ namespace Hafizun.Features.PlanManagement.PlanMemorizationSession.GetByPlanId
                 .OrderBy(s => s.OrderIndex)
                 .Select(s => new GetPlanMemorizationSessionsResponse
                 {
-                    SessionId   = s.Id,
-                    OrderIndex  = s.OrderIndex,
-                    Pages       = s.Pages,
-                    Status      = s.Status,
-                    CompletedAt = s.CompletedAt
+                    SessionId            = s.Id,
+                    OrderIndex           = s.OrderIndex,
+                    Pages                = s.Pages,
+                    Status               = s.Status,
+                    AvailableAt          = s.AvailableAt,
+                    ExpireAt             = s.ExpireAt,
+                    IsFirstAttemptWindow = s.IsFirstAttemptWindow,
+                    CompletedAt          = s.CompletedAt
                 })
                 .ToListAsync(cancellationToken);
         }

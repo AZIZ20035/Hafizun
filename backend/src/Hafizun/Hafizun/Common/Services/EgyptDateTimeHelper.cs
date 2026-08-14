@@ -1,3 +1,4 @@
+using Hafizun.Common.Contracts;
 using Hafizun.Domain.Enums;
 
 namespace Hafizun.Common.Services
@@ -15,20 +16,20 @@ namespace Hafizun.Common.Services
     ///   later than the given reference date.  The reference date itself is never chosen even if it
     ///   matches a selected day.
     /// </summary>
-    public static class EgyptDateTimeHelper
+    public class EgyptDateTimeHelper : IEgyptDateTimeHelper
     {
         private static readonly TimeZoneInfo EgyptTimeZone =
             TimeZoneInfo.FindSystemTimeZoneById("Egypt Standard Time");
 
         /// <summary>Returns the current date in Egypt local time.</summary>
-        public static DateOnly NowEgyptDate()
+        public DateOnly NowEgyptDate()
         {
             var localNow = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, EgyptTimeZone);
             return DateOnly.FromDateTime(localNow);
         }
 
         /// <summary>Converts a UTC DateTime to the Egypt local-time date portion.</summary>
-        public static DateOnly ToEgyptDate(DateTime utcDateTime)
+        public DateOnly ToEgyptDate(DateTime utcDateTime)
         {
             var local = TimeZoneInfo.ConvertTimeFromUtc(utcDateTime, EgyptTimeZone);
             return DateOnly.FromDateTime(local);
@@ -38,7 +39,7 @@ namespace Hafizun.Common.Services
         /// Converts a <see cref="Day"/> enum value to the corresponding <see cref="DayOfWeek"/>.
         /// The Day enum uses Saturday = 0 (Arabic week ordering).
         /// </summary>
-        public static DayOfWeek ToDayOfWeek(Day day) => day switch
+        public DayOfWeek ToDayOfWeek(Day day) => day switch
         {
             Day.Saturday  => DayOfWeek.Saturday,
             Day.Sunday    => DayOfWeek.Sunday,
@@ -54,7 +55,7 @@ namespace Hafizun.Common.Services
         /// Returns the UTC end-of-day timestamp (23:59:59.999 Egypt local time) for the given Egypt local date.
         /// This is the authoritative expiry timestamp stored in <c>ExpireAt</c>.
         /// </summary>
-        public static DateTime EndOfDayEgyptUtc(DateOnly egyptDate)
+        public DateTime EndOfDayEgyptUtc(DateOnly egyptDate)
         {
             // 23:59:59.999 Egypt local time
             var localEndOfDay = new DateTime(
@@ -74,7 +75,7 @@ namespace Hafizun.Common.Services
         /// <param name="selectedDays">The user-selected memorization days.</param>
         /// <returns>The next matching Egypt local date.</returns>
         /// <exception cref="InvalidOperationException">Thrown if <paramref name="selectedDays"/> is empty.</exception>
-        public static DateOnly NextSelectedDayAfter(DateOnly afterDate, IReadOnlyList<Day> selectedDays)
+        public DateOnly NextSelectedDayAfter(DateOnly afterDate, IReadOnlyList<Day> selectedDays)
         {
             if (selectedDays == null || selectedDays.Count == 0)
                 throw new InvalidOperationException("Cannot calculate next session day: no memorization days are selected.");
@@ -103,7 +104,7 @@ namespace Hafizun.Common.Services
         /// Calculates the UTC <c>ExpireAt</c> timestamp for a session that should expire on
         /// the next selected memorization day strictly after <paramref name="afterDate"/>.
         /// </summary>
-        public static DateTime ComputeExpireAtUtc(DateOnly afterDate, IReadOnlyList<Day> selectedDays)
+        public DateTime ComputeExpireAtUtc(DateOnly afterDate, IReadOnlyList<Day> selectedDays)
         {
             var nextDay = NextSelectedDayAfter(afterDate, selectedDays);
             return EndOfDayEgyptUtc(nextDay);
@@ -112,6 +113,6 @@ namespace Hafizun.Common.Services
         /// <summary>
         /// Returns the current UTC time as a stable "now" for availability timestamps.
         /// </summary>
-        public static DateTime UtcNow() => DateTime.UtcNow;
+        public DateTime UtcNow() => DateTime.UtcNow;
     }
 }

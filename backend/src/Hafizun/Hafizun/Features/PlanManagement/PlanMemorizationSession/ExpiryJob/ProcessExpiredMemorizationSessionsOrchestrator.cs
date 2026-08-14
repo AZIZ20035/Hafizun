@@ -1,5 +1,5 @@
 using Hafizun.Common.Constants;
-using Hafizun.Common.Services;
+using Hafizun.Common.Contracts;
 using Hafizun.Domain.Enums;
 using Hafizun.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -34,18 +34,21 @@ namespace Hafizun.Features.PlanManagement.PlanMemorizationSession.ExpiryJob
     {
         private readonly AppDbContext _context;
         private readonly ILogger<ProcessExpiredMemorizationSessionsOrchestrator> _logger;
+        private readonly IEgyptDateTimeHelper _egyptDateTime;
 
         public ProcessExpiredMemorizationSessionsOrchestrator(
             AppDbContext context,
-            ILogger<ProcessExpiredMemorizationSessionsOrchestrator> logger)
+            ILogger<ProcessExpiredMemorizationSessionsOrchestrator> logger,
+            IEgyptDateTimeHelper egyptDateTime)
         {
             _context = context;
             _logger = logger;
+            _egyptDateTime = egyptDateTime;
         }
 
         public async Task ExecuteAsync(CancellationToken cancellationToken = default)
         {
-            var nowUtc = EgyptDateTimeHelper.UtcNow();
+            var nowUtc = _egyptDateTime.UtcNow();
             _logger.LogInformation("ProcessExpiredMemorizationSessions: starting run at {NowUtc}.", nowUtc);
 
             int totalSessionsProcessed = 0;
@@ -163,12 +166,15 @@ namespace Hafizun.Features.PlanManagement.PlanMemorizationSession.ExpiryJob
                             // ── RESCHEDULE PATH ─────────────────────────────────────────────
                             // Move the same session's ExpireAt to the next selected day strictly
                             // after the expired deadline's Egypt local date.
-                            var deadlineEgyptDate = EgyptDateTimeHelper.ToEgyptDate(freshSession.ExpireAt!.Value);
-                            var newExpireAt = EgyptDateTimeHelper.ComputeExpireAtUtc(deadlineEgyptDate, plan.MemorizationSessionDays);
+                            var deadlineEgyptDate = _egyptDateTime.ToEgyptDate(freshSession.ExpireAt!.Value);
+                            var newExpireAt = _egyptDateTime.ComputeExpireAtUtc(deadlineEgyptDate, plan.MemorizationSessionDays);
                             freshSession.ExpireAt = newExpireAt;
+                            // Mark as retry/recovery window — user can start anytime in AvailableAt..ExpireAt.
+                            // Once false, remains false for this session.
+                            freshSession.IsFirstAttemptWindow = false;
 
                             _logger.LogInformation(
-                                "ExpiryJob: session {SessionId} remains Available. New ExpireAt: {NewExpireAt}. Balance: {Balance}.",
+                                "ExpiryJob: session {SessionId} remains Available. New ExpireAt: {NewExpireAt}. IsFirstAttemptWindow=false (absence/retry). Balance: {Balance}.",
                                 freshSession.Id, newExpireAt, plan.ConsecutiveAbsenceBalance);
 
                             totalRescheduled++;
