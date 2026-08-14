@@ -328,6 +328,11 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  /** Same choice as session setup — show / hide pending mushaf words. */
+  toggleShowText(): void {
+    this.sessionService.toggleShowText();
+  }
+
   async endSession(): Promise<void> {
     if (this.isEndingSession) return;
 
