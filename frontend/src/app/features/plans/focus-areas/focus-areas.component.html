@@ -1,69 +1,246 @@
-<div class="focus-wrapper">
-  <!-- Breadcrumbs -->
-  <div class="focus-header-row">
-    <div class="breadcrumbs">
-      <a routerLink="/app/plans" class="breadcrumb-link">خططي ومساراتي</a>
-      <span class="breadcrumb-separator">/</span>
-      <a [routerLink]="['/app/plans', planId()]" class="breadcrumb-link">تفاصيل الخطة</a>
-      <span class="breadcrumb-separator">/</span>
-      <span class="breadcrumb-current">مواضع التركيز</span>
-    </div>
-  </div>
+<div class="focus-wrapper select-none" dir="rtl">
+  <!-- Ambient Backdrop Glow Blobs -->
+  <div class="ambient-glow glow-top-gold" aria-hidden="true"></div>
+  <div class="ambient-glow glow-bottom-gold" aria-hidden="true"></div>
 
-  <!-- Main Themed Placeholder Grid -->
-  <div class="focus-container shadow-goldGlow">
-    <div class="focus-glow"></div>
-    
-    <div class="focus-content">
-      <div class="focus-icon-box">
-        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="10"></circle>
-          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-          <path d="M2 12h20"></path>
-        </svg>
+  <div class="focus-content-fluid">
+
+    <!-- Hero Header Banner -->
+    <header class="focus-hero-card shadow-goldGlow">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="hero-main-content font-cairo">
+        <div class="hero-text-side">
+          <div class="hero-badge font-cairo">
+            <span class="pulse-dot"></span>
+            <span>تحليل التثبيت والضبط الذكي</span>
+          </div>
+          <h1 class="hero-title font-cairo">مواضع التركيز وتثبيت الحفظ</h1>
+          <p class="hero-subtitle font-cairo">
+            استعراض تفصيلي وموجه للسور والآيات التي تواجه فيها صعوبة أو تكررت فيها الأخطاء، مع توفير نصائح وتكرارات ذكية مخصصة لتثبيت حفظك.
+          </p>
+        </div>
+
+        <div class="hero-actions-side">
+          <a [routerLink]="['/app/plans', planId(), 'reflection-report']" class="back-btn font-cairo" aria-label="العودة لتقرير الانعكاس">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+            <span>تقرير الانعكاس</span>
+          </a>
+        </div>
       </div>
+    </header>
 
-      <h1 class="focus-title">مواضع التركيز والتثبيت</h1>
-      <p class="focus-subtitle font-arabic">
-        تتيح لك هذه الشاشة استعراضاً تفصيلياً للسور والآيات التي تواجه فيها صعوبة أو تكررت فيها الأخطاء، مع توفير نصائح وتكرارات ذكية مخصصة لتثبيت حفظك.
-      </p>
-
-      <!-- Preview of focus data card -->
-      <div class="preview-card">
-        <h3 class="preview-title">المواضع الحالية المكتشفة</h3>
-        <div class="preview-items">
-          <div class="preview-item">
-            <div class="item-header">
-              <span class="item-tag bg-red-500/10 text-red-500 font-quran">سورة البقرة</span>
-              <span class="item-badge text-red-500">دقة منخفضة (%٧٠)</span>
-            </div>
-            <p class="item-text">
-              الآية ٢٣: خطأ استبدال كلمة بأخرى عند المراجعة المتأخرة.
-            </p>
+    <!-- Metrics Summary Cards -->
+    <section class="summary-metrics-grid font-cairo">
+      <!-- Card 1: Total Focus Areas -->
+      <div class="metric-card">
+        <div class="metric-icon-box gold">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+            <path d="M2 12h20"></path>
+          </svg>
+        </div>
+        <div class="metric-info">
+          <span class="metric-label">إجمالي مواضع التركيز</span>
+          <div class="metric-value-row">
+            <span class="metric-number">{{ toArabicDigits(focusAreas().length) }}</span>
+            <span class="metric-unit">موضع</span>
           </div>
-          
-          <div class="preview-item">
-            <div class="item-header">
-              <span class="item-tag bg-yellow-500/10 text-yellow-500 font-quran">سورة آل عمران</span>
-              <span class="item-badge text-yellow-500">بحاجة لتكرار</span>
-            </div>
-            <p class="item-text">
-              الآيات المتشابهة: صعوبة في ربط نهايات الآيات المتماثلة في الربع الثاني.
-            </p>
-          </div>
+          <span class="metric-subtext">تتطلب المراجعة والتكرار</span>
         </div>
       </div>
 
-      <div class="development-notice">
-        <span class="notice-sparkle">✦</span>
-        <span>هذه الشاشة تحت التطوير وسيتم ربطها بنظام التقييم الصوتي الذكي قريباً.</span>
+      <!-- Card 2: High Priority Items -->
+      <div class="metric-card">
+        <div class="metric-icon-box crimson">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"></polygon>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+        </div>
+        <div class="metric-info">
+          <span class="metric-label">أولوية مرتفعة</span>
+          <div class="metric-value-row">
+            <span class="metric-number text-crimson">{{ toArabicDigits(highPriorityCount()) }}</span>
+            <span class="metric-unit">مواضع</span>
+          </div>
+          <span class="metric-subtext">تحتاج لتكثيف التدريب فوراُ</span>
+        </div>
       </div>
 
-      <div class="actions-row">
-        <a [routerLink]="['/app/plans', planId(), 'reflection-report']" class="back-btn">
-          <span>العودة لتقرير الانعكاس</span>
-        </a>
+      <!-- Card 3: Mutashabihat Count -->
+      <div class="metric-card">
+        <div class="metric-icon-box amber">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M16 3h5v5"></path>
+            <path d="M4 20L21 3"></path>
+            <path d="M21 16v5h-5"></path>
+            <path d="M15 15l6 6"></path>
+            <path d="M4 4l5 5"></path>
+          </svg>
+        </div>
+        <div class="metric-info">
+          <span class="metric-label">متشابهات لفظية</span>
+          <div class="metric-value-row">
+            <span class="metric-number text-amber">{{ toArabicDigits(mutashabihatCount()) }}</span>
+            <span class="metric-unit">روابط</span>
+          </div>
+          <span class="metric-subtext">تحتاج للمقارنة والربط</span>
+        </div>
       </div>
+
+      <!-- Card 4: Average Accuracy in Focus Areas -->
+      <div class="metric-card">
+        <div class="metric-icon-box blue">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+        </div>
+        <div class="metric-info">
+          <span class="metric-label">متوسط الدقة بالمواضع</span>
+          <div class="metric-value-row">
+            <span class="metric-number text-gold">{{ toArabicDigits(averageFocusAccuracy()) }}٪</span>
+          </div>
+          <span class="metric-subtext">معدل الإتقان الحالي</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Toolbar: Search & Filter Tabs -->
+    <section class="focus-toolbar font-cairo">
+      <div class="toolbar-search">
+        <div class="search-box-wrapper">
+          <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            type="text"
+            class="search-input"
+            placeholder="ابحث باسم السورة أو رقم الآية..."
+            [value]="searchQuery()"
+            (input)="onSearchInput($event)"
+          />
+          @if (searchQuery()) {
+            <button class="clear-search-btn" (click)="searchQuery.set('')" aria-label="مسح البحث">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="toolbar-filters">
+        <div class="filter-tabs">
+          <button
+            class="tab-btn"
+            [class.active]="selectedFilter() === 'all'"
+            (click)="setFilter('all')"
+          >
+            <span>الكل</span>
+            <span class="tab-badge">{{ toArabicDigits(focusAreas().length) }}</span>
+          </button>
+          <button
+            class="tab-btn"
+            [class.active]="selectedFilter() === 'low_accuracy'"
+            (click)="setFilter('low_accuracy')"
+          >
+            <span>دقة منخفضة</span>
+          </button>
+          <button
+            class="tab-btn"
+            [class.active]="selectedFilter() === 'mutashabihat'"
+            (click)="setFilter('mutashabihat')"
+          >
+            <span>متشابهات لفظية</span>
+          </button>
+          <button
+            class="tab-btn"
+            [class.active]="selectedFilter() === 'recent'"
+            (click)="setFilter('recent')"
+          >
+            <span>حفظ حديث</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── BENTO GRID OF FOCUS AREA CARDS ─── -->
+    @if (filteredItems().length > 0) {
+      <div class="focus-bento-grid">
+        @for (item of filteredItems(); track item.id) {
+          <div class="focus-card" [class.priority-high-card]="item.priority === 'high'">
+            <!-- Card Header -->
+            <div class="card-header font-cairo">
+              <div class="surah-info font-cairo">
+                <span class="surah-title font-arabic font-quran">{{ item.surahName }}</span>
+                <span class="ayah-range font-cairo">{{ item.ayahRange }}</span>
+              </div>
+
+              <div
+                class="priority-badge font-cairo"
+                [class.prio-high]="item.priority === 'high'"
+                [class.prio-medium]="item.priority === 'medium'"
+                [class.prio-low]="item.priority === 'low'"
+              >
+                <span>{{ item.typeLabel }} ({{ toArabicDigits(item.accuracyPercentage) }}٪)</span>
+              </div>
+            </div>
+
+            <!-- Quranic Snippet -->
+            <div class="card-snippet-box font-arabic font-quran">
+              <p class="snippet-text">« {{ item.ayahSnippet }} »</p>
+            </div>
+
+            <!-- Error Description -->
+            <div class="card-desc-box font-cairo">
+              <span class="desc-label">طبيعة التحدي:</span>
+              <p class="desc-text">{{ item.description }}</p>
+            </div>
+
+            <!-- Recommendation Drill Advice Box -->
+            <div class="card-recommendation-box font-cairo">
+              <div class="rec-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                </svg>
+              </div>
+              <div class="rec-content">
+                <span class="rec-title">توصية الذكاء الاصطناعي للتثبيت:</span>
+                <p class="rec-text">{{ item.recommendation }}</p>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- ─── NO FILTER MATCHES STATE ─── -->
+    @else {
+      <div class="empty-panel font-cairo">
+        <div class="empty-icon-box">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </div>
+        <h3 class="empty-title">لا تتوفر مواضع تطابق البحث</h3>
+        <p class="empty-desc">جرب التغيير في كلمة البحث أو مسح الفلاتر المحددة.</p>
+        <button (click)="selectedFilter.set('all'); searchQuery.set('')" class="clear-filters-btn font-cairo">إعادة ضبط الفلاتر</button>
+      </div>
+    }
+
+    <!-- Notice Banner -->
+    <div class="development-notice font-cairo">
+      <span class="notice-sparkle">✦</span>
+      <span>يتم تحديث مواضع التركيز تلقائياً بناءً على نتائج الجلسات والتسميع الصوتي الذكي في حافظون.</span>
     </div>
+
   </div>
 </div>

@@ -9,7 +9,7 @@
     <a
       routerLink="/app/today"
       routerLinkActive="active"
-      [routerLinkActiveOptions]="{ exact: true }"
+      [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' }"
       class="sidebar-link"
       title="اليوم"
       aria-label="اليوم"
@@ -25,7 +25,7 @@
     <a
       routerLink="/app/plans"
       routerLinkActive="active"
-      [routerLinkActiveOptions]="{ exact: true }"
+      [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' }"
       class="sidebar-link"
       title="الخطط"
       aria-label="الخطط"
