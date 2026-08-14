@@ -149,6 +149,114 @@ public class WordComparisonEngineTests
 	}
 
 	[Fact]
+	public void CompareNextWord_WrongThenNextCorrect_Continues()
+	{
+		var expected = CreateExpected("تبارك", "الذي", "بيده");
+		var wrong = _engine.CompareNextWord(expected, 0, "شيء");
+		wrong.Evaluations[0].Status.Should().Be(WordStatus.Wrong);
+		wrong.NewCursor.Should().Be(1);
+
+		var next = _engine.CompareNextWord(expected, wrong.NewCursor, "الذي");
+		next.Evaluations.Should().ContainSingle(e => e.WordIndex == 1 && e.Status == WordStatus.Correct);
+		next.NewCursor.Should().Be(2);
+	}
+
+	[Fact]
+	public void CompareNextWord_SelfCorrect_PreviousWrong_BecomesCorrect()
+	{
+		var expected = CreateExpected("تبارك", "الذي");
+		var wrong = _engine.CompareNextWord(expected, 0, "شيء");
+		wrong.NewCursor.Should().Be(1);
+
+		var fix = _engine.CompareNextWord(expected, wrong.NewCursor, "تبارك");
+		fix.Evaluations.Should().Contain(e =>
+			e.WordIndex == 0 &&
+			e.Status == WordStatus.Correct &&
+			e.Notes.Any(n => n.Message == "Corrected previous word."));
+		fix.NewCursor.Should().Be(1);
+	}
+
+	[Fact]
+	public void CompareNextWord_ResayFromAyahStart_RealignsCursor()
+	{
+		var expected = CreateAyahWords(
+			(1, "بسم"), (1, "الله"), (1, "الرحمن"),
+			(2, "الحمد"), (2, "لله"));
+
+		var mid = _engine.Compare(expected, 0, ["بسم", "الله", "الرحمن", "الحمد"]);
+		mid.NewCursor.Should().Be(4);
+
+		var resay = _engine.CompareNextWord(expected, mid.NewCursor, "بسم");
+		resay.Evaluations.Should().Contain(e =>
+			e.WordIndex == 0 &&
+			e.Status == WordStatus.Correct &&
+			e.Notes.Any(n => n.Message == "Repeated earlier word."));
+		resay.NewCursor.Should().Be(1);
+	}
+
+	[Fact]
+	public void CompareNextWord_SkipToDistinctiveWord_DoesNotJump_MarksWrong()
+	{
+		// Multi-word look-ahead caused false Missing (ASR drift to a later distinctive word).
+		var expected = CreateExpected("يَوْمِ", "ٱلدِّينِ", "إِيَّاكَ", "نَعْبُدُ", "وَإِيَّاكَ", "نَسْتَعِينُ");
+		var r = _engine.CompareNextWord(expected, 0, "نستعين");
+		r.Evaluations.Should().ContainSingle(e => e.WordIndex == 0 && e.Status == WordStatus.Wrong);
+		r.Evaluations.Should().NotContain(e => e.Status == WordStatus.Missing);
+		r.NewCursor.Should().Be(1);
+	}
+
+	[Fact]
+	public void CompareNextWord_SkipAcrossAyahMarker_OneRecitable_IsMissing()
+	{
+		// Next *recitable* word (والليل) after marker — true one-word skip, not a multi-word jump.
+		var expected = CreateAyahWords(
+			(1, "والضحى"), (1, "١"),
+			(2, "والليل"), (2, "إذا"), (2, "سجى"));
+
+		var r = _engine.CompareNextWord(expected, 0, "والليل");
+		r.Evaluations.Should().Contain(e => e.WordIndex == 0 && e.Status == WordStatus.Missing);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 1 && e.Status == WordStatus.Correct);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 2 && e.Status == WordStatus.Correct && e.SpokenWord == "والليل");
+		r.NewCursor.Should().Be(3);
+	}
+
+	[Fact]
+	public void CompareNextWord_LookBehind_DoesNotJumpToMidAyahDistinctive()
+	{
+		// Saying الرحمن while on رب must not rewind to basmala الرحمن (old distinctive look-behind).
+		var expected = CreateAyahWords(
+			(1, "بسم"), (1, "الله"), (1, "الرحمن"), (1, "الرحيم"),
+			(2, "الحمد"), (2, "لله"), (2, "رب"), (2, "العالمين"));
+
+		var mid = _engine.Compare(expected, 0, ["بسم", "الله", "الرحمن", "الرحيم", "الحمد", "لله"]);
+		mid.NewCursor.Should().Be(6); // on رب
+
+		var r = _engine.CompareNextWord(expected, mid.NewCursor, "الرحمن");
+		r.Evaluations.Should().ContainSingle(e => e.WordIndex == 6 && e.Status == WordStatus.Wrong);
+		r.Evaluations.Should().NotContain(e => e.WordIndex == 2 && e.Status == WordStatus.Correct);
+		r.NewCursor.Should().Be(7);
+	}
+
+	[Fact]
+	public void CompareNextWord_PartialCompoundThenWrong_LastEvalWins()
+	{
+		var expected = new List<SessionWord>
+		{
+			new() { GlobalIndex = 0, Text = "يَٰيَحۡيَىٰ", ImlaeiText = "يَا يَحْيَىٰ", NormalizedText = ArabicNormalizer.Normalize("يَا يَحْيَىٰ") },
+			new() { GlobalIndex = 1, Text = "خُذِ", ImlaeiText = "خُذِ", NormalizedText = ArabicNormalizer.Normalize("خُذِ") }
+		};
+
+		var r1 = _engine.CompareNextWord(expected, 0, "يا");
+		r1.NewCursor.Should().Be(0);
+
+		// Abandoned partial with a word that is not the next mushaf token.
+		var r2 = _engine.CompareNextWord(expected, 0, "شيء");
+		r2.Evaluations.Should().Contain(e => e.WordIndex == 0 && e.Status == WordStatus.Wrong);
+		r2.Evaluations.Should().NotContain(e => e.WordIndex == 0 && e.Status == WordStatus.Correct);
+		r2.NewCursor.Should().Be(1);
+	}
+
+	[Fact]
 	public void CompareNextWord_Lillah_DoesNotMatch_Allah()
 	{
 		var expected = CreateExpected("ٱللَّهِ");
@@ -308,6 +416,20 @@ public class WordComparisonEngineTests
 				Text = text,
 				ImlaeiText = text,
 				NormalizedText = ArabicNormalizer.Normalize(text)
+			})
+			.ToList();
+
+	private static List<SessionWord> CreateAyahWords(params (int Ayah, string Text)[] words) =>
+		words
+			.Select((w, index) => new SessionWord
+			{
+				GlobalIndex = index,
+				SurahNumber = 1,
+				AyahNumber = w.Ayah,
+				WordNumber = index + 1,
+				Text = w.Text,
+				ImlaeiText = w.Text,
+				NormalizedText = ArabicNormalizer.Normalize(w.Text)
 			})
 			.ToList();
 }

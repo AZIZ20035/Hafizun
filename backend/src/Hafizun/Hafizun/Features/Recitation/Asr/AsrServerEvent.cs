@@ -28,7 +28,7 @@ namespace Hafizun.Features.Recitation.Asr
 		/// <summary>0-based word index within the current utterance.</summary>
 		public int? WordIndex { get; init; }
 
-		/// <summary>VAD sub-event: speech_start, speech_end, hangover, speech_resume.</summary>
+		/// <summary>VAD sub-event: speech_start, speech_end, hangover, speech_resume, scroll.</summary>
 		public string? VadEvent { get; init; }
 
 		public bool? Held { get; init; }
@@ -55,19 +55,18 @@ namespace Hafizun.Features.Recitation.Asr
 		public IReadOnlyList<AsrWordToken> Words { get; init; } = [];
 
 		/// <summary>
-		/// Segment complete — history/UI only. Do not re-score StableText / full Text.
-		/// Evaluated before <see cref="IsWordFinal"/> so silence/stop never scores as a word.
+		/// Take finished — user Stop (or explicit utterance_complete).
+		/// Silence / force_cut are NOT completed takes under the live-captions contract.
+		/// Do not re-score the full line; words were already compared via word_stable.
 		/// </summary>
 		public bool IsUtteranceCompleteFinal =>
 			string.Equals(Type, "final", StringComparison.OrdinalIgnoreCase)
 			&& (UtteranceComplete == true
-			    || string.Equals(Reason, "silence_endpoint", StringComparison.OrdinalIgnoreCase)
-			    || string.Equals(Reason, "manual_stop", StringComparison.OrdinalIgnoreCase)
-			    || string.Equals(Reason, "force_cut", StringComparison.OrdinalIgnoreCase));
+			    || string.Equals(Reason, "manual_stop", StringComparison.OrdinalIgnoreCase));
 
 		/// <summary>
-		/// Mid-ayah word lock — score this one word. Not ayah finished.
-		/// Never true when the final is an utterance-complete reason.
+		/// Mid-stream word lock — score this one word. Not a finished take.
+		/// Never true when the final is an utterance-complete / manual_stop.
 		/// </summary>
 		public bool IsWordFinal =>
 			string.Equals(Type, "final", StringComparison.OrdinalIgnoreCase)
