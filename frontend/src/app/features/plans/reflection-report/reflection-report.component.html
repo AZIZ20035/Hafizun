@@ -77,9 +77,15 @@
       </div>
 
       <div class="rr-hero-body font-cairo">
-        <p class="rr-hero-summary-text font-cairo">
-          {{ reportData()?.currentReport?.summary }}
-        </p>
+        @if (reportData()?.currentReport?.summary) {
+          <p class="rr-hero-summary-text font-cairo">
+            {{ reportData()?.currentReport?.summary }}
+          </p>
+        } @else {
+          <p class="rr-hero-summary-text empty-summary-text font-cairo">
+            لا يوجد تقرير بعد. قم بإنجاز المزيد من الجلسات لتوليد تقارير وتحليلات الأداء.
+          </p>
+        }
       </div>
 
       <div class="rr-hero-footer font-cairo">
@@ -132,7 +138,7 @@
           </div>
 
           <p class="bento-card-desc font-cairo">
-            {{ reportData()?.currentReport?.bestPracticeTimeRecommendation }}
+            {{ reportData()?.currentReport?.bestPracticeTimeRecommendation || 'لا تتوفر توصية زمنية كافية بعد' }}
           </p>
         </div>
       </div>
@@ -161,7 +167,7 @@
           </div>
 
           <p class="bento-card-desc font-cairo">
-            {{ reportData()?.currentReport?.focusAreas }}
+            {{ reportData()?.currentReport?.focusAreas || 'لا توجد مواضع تحتاج إلى تركيز خاص حالياً' }}
           </p>
         </div>
       </a>
@@ -178,7 +184,7 @@
         <div class="bento-card-body font-cairo">
           <div class="advice-quote-mark font-cairo">✦</div>
           <p class="bento-card-desc advice-text font-cairo">
-            {{ reportData()?.currentReport?.nextSessionAdvice }}
+            {{ reportData()?.currentReport?.nextSessionAdvice || 'استمر في متابعة جلساتك وإنجاز وردك اليومي بانتظام' }}
           </p>
         </div>
       </div>

@@ -48,6 +48,14 @@
     <div class="details-top-row font-cairo">
 
       <div class="top-actions-group font-cairo">
+        <a [routerLink]="['/app/plans', plan.planId, 'sessions-history']" class="secondary-top-btn font-cairo" title="سجل الجلسات">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 8v4l3 3"></path>
+            <path d="M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5"></path>
+          </svg>
+          <span>سجل الجلسات</span>
+        </a>
+
         <a [routerLink]="['/plans/edit', plan.planId]" class="secondary-top-btn font-cairo" title="تعديل الخطة">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
@@ -155,7 +163,9 @@
           <span class="bento-label font-cairo">جلسات منجزة</span>
           <strong class="bento-val font-cairo">{{ toArabicDigits(completedSessions) }} <span class="bento-slash">/</span> {{ toArabicDigits(totalSessions) }}</strong>
         </div>
-        <span class="bento-footer-tag text-gold font-cairo">{{ toArabicDigits(remainingSessions) }} متبقية</span>
+        <a [routerLink]="['/app/plans', plan.planId, 'sessions-history']" class="bento-footer-tag text-gold font-cairo cursor-pointer hover:underline">
+          <span>عرض السجل ({{ toArabicDigits(remainingSessions) }} متبقية)</span>
+        </a>
       </div>
 
       <!-- Bento Card 2: Until Goal -->

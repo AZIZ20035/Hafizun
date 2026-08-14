@@ -1,15 +1,20 @@
-import { Component, OnInit, OnDestroy, inject, signal, ElementRef, ViewChild } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, signal, computed, ElementRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ActivePlanService } from '@core/services/active-plan.service';
 import { PlanService } from '../services/plan.service';
 import { SessionHistoryDto } from '../models/plan.models';
 
+export type SessionTypeFilter = 'all' | 'memorization' | 'review';
+export type SessionSortBy = 'newest' | 'oldest' | 'accuracy' | 'duration';
+export type ViewMode = 'grid' | 'timeline';
+
 @Component({
   selector: 'app-sessions-history',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, FormsModule],
   templateUrl: './sessions-history.component.html',
   styleUrl: './sessions-history.component.css'
 })
@@ -19,17 +24,24 @@ export class SessionsHistoryComponent implements OnInit, OnDestroy {
   private readonly planService = inject(PlanService);
 
   planId = signal<string | null>(null);
+  planName = signal<string | null>(null);
 
   // Pagination & List state
   sessions = signal<SessionHistoryDto[]>([]);
   page = signal(1);
-  pageSize = signal(10);
+  pageSize = signal(15);
   totalPages = signal(0);
   totalCount = signal(0);
 
   isLoading = signal(false);
   isLoadingMore = signal(false);
   error = signal<string | null>(null);
+
+  // Controls & Filters
+  selectedTypeFilter = signal<SessionTypeFilter>('all');
+  searchQuery = signal<string>('');
+  sortBy = signal<SessionSortBy>('newest');
+  viewMode = signal<ViewMode>('grid');
 
   private routeSub?: Subscription;
   private observer?: IntersectionObserver;
@@ -43,6 +55,68 @@ export class SessionsHistoryComponent implements OnInit, OnDestroy {
     }
   }
 
+  // Computed Properties for Analytics & Filtering
+  filteredSessions = computed(() => {
+    let list = [...this.sessions()];
+
+    // Filter by Session Type
+    const type = this.selectedTypeFilter();
+    if (type !== 'all') {
+      list = list.filter(s => (s.type || '').toLowerCase() === type.toLowerCase());
+    }
+
+    // Search by Surah Name / Ayahs
+    const query = this.searchQuery().trim().toLowerCase();
+    if (query) {
+      list = list.filter(s => (s.surahAyahs || '').toLowerCase().includes(query));
+    }
+
+    // Sort List
+    const sort = this.sortBy();
+    list.sort((a, b) => {
+      if (sort === 'newest') {
+        return new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime();
+      }
+      if (sort === 'oldest') {
+        return new Date(a.completedAt).getTime() - new Date(b.completedAt).getTime();
+      }
+      if (sort === 'accuracy') {
+        return (b.accuracyPercentage || 0) - (a.accuracyPercentage || 0);
+      }
+      if (sort === 'duration') {
+        return (b.durationSeconds || 0) - (a.durationSeconds || 0);
+      }
+      return 0;
+    });
+
+    return list;
+  });
+
+  averageAccuracy = computed(() => {
+    const list = this.sessions();
+    if (list.length === 0) return 0;
+    const totalAcc = list.reduce((acc, curr) => acc + (curr.accuracyPercentage || 0), 0);
+    return Math.round((totalAcc / list.length) * 10) / 10;
+  });
+
+  totalDurationSeconds = computed(() => {
+    return this.sessions().reduce((acc, curr) => acc + (curr.durationSeconds || 0), 0);
+  });
+
+  bestAccuracy = computed(() => {
+    const list = this.sessions();
+    if (list.length === 0) return 0;
+    return Math.max(...list.map(s => s.accuracyPercentage || 0));
+  });
+
+  memorizationCount = computed(() => {
+    return this.sessions().filter(s => (s.type || '').toLowerCase() === 'memorization').length;
+  });
+
+  reviewCount = computed(() => {
+    return this.sessions().filter(s => (s.type || '').toLowerCase() === 'review').length;
+  });
+
   ngOnInit(): void {
     this.routeSub = this.route.paramMap.subscribe(params => {
       let id = params.get('planId');
@@ -51,6 +125,7 @@ export class SessionsHistoryComponent implements OnInit, OnDestroy {
       }
       this.planId.set(id);
       if (id) {
+        this.loadPlanInfo(id);
         this.loadInitialSessions(id);
       }
     });
@@ -63,6 +138,20 @@ export class SessionsHistoryComponent implements OnInit, OnDestroy {
     if (this.observer) {
       this.observer.disconnect();
     }
+  }
+
+  loadPlanInfo(planId: string): void {
+    this.planService.getPlanById(planId).subscribe({
+      next: (res) => {
+        const isSuccess = res.isSuccess ?? res.success;
+        if (isSuccess && res.data?.planName) {
+          this.planName.set(res.data.planName);
+        }
+      },
+      error: () => {
+        // Non-critical, ignore
+      }
+    });
   }
 
   loadInitialSessions(planId: string): void {
@@ -126,6 +215,30 @@ export class SessionsHistoryComponent implements OnInit, OnDestroy {
     }
   }
 
+  setFilter(type: SessionTypeFilter): void {
+    this.selectedTypeFilter.set(type);
+  }
+
+  setViewMode(mode: ViewMode): void {
+    this.viewMode.set(mode);
+  }
+
+  onSearchInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.searchQuery.set(input?.value || '');
+  }
+
+  onSortChange(event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    this.sortBy.set(select.value as SessionSortBy);
+  }
+
+  clearFilters(): void {
+    this.searchQuery.set('');
+    this.selectedTypeFilter.set('all');
+    this.sortBy.set('newest');
+  }
+
   private setupIntersectionObserver(): void {
     if (this.observer) {
       this.observer.disconnect();
@@ -141,7 +254,7 @@ export class SessionsHistoryComponent implements OnInit, OnDestroy {
     }, {
       root: null,
       threshold: 0.1,
-      rootMargin: '150px' // pre-trigger before reaching the actual bottom
+      rootMargin: '150px'
     });
 
     if (this.scrollTrigger) {
@@ -157,12 +270,17 @@ export class SessionsHistoryComponent implements OnInit, OnDestroy {
 
   formatDuration(seconds: number): string {
     const totalSec = Math.round(seconds || 0);
-    const m = Math.floor(totalSec / 60);
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
     const s = totalSec % 60;
 
+    const hAr = this.toArabicDigits(h);
     const mAr = this.toArabicDigits(m);
     const sAr = this.toArabicDigits(s);
 
+    if (h > 0) {
+      return `${hAr} س و ${mAr} د`;
+    }
     if (m > 0) {
       return `${mAr} د و ${sAr} ث`;
     }
@@ -196,3 +314,4 @@ export class SessionsHistoryComponent implements OnInit, OnDestroy {
     return type;
   }
 }
+

@@ -350,6 +350,16 @@
   color: #faf9f5;
 }
 
+.empty-summary-text {
+  color: var(--text-secondary, #666666);
+  text-align: center;
+  font-weight: 600;
+}
+
+:host-context([data-theme="dark"]) .empty-summary-text {
+  color: #aaaaaa;
+}
+
 .rr-hero-footer {
   display: flex;
   justify-content: flex-end;
