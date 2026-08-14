@@ -42,7 +42,8 @@ namespace Hafizun.Features.PlanManagement.Plan.EditPlan
                     PlanId = command.PlanId,
                     UserId = command.UserId,
                     ResolvedMemorizationPages = planResult.ResolvedMemorizationPages,
-                    PagesPerSession = planResult.PagesPerSession
+                    PagesPerSession = planResult.PagesPerSession,
+                    MemorizationSessionDays = planResult.MemorizationSessionDays
                 }, cancellationToken);
 
                 await _mediator.Send(new EditReviewTasksCommand

@@ -23,6 +23,10 @@ namespace Hafizun.Persistence.Configurations
                    .IsRequired()
                    .HasConversion<string>();
 
+            // Schedule timestamps — nullable to support legacy rows and Locked sessions
+            builder.Property(s => s.AvailableAt);
+            builder.Property(s => s.ExpireAt);
+
             builder.Property(s => s.CompletedAt);
 
             // JSON-backed List<int> Pages
@@ -43,6 +47,11 @@ namespace Hafizun.Persistence.Configurations
 
             builder.HasIndex(s => s.PlanId);
             builder.HasIndex(s => new { s.PlanId, s.OrderIndex }).IsUnique();
+
+            // Composite index to accelerate the daily expiry job query:
+            // WHERE Status = 'Available' AND ExpireAt <= <threshold> AND IsDeleted = 0
+            builder.HasIndex(s => new { s.Status, s.ExpireAt })
+                   .HasDatabaseName("IX_PlanMemorizationSessions_Status_ExpireAt");
         }
     }
 }

@@ -1,3 +1,4 @@
+using Hafizun.Common.Services;
 using Hafizun.Domain.Enums;
 using Hafizun.Persistence;
 using MediatR;
@@ -49,6 +50,10 @@ namespace Hafizun.Features.PlanManagement.PlanMemorizationSession.Edit
                 .Select(s => (int?)s.OrderIndex)
                 .MaxAsync(cancellationToken) ?? 0;
 
+            // Compute scheduling for the first new session using Egypt local date at edit time
+            var todayEgypt = EgyptDateTimeHelper.NowEgyptDate();
+            var firstExpireAt = EgyptDateTimeHelper.ComputeExpireAtUtc(todayEgypt, request.MemorizationSessionDays);
+
             var pages = request.ResolvedMemorizationPages;
             int totalPages = pages.Count;
             int sessionCount = (int)Math.Ceiling((double)totalPages / request.PagesPerSession);
@@ -68,13 +73,16 @@ namespace Hafizun.Features.PlanManagement.PlanMemorizationSession.Edit
                 var sessionPages = pages.Skip(pageIndex).Take(sessionPageCount).ToList();
                 pageIndex += sessionPageCount;
 
+                bool isFirst = i == 0;
                 var session = new Domain.Entities.PlanMemorizationSession
                 {
                     Id = Guid.NewGuid(),
                     PlanId = request.PlanId,
                     OrderIndex = maxOrderIndex + i + 1,
                     Pages = sessionPages,
-                    Status = i == 0 ? PlanItemStatus.Available : PlanItemStatus.Locked,
+                    Status = isFirst ? PlanItemStatus.Available : PlanItemStatus.Locked,
+                    AvailableAt = isFirst ? now : null,
+                    ExpireAt = isFirst ? firstExpireAt : null,
                     CompletedAt = null
                 };
 
@@ -91,4 +99,4 @@ namespace Hafizun.Features.PlanManagement.PlanMemorizationSession.Edit
             };
         }
     }
-}
+}

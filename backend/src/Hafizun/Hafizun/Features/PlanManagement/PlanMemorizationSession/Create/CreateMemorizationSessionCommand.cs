@@ -1,3 +1,4 @@
+using Hafizun.Domain.Enums;
 using MediatR;
 
 namespace Hafizun.Features.PlanManagement.PlanMemorizationSession.Create
@@ -10,5 +11,11 @@ namespace Hafizun.Features.PlanManagement.PlanMemorizationSession.Create
         public List<int> ResolvedMemorizationPages { get; init; } = new();
 
         public int PagesPerSession { get; init; }
+
+        /// <summary>
+        /// The user-selected memorization days for this plan.
+        /// Used to compute the first session's ExpireAt deadline.
+        /// </summary>
+        public List<Day> MemorizationSessionDays { get; init; } = new();
     }
 }

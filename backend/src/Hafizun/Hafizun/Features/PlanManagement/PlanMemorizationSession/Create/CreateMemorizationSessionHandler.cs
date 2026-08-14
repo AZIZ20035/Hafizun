@@ -1,3 +1,4 @@
+using Hafizun.Common.Services;
 using Hafizun.Domain.Enums;
 using Hafizun.Persistence;
 using MediatR;
@@ -9,6 +10,10 @@ namespace Hafizun.Features.PlanManagement.PlanMemorizationSession.Create
     /// Distributes the resolved memorization pages into fixed-size sessions and persists them.
     /// Business rule: pages are chunked into groups of PagesPerSession.
     /// Any remainder pages are distributed to the earliest sessions (one extra page each).
+    ///
+    /// Scheduling rule: only the FIRST session is set to Available with AvailableAt = UtcNow
+    /// and ExpireAt = next selected memorization day strictly after today's Egypt local date.
+    /// All other sessions remain Locked with null AvailableAt / ExpireAt.
     /// </summary>
     public class CreateMemorizationSessionHandler : IRequestHandler<CreateMemorizationSessionCommand, List<Guid>>
     {
@@ -34,6 +39,11 @@ namespace Hafizun.Features.PlanManagement.PlanMemorizationSession.Create
                 .Select(s => (int?)s.OrderIndex)
                 .MaxAsync(cancellationToken) ?? 0;
 
+            // Compute AvailableAt and ExpireAt for the first session using Egypt-local scheduling
+            var nowUtc = EgyptDateTimeHelper.UtcNow();
+            var todayEgypt = EgyptDateTimeHelper.NowEgyptDate();
+            var firstExpireAt = EgyptDateTimeHelper.ComputeExpireAtUtc(todayEgypt, request.MemorizationSessionDays);
+
             // Distribute pages into sessions
             // Remainder pages are added to the first `remainder` sessions (one extra each)
             int totalPages = pages.Count;
@@ -54,13 +64,16 @@ namespace Hafizun.Features.PlanManagement.PlanMemorizationSession.Create
                 var sessionPages = pages.Skip(pageIndex).Take(sessionPageCount).ToList();
                 pageIndex += sessionPageCount;
 
+                bool isFirst = i == 0;
                 var session = new Domain.Entities.PlanMemorizationSession
                 {
                     Id = Guid.NewGuid(),
                     PlanId = request.PlanId,
                     OrderIndex = maxOrderIndex + i + 1,
                     Pages = sessionPages,
-                    Status = i == 0 ?PlanItemStatus.Available : PlanItemStatus.Locked,
+                    Status = isFirst ? PlanItemStatus.Available : PlanItemStatus.Locked,
+                    AvailableAt = isFirst ? nowUtc : null,
+                    ExpireAt = isFirst ? firstExpireAt : null,
                     CompletedAt = null
                 };
 

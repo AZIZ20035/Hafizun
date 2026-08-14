@@ -77,6 +77,15 @@ namespace Hafizun.Features.LiveRecitation.StartLiveSession
 						ErrorCode.NotFound);
 				}
 
+				// Closed plan: memorization sessions cannot be started
+				if (memSession.Plan.Status == Hafizun.Domain.Enums.PlanStatus.Closed)
+				{
+					return RequestResult<StartLiveSessionResponse>.Failure(
+						default,
+						"لا يمكن بدء جلسة في خطة مغلقة.",
+						ErrorCode.BadRequest);
+				}
+
 				if (memSession.Status != PlanItemStatus.Available)
 				{
 					return RequestResult<StartLiveSessionResponse>.Failure(
