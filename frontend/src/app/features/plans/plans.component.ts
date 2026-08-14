@@ -250,6 +250,9 @@ export class PlansComponent implements OnInit, OnDestroy {
     if (status === PlanStatus.Cancelled || status === 'Cancelled' || status === 3) {
       return 'خطة ملغاة';
     }
+    if (status === PlanStatus.Closed || status === 'Closed' || status === 4) {
+      return 'خطة مغلقة';
+    }
     
     const sessionDays = plan.memorizationSessionDays;
     if (!sessionDays || sessionDays.length === 0) {
@@ -306,6 +309,9 @@ export class PlansComponent implements OnInit, OnDestroy {
     if (status === PlanStatus.Cancelled || status === 'Cancelled' || status === 3) {
       return 'ملغاة';
     }
+    if (status === PlanStatus.Closed || status === 'Closed' || status === 4) {
+      return 'مغلقة';
+    }
     return 'غير معروف';
   }
 
@@ -318,6 +324,9 @@ export class PlansComponent implements OnInit, OnDestroy {
     }
     if (status === PlanStatus.Draft || status === 'Draft' || status === 0) {
       return 'status-draft';
+    }
+    if (status === PlanStatus.Closed || status === 'Closed' || status === 4) {
+      return 'status-closed';
     }
     return 'status-cancelled';
   }
