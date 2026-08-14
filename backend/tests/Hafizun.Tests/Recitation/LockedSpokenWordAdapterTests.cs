@@ -14,7 +14,7 @@ public class LockedSpokenWordAdapterTests
 		var ok = LockedSpokenWordAdapter.TryAccept(ev, lastAcceptedWordIndex: 1, previousLockedLine: "بِسْمِ اللَّهِ", out var spoken);
 
 		ok.Should().BeTrue();
-		spoken!.Word.Should().Be("الرَّحْمَٰنِ");
+		spoken!.Words.Should().Contain("الرَّحْمَٰنِ");
 		spoken.WordIndex.Should().Be(2);
 		spoken.StableText.Should().Be("بِسْمِ اللَّهِ الرَّحْمَٰنِ");
 		spoken.FromPhraseChunk.Should().BeTrue();
@@ -93,7 +93,7 @@ public class LockedSpokenWordAdapterTests
 		var ok = LockedSpokenWordAdapter.TryAccept(ev, 0, "بِسْمِ", out var spoken);
 
 		ok.Should().BeTrue();
-		spoken!.Word.Should().Be("اللَّهِ");
+		spoken!.Words[0].Should().Be("اللَّهِ");
 		spoken.WordIndex.Should().Be(1);
 	}
 
@@ -115,7 +115,7 @@ public class LockedSpokenWordAdapterTests
 		var ok = LockedSpokenWordAdapter.TryAccept(ev, 0, "بِسْمِ", out var spoken);
 
 		ok.Should().BeTrue();
-		spoken!.Word.Should().Be("اللَّهِ");
+		spoken!.Words[0].Should().Be("اللَّهِ");
 		spoken.StableText.Should().Be("بِسْمِ اللَّهِ");
 	}
 

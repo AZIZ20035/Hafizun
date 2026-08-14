@@ -1,8 +1,11 @@
 using Hafizun.Common.Constants;
 using Hafizun.Common.Models;
+using Hafizun.Domain.Entities;
 using Hafizun.Features.Common.WeeklyReflection;
 using Hafizun.Features.PlanManagement.PlanReviewTask.Close.Create;
+using Hafizun.Persistence;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace Hafizun.Features.LiveRecitation.EndLiveSession
@@ -10,13 +13,16 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 	public class EndLiveSessionOrchestrator
 	{
 		private readonly IMediator _mediator;
+		private readonly AppDbContext _context;
 		private readonly ILogger<EndLiveSessionOrchestrator> _logger;
 
 		public EndLiveSessionOrchestrator(
 			IMediator mediator,
+			AppDbContext context,
 			ILogger<EndLiveSessionOrchestrator> logger)
 		{
 			_mediator = mediator;
+			_context = context;
 			_logger = logger;
 		}
 
@@ -33,7 +39,25 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 
 			var response = sessionResult.Data;
 
-			// Step 2: If this was a memorization session and user passed (Accuracy >= PassThreshold), trigger post-memorization review tasks creation
+			
+
+			// Handle 0 words recited case without calling AI service
+			if (response.TotalWords == 0 || (response.CorrectWords == 0 && response.MistakeCount == 0))
+			{
+				response.AiCoachComments = new List<AiCoachCommentDto>
+				{
+					new AiCoachCommentDto
+					{
+						Id = "c1",
+						Kind = "improvement",
+						Title = "لم تُسجل تلاوة",
+						Text = "لم يتم التقاط أي كلمات منطوقة خلال هذه الجلسة. يُرجى التحدث بوضوح بعد الضغط على الميكروفون."
+					}
+				};
+				return RequestResult<EndLiveSessionResponse>.Success(response, sessionResult.message);
+			}
+      
+      // Step 2: If this was a memorization session and user passed (Accuracy >= PassThreshold), trigger post-memorization review tasks creation
 			if (response.IsMemorizationSession &&
 			    response.AccuracyPercentage >= MemorizationSchedulingConstants.PassThreshold &&
 			    response.PlanId.HasValue &&
@@ -54,8 +78,8 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 					_logger.LogError(ex, "Failed to create near review tasks via CloseCommand for plan {PlanId}", response.PlanId);
 				}
 			}
-
-			// Step 3: Use Common SessionReflection AI feature to generate detailed report feedback
+      
+      // Step 3: Use Common SessionReflection AI feature to generate detailed report feedback
 			try
 			{
 				var reflectionCommand = new GenerateWeeklyReflectionCommand
@@ -116,6 +140,39 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 					if (aiComments.Count > 0)
 					{
 						response.AiCoachComments = aiComments;
+					}
+
+					// Persist AI reflection report in Report entity for live session plan
+					try
+					{
+						var lastResult = await _context.RecitationResults
+							.AsNoTracking()
+							.Include(r => r.MemorizationSession)
+							.Include(r => r.ReviewTask)
+							.OrderByDescending(r => r.CompletedAt)
+							.FirstOrDefaultAsync(cancellationToken);
+
+						Guid? planId = lastResult?.MemorizationSession?.PlanId ?? lastResult?.ReviewTask?.PlanId;
+						if (planId.HasValue)
+						{
+							var report = new Report
+							{
+								Id = Guid.NewGuid(),
+								PlanId = planId.Value,
+								Summary = reflection.Summary ?? string.Empty,
+								BestPracticeTimeRecommendation = reflection.BestPracticeTimeRecommendation ?? string.Empty,
+								FocusAreas = reflection.FocusAreas ?? string.Empty,
+								NextSessionAdvice = reflection.NextSessionAdvice ?? string.Empty,
+								CreatedAt = DateTime.UtcNow
+							};
+
+							_context.Reports.Add(report);
+							await _context.SaveChangesAsync(cancellationToken);
+						}
+					}
+					catch (Exception exReport)
+					{
+						_logger.LogWarning(exReport, "Failed to save AI reflection report to Report entity.");
 					}
 				}
 			}

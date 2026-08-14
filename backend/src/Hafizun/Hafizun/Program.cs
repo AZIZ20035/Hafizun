@@ -73,6 +73,9 @@ namespace Hafizun
 			builder.Services.AddDbContext<QuranDbContext>(options =>
 					options.UseSqlite(builder.Configuration.GetConnectionString("QuranConnection")));
 
+			builder.Services.AddDbContext<ImlaeiDbContext>(options =>
+					options.UseSqlite(builder.Configuration.GetConnectionString("ImlaeiConnection")));
+
 			// ── Mutashabihat SQLite database ────────────────────────────────────
 			builder.Services.Configure<MutashabihatOptions>(options =>
 			{
@@ -215,6 +218,7 @@ namespace Hafizun
 			builder.Services.AddScoped<Hafizun.Features.PlanManagement.PlanMemorizationSession.ExpiryJob.ProcessExpiredMemorizationSessionsOrchestrator>();
 			builder.Services.AddScoped<Hafizun.Features.PlanManagement.PlanMemorizationSession.ExpiryJob.ProcessExpiredMemorizationSessionsJob>();
 			builder.Services.AddScoped<Hafizun.Common.Contracts.IEgyptDateTimeHelper, Hafizun.Common.Services.EgyptDateTimeHelper>();
+			builder.Services.AddScoped<Hafizun.Features.Recitation.EndSession.EndSessionOrchestrator>();
 
 
 			// DI Container Configuration
@@ -373,6 +377,9 @@ namespace Hafizun
 
 			using (var seedScope = app.Services.CreateScope())
 			{
+				var appDb = seedScope.ServiceProvider.GetRequiredService<AppDbContext>();
+				await appDb.Database.MigrateAsync();
+
 				var options = seedScope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<MutashabihatOptions>>().Value;
 				if (options.SeedOnStartup)
 				{

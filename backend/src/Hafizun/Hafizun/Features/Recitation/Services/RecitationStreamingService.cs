@@ -168,6 +168,7 @@ namespace Hafizun.Features.Recitation.Services
 								if (allWords.Length > lockedCount)
 								{
 									var provisionalSpoken = allWords.Skip(lockedCount).ToList();
+									SyncPartialSpokenTextFromSession(current);
 									var result = comparisonEngine.Compare(current.ExpectedWords, current.Cursor, provisionalSpoken);
 									
 									if (result.Evaluations.Count > 0)
@@ -337,7 +338,8 @@ namespace Hafizun.Features.Recitation.Services
 			// Commit ASR lock first (monotonic) so phrase-burst duplicates cannot re-enter.
 			session.LastAsrWordIndexInUtterance = spoken.WordIndex;
 			session.LockedTranscript = spoken.StableText;
-			session.LastTranscript = spoken.StableText;
+			// Sync PartialSpokenText from session.SpokenWords so streaming compound word sub-tokens persist across calls
+			SyncPartialSpokenTextFromSession(session);
 
 			var result = comparisonEngine.OnLockedWord(
 				session.ExpectedWords,
@@ -459,6 +461,21 @@ namespace Hafizun.Features.Recitation.Services
 			{
 				throw new ArgumentException(
 					$"Audio chunk too large ({audio.Length} bytes). Max is {options.MaxPcmChunkBytes} bytes.");
+			}
+		}
+
+		private static void SyncPartialSpokenTextFromSession(SessionState session)
+		{
+			foreach (var word in session.ExpectedWords)
+			{
+				if (session.SpokenWords.TryGetValue(word.GlobalIndex, out var prevSpoken) && !string.IsNullOrWhiteSpace(prevSpoken))
+				{
+					word.PartialSpokenText = prevSpoken;
+				}
+				else
+				{
+					word.PartialSpokenText = null;
+				}
 			}
 		}
 	}
