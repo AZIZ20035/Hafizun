@@ -1,7 +1,7 @@
-<div class="history-wrapper">
+<div class="history-wrapper select-none">
   <!-- Breadcrumbs -->
   <div class="history-header-row">
-    <div class="breadcrumbs">
+    <div class="breadcrumbs font-cairo">
       <a routerLink="/app/plans" class="breadcrumb-link">خططي ومساراتي</a>
       <span class="breadcrumb-separator">/</span>
       <a [routerLink]="['/app/plans', planId()]" class="breadcrumb-link">تفاصيل الخطة</a>
@@ -16,59 +16,125 @@
     
     <div class="history-content">
       <div class="history-icon-box">
-        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 8v4l3 3"></path>
           <path d="M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5"></path>
         </svg>
       </div>
 
-      <h1 class="history-title">سجل جلسات الحفظ والمراجعة</h1>
-      <p class="history-subtitle font-arabic">
-        تعرض هذه الشاشة تفاصيل جميع جلسات التلاوة والمراجعة السابقة، بما في ذلك التواريخ، الدقة المحققة، الأخطاء المصححة، ومدة كل جلسة.
+      <h1 class="history-title font-cairo">سجل جلسات الحفظ والمراجعة</h1>
+      <p class="history-subtitle font-cairo">
+        تعرض هذه الشاشة تفاصيل جميع جلسات التلاوة والمراجعة السابقة، بما في ذلك التواريخ، الدقة المحققة، ومدة كل جلسة.
       </p>
 
-      <!-- Preview of history data list -->
-      <div class="preview-card">
-        <h3 class="preview-title">آخر الجلسات المنجزة</h3>
-        <div class="preview-items">
-          <div class="preview-item">
-            <div class="item-header">
-              <span class="item-session-num">جلسة الأحد (٩ أغسطس ٢٠٢٦)</span>
-              <span class="item-badge text-emerald-600 bg-emerald-500/10">مكتملة</span>
+      <!-- ─── INITIAL LOADING SKELETON ─── -->
+      @if (isLoading()) {
+        <div class="skeleton-list">
+          @for (i of [1, 2, 3]; track i) {
+            <div class="skeleton-card">
+              <div class="skeleton-details">
+                <div class="skeleton-line skeleton-date skeleton-shimmer"></div>
+                <div class="skeleton-line skeleton-surah skeleton-shimmer"></div>
+              </div>
+              <div class="skeleton-stats">
+                <div class="skeleton-circle skeleton-shimmer"></div>
+                <div class="skeleton-badge skeleton-shimmer"></div>
+              </div>
             </div>
-            <div class="item-stats">
-              <span>الدقة: %٩٤.٥</span>
-              <span class="stat-separator">•</span>
-              <span>النوع: تلاوة وحفظ</span>
-              <span class="stat-separator">•</span>
-              <span>المدة: ٢٥ دقيقة</span>
-            </div>
-          </div>
-          
-          <div class="preview-item">
-            <div class="item-header">
-              <span class="item-session-num">جلسة السبت (٨ أغسطس ٢٠٢٦)</span>
-              <span class="item-badge text-emerald-600 bg-emerald-500/10">مكتملة</span>
-            </div>
-            <div class="item-stats">
-              <span>الدقة: %٩٢.٠</span>
-              <span class="stat-separator">•</span>
-              <span>النوع: مراجعة وتثبيت</span>
-              <span class="stat-separator">•</span>
-              <span>المدة: ٣٠ دقيقة</span>
-            </div>
-          </div>
+          }
         </div>
-      </div>
+      }
 
-      <div class="development-notice">
-        <span class="notice-sparkle">✦</span>
-        <span>هذه الشاشة تحت التطوير وسيتم ربطها بنظام قاعدة البيانات قريباً.</span>
-      </div>
+      <!-- ─── ERROR STATE ─── -->
+      @else if (error()) {
+        <div class="error-panel font-cairo">
+          <div class="error-icon-box">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+          </div>
+          <p class="error-message">{{ error() }}</p>
+          <button (click)="retryFetch()" class="retry-btn font-cairo">إعادة المحاولة</button>
+        </div>
+      }
+
+      <!-- ─── EMPTY STATE ─── -->
+      @else if (sessions().length === 0) {
+        <div class="empty-panel font-cairo">
+          <div class="empty-icon-box">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+              <line x1="10" y1="9" x2="8" y2="9"></line>
+            </svg>
+          </div>
+          <p class="empty-title">لا يوجد سجل جلسات بعد</p>
+          <p class="empty-desc">لم تقم بإنجاز أي جلسات في هذا المسار حتى الآن. ابدأ جلسة جديدة لتظهر هنا.</p>
+        </div>
+      }
+
+      <!-- ─── DATA RENDERING ─── -->
+      @else {
+        <div class="history-list">
+          @for (session of sessions(); track session.id) {
+            <div class="history-card">
+              <div class="card-details">
+                <div class="session-info">
+                  <span class="session-date font-cairo">{{ formatDate(session.completedAt) }}</span>
+                  <div class="session-badge font-cairo" [class.badge-memorize]="session.type.toLowerCase() === 'memorization'" [class.badge-review]="session.type.toLowerCase() === 'review'">
+                    {{ translateSessionType(session.type) }}
+                  </div>
+                </div>
+                
+                <h3 class="session-surah font-arabic">
+                  {{ session.surahAyahs }}
+                </h3>
+              </div>
+              
+              <div class="card-stats">
+                <!-- Accuracy percentage container -->
+                <div class="accuracy-container">
+                  <div class="accuracy-circle" [style.--percentage]="session.accuracyPercentage" [class.accuracy-high]="session.accuracyPercentage >= 90" [class.accuracy-medium]="session.accuracyPercentage >= 80 && session.accuracyPercentage < 90" [class.accuracy-low]="session.accuracyPercentage < 80">
+                    <span class="accuracy-value font-cairo">{{ toArabicDigits(session.accuracyPercentage.toFixed(1)) }}٪</span>
+                  </div>
+                  <span class="stat-label font-cairo">الدقة</span>
+                </div>
+                
+                <!-- Duration container -->
+                <div class="duration-container">
+                  <div class="duration-badge font-cairo">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    <span>{{ formatDuration(session.durationSeconds) }}</span>
+                  </div>
+                  <span class="stat-label font-cairo">مدة الجلسة</span>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- ─── INFINITE SCROLL LOADER TRIGGER ─── -->
+        <div #scrollTrigger class="scroll-trigger-detector">
+          @if (isLoadingMore()) {
+            <div class="load-more-spinner">
+              <span class="spinner-dot"></span>
+              <span class="spinner-dot"></span>
+              <span class="spinner-dot"></span>
+            </div>
+          }
+        </div>
+      }
 
       <div class="actions-row">
-        <a [routerLink]="['/app/plans', planId(), 'reflection-report']" class="back-btn">
-          <span>العودة لتقرير الانعكاس</span>
+        <a [routerLink]="['/app/plans', planId()]" class="back-btn font-cairo">
+          <span>العودة لتفاصيل الخطة</span>
         </a>
       </div>
     </div>
