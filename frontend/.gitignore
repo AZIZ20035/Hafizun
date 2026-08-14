@@ -46,4 +46,5 @@ Thumbs.db
 .env.local
 .env.*
 
+# docs
 docs for me/
