@@ -58,6 +58,8 @@ namespace Hafizun.Features.PlanManagement.PlanReviewTask.Close.Create
                 createdIds.Add(reviewTask.Id);
             }
 
+            await _context.SaveChangesAsync(cancellationToken);
+
             return createdIds;
         }
     }

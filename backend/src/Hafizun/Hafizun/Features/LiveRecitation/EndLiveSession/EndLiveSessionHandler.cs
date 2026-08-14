@@ -243,14 +243,24 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 
 			appContext.RecitationResults.Add(recitationResult);
 
+			var isMemorization = string.Equals(session.LiveTaskType, "NewMemorization", StringComparison.Ordinal);
+			Guid? planId = null;
+			List<int> sessionPages = new();
+
 			// ── Apply memorization session scheduling rules ──
-			if (string.Equals(session.LiveTaskType, "NewMemorization", StringComparison.Ordinal))
+			if (isMemorization)
 			{
-				await ApplyMemorizationSessionCompletionRulesAsync(
+				var memInfo = await ApplyMemorizationSessionCompletionRulesAsync(
 					session.LiveTaskId!.Value,
 					accuracy,
 					now,
 					cancellationToken);
+
+				if (memInfo.HasValue)
+				{
+					planId = memInfo.Value.PlanId;
+					sessionPages = memInfo.Value.Pages;
+				}
 			}
 			else
 			{
@@ -263,6 +273,8 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 					reviewTask.Status = PlanItemStatus.Completed;
 					reviewTask.CompletedAt = now;
 					reviewTask.Result = accuracy;
+					planId = reviewTask.PlanId;
+					sessionPages = reviewTask.Pages ?? new List<int>();
 				}
 			}
 
@@ -283,6 +295,9 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 					TotalWords = totalWords,
 					CorrectWords = correctWords,
 					MistakeCount = mistakeCount,
+					IsMemorizationSession = isMemorization,
+					PlanId = planId,
+					Pages = sessionPages,
 					AiCoachComments = new List<AiCoachCommentDto>(),
 					WordsNeedingAttention = wordsNeedingAttention
 				},
@@ -309,7 +324,7 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 		/// Idempotency: the session must be Available at the time of this call; if it is already
 		/// Completed (duplicate request), this method returns without making changes.
 		/// </summary>
-		private async Task ApplyMemorizationSessionCompletionRulesAsync(
+		private async Task<(Guid PlanId, List<int> Pages)?> ApplyMemorizationSessionCompletionRulesAsync(
 			Guid memSessionId,
 			double accuracy,
 			DateTime nowUtc,
@@ -322,23 +337,24 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 			if (memSession is null)
 			{
 				logger.LogWarning("EndLiveSession: memorization session {SessionId} not found or deleted; skipping scheduling rules.", memSessionId);
-				return;
+				return null;
 			}
 
 			var plan = memSession.Plan;
+			var sessionInfo = (plan.Id, memSession.Pages ?? new List<int>());
 
 			// Idempotency guard: already completed (duplicate end-session request)
 			if (memSession.Status == PlanItemStatus.Completed)
 			{
 				logger.LogWarning("EndLiveSession: memorization session {SessionId} is already Completed; skipping duplicate processing.", memSessionId);
-				return;
+				return sessionInfo;
 			}
 
 			// Closed plan guard: do not modify closed plan sessions
 			if (plan.Status == PlanStatus.Closed)
 			{
 				logger.LogWarning("EndLiveSession: plan {PlanId} is Closed; skipping scheduling rules for session {SessionId}.", plan.Id, memSessionId);
-				return;
+				return sessionInfo;
 			}
 
 			var todayEgypt = egyptDateTime.ToEgyptDate(nowUtc);
@@ -412,6 +428,8 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 					"EndLiveSession: session {SessionId} rescheduled ExpireAt to {ExpireAt}. IsFirstAttemptWindow=false (retry). Balance unchanged at {Balance}.",
 					memSessionId, newExpireAt, plan.ConsecutiveAbsenceBalance);
 			}
+
+			return sessionInfo;
 		}
 	}
 }
