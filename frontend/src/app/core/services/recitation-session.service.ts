@@ -230,7 +230,7 @@ export class RecitationSessionService {
     this.lastUtteranceMetaSubject.next(null);
 
     try {
-      let sessionId: string;
+      let sessionId: string = '';
 
       if (config.isLiveTask && config.taskId && config.taskType) {
         // Live task: backend resolves pages → words internally
