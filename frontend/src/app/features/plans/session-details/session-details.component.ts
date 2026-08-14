@@ -120,6 +120,9 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.stopMicTest();
+    if (typeof document !== 'undefined') {
+      document.body.classList.remove('session-fullscreen-active');
+    }
     this.exitNativeFullscreen();
   }
 
@@ -308,20 +311,22 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
 
   enterNativeFullscreen(): void {
     this.isFullscreenMode = true;
-    const elem = document.documentElement as any;
-    if (elem.requestFullscreen) {
-      void elem.requestFullscreen().catch(() => {});
-    } else if (elem.webkitRequestFullscreen) {
-      void elem.webkitRequestFullscreen();
-    } else if (elem.msRequestFullscreen) {
-      void elem.msRequestFullscreen();
+    if (typeof document !== 'undefined') {
+      document.body.classList.add('session-fullscreen-active');
+      const elem = document.documentElement as any;
+      if (elem.requestFullscreen) {
+        void elem.requestFullscreen().catch(() => {});
+      } else if (elem.webkitRequestFullscreen) {
+        void elem.webkitRequestFullscreen();
+      } else if (elem.msRequestFullscreen) {
+        void elem.msRequestFullscreen();
+      }
     }
   }
 
   exitNativeFullscreen(): void {
     this.isFullscreenMode = false;
     if (typeof document !== 'undefined') {
-      document.body.classList.remove('session-fullscreen-active');
       const doc = document as any;
       if (doc.fullscreenElement || doc.webkitFullscreenElement || doc.msFullscreenElement) {
         if (doc.exitFullscreen) {
@@ -336,6 +341,9 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
   }
 
   exitFullscreenMode(): void {
+    if (typeof document !== 'undefined') {
+      document.body.classList.remove('session-fullscreen-active');
+    }
     this.exitNativeFullscreen();
     this.goBack();
   }
