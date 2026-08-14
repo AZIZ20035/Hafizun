@@ -132,22 +132,35 @@ export class ReflectionReportComponent implements OnInit, OnDestroy {
     return `M ${firstX} ${this.chartMaxY} L ${pointsStr} L ${lastX} ${this.chartMaxY} Z`;
   });
 
+  readonly reportDateLabel = computed(() => {
+    const data = this.reportData();
+    if (data?.currentReport?.createdAt) {
+      try {
+        const date = new Date(data.currentReport.createdAt);
+        return new Intl.DateTimeFormat('ar-EG', { month: 'long', year: 'numeric' }).format(date);
+      } catch {
+        // Fallback
+      }
+    }
+    return new Intl.DateTimeFormat('ar-EG', { month: 'long', year: 'numeric' }).format(new Date());
+  });
+
   // Dynamic parsed Focus Areas for Card 2
   readonly parsedFocusAreas = computed(() => {
     const data = this.reportData();
-    if (!data || !data.currentReport || !data.currentReport.focusAreas) {
-      return { surah: 'سورة البقرة', details: 'الآية ٢٣', text: '' };
+    const text = data?.currentReport?.focusAreas;
+    if (!text || !text.trim()) {
+      return null;
     }
-    const text = data.currentReport.focusAreas;
     
-    // Attempt simple extraction or fallback
-    let surah = 'سورة البقرة';
-    if (text.includes('آل عمران')) surah = 'سورة آل عمران';
+    let surah = 'مواضع المراجعة';
+    if (text.includes('البقرة')) surah = 'سورة البقرة';
+    else if (text.includes('آل عمران')) surah = 'سورة آل عمران';
     else if (text.includes('النساء')) surah = 'سورة النساء';
     else if (text.includes('المائدة')) surah = 'سورة المائدة';
     
-    let details = 'الآية ٢٣';
-    const matchAyah = text.match(/الآية\s+(\d+|[\u0660-\u0669]+)/);
+    let details = '';
+    const matchAyah = text.match(/(الآية|الآيات)\s+([\d\-]+|[\u0660-\u0669\-]+)/);
     if (matchAyah) {
       details = matchAyah[0];
     }
@@ -158,59 +171,29 @@ export class ReflectionReportComponent implements OnInit, OnDestroy {
   // Dynamic improvements calculations for Comparison Section
   readonly comparisonMetrics = computed(() => {
     const data = this.reportData();
-    if (!data || !data.currentReport) return null;
+    if (!data || !data.currentReport || !data.previousReport) return null;
 
-    // Current Report
     const curSummary = data.currentReport.summary ?? '';
-    const prevSummary = data.previousReport ? (data.previousReport.summary ?? '') : '';
+    const prevSummary = data.previousReport.summary ?? '';
 
-    // Extract accuracies from summary text or default
     const curAccMatch = curSummary.match(/(\d+(?:\.\d+)?)%/g);
     const prevAccMatch = prevSummary.match(/(\d+(?:\.\d+)?)%/g);
 
-    let curStartAcc = 82.0;
-    let curEndAcc = 87.5;
-    let prevStartAcc = 76.0;
-    let prevEndAcc = 84.0;
+    if (!curAccMatch || !prevAccMatch) return null;
 
-    if (curAccMatch && curAccMatch.length >= 2) {
-      curStartAcc = parseFloat(curAccMatch[0]);
-      curEndAcc = parseFloat(curAccMatch[1]);
-    }
-    if (prevAccMatch && prevAccMatch.length >= 2) {
-      prevStartAcc = parseFloat(prevAccMatch[0]);
-      prevEndAcc = parseFloat(prevAccMatch[1]);
-    }
-
-    // Sessions and time
-    // Current: "3 جلسات مراجعة استغرقت 3 ساعات و45 دقيقة"
-    // Previous: "4 جلسات مراجعة استغرقت 4 ساعات و20 دقيقة"
-    const curSessions = 3;
-    const curTimeLabel = '٣ س ٤٥ د';
-    const prevSessions = 4;
-    const prevTimeLabel = '٤ س ٢٠ د';
-
+    const curEndAcc = parseFloat(curAccMatch[curAccMatch.length - 1]);
+    const prevEndAcc = parseFloat(prevAccMatch[prevAccMatch.length - 1]);
     const accuracyImprovement = +(curEndAcc - prevEndAcc).toFixed(1);
-    const sessionsDiff = curSessions - prevSessions;
 
     return {
       current: {
-        accuracy: curEndAcc,
-        sessions: curSessions,
-        time: curTimeLabel,
-        mistakes: 5
+        accuracy: curEndAcc
       },
       previous: {
-        accuracy: prevEndAcc,
-        sessions: prevSessions,
-        time: prevTimeLabel,
-        mistakes: 8
+        accuracy: prevEndAcc
       },
       diff: {
-        accuracy: accuracyImprovement,
-        sessions: sessionsDiff,
-        time: '-٣٥ دقيقة',
-        mistakes: -3
+        accuracy: accuracyImprovement
       }
     };
   });

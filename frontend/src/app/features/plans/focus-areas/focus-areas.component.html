@@ -221,19 +221,37 @@
       </div>
     }
 
-    <!-- ─── NO FILTER MATCHES STATE ─── -->
+    <!-- ─── NO ITEMS / NO FILTER MATCHES STATE ─── -->
     @else {
-      <div class="empty-panel font-cairo">
-        <div class="empty-icon-box">
-          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
+      @if (focusAreas().length === 0) {
+        <div class="empty-panel font-cairo">
+          <div class="empty-icon-box font-cairo">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M12 8v4l3 3"></path>
+            </svg>
+          </div>
+          <h3 class="empty-title font-cairo">لا توجد مواضع تركيز حتى الآن</h3>
+          <p class="empty-desc font-cairo">
+            لم يتم تسجيل أي مواضع تحتاج إلى إعادة تثبيت أو مراجعة مركزة لهذه الخطة بعد. قم بإكمال وردك وجلساتك اليومية ليقوم النظام بتحليل أدائك وتوليد مواضع التركيز.
+          </p>
+          <a [routerLink]="['/app/plans', planId()]" class="clear-filters-btn font-cairo" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center;">
+            <span>العودة لتفاصيل الخطة</span>
+          </a>
         </div>
-        <h3 class="empty-title">لا تتوفر مواضع تطابق البحث</h3>
-        <p class="empty-desc">جرب التغيير في كلمة البحث أو مسح الفلاتر المحددة.</p>
-        <button (click)="selectedFilter.set('all'); searchQuery.set('')" class="clear-filters-btn font-cairo">إعادة ضبط الفلاتر</button>
-      </div>
+      } @else {
+        <div class="empty-panel font-cairo">
+          <div class="empty-icon-box font-cairo">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </div>
+          <h3 class="empty-title font-cairo">لا تتوفر مواضع تطابق البحث</h3>
+          <p class="empty-desc font-cairo">جرب التغيير في كلمة البحث أو مسح الفلاتر المحددة.</p>
+          <button (click)="selectedFilter.set('all'); searchQuery.set('')" class="clear-filters-btn font-cairo">إعادة ضبط الفلاتر</button>
+        </div>
+      }
     }
 
     <!-- Notice Banner -->

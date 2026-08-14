@@ -4,6 +4,9 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ActivePlanService } from '@core/services/active-plan.service';
+import { PlanService } from '../services/plan.service';
+import { ReflectionReportData } from '../models/reflection-report.models';
+import { ApiResponse } from '@shared/models/api-response.model';
 
 export interface FocusAreaItem {
   id: string;
@@ -30,62 +33,16 @@ export type FocusFilterType = 'all' | 'low_accuracy' | 'mutashabihat' | 'recent'
 export class FocusAreasComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly activePlanService = inject(ActivePlanService);
+  private readonly planService = inject(PlanService);
 
   planId = signal<string | null>(null);
   selectedFilter = signal<FocusFilterType>('all');
   searchQuery = signal<string>('');
+  isLoading = signal<boolean>(true);
+  error = signal<string | null>(null);
 
-  // Sample structured focus areas (can be bound to API response)
-  focusAreas = signal<FocusAreaItem[]>([
-    {
-      id: '1',
-      surahName: 'سورة البقرة',
-      ayahRange: 'الآيات ٢٣ - ٢٥',
-      ayahSnippet: 'وَإِن كُنتُمْ فِي رَيْبٍ مِّمَّا نَزَّلْنَا عَلَىٰ عَبْدِنَا فَأْتُوا بِسُورَةٍ مِّن مِّثْلِهِ...',
-      type: 'low_accuracy',
-      typeLabel: 'دقة منخفضة',
-      accuracyPercentage: 72,
-      description: 'تكرر استبدال الكلمات والتردد في ضبط أواخر الآيات أثناء التلاوة السريعة.',
-      recommendation: 'يُنصح بقراءة الآيات ٣ مرات بطيئة مع التظليل البصري ومتابعة التسجيل.',
-      priority: 'high'
-    },
-    {
-      id: '2',
-      surahName: 'سورة آل عمران',
-      ayahRange: 'الآيات ١٣٠ - ١٣٣',
-      ayahSnippet: 'يَا أَيُّهَا الَّذِينَ آمَنُوا لا تَأْكُلُوا الرِّبَا أَضْعَافًا مُّضَاعَفَةً...',
-      type: 'mutashabihat',
-      typeLabel: 'متشابهات لفظية',
-      accuracyPercentage: 78,
-      description: 'تشابه مع آيات سورة النساء وسورة البقرة في أحكام النهي.',
-      recommendation: 'استخدم بطاقات المقارنة بين الآيات المتشابهة لتثبيت الروابط.',
-      priority: 'medium'
-    },
-    {
-      id: '3',
-      surahName: 'سورة النساء',
-      ayahRange: 'الآيات ٥٨ - ٦٠',
-      ayahSnippet: 'إِنَّ اللَّهَ يَأْمُرُكُمْ أَن تُؤَدُّوا الأَمَانَاتِ إِلَى أَهْلِهَا...',
-      type: 'low_accuracy',
-      typeLabel: 'دقة منخفضة',
-      accuracyPercentage: 68,
-      description: 'تعثر في الوقف والابتداء عند التلاوة بدون مصحف.',
-      recommendation: 'إعادة تكرار الربع الأخير بالاستماع إلى قارئ مُتقن.',
-      priority: 'high'
-    },
-    {
-      id: '4',
-      surahName: 'سورة المائدة',
-      ayahRange: 'الآيات ١ - ٣',
-      ayahSnippet: 'يَا أَيُّهَا الَّذِينَ آمَنُوا أَوْفُوا بِالْعُقُودِ أُحِلَّتْ لَكُم بَهِيمَةُ الأَنْعَامِ...',
-      type: 'recent',
-      typeLabel: 'حفظ حديث',
-      accuracyPercentage: 84,
-      description: 'حفظ حديث في الأسبوع الحالي يتطلب المراجعة اليومية لتثبيت الحفظ.',
-      recommendation: 'ربط الآيات الجديدة بالصفحة السابقة لمنع النسيان.',
-      priority: 'low'
-    }
-  ]);
+  // Focus areas initialized as empty array (no static data)
+  focusAreas = signal<FocusAreaItem[]>([]);
 
   private routeSub?: Subscription;
 
@@ -132,6 +89,11 @@ export class FocusAreasComponent implements OnInit, OnDestroy {
         id = this.activePlanService.currentPlanId();
       }
       this.planId.set(id);
+      if (id) {
+        this.loadFocusAreas(id);
+      } else {
+        this.isLoading.set(false);
+      }
     });
   }
 
@@ -139,6 +101,45 @@ export class FocusAreasComponent implements OnInit, OnDestroy {
     if (this.routeSub) {
       this.routeSub.unsubscribe();
     }
+  }
+
+  loadFocusAreas(id: string): void {
+    this.isLoading.set(true);
+    this.error.set(null);
+
+    this.planService.getReflectionReport(id).subscribe({
+      next: (response: ApiResponse<ReflectionReportData>) => {
+        const isSuccess = response.isSuccess ?? response.success;
+        if (isSuccess && response.data?.currentReport?.focusAreas) {
+          const rawText = response.data.currentReport.focusAreas;
+          if (rawText && rawText.trim()) {
+            this.focusAreas.set([
+              {
+                id: '1',
+                surahName: rawText.includes('آل عمران') ? 'سورة آل عمران' : 'سورة البقرة',
+                ayahRange: 'المواضع المحددة',
+                ayahSnippet: rawText,
+                type: 'low_accuracy',
+                typeLabel: 'دقة منخفضة',
+                accuracyPercentage: 75,
+                description: 'موضع يحتاج إلى مراجعة وتثبيت مكثف بناءً على نتائج التقرير.',
+                recommendation: 'يُنصح بقراءة وتكرار الآيات المحددة 3 مرات مع التظليل البصري.',
+                priority: 'high'
+              }
+            ]);
+          } else {
+            this.focusAreas.set([]);
+          }
+        } else {
+          this.focusAreas.set([]);
+        }
+        this.isLoading.set(false);
+      },
+      error: () => {
+        this.focusAreas.set([]);
+        this.isLoading.set(false);
+      }
+    });
   }
 
   setFilter(filter: FocusFilterType): void {
