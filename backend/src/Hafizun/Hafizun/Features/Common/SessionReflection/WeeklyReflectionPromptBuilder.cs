@@ -19,8 +19,18 @@ namespace Hafizun.Features.Common.WeeklyReflection
 
 			var userPromptBuilder = new StringBuilder();
 
-			var sessionTypeText = command.Type == ReflectionType.Session ? "لجلسة الحفظ" : "لجلسة المراجعة";
+			var sessionTypeText = command.Type switch
+			{
+				ReflectionType.Tarteel => "لجلسة التلاوة الحرة (الترتيل)",
+				ReflectionType.Revision => "لجلسة المراجعة",
+				_ => "لجلسة الحفظ"
+			};
 			userPromptBuilder.AppendLine($"إليك بيانات أداء المستخدم {sessionTypeText}:");
+
+			if (command.Type == ReflectionType.Tarteel)
+			{
+				userPromptBuilder.AppendLine("ملاحظة مهمة: هذه جلسة تلاوة حرة (ترتيل حُر) وليست جلسة حفظ مجدولة أو 'جلسة أولى' في خطة حفظ، فلا تذكر في الرد مصطلحات مثل 'الجلسة الأولى' أو 'في خطتك'.");
+			}
 
 			userPromptBuilder.AppendLine($"- الدقة الحالية: {command.Accuracy}%");
 			userPromptBuilder.AppendLine($"- الدقة السابقة: {command.PreviousAccuracy}%");

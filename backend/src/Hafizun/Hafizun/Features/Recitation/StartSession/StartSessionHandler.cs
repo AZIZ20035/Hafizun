@@ -1,4 +1,4 @@
-﻿using Hafizun.Common.Contracts;
+using Hafizun.Common.Contracts;
 using Hafizun.Common.Enums;
 using Hafizun.Common.Models;
 using Hafizun.Domain.Entities;
@@ -16,17 +16,20 @@ namespace Hafizun.Features.Recitation.StartSession
 	public class StartSessionHandler : IRequestHandler<StartSessionCommand, RequestResult<StartSessionResponse>>
 	{
 		private readonly QuranDbContext context;
+		private readonly ImlaeiDbContext imlaeiContext;
 		private readonly IRecitationSessionStore sessionStore;
 		private readonly ICurrentUser currentUser;
 		private readonly UserManager<AppUser> userManager;
 
 		public StartSessionHandler(
 			QuranDbContext context,
+			ImlaeiDbContext imlaeiContext,
 			IRecitationSessionStore sessionStore,
 			ICurrentUser currentUser,
 			UserManager<AppUser> userManager)
 		{
 			this.context = context;
+			this.imlaeiContext = imlaeiContext;
 			this.sessionStore = sessionStore;
 			this.currentUser = currentUser;
 			this.userManager = userManager;
@@ -64,10 +67,21 @@ namespace Hafizun.Features.Recitation.StartSession
 				.ThenBy(x => x.WordNumber)
 				.ToListAsync(cancellationToken);
 
+			var imlaeiWords = await imlaeiContext.Words
+				.AsNoTracking()
+				.Where(x =>
+					x.Surah == command.SurahNumber &&
+					x.Ayah >= command.StartAyah &&
+					x.Ayah <= command.EndAyah)
+				.ToDictionaryAsync(x => x.Id, cancellationToken);
+
 			var sessionWords = words
 				.Select((word, index) =>
 				{
 					var text = word.Text ?? string.Empty;
+					var imlaeiText = imlaeiWords.TryGetValue(word.Id, out var iw) && !string.IsNullOrWhiteSpace(iw.Text)
+						? iw.Text
+						: text;
 					return new SessionWord
 					{
 						GlobalIndex = index,
@@ -75,7 +89,8 @@ namespace Hafizun.Features.Recitation.StartSession
 						AyahNumber = word.Ayah,
 						WordNumber = word.WordNumber,
 						Text = text,
-						NormalizedText = ArabicNormalizer.Normalize(text)
+						ImlaeiText = imlaeiText,
+						NormalizedText = ArabicNormalizer.Normalize(imlaeiText)
 					};
 				})
 				.ToList();

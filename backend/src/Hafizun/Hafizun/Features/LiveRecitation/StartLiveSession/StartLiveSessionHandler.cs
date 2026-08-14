@@ -19,6 +19,7 @@ namespace Hafizun.Features.LiveRecitation.StartLiveSession
 	{
 		private readonly AppDbContext appContext;
 		private readonly QuranDbContext quranContext;
+		private readonly ImlaeiDbContext imlaeiContext;
 		private readonly IRecitationSessionStore sessionStore;
 		private readonly ICurrentUser currentUser;
 		private readonly UserManager<AppUser> userManager;
@@ -26,12 +27,14 @@ namespace Hafizun.Features.LiveRecitation.StartLiveSession
 		public StartLiveSessionHandler(
 			AppDbContext appContext,
 			QuranDbContext quranContext,
+			ImlaeiDbContext imlaeiContext,
 			IRecitationSessionStore sessionStore,
 			ICurrentUser currentUser,
 			UserManager<AppUser> userManager)
 		{
 			this.appContext = appContext;
 			this.quranContext = quranContext;
+			this.imlaeiContext = imlaeiContext;
 			this.sessionStore = sessionStore;
 			this.currentUser = currentUser;
 			this.userManager = userManager;
@@ -185,9 +188,17 @@ namespace Hafizun.Features.LiveRecitation.StartLiveSession
 					.OrderBy(w => w.Id)
 					.ToListAsync(cancellationToken);
 
+				var imlaeiWords = await imlaeiContext.Words
+					.AsNoTracking()
+					.Where(w => w.Id >= firstWordId && w.Id <= lastWordId)
+					.ToDictionaryAsync(w => w.Id, cancellationToken);
+
 				foreach (var word in words)
 				{
 					var text = word.Text ?? string.Empty;
+					var imlaeiText = imlaeiWords.TryGetValue(word.Id, out var iw) && !string.IsNullOrWhiteSpace(iw.Text)
+						? iw.Text
+						: text;
 					sessionWords.Add(new SessionWord
 					{
 						GlobalIndex = globalIndex++,
@@ -196,7 +207,8 @@ namespace Hafizun.Features.LiveRecitation.StartLiveSession
 						AyahNumber = word.Ayah,
 						WordNumber = word.WordNumber,
 						Text = text,
-						NormalizedText = ArabicNormalizer.Normalize(text)
+						ImlaeiText = imlaeiText,
+						NormalizedText = ArabicNormalizer.Normalize(imlaeiText)
 					});
 				}
 			}
