@@ -8,7 +8,6 @@ import {
   WordEvaluation,
   WordEvaluationNote,
   FinalTranscriptPayload,
-  computeLiveTail,
 } from './recitation-hub.service';
 import { TokenService } from './token.service';
 import { ToastService } from './toast.service';
@@ -203,7 +202,8 @@ export class RecitationSessionService {
    * 3) StartStreaming(sessionId)
    * 4) SendAudioChunk(Float32Array) via non-blocking send — never before step 3
    *    16 kHz mono, ~20–40 ms chunks (no long buffering / no await per chunk)
-   * 5) StopStreaming → DELETE end → connection.stop()
+   * 5) StopStreaming (pause/stop take) → UtteranceComplete saves/clears caption
+   * 6) Leave page: EndStreaming → DELETE end → connection.stop()
    */
   async startLiveSession(config: SessionConfig): Promise<void> {
     this.stopSimulation();
@@ -389,8 +389,7 @@ export class RecitationSessionService {
     if (!this.isLiveSubject.value) return;
     this.isPausedSubject.next(true);
     this.stopTimer();
-    this.liveTranscriptSubject.next('التسميع متوقف مؤقتاً.');
-    // Stop accepting audio on the hub without tearing down SignalR
+    // Stop ASR take; socket stays open. Do NOT clear live caption — UtteranceComplete will.
     void this.recitationHub.stopStreaming().catch((err) => {
       console.warn('[RecitationSession] StopStreaming on pause failed', err);
     });
@@ -400,7 +399,8 @@ export class RecitationSessionService {
     if (!this.isLiveSubject.value) return;
     this.isPausedSubject.next(false);
     this.startTimer();
-    this.liveTranscriptSubject.next('جاري التسميع...');
+    // Do NOT clear live caption on resume / speech_start
+    this.publishLiveCaption();
     const sessionId = this.backendSessionIdSubject.value;
     if (sessionId && this.recitationHub.isConnected) {
       void this.recitationHub.startStreaming(sessionId).catch((err) => {
@@ -430,7 +430,7 @@ export class RecitationSessionService {
 
   /**
    * End local UI session and close backend resources:
-   * StopStreaming → DELETE end → hub.stop()
+   * EndStreaming → DELETE end → hub.stop()
    */
   async endLiveSession(): Promise<SessionSummaryStats> {
     this.stopTimer();
@@ -506,9 +506,9 @@ export class RecitationSessionService {
       let summaryResult: LiveSessionEndSummaryDto | null = null;
 
       try {
-        await this.recitationHub.stopStreaming();
+        await this.recitationHub.endStreaming();
       } catch (err) {
-        console.warn('[RecitationSession] StopStreaming failed', err);
+        console.warn('[RecitationSession] EndStreaming failed', err);
       }
 
       try {
@@ -571,7 +571,7 @@ export class RecitationSessionService {
     this.unbindHubEvents();
     this.hubEventsSub = new Subscription();
 
-    // Caption pipeline: Partial = live subtitle only (never colors / never cursor)
+    // Caption pipeline: Partial.text REPLACES live caption (never append / never color)
     this.hubEventsSub.add(
       this.recitationHub.partialTranscript$.subscribe((p) => {
         const text = (p.text || '').trim();
@@ -579,50 +579,36 @@ export class RecitationSessionService {
         if (p.held && !text) {
           return;
         }
-        if (p.stable) {
-          this.applyLockedText(p.stable);
-        }
-        // Primary caption is payload.text (stable + provisional)
-        const locked = this.lockedTextSubject.value;
-        if (text) {
-          this.liveTailSubject.next(computeLiveTail(text, locked));
-        } else {
-          this.liveTailSubject.next('');
-        }
+        // Replace — Partial.text is the full live caption
+        this.liveTailSubject.next(text);
+        this.lockedTextSubject.next('');
         this.isEndingSpeechSubject.next(false);
         this.publishLiveCaption();
       }),
     );
 
-    // Caption pipeline: Stable = locked caption line (never colors)
+    // StableTranscript is optional meta — do not append into live caption
     this.hubEventsSub.add(
-      this.recitationHub.stableTranscript$.subscribe((s) => {
-        if (s.text) {
-          this.applyLockedText(s.text);
-        } else if (s.chunkWords?.length) {
-          this.applyLockedText(s.chunkWords.join(' '));
-        }
-        const combined = `${this.lockedTextSubject.value} ${this.liveTailSubject.value}`.trim();
-        this.liveTailSubject.next(computeLiveTail(combined, this.lockedTextSubject.value));
-        this.publishLiveCaption();
+      this.recitationHub.stableTranscript$.subscribe(() => {
+        // Intentionally ignored for caption display (Partial replaces; UtteranceComplete saves)
       }),
     );
 
-    // VAD — mic / listening indicator only (never colors, never clears mushaf)
+    // VAD — mic / listening indicator only (never colors, never clears caption)
     this.hubEventsSub.add(
       this.recitationHub.vadEvent$.subscribe((v) => {
         this.handleVadEvent(v.event);
       }),
     );
 
-    // Final: mid-ayah word lock OR finished flag — never color from this
+    // Final: mid-ayah word lock meta OR finished flag — never color, never clear live caption
     this.hubEventsSub.add(
       this.recitationHub.finalTranscript$.subscribe((f) => {
         this.handleFinalTranscript(f);
       }),
     );
 
-    // Finished ayah/segment — save caption line + reset live buffers
+    // Save/clear live caption ONLY here (after StopStreaming → UtteranceComplete)
     this.hubEventsSub.add(
       this.recitationHub.utteranceComplete$.subscribe((f) => {
         this.handleUtteranceComplete(f);
@@ -641,10 +627,9 @@ export class RecitationSessionService {
       this.recitationHub.asrSessionEnd$.subscribe(() => {
         this.isSpeakingSubject.next(false);
         this.isEndingSpeechSubject.next(false);
-        // Pause intentionally StopStreaming — keep caption; only clear on unexpected end
+        // Do NOT clear live caption — only UtteranceComplete may save/clear it.
+        // Pause intentionally StopStreaming; unexpected end while live → re-arm.
         if (!this.isPausedSubject.value) {
-          this.lastLockedWordSubject.next('');
-          this.clearLiveBuffers();
           void this.rearmStreamingAfterAsrEnd();
         }
       }),
@@ -719,93 +704,34 @@ export class RecitationSessionService {
   }
 
   /**
-   * Locked text is monotonic (only grows) during one utterance.
-   */
-  private applyLockedText(next: string): void {
-    const candidate = (next ?? '').trim();
-    if (!candidate) return;
-    const current = this.lockedTextSubject.value.trim();
-    if (!current) {
-      this.lockedTextSubject.next(candidate);
-      return;
-    }
-    // Prefer extension of current lock; never shrink mid-utterance
-    if (candidate.startsWith(current)) {
-      this.lockedTextSubject.next(candidate);
-      return;
-    }
-    if (current.startsWith(candidate)) {
-      return;
-    }
-    // Divergence: keep the longer string (BE may re-send full stable)
-    if (candidate.length >= current.length) {
-      this.lockedTextSubject.next(candidate);
-    }
-  }
-
-  /**
-   * Caption-only. Never colors mushaf. Never uses Final.wordIndex as mushaf cursor.
-   * isWordFinal → last locked word + locked caption (scores arrive later via EVAL).
-   * utteranceComplete → final caption / optional ayah meta (no recolor).
+   * Caption meta only. Never colors mushaf. Never clears live caption.
+   * Live caption is owned by PartialTranscript (replace) until UtteranceComplete.
    */
   private handleFinalTranscript(f: FinalTranscriptPayload): void {
     if (f.isWordFinal) {
       const word = (f.text || '').trim();
-      const stable = (f.stableText || '').trim();
       if (word) {
         this.lastLockedWordSubject.next(word);
       }
-      if (stable) {
-        this.applyLockedText(stable);
-      } else if (word) {
-        this.appendLockedWord(word);
-      }
-      // Caption may arrive BEFORE WordEvaluationResult — show immediately
-      this.liveTailSubject.next('');
-      this.lastFinalCaptionSubject.next(this.lockedTextSubject.value);
+      // Do NOT clear liveTail — Partial owns the live caption until UtteranceComplete
       this.publishLiveCaption();
       return;
     }
 
     if (f.utteranceComplete) {
-      const locked = (f.stableText || f.text || '').trim();
-      if (locked) {
-        this.applyLockedText(locked);
-        this.lastFinalCaptionSubject.next(locked);
-        this.publishLiveCaption();
-      }
+      // Dedicated UtteranceComplete handler also runs; keep caption until then
       return;
     }
 
-    const locked = (f.stableText || f.text || '').trim();
-    if (locked) {
-      this.applyLockedText(locked);
-      this.lastFinalCaptionSubject.next(this.lockedTextSubject.value);
-    }
     this.publishLiveCaption();
-  }
-
-  /** Append a newly locked word when BE sends only `text` on isWordFinal. */
-  private appendLockedWord(word: string): void {
-    const w = (word ?? '').trim();
-    if (!w) return;
-    const current = this.lockedTextSubject.value.trim();
-    if (!current) {
-      this.lockedTextSubject.next(w);
-      return;
-    }
-    const parts = current.split(/\s+/);
-    if (parts[parts.length - 1] === w || current.endsWith(` ${w}`) || current === w) {
-      return;
-    }
-    this.lockedTextSubject.next(`${current} ${w}`);
   }
 
   private handleUtteranceComplete(f: FinalTranscriptPayload): void {
     const line = (
+      this.liveTailSubject.value ||
       f.stableText ||
-      this.lockedTextSubject.value ||
       f.text ||
+      this.lockedTextSubject.value ||
       ''
     ).trim();
     const key = `${line}|${f.surah ?? ''}|${f.ayah ?? ''}`;
@@ -846,6 +772,7 @@ export class RecitationSessionService {
     this.isSpeakingSubject.next(false);
     this.isEndingSpeechSubject.next(false);
     this.lastLockedWordSubject.next('');
+    // ONLY place that clears/saves the live caption
     this.clearLiveBuffers();
     this.liveTranscriptSubject.next(this.committedTextSubject.value);
   }
@@ -857,19 +784,20 @@ export class RecitationSessionService {
   }
 
   private publishLiveCaption(): void {
+    // Live caption = Partial.text only (stored in liveTail). locked unused mid-take.
+    const live = this.liveTailSubject.value.trim();
     const locked = this.lockedTextSubject.value.trim();
-    const tail = this.liveTailSubject.value.trim();
-    this.liveTranscriptSubject.next([locked, tail].filter(Boolean).join(' '));
+    this.liveTranscriptSubject.next([locked, live].filter(Boolean).join(' '));
   }
 
   /**
    * Word Evaluation Engine — ONLY mushaf color / notes / cursor source.
    * - Loop EVERY item (Missing+Correct batches in one event)
-   * - Key by wordIndex; prefer sequence for paint order
-   * - Store message as uiMessage (tooltip)
-   * - Correct + notes = still green
-   * - Cursor advances on Correct / Wrong / Missing
-   * - Never driven by Partial / Stable / Final
+   * - Key by wordIndex; later updates MERGE (Wrong → Correct on self-correct)
+   * - Prefer evaluation.message for tooltip (uiMessage)
+   * - Correct + notes (incl. "Corrected previous word." / "Repeated earlier word.") = still green
+   * - Cursor may jump back when an earlier wordIndex is re-scored
+   * - Never driven by Partial / Stable / Final / VadEvent
    */
   applyWordEvaluations(evaluations: WordEvaluation[]): void {
     if (!Array.isArray(evaluations) || evaluations.length === 0) return;
@@ -896,26 +824,28 @@ export class RecitationSessionService {
 
       let nextStatus: WordStatus | null = null;
       if (statusNum === 1) {
-        nextStatus = 'correct';
+        nextStatus = 'correct'; // notes never turn Correct into Wrong
       } else if (statusNum === 2) {
         nextStatus = 'wrong';
       } else if (statusNum === 0) {
         // Hidden: never wipe an already-scored word
         if (
           words[i].status === 'pending' ||
-          words[i].status === 'current'
+          words[i].status === 'current' ||
+          words[i].status === 'provisional'
         ) {
           nextStatus = 'pending';
         } else {
           continue;
         }
       } else if (statusNum === 3) {
-        nextStatus = 'missing'; // skipped — gray, not red
+        nextStatus = 'missing'; // skipped — muted style, not red
       }
 
       if (!nextStatus) continue;
 
-      // Notes are warnings only — never turn Correct into Wrong
+      // MERGE by wordIndex — always apply later updates (Wrong → Correct, etc.)
+      const incomingMessage = (e.message ?? '').trim();
       words[i] = {
         ...words[i],
         status: nextStatus,
@@ -923,7 +853,7 @@ export class RecitationSessionService {
         userSpokenText: e.spokenWord ?? words[i].userSpokenText,
         expectedWord: e.expectedWord || words[i].token.text,
         notes: Array.isArray(e.notes) ? e.notes : [],
-        uiMessage: e.message || words[i].uiMessage,
+        uiMessage: incomingMessage || words[i].uiMessage,
         sequence: e.sequence ?? words[i].sequence,
       };
       changed = true;
@@ -931,7 +861,7 @@ export class RecitationSessionService {
 
     if (!changed) return;
 
-    // Cursor: advance past the highest Correct/Wrong/Missing wordIndex in this batch
+    // Cursor: highest Correct/Wrong/Missing in this batch (may jump back on re-say)
     let maxAdvancing = -1;
     for (const e of evaluations) {
       const st = this.statusToNumber(e.status);
