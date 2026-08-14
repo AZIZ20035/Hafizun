@@ -56,8 +56,12 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         url.includes('/google/') ||
         url.includes('/logout');
 
-      // Recitation start/end handle downtime locally (toast) — never bounce to /maintenance
-      const isRecitationUrl = url.includes('/recitation/');
+      // Recitation & Quran endpoints handle downtime/errors locally — never bounce to /not-found or /maintenance
+      const isRecitationUrl =
+        url.includes('/recitation') ||
+        url.includes('/live-recitation') ||
+        url.includes('/quran/') ||
+        url.includes('/mutashabihat/');
 
       // ─── Technical & Server Errors: Global Navigation ────────────
       if (!isAuthUrl && !isRecitationUrl) {
