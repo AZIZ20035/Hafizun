@@ -10,6 +10,7 @@ import { ThemeService } from '../../../core/services/theme.service';
 import { RecitationSessionService, SessionConfig } from '../../../core/services/recitation-session.service';
 import { RecitationApiError } from '../../../core/services/recitation-api.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { SidebarService } from '../../../core/services/sidebar.service';
 import {
   GetPlanDetailsResponse,
   PlanMemorizationSession,
