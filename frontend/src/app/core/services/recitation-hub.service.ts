@@ -143,14 +143,24 @@ export function normalizePartialTranscript(payload: unknown): PartialTranscriptP
   const o = asRecord(payload);
   const wordsRaw = (o['words'] ?? o['Words']) as unknown;
   const wordsArr = Array.isArray(wordsRaw) ? wordsRaw : [];
+  const words = wordsArr.map((w: Record<string, unknown>) => ({
+    text: String(w?.['text'] ?? w?.['Text'] ?? ''),
+    state: String(w?.['state'] ?? w?.['State'] ?? 'partial'),
+  }));
+  const stable = pickStr(o, 'stable', 'Stable');
+  const hypothesis = pickStr(o, 'hypothesis', 'Hypothesis');
+  const fromWords = words
+    .map((w) => w.text.trim())
+    .filter(Boolean)
+    .join(' ');
+  // Prefer full caption text; fall back when backends only send hypothesis/words
+  const text =
+    pickStr(o, 'text', 'Text') || hypothesis || stable || fromWords;
   return {
-    text: pickStr(o, 'text', 'Text'),
-    stable: pickStr(o, 'stable', 'Stable'),
-    hypothesis: pickStr(o, 'hypothesis', 'Hypothesis'),
-    words: wordsArr.map((w: Record<string, unknown>) => ({
-      text: String(w?.['text'] ?? w?.['Text'] ?? ''),
-      state: String(w?.['state'] ?? w?.['State'] ?? 'partial'),
-    })),
+    text,
+    stable,
+    hypothesis,
+    words,
     held: (() => {
       if (!('held' in o) && !('Held' in o)) return undefined;
       return pickBool(o, 'held', 'Held');
@@ -345,11 +355,17 @@ export class RecitationHubService {
 
   private connection: signalR.HubConnection | null = null;
 
-  /** Session id passed to StartStreaming (kept across reconnects). */
+  /** Session id passed to StartStreaming (kept across reconnects / pause). */
   private streamingSessionId: string | null = null;
 
   /** False until StartStreaming succeeds; cleared while reconnecting. */
   private canSendAudio = false;
+
+  /**
+   * True only while an ASR take is active (after StartStreaming, before Stop/End).
+   * Prevents auto StartStreaming on reconnect while the user is paused.
+   */
+  private wantsStreaming = false;
 
   private readonly stateSubject = new BehaviorSubject<HubConnectionState>('disconnected');
   readonly state$ = this.stateSubject.asObservable();
@@ -454,7 +470,11 @@ export class RecitationHubService {
 
     this.connection.onreconnected(async () => {
       this.stateSubject.next('connected');
-      if (!this.streamingSessionId || !this.connection) return;
+      // Only re-open ASR if we were actively streaming (not paused via StopStreaming)
+      if (!this.streamingSessionId || !this.connection || !this.wantsStreaming) {
+        this.canSendAudio = false;
+        return;
+      }
 
       try {
         await this.connection.invoke('StartStreaming', this.streamingSessionId);
@@ -501,6 +521,7 @@ export class RecitationHubService {
     this.canSendAudio = false;
     await this.connection.invoke('StartStreaming', sessionId);
     this.streamingSessionId = sessionId;
+    this.wantsStreaming = true;
     this.canSendAudio = true;
   }
 
@@ -553,6 +574,7 @@ export class RecitationHubService {
    */
   async stopStreaming(): Promise<void> {
     this.canSendAudio = false;
+    this.wantsStreaming = false;
 
     if (!this.connection || this.connection.state !== signalR.HubConnectionState.Connected) {
       return;
@@ -571,6 +593,7 @@ export class RecitationHubService {
    */
   async endStreaming(): Promise<void> {
     this.canSendAudio = false;
+    this.wantsStreaming = false;
 
     if (!this.connection || this.connection.state !== signalR.HubConnectionState.Connected) {
       this.streamingSessionId = null;
@@ -588,6 +611,7 @@ export class RecitationHubService {
 
   async disconnect(): Promise<void> {
     this.canSendAudio = false;
+    this.wantsStreaming = false;
     const conn = this.connection;
     this.connection = null;
     this.streamingSessionId = null;

@@ -10,6 +10,7 @@ import { ThemeService } from '../../../core/services/theme.service';
 import { RecitationSessionService, SessionConfig } from '../../../core/services/recitation-session.service';
 import { RecitationApiError } from '../../../core/services/recitation-api.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { SidebarService } from '../../../core/services/sidebar.service';
 import {
   GetPlanDetailsResponse,
   PlanMemorizationSession,
@@ -67,6 +68,7 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
   private readonly mutashabihatService = inject(MutashabihatService);
   private readonly sessionService = inject(RecitationSessionService);
   private readonly toast = inject(ToastService);
+  public readonly sidebarService = inject(SidebarService);
 
   planId: string | null = null;
   sessionId: string | null = null;
@@ -75,7 +77,7 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
   session: PlanMemorizationSession | null = null;
   surahsMetadata: SurahMetadata[] = [];
 
-  // Inside full-screen view mode: 'summary' (Session Details) | 'mutashabihat' | 'mic-check'
+  // Inside view mode: 'summary' (Session Details) | 'mutashabihat' | 'mic-check'
   viewMode: SessionViewMode = 'summary';
 
   // Old page-based state (kept for spec compatibility)
@@ -111,11 +113,10 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
     this.planId = this.route.snapshot.paramMap.get('planId');
     this.sessionId = this.route.snapshot.paramMap.get('sessionId');
 
-    // Auto-enter Fullscreen mode on entry
-    if (typeof document !== 'undefined') {
-      document.body.classList.add('session-fullscreen-active');
+    // Collapse the sidebar if open so mutashabihat has full comfortable room
+    if (this.sidebarService.expanded()) {
+      this.sidebarService.collapse();
     }
-    this.enterNativeFullscreen();
 
     if (this.planId && this.sessionId) {
       this.loadSessionData(this.planId, this.sessionId);
@@ -127,7 +128,12 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.stopMicTest();
-    this.exitNativeFullscreen();
+    if (typeof document !== 'undefined') {
+      document.body.classList.remove('session-fullscreen-active');
+    }
+    if (!this.isStartingSession) {
+      this.exitNativeFullscreen();
+    }
   }
 
   @HostListener('window:keydown', ['$event'])
@@ -315,20 +321,22 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
 
   enterNativeFullscreen(): void {
     this.isFullscreenMode = true;
-    const elem = document.documentElement as any;
-    if (elem.requestFullscreen) {
-      void elem.requestFullscreen().catch(() => {});
-    } else if (elem.webkitRequestFullscreen) {
-      void elem.webkitRequestFullscreen();
-    } else if (elem.msRequestFullscreen) {
-      void elem.msRequestFullscreen();
+    if (typeof document !== 'undefined') {
+      document.body.classList.add('session-fullscreen-active');
+      const elem = document.documentElement as any;
+      if (elem.requestFullscreen) {
+        void elem.requestFullscreen().catch(() => {});
+      } else if (elem.webkitRequestFullscreen) {
+        void elem.webkitRequestFullscreen();
+      } else if (elem.msRequestFullscreen) {
+        void elem.msRequestFullscreen();
+      }
     }
   }
 
   exitNativeFullscreen(): void {
     this.isFullscreenMode = false;
     if (typeof document !== 'undefined') {
-      document.body.classList.remove('session-fullscreen-active');
       const doc = document as any;
       if (doc.fullscreenElement || doc.webkitFullscreenElement || doc.msFullscreenElement) {
         if (doc.exitFullscreen) {
@@ -343,6 +351,9 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
   }
 
   exitFullscreenMode(): void {
+    if (typeof document !== 'undefined') {
+      document.body.classList.remove('session-fullscreen-active');
+    }
     this.exitNativeFullscreen();
     this.goBack();
   }
@@ -429,6 +440,9 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
     this.stopMicTest();
     this.isStartingSession = true;
 
+    // Request fullscreen immediately while the user click gesture is active
+    this.enterNativeFullscreen();
+
     try {
       const uniqueSurahs = Array.from(
         new Set(
@@ -460,7 +474,6 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
       this.sessionService.activeConfig = config;
 
       await this.sessionService.startLiveSession(config);
-      this.enterNativeFullscreen();
       await this.router.navigate(['/session']);
     } catch (err) {
       console.error('Failed to start live recitation session:', err);
@@ -470,7 +483,6 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
       );
       this.micErrorMessage = apiErr.message;
       this.toast.error(apiErr.message, { durationMs: 6000 });
-    } finally {
       this.isStartingSession = false;
     }
   }

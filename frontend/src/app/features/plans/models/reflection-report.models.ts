@@ -7,6 +7,17 @@ export interface ReflectionReportItem {
   createdAt: string;
 }
 
+export interface WeeklyReportItem {
+  id: string;
+  summary: string;
+  bestPracticeTimeRecommendation: string;
+  strengths: string;
+  focusAreas: string;
+  nextWeekAdvice: string;
+  createdAt: string;
+  expireAt?: string;
+}
+
 export interface AccuracyPoint {
   date: string;
   accuracy: number;
@@ -17,4 +28,6 @@ export interface ReflectionReportData {
   previousReport: ReflectionReportItem | null;
   sessionAccuracies: AccuracyPoint[];
   revisionAccuracies: AccuracyPoint[];
+  weeklyReport?: WeeklyReportItem | null;
 }
+
