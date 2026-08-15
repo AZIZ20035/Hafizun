@@ -27,5 +27,6 @@ namespace Hafizun.Persistence
         public DbSet<RecitationResult> RecitationResults => Set<RecitationResult>();
         public DbSet<RecitationWordResult> RecitationWordResults => Set<RecitationWordResult>();
         public DbSet<Report> Reports => Set<Report>();
-    }
+        public DbSet<GeneralReport> GeneralReports => Set<GeneralReport>();
+	}
 }
