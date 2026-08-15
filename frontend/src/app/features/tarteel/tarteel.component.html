@@ -155,9 +155,9 @@
               <dt>المنطوق</dt>
               <dd class="font-quran">{{ nw.userSpokenText || '—' }}</dd>
             </div>
-            <div class="mushaf-note-issue" *ngIf="nw.notes?.length">
+            <div class="mushaf-note-issue" *ngIf="wordUiMessage(nw) || nw.notes?.length">
               <dt>الملاحظة</dt>
-              <dd>{{ nw.notes![0].message }}</dd>
+              <dd>{{ wordUiMessage(nw) || nw.notes![0].message }}</dd>
             </div>
           </dl>
         </aside>

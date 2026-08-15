@@ -255,22 +255,10 @@ export function normalizeVadEvent(payload: unknown): VadEventPayload {
   return { event };
 }
 
-/** Live-tail = hypothesis with locked/stable prefix removed. */
+/** @deprecated Live caption now replaces from PartialTranscript.text (no append/diff). */
 export function computeLiveTail(hypothesis: string, locked: string): string {
   const h = (hypothesis ?? '').trim();
-  const l = (locked ?? '').trim();
-  if (!h) return '';
-  if (!l) return h;
-  if (h.startsWith(l)) {
-    return h.slice(l.length).trim();
-  }
-  const hWords = h.split(/\s+/);
-  const lWords = l.split(/\s+/);
-  let i = 0;
-  while (i < lWords.length && i < hWords.length && hWords[i] === lWords[i]) {
-    i += 1;
-  }
-  return hWords.slice(i).join(' ').trim();
+  return h;
 }
 
 /** Normalize camelCase or PascalCase payloads from SignalR JSON. */
@@ -344,7 +332,8 @@ export function normalizeWordEvaluations(payload: unknown): WordEvaluation[] {
  * SignalR client for `/hubs/recitation`.
  *
  * Required order:
- * connect (JWT) → StartStreaming(sessionId) → SendAudioChunk… → StopStreaming → disconnect
+ * connect (JWT) → StartStreaming(sessionId) → SendAudioChunk… → StopStreaming (pause/stop)
+ * Leave page: EndStreaming → disconnect (backend also closes ASR on disconnect).
  * After auto-reconnect → StartStreaming(sessionId) again before sending audio.
  */
 @Injectable({
@@ -498,7 +487,7 @@ export class RecitationHubService {
 
   /**
    * Begin accepting audio for this session.
-   * Must be called after connect(), and again after every reconnect.
+   * Must be called after connect(), and again after every reconnect / resume.
    * Do not send audio before this succeeds.
    */
   async startStreaming(sessionId: string): Promise<void> {
@@ -557,7 +546,30 @@ export class RecitationHubService {
     }
   }
 
+  /**
+   * User Stop / pause — ASR stops; socket stays open.
+   * Backend should emit UtteranceComplete after this.
+   * Keeps streamingSessionId so StartStreaming can resume the same take.
+   */
   async stopStreaming(): Promise<void> {
+    this.canSendAudio = false;
+
+    if (!this.connection || this.connection.state !== signalR.HubConnectionState.Connected) {
+      return;
+    }
+
+    try {
+      await this.connection.invoke('StopStreaming');
+    } catch (err) {
+      console.warn('[RecitationHub] StopStreaming failed', err);
+    }
+  }
+
+  /**
+   * Leave page / close ASR pipeline. Socket may stay until disconnect().
+   * On hub disconnect, backend also closes ASR.
+   */
+  async endStreaming(): Promise<void> {
     this.canSendAudio = false;
 
     if (!this.connection || this.connection.state !== signalR.HubConnectionState.Connected) {
@@ -566,9 +578,9 @@ export class RecitationHubService {
     }
 
     try {
-      await this.connection.invoke('StopStreaming');
+      await this.connection.invoke('EndStreaming');
     } catch (err) {
-      console.warn('[RecitationHub] StopStreaming failed', err);
+      console.warn('[RecitationHub] EndStreaming failed', err);
     } finally {
       this.streamingSessionId = null;
     }

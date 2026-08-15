@@ -7,6 +7,9 @@ import { PlanService } from '../services/plan.service';
 import { QuranMetadataService } from '../services/quran-metadata.service';
 import { MutashabihatService } from '../services/mutashabihat.service';
 import { ThemeService } from '../../../core/services/theme.service';
+import { RecitationSessionService, SessionConfig } from '../../../core/services/recitation-session.service';
+import { RecitationApiError } from '../../../core/services/recitation-api.service';
+import { ToastService } from '../../../core/services/toast.service';
 import {
   GetPlanDetailsResponse,
   PlanMemorizationSession,
@@ -62,6 +65,8 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
   public readonly themeService = inject(ThemeService);
   private readonly quranMetadataService = inject(QuranMetadataService);
   private readonly mutashabihatService = inject(MutashabihatService);
+  private readonly sessionService = inject(RecitationSessionService);
+  private readonly toast = inject(ToastService);
 
   planId: string | null = null;
   sessionId: string | null = null;
@@ -88,6 +93,7 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
   error: string | null = null;
   sessionNotFound = false;
   isFullscreenMode = false;
+  isStartingSession = false;
 
   // Microphone Check State
   isTestingMic = false;
@@ -418,10 +424,55 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
     return this.gatingResult.reason || '';
   }
 
-  startRecitation(): void {
-    if (!this.canStartSession) return;
+  async startRecitation(): Promise<void> {
+    if (!this.canStartSession || this.isStartingSession) return;
     this.stopMicTest();
-    this.router.navigate(['/tarteel']);
+    this.isStartingSession = true;
+
+    try {
+      const uniqueSurahs = Array.from(
+        new Set(
+          (this.session?.pages || []).flatMap((p) =>
+            this.surahsMetadata
+              .filter((s) => s.startPage <= p && s.endPage >= p)
+              .map((s) => s.nameArabic || s.name)
+          )
+        )
+      );
+
+      const firstPage = this.session?.pages?.[0] || 1;
+      const matchingSurah = this.surahsMetadata.find(
+        (s) => s.startPage <= firstPage && s.endPage >= firstPage
+      );
+
+      const config: SessionConfig = {
+        surahId: matchingSurah?.id || 1,
+        startAyah: 1,
+        endAyah: 999,
+        mode: 'revision',
+        showText: false,
+        isLiveTask: true,
+        taskId: this.sessionId || '',
+        taskType: 'NewMemorization',
+        taskSurahNames: uniqueSurahs,
+      };
+
+      this.sessionService.activeConfig = config;
+
+      await this.sessionService.startLiveSession(config);
+      this.enterNativeFullscreen();
+      await this.router.navigate(['/session']);
+    } catch (err) {
+      console.error('Failed to start live recitation session:', err);
+      const apiErr = RecitationApiError.fromHttp(
+        err,
+        'تعذر الاتصال بالخادم لبدء التسميع. يرجى التحقق من الاتصال بالإنترنت وإعادة المحاولة.'
+      );
+      this.micErrorMessage = apiErr.message;
+      this.toast.error(apiErr.message, { durationMs: 6000 });
+    } finally {
+      this.isStartingSession = false;
+    }
   }
 
   // ─── Actions ────────────────────────────────────────────────────────────────
