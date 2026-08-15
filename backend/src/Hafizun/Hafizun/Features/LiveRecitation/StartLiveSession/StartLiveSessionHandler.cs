@@ -23,6 +23,7 @@ namespace Hafizun.Features.LiveRecitation.StartLiveSession
 		private readonly IRecitationSessionStore sessionStore;
 		private readonly ICurrentUser currentUser;
 		private readonly UserManager<AppUser> userManager;
+		private readonly IEgyptDateTimeHelper egyptDateTime;
 
 		public StartLiveSessionHandler(
 			AppDbContext appContext,
@@ -30,7 +31,8 @@ namespace Hafizun.Features.LiveRecitation.StartLiveSession
 			ImlaeiDbContext imlaeiContext,
 			IRecitationSessionStore sessionStore,
 			ICurrentUser currentUser,
-			UserManager<AppUser> userManager)
+			UserManager<AppUser> userManager,
+			IEgyptDateTimeHelper egyptDateTime)
 		{
 			this.appContext = appContext;
 			this.quranContext = quranContext;
@@ -38,6 +40,7 @@ namespace Hafizun.Features.LiveRecitation.StartLiveSession
 			this.sessionStore = sessionStore;
 			this.currentUser = currentUser;
 			this.userManager = userManager;
+			this.egyptDateTime = egyptDateTime;
 		}
 
 		public async Task<RequestResult<StartLiveSessionResponse>> Handle(
@@ -80,12 +83,77 @@ namespace Hafizun.Features.LiveRecitation.StartLiveSession
 						ErrorCode.NotFound);
 				}
 
+				// Closed plan: memorization sessions cannot be started
+				if (memSession.Plan.Status == Hafizun.Domain.Enums.PlanStatus.Closed)
+				{
+					return RequestResult<StartLiveSessionResponse>.Failure(
+						default,
+						"لا يمكن بدء جلسة في خطة مغلقة.",
+						ErrorCode.BadRequest);
+				}
+
 				if (memSession.Status != PlanItemStatus.Available)
 				{
 					return RequestResult<StartLiveSessionResponse>.Failure(
 						default,
 						"جلسة الحفظ غير متاحة حالياً.",
 						ErrorCode.BadRequest);
+				}
+
+				// ── Initial/retry window availability check ────────────────────────────
+				var nowUtc = egyptDateTime.UtcNow();
+				var nowEgypt = egyptDateTime.NowEgyptDate();
+
+				if (memSession.IsFirstAttemptWindow)
+				{
+					// Initial attempt: recitation can only start on the ExpireAt Egypt local day.
+					if (memSession.ExpireAt.HasValue)
+					{
+						var expireEgyptDate = egyptDateTime.ToEgyptDate(memSession.ExpireAt.Value);
+
+						if (nowEgypt < expireEgyptDate)
+						{
+							// Before the scheduled day — reject with a clear Arabic message.
+							return RequestResult<StartLiveSessionResponse>.Failure(
+								default,
+								"يُتاح التسميع لهذه الجلسة في يوم موعدها المحدد.",
+								ErrorCode.BadRequest);
+						}
+
+						// this is for more sure
+						if (nowUtc > memSession.ExpireAt.Value)
+						{
+							// After the expiry time — the background job is responsible for rescheduling.
+							// We do NOT start an overdue initial session.
+							return RequestResult<StartLiveSessionResponse>.Failure(
+								default,
+								"انتهى وقت هذه الجلسة. سيتم جدولتها من جديد تلقائياً.",
+								ErrorCode.BadRequest);
+						}
+
+						// nowEgypt == expireEgyptDate and nowUtc <= ExpireAt — allowed.
+					}
+					// If ExpireAt is null (legacy session with IsFirstAttemptWindow true — unusual),
+					// fall through and allow start to avoid blocking legacy users.
+				}
+				else
+				{
+					// Retry/recovery window: allowed whenever AvailableAt <= now <= ExpireAt.
+					if (memSession.ExpireAt.HasValue && nowUtc > memSession.ExpireAt.Value)
+					{
+						return RequestResult<StartLiveSessionResponse>.Failure(
+							default,
+							"انتهى وقت هذه الجلسة. سيتم جدولتها من جديد تلقائياً.",
+							ErrorCode.BadRequest);
+					}
+					if (memSession.AvailableAt.HasValue && nowUtc < memSession.AvailableAt.Value)
+					{
+						return RequestResult<StartLiveSessionResponse>.Failure(
+							default,
+							"جلسة الحفظ غير متاحة بعد.",
+							ErrorCode.BadRequest);
+					}
+					// Both null (legacy row) — allow start.
 				}
 
 				pages = memSession.Pages;
@@ -95,7 +163,7 @@ namespace Hafizun.Features.LiveRecitation.StartLiveSession
 				var reviewTask = await appContext.PlanReviewTasks
 					.Include(t => t.Plan)
 					.FirstOrDefaultAsync(
-						t => t.Id == command.TaskId && t.Plan.UserId == userId,
+						t => t.Id == command.TaskId && t.Plan.UserId == userId && !t.IsDeleted,
 						cancellationToken);
 
 				if (reviewTask is null)
@@ -106,7 +174,45 @@ namespace Hafizun.Features.LiveRecitation.StartLiveSession
 						ErrorCode.NotFound);
 				}
 
-				if (reviewTask.Status != PlanItemStatus.Available)
+				// Closed plan: review tasks cannot be started
+				if (reviewTask.Plan.Status == PlanStatus.Closed)
+				{
+					return RequestResult<StartLiveSessionResponse>.Failure(
+						default,
+						"لا يمكن بدء جلسة في خطة مغلقة.",
+						ErrorCode.BadRequest);
+				}
+
+				bool isAvailable = false;
+				if (reviewTask.ReviewType == ReviewType.FarReview)
+				{
+					if (reviewTask.Status == PlanItemStatus.Available)
+					{
+						isAvailable = true;
+					}
+					else if (reviewTask.Status == PlanItemStatus.Locked)
+					{
+						var nowEgypt = egyptDateTime.NowEgyptDate();
+						bool isAfterOrOnAvailable = !reviewTask.AvailableAt.HasValue ||
+						                            nowEgypt >= egyptDateTime.ToEgyptDate(reviewTask.AvailableAt.Value);
+						bool isBeforeOrOnExpire = !reviewTask.ExpireAt.HasValue ||
+						                          nowEgypt <= egyptDateTime.ToEgyptDate(reviewTask.ExpireAt.Value);
+
+						if (isAfterOrOnAvailable && isBeforeOrOnExpire)
+						{
+							isAvailable = true;
+						}
+					}
+				}
+				else // NearReview
+				{
+					if (reviewTask.Status == PlanItemStatus.Available)
+					{
+						isAvailable = true;
+					}
+				}
+
+				if (!isAvailable)
 				{
 					return RequestResult<StartLiveSessionResponse>.Failure(
 						default,
@@ -221,7 +327,7 @@ namespace Hafizun.Features.LiveRecitation.StartLiveSession
 					ErrorCode.NotFound);
 			}
 
-			var now = DateTime.UtcNow;
+			var now = egyptDateTime.UtcNow();
 			var sessionId = Guid.NewGuid().ToString();
 			var session = new SessionState
 			{

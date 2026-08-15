@@ -17,6 +17,10 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 		public int CorrectWords { get; set; }
 		public int MistakeCount { get; set; }
 
+		public bool IsMemorizationSession { get; set; }
+		public Guid? PlanId { get; set; }
+		public List<int> Pages { get; set; } = new();
+
 		public List<AiCoachCommentDto> AiCoachComments { get; set; } = new();
 		public List<WordAttentionItemDto> WordsNeedingAttention { get; set; } = new();
 	}

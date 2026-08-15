@@ -18,6 +18,13 @@ namespace Hafizun.Features.PlanManagement.Plan.GetPlanDetails
 
         public Domain.Enums.PlanStatus Status { get; init; }
 
+        /// <summary>
+        /// The plan's consecutive absence balance. Range: [-3, 0].
+        /// Used by the frontend to display remaining absences before closure:
+        ///   remaining = max(0, 3 - abs(min(consecutiveAbsenceBalance, 0)))
+        /// </summary>
+        public int ConsecutiveAbsenceBalance { get; init; }
+
         public DateTime CreatedAt { get; init; }
 
         public DateTime NextGenerationDate { get; init; }

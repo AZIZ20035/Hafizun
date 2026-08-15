@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using Hafizun.Common.Constants;
 using Hafizun.Common.Contracts;
 using Hafizun.Common.Enums;
 using Hafizun.Common.Models;
@@ -27,6 +28,8 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 		private readonly IStreamingConnectionStore connectionStore;
 		private readonly AppDbContext appContext;
 		private readonly QuranDbContext quranContext;
+		private readonly ILogger<EndLiveSessionHandler> logger;
+		private readonly IEgyptDateTimeHelper egyptDateTime;
 
 		public EndLiveSessionHandler(
 			ICurrentUser currentUser,
@@ -35,7 +38,9 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 			IRecitationStreamingService streamingService,
 			IStreamingConnectionStore connectionStore,
 			AppDbContext appContext,
-			QuranDbContext quranContext)
+			QuranDbContext quranContext,
+			ILogger<EndLiveSessionHandler> logger,
+			IEgyptDateTimeHelper egyptDateTime)
 		{
 			this.currentUser = currentUser;
 			this.userManager = userManager;
@@ -44,6 +49,8 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 			this.connectionStore = connectionStore;
 			this.appContext = appContext;
 			this.quranContext = quranContext;
+			this.logger = logger;
+			this.egyptDateTime = egyptDateTime;
 		}
 
 		public async Task<RequestResult<EndLiveSessionResponse>> Handle(
@@ -254,20 +261,28 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 
 			appContext.RecitationResults.Add(recitationResult);
 
-			// ── Mark the plan task as Completed ──
-			if (string.Equals(session.LiveTaskType, "NewMemorization", StringComparison.Ordinal))
-			{
-				var memSession = await appContext.PlanMemorizationSessions
-					.FirstOrDefaultAsync(s => s.Id == session.LiveTaskId, cancellationToken);
+			var isMemorization = string.Equals(session.LiveTaskType, "NewMemorization", StringComparison.Ordinal);
+			Guid? planId = null;
+			List<int> sessionPages = new();
 
-				if (memSession is not null)
+			// ── Apply memorization session scheduling rules ──
+			if (isMemorization)
+			{
+				var memInfo = await ApplyMemorizationSessionCompletionRulesAsync(
+					session.LiveTaskId!.Value,
+					accuracy,
+					now,
+					cancellationToken);
+
+				if (memInfo.HasValue)
 				{
-					memSession.Status = PlanItemStatus.Completed;
-					memSession.CompletedAt = now;
+					planId = memInfo.Value.PlanId;
+					sessionPages = memInfo.Value.Pages;
 				}
 			}
 			else
 			{
+				// Review tasks: always mark as Completed unconditionally (existing behavior)
 				var reviewTask = await appContext.PlanReviewTasks
 					.FirstOrDefaultAsync(t => t.Id == session.LiveTaskId, cancellationToken);
 
@@ -276,6 +291,8 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 					reviewTask.Status = PlanItemStatus.Completed;
 					reviewTask.CompletedAt = now;
 					reviewTask.Result = accuracy;
+					planId = reviewTask.PlanId;
+					sessionPages = reviewTask.Pages ?? new List<int>();
 				}
 			}
 
@@ -296,10 +313,141 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 					TotalWords = totalWords,
 					CorrectWords = correctWords,
 					MistakeCount = mistakeCount,
+					IsMemorizationSession = isMemorization,
+					PlanId = planId,
+					Pages = sessionPages,
 					AiCoachComments = new List<AiCoachCommentDto>(),
 					WordsNeedingAttention = wordsNeedingAttention
 				},
 				"تم إنهاء الجلسة وحفظ الإنجاز بنجاح.");
+		}
+
+		/// <summary>
+		/// Applies the memorization session scheduling business rules after a live session ends.
+		///
+		/// Accuracy >= 90 (PassThreshold):
+		///   - Marks the session Completed.
+		///   - Recovers absence balance by +1 (never positive).
+		///   - Unlocks exactly one next Locked session and sets its ExpireAt.
+		///
+		/// Accuracy &lt; 90 (failed attempt):
+		///   - Keeps the session Available.
+		///   - Moves the session's ExpireAt to the next selected day strictly after today.
+		///   - Does NOT change the absence balance.
+		///   - Does NOT unlock the next session.
+		///
+		/// Closed plan:
+		///   - Does nothing (the plan is already closed; StartLiveSession should prevent this case).
+		///
+		/// Idempotency: the session must be Available at the time of this call; if it is already
+		/// Completed (duplicate request), this method returns without making changes.
+		/// </summary>
+		private async Task<(Guid PlanId, List<int> Pages)?> ApplyMemorizationSessionCompletionRulesAsync(
+			Guid memSessionId,
+			double accuracy,
+			DateTime nowUtc,
+			CancellationToken cancellationToken)
+		{
+			var memSession = await appContext.PlanMemorizationSessions
+				.Include(s => s.Plan)
+				.FirstOrDefaultAsync(s => s.Id == memSessionId && !s.IsDeleted, cancellationToken);
+
+			if (memSession is null)
+			{
+				logger.LogWarning("EndLiveSession: memorization session {SessionId} not found or deleted; skipping scheduling rules.", memSessionId);
+				return null;
+			}
+
+			var plan = memSession.Plan;
+			var sessionInfo = (plan.Id, memSession.Pages ?? new List<int>());
+
+			// Idempotency guard: already completed (duplicate end-session request)
+			if (memSession.Status == PlanItemStatus.Completed)
+			{
+				logger.LogWarning("EndLiveSession: memorization session {SessionId} is already Completed; skipping duplicate processing.", memSessionId);
+				return sessionInfo;
+			}
+
+			// Closed plan guard: do not modify closed plan sessions
+			if (plan.Status == PlanStatus.Closed)
+			{
+				logger.LogWarning("EndLiveSession: plan {PlanId} is Closed; skipping scheduling rules for session {SessionId}.", plan.Id, memSessionId);
+				return sessionInfo;
+			}
+
+			var todayEgypt = egyptDateTime.ToEgyptDate(nowUtc);
+			var selectedDays = plan.MemorizationSessionDays;
+
+			if (accuracy >= MemorizationSchedulingConstants.PassThreshold)
+			{
+				// ── SUCCESS PATH ────────────────────────────────────────────────────
+				logger.LogInformation(
+					"EndLiveSession: session {SessionId} passed with {Accuracy}%. Marking Completed, recovering absence balance.",
+					memSessionId, accuracy);
+
+				memSession.Status = PlanItemStatus.Completed;
+				memSession.CompletedAt = nowUtc;
+
+				// Recover absence balance by 1 toward zero (never positive)
+				if (plan.ConsecutiveAbsenceBalance < 0)
+				{
+					plan.ConsecutiveAbsenceBalance = Math.Min(0, plan.ConsecutiveAbsenceBalance + 1);
+					logger.LogInformation(
+						"EndLiveSession: plan {PlanId} absence balance recovered to {Balance}.",
+						plan.Id, plan.ConsecutiveAbsenceBalance);
+				}
+
+				// Unlock exactly one next Locked session if plan is still Active
+				if (plan.Status == PlanStatus.Active)
+				{
+					var nextSession = await appContext.PlanMemorizationSessions
+						.Where(s =>
+							s.PlanId == plan.Id &&
+							!s.IsDeleted &&
+							s.Status == PlanItemStatus.Locked)
+						.OrderBy(s => s.OrderIndex)
+						.FirstOrDefaultAsync(cancellationToken);
+
+					if (nextSession is not null)
+					{
+						nextSession.Status = PlanItemStatus.Available;
+						nextSession.AvailableAt = nowUtc;
+						nextSession.ExpireAt = egyptDateTime.ComputeExpireAtUtc(todayEgypt, selectedDays);
+						// Newly unlocked session is the user's first attempt — recitation is gated to ExpireAt day.
+						nextSession.IsFirstAttemptWindow = true;
+
+						logger.LogInformation(
+							"EndLiveSession: unlocked next memorization session {NextSessionId} for plan {PlanId}. ExpireAt={ExpireAt}.",
+							nextSession.Id, plan.Id, nextSession.ExpireAt);
+					}
+					else
+					{
+						logger.LogInformation(
+							"EndLiveSession: no more Locked sessions for plan {PlanId}; all sessions completed.", plan.Id);
+					}
+				}
+			}
+			else
+			{
+				// ── FAILED ATTEMPT PATH ─────────────────────────────────────────────
+				// Keep the same session Available, extend the deadline, do not change balance.
+				logger.LogInformation(
+					"EndLiveSession: session {SessionId} failed with {Accuracy}% (below pass threshold). Rescheduling same session ExpireAt.",
+					memSessionId, accuracy);
+
+				var newExpireAt = egyptDateTime.ComputeExpireAtUtc(todayEgypt, selectedDays);
+				memSession.ExpireAt = newExpireAt;
+				// Mark as retry window — user can start anytime in AvailableAt..ExpireAt, no deadline-day restriction.
+				// Once false, this must stay false for this session (never reset to true for the same session).
+				memSession.IsFirstAttemptWindow = false;
+				// Status remains Available; AvailableAt unchanged.
+
+				logger.LogInformation(
+					"EndLiveSession: session {SessionId} rescheduled ExpireAt to {ExpireAt}. IsFirstAttemptWindow=false (retry). Balance unchanged at {Balance}.",
+					memSessionId, newExpireAt, plan.ConsecutiveAbsenceBalance);
+			}
+
+			return sessionInfo;
 		}
 	}
 }
