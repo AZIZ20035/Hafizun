@@ -63,7 +63,22 @@ namespace Hafizun.Features.Recitation.Hubs
 			return ForwardPcmAsync(audio);
 		}
 
+		/// <summary>
+		/// User pressed Stop — finalize the continuous take without closing the ASR socket.
+		/// </summary>
 		public async Task StopStreaming()
+		{
+			var sessionId = await connectionStore.GetSessionIdAsync(Context.ConnectionId);
+			if (sessionId is null)
+				return;
+
+			await streamingService.StopTakeAsync(sessionId);
+		}
+
+		/// <summary>
+		/// Leave the live session — close the ASR WebSocket.
+		/// </summary>
+		public async Task EndStreaming()
 		{
 			var sessionId = await connectionStore.GetSessionIdAsync(Context.ConnectionId);
 			if (sessionId is null)

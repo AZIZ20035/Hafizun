@@ -45,6 +45,16 @@ namespace Hafizun.Features.Recitation.Services
 			if (session.AsrClient is not null && session.AsrClient.IsConnected)
 			{
 				WireMessageHandler(session);
+				// Same socket: start (or restart) a take after Stop / session_end.
+				try
+				{
+					await session.AsrClient.StartAsync(cancellationToken);
+				}
+				catch (Exception ex)
+				{
+					logger.LogWarning(ex, "ASR start failed on existing socket: session={SessionId}", sessionId);
+				}
+
 				return;
 			}
 
@@ -76,6 +86,32 @@ namespace Hafizun.Features.Recitation.Services
 				logger.LogWarning(ex, "PCM send failed for session {SessionId}; reconnecting once.", sessionId);
 				await ReplaceAsrClientAsync(session, cancellationToken);
 				await session.AsrClient!.SendPcmAsync(audio, cancellationToken);
+			}
+		}
+
+		public async Task StopTakeAsync(string sessionId, CancellationToken cancellationToken = default)
+		{
+			var session = await sessionStore.GetAsync(sessionId);
+			if (session?.AsrClient is not { IsConnected: true } asr)
+				return;
+
+			try
+			{
+				// Prefer flush then stop so Python emits the full manual_stop final.
+				await asr.FlushAsync(cancellationToken);
+			}
+			catch (Exception ex)
+			{
+				logger.LogDebug(ex, "ASR flush failed on StopTake: session={SessionId}", sessionId);
+			}
+
+			try
+			{
+				await asr.StopAsync(cancellationToken);
+			}
+			catch (Exception ex)
+			{
+				logger.LogWarning(ex, "ASR stop failed on StopTake: session={SessionId}", sessionId);
 			}
 		}
 
@@ -133,52 +169,21 @@ namespace Hafizun.Features.Recitation.Services
 						await hubContext.Clients.Group(sessionId)
 							.SendAsync("VadEvent", vadPayload, ct);
 
-						// New speech segment — reset live ASR utterance buffers only (keep mushaf cursor).
-						if (current is not null &&
-						    string.Equals(evt.VadEvent, "speech_start", StringComparison.OrdinalIgnoreCase))
-						{
+						// Continuous-caption contract: VAD is UI-only.
+						// Never clear the live transcript on speech_start / speech_end / scroll /
+						// force_cut — pauses do not end the take; only manual_stop does.
+						if (string.Equals(evt.VadEvent, "speech_start", StringComparison.OrdinalIgnoreCase))
 							logger.LogInformation("Voice start: session={SessionId}", sessionId);
-							current.LockedTranscript = string.Empty;
-							current.LastTranscript = string.Empty;
-							current.SpokenWordsEvaluatedInUtterance = 0;
-							current.LastAsrWordIndexInUtterance = -1;
-							await sessionStore.UpdateAsync(current);
-						}
 						else if (string.Equals(evt.VadEvent, "speech_end", StringComparison.OrdinalIgnoreCase))
-						{
 							logger.LogInformation("Voice end: session={SessionId}", sessionId);
-						}
 
 						break;
 					}
 					case "partial":
 					{
+						// Live growing caption — REPLACE (do not append). Never feed into comparison.
 						if (current is not null && !string.IsNullOrEmpty(evt.Text))
-						{
 							current.LastTranscript = evt.Text;
-
-							var rawText = evt.Text.Trim();
-							if (rawText.Length > 0)
-							{
-								var allWords = evt.Words is { Count: > 0 }
-									? evt.Words.Select(w => w.Text.Trim()).Where(t => t.Length > 0).ToArray()
-									: rawText.Split([' ', '\u00A0', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
-
-								var lockedCount = current.LastAsrWordIndexInUtterance + 1;
-								if (allWords.Length > lockedCount)
-								{
-									var provisionalSpoken = allWords.Skip(lockedCount).ToList();
-									SyncPartialSpokenTextFromSession(current);
-									var result = comparisonEngine.Compare(current.ExpectedWords, current.Cursor, provisionalSpoken);
-									
-									if (result.Evaluations.Count > 0)
-									{
-										await hubContext.Clients.Group(sessionId)
-											.SendAsync("ProvisionalEvaluationResult", result.Evaluations, ct);
-									}
-								}
-							}
-						}
 
 						var partialPayload = new PartialTranscriptPayload
 						{
@@ -275,7 +280,9 @@ namespace Hafizun.Features.Recitation.Services
 								    current.LockedTranscript,
 								    out var spoken) ||
 							    spoken is null)
+							{
 								break;
+							}
 
 							await OnLockedWordAsync(current, spoken, ct);
 						}
@@ -338,13 +345,12 @@ namespace Hafizun.Features.Recitation.Services
 			// Commit ASR lock first (monotonic) so phrase-burst duplicates cannot re-enter.
 			session.LastAsrWordIndexInUtterance = spoken.WordIndex;
 			session.LockedTranscript = spoken.StableText;
-			// Sync PartialSpokenText from session.SpokenWords so streaming compound word sub-tokens persist across calls
-			SyncPartialSpokenTextFromSession(session);
 
 			var result = comparisonEngine.OnLockedWord(
 				session.ExpectedWords,
 				session.Cursor,
-				spoken);
+				spoken,
+				session.WordStatuses);
 
 			if (result.Evaluations.Count == 0)
 			{
@@ -370,7 +376,8 @@ namespace Hafizun.Features.Recitation.Services
 		}
 
 		/// <summary>
-		/// Segment finalize only — words were already compared via word_stable. No re-score.
+		/// User Stop / take finalize only — words were already compared via word_stable.
+		/// Clears live caption buffers for the next take; keeps the WebSocket open and sends start.
 		/// </summary>
 		private async Task OnUtteranceCompleteAsync(
 			SessionState session,
@@ -384,6 +391,7 @@ namespace Hafizun.Features.Recitation.Services
 			if (!string.IsNullOrWhiteSpace(doneText))
 				session.LastTranscript = doneText;
 
+			// Reset live caption state for the next take (manual_stop only reaches here).
 			session.LockedTranscript = string.Empty;
 			session.SpokenWordsEvaluatedInUtterance = 0;
 			session.LastAsrWordIndexInUtterance = -1;
@@ -392,7 +400,7 @@ namespace Hafizun.Features.Recitation.Services
 			await hubContext.Clients.Group(session.SessionId)
 				.SendAsync("UtteranceComplete", finalPayload, cancellationToken);
 
-			// Keep socket open; restart segment for next ayah.
+			// Socket stays open; start a new take on the same connection.
 			if (session.AsrClient is { IsConnected: true } asr)
 			{
 				try
@@ -403,7 +411,7 @@ namespace Hafizun.Features.Recitation.Services
 				{
 					logger.LogWarning(
 						ex,
-						"Failed to send start after utterance_complete: session={SessionId}",
+						"Failed to send start after manual_stop/utterance_complete: session={SessionId}",
 						session.SessionId);
 				}
 			}
@@ -461,21 +469,6 @@ namespace Hafizun.Features.Recitation.Services
 			{
 				throw new ArgumentException(
 					$"Audio chunk too large ({audio.Length} bytes). Max is {options.MaxPcmChunkBytes} bytes.");
-			}
-		}
-
-		private static void SyncPartialSpokenTextFromSession(SessionState session)
-		{
-			foreach (var word in session.ExpectedWords)
-			{
-				if (session.SpokenWords.TryGetValue(word.GlobalIndex, out var prevSpoken) && !string.IsNullOrWhiteSpace(prevSpoken))
-				{
-					word.PartialSpokenText = prevSpoken;
-				}
-				else
-				{
-					word.PartialSpokenText = null;
-				}
 			}
 		}
 	}

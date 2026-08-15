@@ -10,6 +10,18 @@ ASP.NET owns: mic capture, SignalR UI, persistence, **comparison / mushaf matchi
 
 ---
 
+## Continuous take until Stop (live captions)
+
+- Live caption grows for the whole mic take; **silence does not end it**.
+- Finish / history / `UtteranceComplete` only on `manual_stop` or `utterance_complete=true`.
+- Do **not** clear live buffers on `vad` `speech_start` / `speech_end` / `scroll`.
+- `partial.text` **replaces** the live line (never append blindly; never score from partial).
+- FE: `StopStreaming` = ASR stop (socket stays open); `EndStreaming` = leave / dispose socket.
+
+See [LIVE_CAPTIONS_CONTRACT.txt](./LIVE_CAPTIONS_CONTRACT.txt).
+
+---
+
 ## Handshake
 
 1. Connect: `{BaseUrl}/v1/ws/transcribe?model=turbo&preset=low_latency`

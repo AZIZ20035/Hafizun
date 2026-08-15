@@ -1,0 +1,75 @@
+================================================================================
+LIVE CAPTIONS WEBSOCKET CONTRACT (ASP.NET)
+Updated: 2026-08-15
+================================================================================
+
+Transport (UNCHANGED)
+---------------------
+  wss://<host>/v1/ws/transcribe?model=turbo&preset=low_latency
+  One ClientWebSocket per user session
+  Audio: mono 16 kHz binary pcm_f32le
+  Controls: config, start, flush, stop, ping
+  Python never closes the socket on silence/stop — ASP closes only when leaving
+
+
+SESSION SEMANTICS (CHANGED)
+---------------------------
+  The user keeps talking and the transcript grows CONTINUOUSLY until Stop.
+  Silence and long speech do NOT mean "ayah finished."
+
+  Finish a take ONLY when:
+    reason == "manual_stop"
+    AND/OR utterance_complete == true
+
+
+TWO KINDS OF final
+------------------
+  A) Mid-stream word lock (NOT finished)
+     reason=word_stable, incremental=true, utterance_complete=false
+     → update live caption (prefer stable_text)
+     → feed comparison engine ONE word
+     → do NOT save history / clear UI
+
+  B) User Stop = completed take
+     reason=manual_stop, utterance_complete=true
+     → ONLY here: emit UtteranceComplete / save history
+     → clear live caption buffers
+     → send {type:start} on same socket for next take
+
+
+partial
+-------
+  Replace live UI with partial.text (do not append blindly).
+  NEVER feed partial into the comparison engine.
+
+
+vad
+---
+  speech_start / speech_end / scroll / force_cut → UI only.
+  Do NOT clear transcript on speech_start.
+  Do NOT treat speech_end / force_cut as ayah complete.
+
+
+ASP SIGNALR MAPPING
+-------------------
+  FE StartStreaming(sessionId)  → ensure WS + send start
+  FE StopStreaming()            → flush + stop (keep WS open) → expect UtteranceComplete
+  FE EndStreaming()             → dispose WS (leave page)
+  Disconnect / EndSession       → dispose WS
+
+  Python partial                → PartialTranscript
+  Python stable                 → StableTranscript
+  Python final word_stable      → FinalTranscript (slim) + WordEvaluationResult
+  Python final manual_stop      → FinalTranscript + UtteranceComplete
+  Python vad                    → VadEvent (no buffer reset)
+  Python session_end            → AsrSessionEnd (socket still open)
+
+
+HARDEST BUGS IF NOT UPDATED
+---------------------------
+  - Treating silence_endpoint / every final as finished ayah
+  - Clearing live text on speech_start / resume
+  - Appending partial chunks instead of replacing the full live caption
+  - Closing the WebSocket on Stop
+
+================================================================================
