@@ -12,6 +12,8 @@ namespace Hafizun.Tests.MemorizationScheduling;
 /// </summary>
 public class EgyptDateTimeHelperTests
 {
+	private readonly EgyptDateTimeHelper _sut = new();
+
     // ── Day enum mapping ─────────────────────────────────────────────────────
 
     [Theory]
@@ -24,7 +26,7 @@ public class EgyptDateTimeHelperTests
     [InlineData(Day.Friday, DayOfWeek.Friday)]
     public void ToDayOfWeek_MapsCorrectly(Day day, DayOfWeek expected)
     {
-        EgyptDateTimeHelper.ToDayOfWeek(day).Should().Be(expected);
+        _sut.ToDayOfWeek(day).Should().Be(expected);
     }
 
     // ── NextSelectedDayAfter — strictly-after rule ───────────────────────────
@@ -38,7 +40,7 @@ public class EgyptDateTimeHelperTests
         var saturday = new DateOnly(2026, 8, 15); // a Saturday
         var selectedDays = new List<Day> { Day.Monday, Day.Thursday };
 
-        var result = EgyptDateTimeHelper.NextSelectedDayAfter(saturday, selectedDays);
+        var result = _sut.NextSelectedDayAfter(saturday, selectedDays);
 
         result.DayOfWeek.Should().Be(DayOfWeek.Monday);
         result.Should().Be(new DateOnly(2026, 8, 17)); // Monday 2026-08-17
@@ -53,7 +55,7 @@ public class EgyptDateTimeHelperTests
         var monday = new DateOnly(2026, 8, 17); // a Monday
         var selectedDays = new List<Day> { Day.Monday, Day.Thursday };
 
-        var result = EgyptDateTimeHelper.NextSelectedDayAfter(monday, selectedDays);
+        var result = _sut.NextSelectedDayAfter(monday, selectedDays);
 
         result.DayOfWeek.Should().Be(DayOfWeek.Thursday);
         result.Should().Be(new DateOnly(2026, 8, 20)); // Thursday 2026-08-20
@@ -68,7 +70,7 @@ public class EgyptDateTimeHelperTests
         var thursday = new DateOnly(2026, 8, 20); // a Thursday
         var selectedDays = new List<Day> { Day.Monday, Day.Thursday };
 
-        var result = EgyptDateTimeHelper.NextSelectedDayAfter(thursday, selectedDays);
+        var result = _sut.NextSelectedDayAfter(thursday, selectedDays);
 
         result.DayOfWeek.Should().Be(DayOfWeek.Monday);
         result.Should().Be(new DateOnly(2026, 8, 24)); // Monday 2026-08-24
@@ -82,7 +84,7 @@ public class EgyptDateTimeHelperTests
         var friday = new DateOnly(2026, 8, 21); // a Friday
         var selectedDays = new List<Day> { Day.Friday };
 
-        var result = EgyptDateTimeHelper.NextSelectedDayAfter(friday, selectedDays);
+        var result = _sut.NextSelectedDayAfter(friday, selectedDays);
 
         result.DayOfWeek.Should().Be(DayOfWeek.Friday);
         result.Should().Be(friday.AddDays(7));
@@ -97,7 +99,7 @@ public class EgyptDateTimeHelperTests
         var monday = new DateOnly(2026, 8, 17);
         var selectedDays = new List<Day> { Day.Wednesday, Day.Friday, Day.Sunday };
 
-        var result = EgyptDateTimeHelper.NextSelectedDayAfter(monday, selectedDays);
+        var result = _sut.NextSelectedDayAfter(monday, selectedDays);
 
         result.DayOfWeek.Should().Be(DayOfWeek.Wednesday);
         result.Should().Be(new DateOnly(2026, 8, 19)); // Wednesday 2026-08-19
@@ -109,7 +111,7 @@ public class EgyptDateTimeHelperTests
         var anyDate = new DateOnly(2026, 8, 17);
         var emptyDays = new List<Day>();
 
-        var action = () => EgyptDateTimeHelper.NextSelectedDayAfter(anyDate, emptyDays);
+        var action = () => _sut.NextSelectedDayAfter(anyDate, emptyDays);
 
         action.Should().Throw<InvalidOperationException>();
     }
@@ -123,7 +125,7 @@ public class EgyptDateTimeHelperTests
         // 23:59:59.999 Egypt = 21:59:59.999 UTC on the same calendar date.
         var egyptDate = new DateOnly(2026, 8, 17); // Monday
 
-        var result = EgyptDateTimeHelper.EndOfDayEgyptUtc(egyptDate);
+        var result = _sut.EndOfDayEgyptUtc(egyptDate);
 
         result.Kind.Should().Be(DateTimeKind.Utc);
         result.Hour.Should().Be(21);
@@ -142,7 +144,7 @@ public class EgyptDateTimeHelperTests
         var saturday = new DateOnly(2026, 8, 15);
         var selectedDays = new List<Day> { Day.Monday, Day.Thursday };
 
-        var result = EgyptDateTimeHelper.ComputeExpireAtUtc(saturday, selectedDays);
+        var result = _sut.ComputeExpireAtUtc(saturday, selectedDays);
 
         // Next Monday after Saturday = 2026-08-17, end of day Egypt (21:59 UTC)
         result.Kind.Should().Be(DateTimeKind.Utc);
@@ -158,7 +160,7 @@ public class EgyptDateTimeHelperTests
         var monday = new DateOnly(2026, 8, 17);
         var selectedDays = new List<Day> { Day.Monday, Day.Thursday };
 
-        var result = EgyptDateTimeHelper.ComputeExpireAtUtc(monday, selectedDays);
+        var result = _sut.ComputeExpireAtUtc(monday, selectedDays);
 
         result.Day.Should().Be(20); // Thursday August 20 UTC-aligned
         result.Hour.Should().Be(21);
@@ -172,7 +174,7 @@ public class EgyptDateTimeHelperTests
         var thursday = new DateOnly(2026, 8, 20);
         var selectedDays = new List<Day> { Day.Monday, Day.Thursday };
 
-        var result = EgyptDateTimeHelper.ComputeExpireAtUtc(thursday, selectedDays);
+        var result = _sut.ComputeExpireAtUtc(thursday, selectedDays);
 
         result.Day.Should().Be(24); // Monday August 24 UTC-aligned
     }
@@ -185,7 +187,7 @@ public class EgyptDateTimeHelperTests
         // UTC 22:00 on August 17 = 00:00 August 18 in Egypt (UTC+2).
         var utcTime = new DateTime(2026, 8, 17, 22, 0, 0, DateTimeKind.Utc);
 
-        var result = EgyptDateTimeHelper.ToEgyptDate(utcTime);
+        var result = _sut.ToEgyptDate(utcTime);
 
         result.Should().Be(new DateOnly(2026, 8, 18));
     }
@@ -196,7 +198,7 @@ public class EgyptDateTimeHelperTests
         // UTC 20:00 on August 17 = 22:00 August 17 in Egypt (UTC+2). Still Aug 17.
         var utcTime = new DateTime(2026, 8, 17, 20, 0, 0, DateTimeKind.Utc);
 
-        var result = EgyptDateTimeHelper.ToEgyptDate(utcTime);
+        var result = _sut.ToEgyptDate(utcTime);
 
         result.Should().Be(new DateOnly(2026, 8, 17));
     }

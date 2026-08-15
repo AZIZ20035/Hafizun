@@ -5,13 +5,21 @@ using Hafizun.Features.Recitation.Models;
 namespace Hafizun.Features.Recitation.Services
 {
 	/// <summary>
-	/// Cumulative locked-transcript ↔ mushaf aligner (K=2 exact expected-skip).
+	/// Cumulative locked-transcript ↔ mushaf aligner (K=2 exact word-skip + ≤2 ayah skip/re-say).
 	/// Replaces the one-token look-ahead/behind FSM for sparse ASR word_stable streams.
 	/// </summary>
 	public static class LockedTranscriptAligner
 	{
 		/// <summary>Max recitable mushaf words to skip (Missing) when spoken exact-matches further ahead.</summary>
 		public const int MaxExactSkipRecitable = 2;
+
+		/// <summary>Max full ayahs to skip (Missing) when spoken exact-matches a later ayah-start.</summary>
+		public const int MaxAyahSkip = 2;
+
+		/// <summary>Max prior ayahs to treat as re-say (Extra) when spoken exact-matches a prior ayah-start.</summary>
+		public const int MaxAyahLookBehind = 2;
+
+		public const string RepeatedAyahNote = "Repeated earlier ayah.";
 
 		public static WordComparisonResult Align(
 			IReadOnlyList<SessionWord> expectedWords,
@@ -115,6 +123,44 @@ namespace Hafizun.Features.Recitation.Services
 					continue;
 				}
 
+				// Exact ayah-start within ≤2 ayahs ahead → Missing skipped ayah words + Correct.
+				if (TryFindConfirmedAyahStartAhead(
+					    expectedWords, ei, spokenTokens, si, spoken, spokenNorm) is int ayahHit)
+				{
+					EmitMissingRange(evaluations, expectedWords, ei, ayahHit);
+					var hitWord = expectedWords[ayahHit];
+					var hitImlaei = ImlaeiOf(hitWord);
+					evaluations.Add(MakeEval(
+						hitWord.GlobalIndex,
+						hitWord.Text ?? "",
+						spoken,
+						WordStatus.Correct,
+						BuildNotes(hitImlaei, spoken, softMatch: false)));
+					ei = ayahHit + 1;
+					si++;
+					continue;
+				}
+
+				// Prior ayah-start re-say → Extra; keep mushaf cursor.
+				if (TryConsumeAyahResay(
+					    expectedWords, ei, spokenTokens, si, spoken, spokenNorm) is { } resay)
+				{
+					evaluations.Add(MakeEval(
+						expected.GlobalIndex,
+						expected.Text ?? "",
+						resay.SpokenText,
+						WordStatus.Extra,
+						[
+							new EvaluationNote
+							{
+								Type = EvaluationNoteType.Pronunciation,
+								Message = RepeatedAyahNote
+							}
+						]));
+					si = resay.NextSpokenIndex;
+					continue;
+				}
+
 				// No match and no exact skip — Wrong and advance (consume spoken).
 				evaluations.Add(MakeEval(
 					expected.GlobalIndex,
@@ -157,11 +203,7 @@ namespace Hafizun.Features.Recitation.Services
 					]));
 			}
 
-			var ordered = evaluations
-				.GroupBy(e => e.WordIndex)
-				.Select(g => g.Last())
-				.OrderBy(e => e.WordIndex)
-				.ToList();
+			var ordered = CollapseEvaluations(evaluations);
 
 			WordEvaluationMessageFactory.ApplyMessages(ordered);
 			return new WordComparisonResult { Evaluations = ordered, NewCursor = ei };
@@ -188,6 +230,9 @@ namespace Hafizun.Features.Recitation.Services
 				.OrderBy(e => e.WordIndex)
 				.ToList();
 
+			if (full.NewCursor < cursorIn)
+				EnsureRewindResayDelta(expectedWords, full.Evaluations, delta);
+
 			return new WordComparisonResult
 			{
 				Evaluations = delta,
@@ -205,6 +250,70 @@ namespace Hafizun.Features.Recitation.Services
 				.Select(p => p.Trim())
 				.Where(p => p.Length > 0)
 				.ToList();
+		}
+
+		/// <summary>
+		/// Prefer last non-Extra status per wordIndex so mid-take re-say Extra does not wipe Correct.
+		/// Beyond-mushaf Extra still wins on the last word index (legacy Last() behavior).
+		/// </summary>
+		private static List<WordEvaluation> CollapseEvaluations(List<WordEvaluation> evaluations)
+		{
+			return evaluations
+				.GroupBy(e => e.WordIndex)
+				.Select(g =>
+				{
+					var list = g.ToList();
+					var beyond = list.LastOrDefault(e =>
+						e.Status == WordStatus.Extra
+						&& e.Notes.Any(n => n.Message == "Extra word beyond expected text."));
+					if (beyond is not null)
+						return beyond;
+
+					var lastNonExtra = list.LastOrDefault(e => e.Status != WordStatus.Extra);
+					return lastNonExtra ?? list.Last();
+				})
+				.OrderBy(e => e.WordIndex)
+				.ToList();
+		}
+
+		private static void EnsureRewindResayDelta(
+			IReadOnlyList<SessionWord> expectedWords,
+			List<WordEvaluation> fullEvals,
+			List<WordEvaluation> delta)
+		{
+			var first = fullEvals.FirstOrDefault(e => e.Status == WordStatus.Correct);
+			if (first is null)
+				return;
+
+			var idx = expectedWords.ToList().FindIndex(w => w.GlobalIndex == first.WordIndex);
+			if (idx < 0 || !IsAyahStart(expectedWords, idx))
+				return;
+
+			if (!first.Notes.Any(n => n.Message == RepeatedAyahNote))
+			{
+				first.Notes.Add(new EvaluationNote
+				{
+					Type = EvaluationNoteType.Pronunciation,
+					Message = RepeatedAyahNote
+				});
+				first.Message = WordEvaluationMessageFactory.For(first.Status, first.Notes);
+			}
+
+			if (delta.All(e => e.WordIndex != first.WordIndex))
+				delta.Insert(0, first);
+			else
+			{
+				var existing = delta.First(e => e.WordIndex == first.WordIndex);
+				if (!existing.Notes.Any(n => n.Message == RepeatedAyahNote))
+				{
+					existing.Notes.Add(new EvaluationNote
+					{
+						Type = EvaluationNoteType.Pronunciation,
+						Message = RepeatedAyahNote
+					});
+					existing.Message = WordEvaluationMessageFactory.For(existing.Status, existing.Notes);
+				}
+			}
 		}
 
 		private static int? FindExactMatchWithinSkip(
@@ -234,6 +343,295 @@ namespace Hafizun.Features.Recitation.Services
 			}
 
 			return null;
+		}
+
+		private static int? TryFindConfirmedAyahStartAhead(
+			IReadOnlyList<SessionWord> expectedWords,
+			int fromEi,
+			IReadOnlyList<string> spokenTokens,
+			int spokenIndex,
+			string spoken,
+			string spokenNorm)
+		{
+			var starts = FindAyahStartsAhead(expectedWords, fromEi, MaxAyahSkip);
+			if (starts.Count == 0)
+				return null;
+
+			var candidates = new List<int>();
+			foreach (var start in starts)
+			{
+				if (IsExactRecitableMatch(expectedWords[start], spoken, spokenNorm))
+					candidates.Add(start);
+			}
+
+			if (candidates.Count == 0)
+				return null;
+
+			var nextSpoken = PeekNextSpoken(spokenTokens, spokenIndex + 1);
+			if (nextSpoken is not null)
+			{
+				foreach (var start in candidates)
+				{
+					if (NextRecitableExactMatches(expectedWords, start, nextSpoken))
+						return start;
+				}
+
+				return null;
+			}
+
+			// Single spoken token: accept only when the stem is unique among current + candidate starts.
+			var uniquenessPool = new List<int> { fromEi };
+			uniquenessPool.AddRange(starts);
+			foreach (var start in candidates)
+			{
+				if (IsUniqueExactAmong(expectedWords, uniquenessPool, spoken, spokenNorm, start))
+					return start;
+			}
+
+			return null;
+		}
+
+		private static (int NextSpokenIndex, string SpokenText)? TryConsumeAyahResay(
+			IReadOnlyList<SessionWord> expectedWords,
+			int fromEi,
+			IReadOnlyList<string> spokenTokens,
+			int spokenIndex,
+			string spoken,
+			string spokenNorm)
+		{
+			var starts = FindAyahStartsBehind(expectedWords, fromEi, MaxAyahLookBehind);
+			if (starts.Count == 0)
+				return null;
+
+			var candidates = new List<int>();
+			foreach (var start in starts)
+			{
+				if (start >= fromEi)
+					continue;
+				if (IsExactRecitableMatch(expectedWords[start], spoken, spokenNorm))
+					candidates.Add(start);
+			}
+
+			if (candidates.Count == 0)
+				return null;
+
+			var nextSpoken = PeekNextSpoken(spokenTokens, spokenIndex + 1);
+			int? accepted = null;
+			var confirmedWithSecond = false;
+			if (nextSpoken is not null)
+			{
+				foreach (var start in candidates)
+				{
+					if (NextRecitableExactMatches(expectedWords, start, nextSpoken))
+					{
+						accepted = start;
+						confirmedWithSecond = true;
+						break;
+					}
+				}
+			}
+			else
+			{
+				var uniquenessPool = new List<int> { fromEi };
+				uniquenessPool.AddRange(starts);
+				foreach (var start in candidates)
+				{
+					if (IsUniqueExactAmong(expectedWords, uniquenessPool, spoken, spokenNorm, start))
+					{
+						accepted = start;
+						break;
+					}
+				}
+			}
+
+			if (accepted is null)
+				return null;
+
+			var ayahStart = accepted.Value;
+			var surah = expectedWords[ayahStart].SurahNumber;
+			var ayah = expectedWords[ayahStart].AyahNumber;
+			var taken = new List<string> { spoken };
+			var si = spokenIndex + 1;
+			var mushafPos = ayahStart + 1;
+
+			// If 2-token confirm matched, consume the confirmer as part of the re-say span.
+			if (confirmedWithSecond)
+			{
+				while (si < spokenTokens.Count)
+				{
+					var t = spokenTokens[si]?.Trim() ?? "";
+					si++;
+					if (t.Length == 0)
+						continue;
+					taken.Add(t);
+					break;
+				}
+
+				if (FindNextRecitableIndex(expectedWords, ayahStart + 1) is int confirmerIdx)
+					mushafPos = confirmerIdx + 1;
+			}
+
+			// Continue consuming exact remainder of that prior ayah as Extra.
+			while (si < spokenTokens.Count)
+			{
+				var t = spokenTokens[si]?.Trim() ?? "";
+				if (t.Length == 0)
+				{
+					si++;
+					continue;
+				}
+
+				var nextMushaf = FindNextRecitableIndex(expectedWords, mushafPos);
+				if (nextMushaf is null)
+					break;
+
+				var w = expectedWords[nextMushaf.Value];
+				if (w.SurahNumber != surah || w.AyahNumber != ayah)
+					break;
+
+				var tNorm = ArabicNormalizer.Normalize(t);
+				if (!IsExactRecitableMatch(w, t, tNorm))
+					break;
+
+				taken.Add(t);
+				si++;
+				mushafPos = nextMushaf.Value + 1;
+			}
+
+			return (si, string.Join(" ", taken));
+		}
+
+		private static bool IsUniqueExactAmong(
+			IReadOnlyList<SessionWord> expectedWords,
+			IReadOnlyList<int> poolIndices,
+			string spoken,
+			string spokenNorm,
+			int targetIndex)
+		{
+			var hits = 0;
+			foreach (var i in poolIndices.Distinct())
+			{
+				if (i < 0 || i >= expectedWords.Count)
+					continue;
+				if (!IsExactRecitableMatch(expectedWords[i], spoken, spokenNorm))
+					continue;
+				hits++;
+				if (hits > 1)
+					return false;
+			}
+
+			return hits == 1 && IsExactRecitableMatch(expectedWords[targetIndex], spoken, spokenNorm);
+		}
+
+		private static bool NextRecitableExactMatches(
+			IReadOnlyList<SessionWord> expectedWords,
+			int ayahStartIndex,
+			string nextSpoken)
+		{
+			var nextIdx = FindNextRecitableIndex(expectedWords, ayahStartIndex + 1);
+			if (nextIdx is null)
+				return false;
+
+			var nextNorm = ArabicNormalizer.Normalize(nextSpoken);
+			return IsExactRecitableMatch(expectedWords[nextIdx.Value], nextSpoken, nextNorm);
+		}
+
+		private static string? PeekNextSpoken(IReadOnlyList<string> spokenTokens, int fromIndex)
+		{
+			for (var i = fromIndex; i < spokenTokens.Count; i++)
+			{
+				var t = spokenTokens[i]?.Trim() ?? "";
+				if (t.Length > 0)
+					return t;
+			}
+
+			return null;
+		}
+
+		private static int? FindNextRecitableIndex(IReadOnlyList<SessionWord> expectedWords, int fromInclusive)
+		{
+			for (var i = fromInclusive; i < expectedWords.Count; i++)
+			{
+				if (IsMarkerOnly(expectedWords[i]))
+					continue;
+				if (string.IsNullOrWhiteSpace(expectedWords[i].Text))
+					continue;
+				return i;
+			}
+
+			return null;
+		}
+
+		/// <summary>True when index is the first recitable word of its (surah, ayah).</summary>
+		internal static bool IsAyahStart(IReadOnlyList<SessionWord> expectedWords, int index)
+		{
+			if (index < 0 || index >= expectedWords.Count)
+				return false;
+
+			var word = expectedWords[index];
+			if (IsMarkerOnly(word) || string.IsNullOrWhiteSpace(word.Text))
+				return false;
+
+			for (var i = index - 1; i >= 0; i--)
+			{
+				var prev = expectedWords[i];
+				if (IsMarkerOnly(prev) || string.IsNullOrWhiteSpace(prev.Text))
+					continue;
+
+				return prev.SurahNumber != word.SurahNumber || prev.AyahNumber != word.AyahNumber;
+			}
+
+			return true;
+		}
+
+		internal static List<int> FindAyahStartsAhead(
+			IReadOnlyList<SessionWord> expectedWords,
+			int fromEi,
+			int maxAyahs)
+		{
+			var result = new List<int>();
+			if (maxAyahs <= 0 || fromEi < 0 || fromEi >= expectedWords.Count)
+				return result;
+
+			var current = expectedWords[fromEi];
+			var lastSurah = current.SurahNumber;
+			var lastAyah = current.AyahNumber;
+
+			for (var i = fromEi + 1; i < expectedWords.Count && result.Count < maxAyahs; i++)
+			{
+				if (!IsAyahStart(expectedWords, i))
+					continue;
+
+				var w = expectedWords[i];
+				if (w.SurahNumber == lastSurah && w.AyahNumber == lastAyah)
+					continue;
+
+				result.Add(i);
+				lastSurah = w.SurahNumber;
+				lastAyah = w.AyahNumber;
+			}
+
+			return result;
+		}
+
+		internal static List<int> FindAyahStartsBehind(
+			IReadOnlyList<SessionWord> expectedWords,
+			int fromEi,
+			int maxAyahs)
+		{
+			var result = new List<int>();
+			if (maxAyahs <= 0 || fromEi <= 0)
+				return result;
+
+			for (var i = fromEi - 1; i >= 0 && result.Count < maxAyahs; i--)
+			{
+				if (!IsAyahStart(expectedWords, i))
+					continue;
+				result.Add(i);
+			}
+
+			result.Reverse();
+			return result;
 		}
 
 		private static bool IsExactRecitableMatch(SessionWord word, string spoken, string spokenNorm)

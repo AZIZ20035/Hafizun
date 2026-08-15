@@ -1,13 +1,13 @@
 ================================================================================
 COMPARISON ENGINE — REVIEW + EDGE CASES
-Updated: 2026-08-15 (locked-transcript aligner)
+Updated: 2026-08-15 (ayah skip ≤2 + ayah re-say)
 ================================================================================
 
 PURPOSE
 -------
 Score the growing ASR locked line (stable_text) against the mushaf using a
-cumulative aligner, recovering from 1–2 omitted word_stable locks without a
-Wrong cascade.
+cumulative aligner, recovering from 1–2 omitted word_stable locks and from
+skipping / re-saying up to 2 full ayahs without a Wrong cascade.
 
 
 WHAT WORKS
@@ -15,11 +15,16 @@ WHAT WORKS
   ✓ Exact / soft letter match (tashkeel notes, clitics, shadda, Imla'i)
   ✓ Spoken overshoot (مالكين ≈ مالك) as soft Correct
   ✓ Exact skip of up to K=2 recitable mushaf words (Missing… + Correct)
+  ✓ Exact skip of up to 2 full ayahs when spoken hits a later ayah-start
+    (2-token confirm when available; else unique stem among candidates)
   ✓ Soft ال-drop (الصراط ≈ صراط) stays on current — does not skip ahead
   ✓ Soft non-ال match loses to exact match within K ahead
+  ✓ Prior ayah-start re-say (≤2 ayahs back) → Extra "Repeated earlier ayah."
+    (consumes matching remainder of that ayah; mushaf cursor stays put)
+  ✓ Reset-style re-say: AlignCumulativeDelta rewind + repeated-ayah note
   ✓ Ayah markers auto-Correct and are skipped
   ✓ Multi-token Imla'i compounds (يا يحيى) when both tokens are in the line
-  ✓ Last evaluation per wordIndex wins
+  ✓ Last non-Extra evaluation per wordIndex wins (re-say Extra won't wipe Correct)
   ✓ OnLockedWord re-aligns full StableText and emits delta vs session cursor
 
 
@@ -34,40 +39,51 @@ EDGE CASES
 3) One-word skip across an ayah marker
    → Marker auto-Correct; Missing previous recitable; Correct next
 
-4) ASR drift beyond K=2 (e.g. نستعين while still on يوم)
+4) Skip one or two full ayahs (land on later ayah-start + confirmer)
+   → Missing all intervening recitables; Correct on landed ayah-start
+
+5) ASR drift beyond K=2 and not an ayah-start within 2 ayahs
    → Wrong on current — do NOT open-ended Missing
 
-5) ال-drop soft on الصراط while later صراط exists within K
+6) ال-drop soft on الصراط while later صراط exists within K / as ayah-start
    → Keep soft Correct on current (al-prefix soft gate)
 
-6) Caption has a word that never appears in locked line
+7) Mid-take re-say of a prior ayah (append basmala after ayah 2)
+   → Extra with "Repeated earlier ayah."; cursor stays after ayah 2
+
+8) Caption has a word that never appears in locked line
    → Missing is correct for scoring (caption ≠ locks)
 
 
 NOT AUTO-HANDLED (BY DESIGN)
 ----------------------------
-  - Look-behind self-correct / ayah re-say rewind (removed with FSM)
+  - Mid-ayah look-behind self-correct (only ayah-start re-say)
   - Matching لله ≈ الله (still Wrong)
   - Scoring from provisional/partial ASR text (UI only)
-  - Skip distance > K=2
+  - Word skip distance > K=2 (unless landed word is an ayah-start ≤2 ayahs ahead)
+  - Ayah skip > 2 ayahs in one jump
+  - Soft-match / ال-drop as a reason to jump to a later ayah
 
 
 ALGORITHM (per accepted lock)
 -----------------------------
   1. Tokenize full LockedTranscript / StableText
   2. Align spoken tokens to mushaf from the start:
-       - Match exact then soft (overshoot allowed)
+       - Match exact then soft (overshoot / ال-drop allowed)
        - Else exact hit within K=2 recitable → Missing range + Correct
+       - Else exact ayah-start within ≤2 ayahs ahead (confirmed) → Missing + Correct
+       - Else prior ayah-start within ≤2 ayahs (confirmed) → Extra re-say; keep cursor
        - Else Wrong and advance
   3. Markers auto-Correct while aligning
   4. Emit delta evaluations (indices >= cursor, or status changes)
-  5. Collapse duplicate wordIndex evals → last wins
+  5. Collapse per wordIndex → last non-Extra (beyond-end Extra still wins)
 
 
 FE NOTES
 --------
-  Missing = skipped in the locked line (≤K=2) or truly omitted from locks.
-  Prefer Wrong over Missing when the spoken token does not exact-match within K.
+  Missing = skipped in the locked line (≤K=2 words or ≤2 ayahs) or truly omitted.
+  Extra + "Repeated earlier ayah." = mid-take re-say; do not treat as Wrong on next ayah.
+  Prefer Wrong over Missing when the spoken token does not exact-match within K / ayah-start.
   Soft / tashkeel notes on Correct — still paint GREEN.
 
 ================================================================================

@@ -162,28 +162,34 @@ public class WordComparisonEngineTests
 	}
 
 	[Fact]
-	public void CompareNextWord_ResayPrevious_IsWrongOnCurrent_NoLookBehind()
+	public void CompareNextWord_ResayPreviousAyahStart_IsExtra_KeepsCursor()
 	{
-		// Aligner has no look-behind self-correct; re-saying a previous word scores against current.
+		// Re-saying the prior ayah-start (unique among current + look-behind) is Extra, not Wrong.
 		var expected = CreateExpected("تبارك", "الذي");
 		var wrong = _engine.CompareNextWord(expected, 0, "شيء");
 		wrong.NewCursor.Should().Be(1);
 
 		var fix = _engine.CompareNextWord(expected, wrong.NewCursor, "تبارك");
-		fix.Evaluations.Should().Contain(e => e.WordIndex == 1 && e.Status == WordStatus.Wrong);
-		fix.NewCursor.Should().Be(2);
+		fix.Evaluations.Should().Contain(e =>
+			e.WordIndex == 1 &&
+			e.Status == WordStatus.Extra &&
+			e.Notes.Any(n => n.Message == LockedTranscriptAligner.RepeatedAyahNote));
+		fix.NewCursor.Should().Be(1);
 	}
 
 	[Fact]
-	public void CompareNextWord_DuplicatePreviousToken_IsWrongOnCurrent()
+	public void CompareNextWord_DuplicatePreviousAyahStart_IsExtra_KeepsCursor()
 	{
 		var expected = CreateExpected("وَلَا", "الضَّالِّينَ");
 		var first = _engine.CompareNextWord(expected, 0, "وَلَا");
 		first.NewCursor.Should().Be(1);
 
 		var dup = _engine.CompareNextWord(expected, first.NewCursor, "وَلَا");
-		dup.Evaluations.Should().Contain(e => e.WordIndex == 1 && e.Status == WordStatus.Wrong);
-		dup.NewCursor.Should().Be(2);
+		dup.Evaluations.Should().Contain(e =>
+			e.WordIndex == 1 &&
+			e.Status == WordStatus.Extra &&
+			e.Notes.Any(n => n.Message == LockedTranscriptAligner.RepeatedAyahNote));
+		dup.NewCursor.Should().Be(1);
 	}
 
 	[Fact]
@@ -315,6 +321,132 @@ public class WordComparisonEngineTests
 		r.Evaluations.Should().Contain(e => e.WordIndex == 1 && e.Status == WordStatus.Correct);
 		r.Evaluations.Should().Contain(e => e.WordIndex == 2 && e.Status == WordStatus.Correct && e.SpokenWord == "والليل");
 		r.NewCursor.Should().Be(3);
+	}
+
+	[Fact]
+	public void Align_SkipOneAyah_MissingThenCorrect()
+	{
+		var expected = CreateAyahWords(
+			(1, "بسم"), (1, "الله"), (1, "الرحمن"), (1, "الرحيم"),
+			(2, "الحمد"), (2, "لله"), (2, "رب"), (2, "العالمين"),
+			(3, "الرحمن"), (3, "الرحيم"));
+
+		// Cursor on ayah 2; spoken jumps to ayah 3 start (+ confirmer).
+		var r = _engine.Compare(expected, 4, ["الرحمن", "الرحيم"]);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 4 && e.Status == WordStatus.Missing);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 5 && e.Status == WordStatus.Missing);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 6 && e.Status == WordStatus.Missing);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 7 && e.Status == WordStatus.Missing);
+		r.Evaluations.Should().Contain(e =>
+			e.WordIndex == 8 && e.Status == WordStatus.Correct && e.SpokenWord == "الرحمن");
+		r.Evaluations.Should().Contain(e =>
+			e.WordIndex == 9 && e.Status == WordStatus.Correct && e.SpokenWord == "الرحيم");
+		r.Evaluations.Should().NotContain(e => e.Status == WordStatus.Wrong);
+		r.NewCursor.Should().Be(10);
+	}
+
+	[Fact]
+	public void Align_SkipTwoAyahs_MissingThenCorrect()
+	{
+		var expected = CreateAyahWords(
+			(1, "بسم"), (1, "الله"), (1, "الرحمن"), (1, "الرحيم"),
+			(2, "الحمد"), (2, "لله"),
+			(3, "الرحمن"), (3, "الرحيم"),
+			(4, "مالك"), (4, "يوم"), (4, "الدين"));
+
+		var r = _engine.Compare(expected, 4, ["مالك", "يوم"]);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 4 && e.Status == WordStatus.Missing);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 5 && e.Status == WordStatus.Missing);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 6 && e.Status == WordStatus.Missing);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 7 && e.Status == WordStatus.Missing);
+		r.Evaluations.Should().Contain(e =>
+			e.WordIndex == 8 && e.Status == WordStatus.Correct && e.SpokenWord == "مالك");
+		r.NewCursor.Should().Be(10); // مالك + يوم
+	}
+
+	[Fact]
+	public void Align_AlDropDoesNotTriggerAyahSkip()
+	{
+		// ال-drop soft on current must not Missing-jump to a later ayah-start صراط.
+		var expected = CreateAyahWords(
+			(6, "الصراط"), (6, "المستقيم"),
+			(7, "صراط"), (7, "الذين"));
+
+		var r = _engine.CompareNextWord(expected, 0, "صراط");
+		r.Evaluations.Should().Contain(e => e.WordIndex == 0 && e.Status == WordStatus.Correct);
+		r.Evaluations.Should().NotContain(e => e.Status == WordStatus.Missing);
+		r.NewCursor.Should().Be(1);
+	}
+
+	[Fact]
+	public void Align_AmbiguousSharedToken_NoAyahSkipWithoutConfirmer()
+	{
+		// Two later ayahs start with the same word; single token cannot choose which.
+		var expected = CreateAyahWords(
+			(1, "aaa"), (1, "bbb"), (1, "ccc"), (1, "ddd"),
+			(2, "shared"), (2, "x"),
+			(3, "shared"), (3, "y"));
+
+		var r = _engine.CompareNextWord(expected, 0, "shared");
+		r.Evaluations.Should().ContainSingle(e => e.WordIndex == 0 && e.Status == WordStatus.Wrong);
+		r.Evaluations.Should().NotContain(e => e.Status == WordStatus.Missing);
+		r.NewCursor.Should().Be(1);
+	}
+
+	[Fact]
+	public void Align_MidLineAyahResay_IsExtra_KeepsForwardCursor()
+	{
+		var expected = CreateAyahWords(
+			(1, "بسم"), (1, "الله"), (1, "الرحمن"), (1, "الرحيم"),
+			(2, "الحمد"), (2, "لله"),
+			(3, "الرحمن"), (3, "الرحيم"));
+
+		var spoken = new[]
+		{
+			"بسم", "الله", "الرحمن", "الرحيم",
+			"الحمد", "لله",
+			"بسم", "الله", "الرحمن", "الرحيم"
+		};
+		var r = _engine.Compare(expected, 0, spoken);
+
+		r.Evaluations.Should().Contain(e => e.WordIndex == 0 && e.Status == WordStatus.Correct);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 4 && e.Status == WordStatus.Correct);
+		r.Evaluations.Should().Contain(e =>
+			e.Status == WordStatus.Extra &&
+			e.Notes.Any(n => n.Message == LockedTranscriptAligner.RepeatedAyahNote));
+		r.Evaluations.Should().NotContain(e => e.WordIndex == 6 && e.Status == WordStatus.Wrong);
+		r.NewCursor.Should().Be(6); // after ayah 2; ayah 3 not consumed
+	}
+
+	[Fact]
+	public void OnLockedWord_ResetStyleAyahResay_RewindsWithNote()
+	{
+		var expected = CreateAyahWords(
+			(1, "بسم"), (1, "الله"), (1, "الرحمن"), (1, "الرحيم"),
+			(2, "الحمد"), (2, "لله"),
+			(3, "الرحمن"), (3, "الرحيم"));
+
+		var prior = new Dictionary<int, WordStatus>();
+		for (var i = 0; i < 6; i++)
+			prior[i] = WordStatus.Correct;
+
+		// Transcript reset; user re-says ayah 1 while cursor was mid-ayah 3 (index 7).
+		var r = _engine.OnLockedWord(
+			expected,
+			cursor: 7,
+			new Hafizun.Features.Recitation.Models.LockedSpokenWord
+			{
+				WordIndex = 0,
+				Words = ["بسم"],
+				StableText = "بسم"
+			},
+			prior);
+
+		r.NewCursor.Should().Be(1);
+		r.Evaluations.Should().Contain(e =>
+			e.WordIndex == 0 &&
+			e.Status == WordStatus.Correct &&
+			e.Notes.Any(n => n.Message == LockedTranscriptAligner.RepeatedAyahNote));
 	}
 
 	[Fact]
