@@ -14,6 +14,6 @@ namespace Hafizun.Common.Options
         public string SourceDirectory { get; set; } = string.Empty;
 
         /// <summary>When true, the seeder runs at application startup if the database is empty.</summary>
-        public bool SeedOnStartup { get; set; } = true;
+        public bool SeedOnStartup { get; set; } = false;
     }
 }
