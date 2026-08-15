@@ -2,7 +2,7 @@
 
 > **Purpose:** Primary AI-readable reference for the Hafizun backend. Read this before starting any backend task. Do not rewrite from assumptions — use the codebase as truth.
 >
-> **Last inspected:** 2026-08-11 | **Runtime:** .NET 10 / ASP.NET Core Minimal APIs
+> **Last inspected:** 2026-08-13 | **Runtime:** .NET 10 / ASP.NET Core Minimal APIs
 
 ---
 
@@ -19,7 +19,7 @@ Hafizun is an Arabic Quran memorization, revision, and recitation companion app.
   - **Free Recitation:** Ad-hoc recitation sessions for specific Surah/Ayah ranges.
   - **Live Audio Streaming:** SignalR WebSockets connecting to an external Python ASR service (FastAPI/WebSocket), performing real-time word evaluation, Levenshtein distance matching, and state tracking.
 - **Integrates AI Insights & Reflections:** Connects to an external AI service (`deepseek.v3.2` via ITI AI gateway) to generate weekly reflection reports and real-time post-session coaching comments.
-- **Runs background automation:** Nightly Hangfire job to batch-generate weekly review tasks per active plan, plus periodic refresh token cleanup.
+- **Runs background automation:** Nightly Hangfire jobs: (1) batch-generate weekly review tasks per active plan, (2) daily expiry job that detects missed memorization session deadlines, decrements the plan's `ConsecutiveAbsenceBalance`, reschedules the same session, or closes the plan at -3. Plus periodic refresh token cleanup.
 
 **Frontend:** Angular SPA on `http://localhost:4200`. Backend CORS policy (`FrontendPolicy`) supports `http://localhost:4200` with credentials enabled for SignalR.
 
@@ -38,6 +38,7 @@ Hafizun is an Arabic Quran memorization, revision, and recitation companion app.
 | AI Service & Session Reflections / Reports | 🟢 Implemented | `IAiService` via ITI gateway (`deepseek.v3.2`), `GenerateWeeklyReflectionHandler`, `EndLiveSessionOrchestrator` AI coaching |
 | Real-Time ASR Streaming (SignalR Hub + Python WebSocket) | 🟢 Implemented | `/hubs/recitation` streaming `pcm_f32le` audio chunks to Python ASR |
 | Background Automation (Weekly review tasks, token cleanup) | 🟢 Implemented | Hangfire batch job (100 plans/batch) + `IHostedService` |
+| Memorization Session Scheduling (availability, expiry, absence tracking, plan closure) | 🟢 Implemented | `AvailableAt`/`ExpireAt` on sessions; `ConsecutiveAbsenceBalance` on plans; `PlanStatus.Closed`; daily expiry Hangfire job at 00:05 Egypt time |
 
 ---
 
@@ -324,8 +325,8 @@ Extends `IdentityDbContext<AppUser>`. Owns user accounts, authentication tokens,
 |---|---|---|
 | `AppUser` | `string` (Id) | `FullName`, `ProfileImg`, `HasCompletedDashboardOnboarding`, `DashboardOnboardingCompletedAt`, `HasCompletedPlanWizardTour`, `PlanWizardTourCompletedAt`, `CurrentPlanId`, `IsDeleted`, `DeletedAt` |
 | `RefreshToken` | `int` (Id) | `TokenHash` (SHA-256), `UserId`, `ExpiryDate`, `IsRevoked`, `IsUsed` |
-| `Plan` | `Guid` (Id) | `UserId`, `PlanName`, `PagesCountPerSession`, `Status`, `MemorizationSessionDays` (JSON), `MemorizationSurahIds` (JSON), `MemorizationJuzNumbers` (JSON), `MemorizationPageNumbers` (JSON), `ReviewSurahIds` (JSON), `ReviewJuzNumbers` (JSON), `ReviewPageNumbers` (JSON), `NextGenerationDate`, `IsDeleted`, `DeletedAt` |
-| `PlanMemorizationSession` | `Guid` (Id) | `PlanId`, `OrderIndex`, `Pages` (JSON `List<int>`), `Status` (`Locked`/`Available`/`Completed`), `CompletedAt`, `IsDeleted`, `DeletedAt` |
+| `Plan` | `Guid` (Id) | `UserId`, `PlanName`, `PagesCountPerSession`, `Status`, `ConsecutiveAbsenceBalance` (int, default 0, range [-3,0]), `MemorizationSessionDays` (JSON), `MemorizationSurahIds` (JSON), `MemorizationJuzNumbers` (JSON), `MemorizationPageNumbers` (JSON), `ReviewSurahIds` (JSON), `ReviewJuzNumbers` (JSON), `ReviewPageNumbers` (JSON), `NextGenerationDate`, `IsDeleted`, `DeletedAt` |
+| `PlanMemorizationSession` | `Guid` (Id) | `PlanId`, `OrderIndex`, `Pages` (JSON `List<int>`), `Status` (`Locked`/`Available`/`Completed`), `AvailableAt` (UTC, nullable), `ExpireAt` (UTC, nullable — end-of-day Egypt time converted to UTC), `CompletedAt`, `IsDeleted`, `DeletedAt` |
 | `PlanReviewTask` | `Guid` (Id) | `PlanId`, `OrderIndex`, `ReviewType` (`FarReview`/`NearReview`), `Pages` (JSON `List<int>`), `Status`, `AvailableAt`, `ExpireAt`, `CompletedAt`, `Result`, `IsDeleted`, `DeletedAt` |
 | `RecitationResult` | `Guid` (Id) | `UserId`, `PlanMemorizationSessionId` (nullable FK), `PlanReviewTaskId` (nullable FK), `AccuracyPercentage`, `TotalWords`, `CorrectWords`, `MistakeCount`, `DurationTicks`, `StartedAt`, `CompletedAt` |
 | `RecitationWordResult` | `Guid` (Id) | `RecitationResultId` (FK), `GlobalIndex`, `PageNumber`, `SurahNumber`, `AyahNumber`, `WordNumber`, `ExpectedWord`, `SpokenWord`, `Status` (Only persisted for mistakes) |
@@ -650,6 +651,51 @@ no historical mistakes (`hasErrors=false`, `ayahs=[]`).
 No `Distinct()` collapses historical records.
 
 
+
+---
+
+## 11b. Memorization Session Scheduling — Feature Summary (2026-08-13)
+
+### Entity Changes
+- **`Plan.ConsecutiveAbsenceBalance`** (`int`, default 0, range `[-3, 0]`): decremented on each missed deadline, incremented toward 0 on success, triggers `PlanStatus.Closed` at -3.
+- **`PlanMemorizationSession.AvailableAt`** (`DateTime?` UTC): set when a session becomes Available.
+- **`PlanMemorizationSession.ExpireAt`** (`DateTime?` UTC): end-of-day Egypt time (23:59:59.999 local → UTC) for the next selected memorization weekday strictly after the reference date.
+- **`PlanStatus.Closed`**: new enum value — plan auto-closed after 3 consecutive missed deadlines.
+
+### Migration
+**`20260813154000_AddMemorizationSchedulingFields`** — adds `ConsecutiveAbsenceBalance` to `Plans` (default 0), `AvailableAt`/`ExpireAt` to `PlanMemorizationSessions` (nullable), and `IX_PlanMemorizationSessions_Status_ExpireAt` composite index.
+
+### Scheduling Rules
+- **First session initialization** (CreatePlan, EditPlan): first session → `Available`, `AvailableAt = UtcNow`, `ExpireAt = next selected memorization day strictly after today's Egypt date`. All other sessions → `Locked`.
+- **Strictly-after rule**: the reference date itself is NEVER chosen even if it matches a selected day.
+- **Expiry clock**: 23:59:59.999 Egypt local time → UTC (stored in `ExpireAt`).
+- **Success (AccuracyPercentage ≥ 90)**: mark current session Completed; recover `ConsecutiveAbsenceBalance += 1` (never positive); unlock exactly one next Locked session with new `ExpireAt`.
+- **Failed attempt (AccuracyPercentage < 90)**: keep current session Available; move its `ExpireAt` to next selected day; do NOT change absence balance; do NOT unlock next session.
+- **CRITICAL**: A missed/expired session NEVER unlocks the next session. The same session remains Available and receives the next eligible deadline.
+
+### Hangfire Jobs
+| Job | ID | Schedule | Responsibility |
+|---|---|---|---|
+| `WeeklyTasksJob` | "Generate Weekly Tasks" | Daily 00:00 Egypt | Generates FarReview tasks |
+| `ProcessExpiredMemorizationSessionsJob` | "Process Expired Memorization Sessions" | Daily 00:05 Egypt | Detects overdue Available sessions, decrements absence balance, reschedules or closes plan |
+
+### Named Constants
+- `MemorizationSchedulingConstants.PassThreshold = 90.0` (double)
+- `MemorizationSchedulingConstants.ClosureAbsenceBalance = -3` (int)
+
+### Shared Helper
+- `Common/Services/EgyptDateTimeHelper.cs` — static Egypt-time date helper. `ToEgyptDate()`, `NowEgyptDate()`, `NextSelectedDayAfter()`, `EndOfDayEgyptUtc()`, `ComputeExpireAtUtc()`, `UtcNow()`.
+
+### Start Protection
+- `StartLiveSessionHandler` blocks starting a memorization session when `plan.Status == PlanStatus.Closed`.
+
+### API Contract
+- **No new endpoints added.** Existing plan/session response DTOs now implicitly include `status`, `availableAt`, `expireAt` via existing session projection if updated in `GetPlanDetails` orchestrator.
+- Frontend can use `expireAt` and `session.status` for deadline display. `absenceBalance` is an internal field — not currently exposed in the public API.
+
+### Future Work
+- Manual plan reactivation (reopening a Closed plan) is not implemented.
+- The `CloseHandler` (NearReview) is still not wired into plan creation/edit orchestrators.
 
 ---
 

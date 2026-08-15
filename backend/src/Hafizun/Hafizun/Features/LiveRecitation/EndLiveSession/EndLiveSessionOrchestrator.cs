@@ -1,6 +1,8 @@
+using Hafizun.Common.Constants;
 using Hafizun.Common.Models;
 using Hafizun.Domain.Entities;
 using Hafizun.Features.Common.WeeklyReflection;
+using Hafizun.Features.PlanManagement.PlanReviewTask.Close.Create;
 using Hafizun.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -37,6 +39,8 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 
 			var response = sessionResult.Data;
 
+			
+
 			// Handle 0 words recited case without calling AI service
 			if (response.TotalWords == 0 || (response.CorrectWords == 0 && response.MistakeCount == 0))
 			{
@@ -52,8 +56,30 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 				};
 				return RequestResult<EndLiveSessionResponse>.Success(response, sessionResult.message);
 			}
+      
+      // Step 2: If this was a memorization session and user passed (Accuracy >= PassThreshold), trigger post-memorization review tasks creation
+			if (response.IsMemorizationSession &&
+			    response.AccuracyPercentage >= MemorizationSchedulingConstants.PassThreshold &&
+			    response.PlanId.HasValue &&
+			    response.Pages is { Count: > 0 })
+			{
+				try
+				{
+					var closeCommand = new CloseCommand
+					{
+						PlanId = response.PlanId.Value,
+						ResolvedReviewPages = response.Pages
+					};
 
-			// Step 2: Use Common SessionReflection AI feature to generate detailed report feedback
+					await _mediator.Send(closeCommand, cancellationToken);
+				}
+				catch (Exception ex)
+				{
+					_logger.LogError(ex, "Failed to create near review tasks via CloseCommand for plan {PlanId}", response.PlanId);
+				}
+			}
+      
+      // Step 3: Use Common SessionReflection AI feature to generate detailed report feedback
 			try
 			{
 				var reflectionCommand = new GenerateWeeklyReflectionCommand

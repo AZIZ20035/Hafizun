@@ -109,6 +109,11 @@ namespace Hafizun.Persistence.Configurations
 
             builder.Property(p => p.DeletedAt);
 
+            // ConsecutiveAbsenceBalance: default 0 for existing rows migrated without this column
+            builder.Property(p => p.ConsecutiveAbsenceBalance)
+                   .IsRequired()
+                   .HasDefaultValue(0);
+
             builder.HasIndex(p => p.UserId);
             builder.HasIndex(p => p.NextGenerationDate);
         }

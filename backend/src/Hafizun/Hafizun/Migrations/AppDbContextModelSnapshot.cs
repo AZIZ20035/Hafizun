@@ -217,6 +217,11 @@ namespace Hafizun.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("ConsecutiveAbsenceBalance")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -293,13 +298,24 @@ namespace Hafizun.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("AvailableAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("ExpireAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("IsFirstAttemptWindow")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
@@ -316,7 +332,7 @@ namespace Hafizun.Migrations
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
 
@@ -324,6 +340,9 @@ namespace Hafizun.Migrations
 
                     b.HasIndex("PlanId", "OrderIndex")
                         .IsUnique();
+
+                    b.HasIndex("Status", "ExpireAt")
+                        .HasDatabaseName("IX_PlanMemorizationSessions_Status_ExpireAt");
 
                     b.ToTable("PlanMemorizationSessions");
                 });
@@ -551,6 +570,11 @@ namespace Hafizun.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("Discriminator")
+                        .IsRequired()
+                        .HasMaxLength(13)
+                        .HasColumnType("nvarchar(13)");
+
                     b.Property<string>("FocusAreas")
                         .HasColumnType("nvarchar(max)");
 
@@ -569,6 +593,10 @@ namespace Hafizun.Migrations
                     b.HasIndex("PlanId");
 
                     b.ToTable("Reports");
+
+                    b.HasDiscriminator<string>("Discriminator").HasValue("Report");
+
+                    b.UseTphMappingStrategy();
                 });
 
             modelBuilder.Entity("Hafizun.Domain.Entities.Word", b =>
@@ -740,6 +768,19 @@ namespace Hafizun.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("Hafizun.Domain.Entities.GeneralReport", b =>
+                {
+                    b.HasBaseType("Hafizun.Domain.Entities.Report");
+
+                    b.Property<DateTime>("ExpireAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Strengths")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasDiscriminator().HasValue("GeneralReport");
                 });
 
             modelBuilder.Entity("Hafizun.Domain.Entities.AyahMutashabihatPhrase", b =>

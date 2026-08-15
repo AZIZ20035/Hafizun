@@ -5,6 +5,12 @@ namespace Hafizun.Domain.Enums
         Draft,
         Active,
         Completed,
-        Cancelled
+        Cancelled,
+
+        /// <summary>
+        /// Plan was automatically closed after 3 consecutive missed memorization session deadlines.
+        /// No new sessions may be started. Manual re-activation is future work.
+        /// </summary>
+        Closed
     }
 }
