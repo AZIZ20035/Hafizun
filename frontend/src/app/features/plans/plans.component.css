@@ -509,6 +509,18 @@
   color: #dc2626;
 }
 
+.status-closed {
+  background-color: rgba(220, 38, 38, 0.12);
+  border: 1.5px solid rgba(220, 38, 38, 0.4);
+  color: #dc2626;
+}
+
+:host-context([data-theme="dark"]) .status-closed {
+  background-color: rgba(220, 38, 38, 0.2);
+  border-color: rgba(248, 113, 113, 0.4);
+  color: #f87171;
+}
+
 /* Hero Actions */
 .hero-actions {
   display: flex;

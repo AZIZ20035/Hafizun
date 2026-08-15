@@ -198,6 +198,56 @@
               </div>
             </div>
 
+            <!-- Gating / Closed Warning / Absence Banners -->
+            @if (isPlanClosed) {
+              <div class="sp-gating-banner banner-closed font-cairo">
+                <div class="gating-icon-box font-cairo">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                  </svg>
+                </div>
+                <div class="gating-text-group font-cairo">
+                  <h4 class="gating-title font-cairo">الخطة مغلقة تلقائياً</h4>
+                  <p class="gating-desc font-cairo">
+                    تم إغلاق الخطة لتسجيل ٣ حالات غياب متتالية. لا يمكن بدء جلسات تسميع جديدة في هذه الخطة، ولكن يمكنك استعراض المتشابهات والتفاصيل.
+                  </p>
+                </div>
+              </div>
+            } @else if (absenceInfo.hasAbsence) {
+              <div class="sp-gating-banner banner-absence-warning font-cairo">
+                <div class="gating-icon-box font-cairo">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                    <line x1="12" y1="9" x2="12" y2="13"></line>
+                    <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                  </svg>
+                </div>
+                <div class="gating-text-group font-cairo">
+                  <h4 class="gating-title font-cairo">تنبيه الغياب ({{ toArabicDigits(absenceInfo.absenceCount) }} من ٣)</h4>
+                  <p class="gating-desc font-cairo">{{ absenceInfo.warningMessage }}</p>
+                </div>
+              </div>
+            }
+
+            @if (!canStartSession && !isPlanClosed) {
+              <div class="sp-gating-banner banner-scheduled font-cairo">
+                <div class="gating-icon-box font-cairo">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                  </svg>
+                </div>
+                <div class="gating-text-group font-cairo">
+                  <h4 class="gating-title font-cairo">الجلسة غير متاحة للبدء الآن</h4>
+                  <p class="gating-desc font-cairo">{{ sessionGatingMessage }}</p>
+                </div>
+              </div>
+            }
+
             <!-- TWO MAIN ACTION BUTTONS INSIDE FULL SCREEN -->
             <div class="sp-summary-ctas font-cairo">
               
@@ -220,13 +270,22 @@
               </button>
 
               <!-- Action B: Skip Direct to Recitation & Mic Check -->
-              <button type="button" class="cta-secondary-btn font-cairo" (click)="goToMicCheckView()">
+              <button 
+                type="button" 
+                class="cta-secondary-btn font-cairo" 
+                [class.cta-disabled-gated]="!canStartSession"
+                (click)="goToMicCheckView()"
+              >
                 <div class="cta-icon-box secondary-icon font-cairo">
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
                 </div>
                 <div class="cta-text-group font-cairo">
-                  <span class="cta-main-title font-cairo">التجاوز والتسميع مباشرة</span>
-                  <span class="cta-sub-title font-cairo">تخطي المراجعة والفحص المباشر للميكروفون</span>
+                  <span class="cta-main-title font-cairo">
+                    {{ canStartSession ? 'التجاوز والتسميع مباشرة' : 'فحص الميكروفون وحالة الجلسة' }}
+                  </span>
+                  <span class="cta-sub-title font-cairo">
+                    {{ canStartSession ? 'تخطي المراجعة والفحص المباشر للميكروفون' : sessionGatingMessage }}
+                  </span>
                 </div>
               </button>
 
@@ -415,13 +474,36 @@
             </div>
 
             <!-- Action Buttons -->
+            @if (!canStartSession) {
+              <div class="sp-gating-banner {{ isPlanClosed ? 'banner-closed' : 'banner-scheduled' }} mic-gating-alert font-cairo">
+                <div class="gating-icon-box font-cairo">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                  </svg>
+                </div>
+                <div class="gating-text-group font-cairo">
+                  <h4 class="gating-title font-cairo">{{ isPlanClosed ? 'الخطة مغلقة' : 'غير متاحة للبدء' }}</h4>
+                  <p class="gating-desc font-cairo">{{ sessionGatingMessage }}</p>
+                </div>
+              </div>
+            }
+
             <div class="mic-actions-row font-cairo">
               @if (flatPhrases.length > 0) {
                 <button type="button" class="sp-btn-outline font-cairo" (click)="goToMutashabihatView()">
                   <span>مراجعة المتشابهات</span>
                 </button>
               }
-              <button type="button" class="sp-btn-gold sp-btn-lg font-cairo" [disabled]="isStartingSession" (click)="startRecitation()">
+              <button 
+                type="button" 
+                class="sp-btn-gold sp-btn-lg font-cairo" 
+                [disabled]="!canStartSession || isStartingSession"
+                [class.btn-disabled-gated]="!canStartSession"
+                [title]="!canStartSession ? sessionGatingMessage : 'بدء التسميع'"
+                (click)="startRecitation()"
+              >
                 @if (isStartingSession) {
                   <svg class="animate-spin -ms-1 me-2 h-5 w-5 text-white inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -432,6 +514,7 @@
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
                   <span>بدء التسميع الآن</span>
                 }
+>>>>>>> origin/main
               </button>
             </div>
 

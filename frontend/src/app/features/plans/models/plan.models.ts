@@ -2,7 +2,8 @@ export enum PlanStatus {
   Draft = 0,
   Active = 1,
   Completed = 2,
-  Cancelled = 3
+  Cancelled = 3,
+  Closed = 4
 }
 
 export enum Day {
@@ -42,6 +43,7 @@ export const PLAN_STATUS_LABELS: Record<PlanStatus, string> = {
   [PlanStatus.Active]: 'نشطة',
   [PlanStatus.Completed]: 'مكتملة',
   [PlanStatus.Cancelled]: 'ملغاة',
+  [PlanStatus.Closed]: 'مغلقة',
 };
 
 export enum PlanItemStatus {
@@ -60,7 +62,10 @@ export interface PlanMemorizationSession {
   orderIndex: number;
   pages: number[];
   status: PlanItemStatus;
-  completedAt?: string;
+  availableAt?: string | null;
+  expireAt?: string | null;
+  isFirstAttemptWindow?: boolean;
+  completedAt?: string | null;
 }
 
 export interface PlanReviewTaskPage {
@@ -91,6 +96,7 @@ export interface GetPlanDetailsResponse {
   pagesCountPerSession: number;
   memorizationPageNumbers: number[];
   reviewPageNumbers: number[];
+  consecutiveAbsenceBalance?: number;
   memorizationSessions: PlanMemorizationSession[];
   reviewTasks: PlanReviewTask[];
 }
