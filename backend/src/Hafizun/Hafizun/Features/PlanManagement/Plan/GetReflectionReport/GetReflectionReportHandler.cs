@@ -204,7 +204,6 @@ namespace Hafizun.Features.PlanManagement.Plan.GetReflectionReport
                     .SelectMany(r => r.WordResults)
                     .Where(w => w.Status == WordStatus.Wrong || w.Status == WordStatus.Missing)
                     .GroupBy(w => new { w.SurahNumber, w.AyahNumber, w.ExpectedWord })
-                    .Take(20)
                     .Select(g =>
                     {
                         var status = g.First().Status;
