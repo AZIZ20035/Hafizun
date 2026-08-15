@@ -280,7 +280,9 @@ namespace Hafizun.Features.Recitation.Services
 								    current.LockedTranscript,
 								    out var spoken) ||
 							    spoken is null)
+							{
 								break;
+							}
 
 							await OnLockedWordAsync(current, spoken, ct);
 						}
@@ -343,13 +345,12 @@ namespace Hafizun.Features.Recitation.Services
 			// Commit ASR lock first (monotonic) so phrase-burst duplicates cannot re-enter.
 			session.LastAsrWordIndexInUtterance = spoken.WordIndex;
 			session.LockedTranscript = spoken.StableText;
-			// Sync PartialSpokenText from session.SpokenWords so streaming compound word sub-tokens persist across calls
-			SyncPartialSpokenTextFromSession(session);
 
 			var result = comparisonEngine.OnLockedWord(
 				session.ExpectedWords,
 				session.Cursor,
-				spoken);
+				spoken,
+				session.WordStatuses);
 
 			if (result.Evaluations.Count == 0)
 			{
@@ -469,27 +470,6 @@ namespace Hafizun.Features.Recitation.Services
 				throw new ArgumentException(
 					$"Audio chunk too large ({audio.Length} bytes). Max is {options.MaxPcmChunkBytes} bytes.");
 			}
-		}
-
-		/// <summary>
-		/// Restore in-progress compound partials only for the current cursor word.
-		/// Previously every SpokenWords entry was copied into PartialSpokenText, which
-		/// re-armed completed words and desynced the cursor on later locks.
-		/// </summary>
-		private static void SyncPartialSpokenTextFromSession(SessionState session)
-		{
-			foreach (var word in session.ExpectedWords)
-				word.PartialSpokenText = null;
-
-			if (session.Cursor < 0 || session.Cursor >= session.ExpectedWords.Count)
-				return;
-
-			var current = session.ExpectedWords[session.Cursor];
-			if (!session.SpokenWords.TryGetValue(current.GlobalIndex, out var prevSpoken))
-				return;
-
-			if (WordComparisonEngine.IsIncompleteCompoundPartial(current, prevSpoken))
-				current.PartialSpokenText = prevSpoken;
 		}
 	}
 }

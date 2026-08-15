@@ -1,71 +1,73 @@
 ================================================================================
 COMPARISON ENGINE — REVIEW + EDGE CASES
-Updated: 2026-08-15
+Updated: 2026-08-15 (locked-transcript aligner)
 ================================================================================
 
 PURPOSE
 -------
-Score each ASR-locked word against the mushaf cursor, while recovering from
-common live-recitation mistakes without false Missing on words the user said.
+Score the growing ASR locked line (stable_text) against the mushaf using a
+cumulative aligner, recovering from 1–2 omitted word_stable locks without a
+Wrong cascade.
 
 
 WHAT WORKS
 ----------
   ✓ Exact / soft letter match (tashkeel notes, clitics, shadda, Imla'i)
-  ✓ Wrong advances cursor (does not freeze)
-  ✓ Skip exactly one next *recitable* word (exact look-ahead; markers ignored)
+  ✓ Spoken overshoot (مالكين ≈ مالك) as soft Correct
+  ✓ Exact skip of up to K=2 recitable mushaf words (Missing… + Correct)
+  ✓ Soft ال-drop (الصراط ≈ صراط) stays on current — does not skip ahead
+  ✓ Soft non-ال match loses to exact match within K ahead
   ✓ Ayah markers auto-Correct and are skipped
-  ✓ Multi-token Imla'i compounds (يا يحيى) with cursor hold
-  ✓ Self-correct previous word; ayah-start re-say
-  ✓ Last evaluation per wordIndex wins (partial Correct cannot beat later Wrong)
+  ✓ Multi-token Imla'i compounds (يا يحيى) when both tokens are in the line
+  ✓ Last evaluation per wordIndex wins
+  ✓ OnLockedWord re-aligns full StableText and emits delta vs session cursor
 
 
 EDGE CASES
 ----------
 1) One word Wrong, next word Correct
-   → Mark Wrong, advance; next lock scores against the next mushaf word.
+   → Wrong advances; next spoken token scores against the next mushaf word.
 
-2) Self-correct (re-say the word you just got Wrong)
-   → Look-behind to immediate previous recitable only (soft or exact)
-   → Upgrade to Correct + note "Corrected previous word."
-   → Cursor realigns just after that word
+2) One- or two-word ASR lock skip (e.g. نستعين+اهدنا omitted, الصراط locked)
+   → Exact match within K=2 → Missing skipped words + Correct hit
 
-3) Re-say full / earlier ayah
-   → Look-behind to nearest ayah-start exact match only
-   → Correct + note "Repeated earlier word."
-   → No free “distinctive mid-ayah” rewind (caused false cursor jumps)
+3) One-word skip across an ayah marker
+   → Marker auto-Correct; Missing previous recitable; Correct next
 
-4) One-word skip (miss current, say next recitable exactly)
-   → Exact look-ahead on next recitable (markers between auto-Correct)
-   → Current → Missing; next → Correct
-   → Soft look-ahead DISABLED
+4) ASR drift beyond K=2 (e.g. نستعين while still on يوم)
+   → Wrong on current — do NOT open-ended Missing
 
-5) ASR drift / later distinctive lock (e.g. المغضوب while still on صراط…)
-   → Prefer Wrong on current — do NOT multi-word Missing
+5) ال-drop soft on الصراط while later صراط exists within K
+   → Keep soft Correct on current (al-prefix soft gate)
+
+6) Caption has a word that never appears in locked line
+   → Missing is correct for scoring (caption ≠ locks)
 
 
 NOT AUTO-HANDLED (BY DESIGN)
 ----------------------------
-  - Multi-word skip / jump into next ayah in one lock (would false-Missing)
+  - Look-behind self-correct / ayah re-say rewind (removed with FSM)
   - Matching لله ≈ الله (still Wrong)
-  - Scoring from partial ASR text (UI only)
+  - Scoring from provisional/partial ASR text (UI only)
+  - Skip distance > K=2
 
 
-ALGORITHM (per locked spoken word)
-----------------------------------
-  1. Skip markers / empty slots
-  2. Match current expected (exact then soft) → Correct
-  3. Else look-ahead: exact match on next recitable only → Missing… + Correct
-  4. Else look-behind (prev soft/exact, or ayah-start exact) → Correct + realign
-  5. Else Wrong and advance
-  6. Past end: look-behind re-say, else Extra
-  7. Collapse duplicate wordIndex evals → last wins
+ALGORITHM (per accepted lock)
+-----------------------------
+  1. Tokenize full LockedTranscript / StableText
+  2. Align spoken tokens to mushaf from the start:
+       - Match exact then soft (overshoot allowed)
+       - Else exact hit within K=2 recitable → Missing range + Correct
+       - Else Wrong and advance
+  3. Markers auto-Correct while aligning
+  4. Emit delta evaluations (indices >= cursor, or status changes)
+  5. Collapse duplicate wordIndex evals → last wins
 
 
 FE NOTES
 --------
-  Notes "Corrected previous word." / "Repeated earlier word." may appear on
-  Correct status — still paint GREEN; show note in tooltip via `message`.
-  Missing = only one-recitable-word skip. Prefer Wrong over Missing otherwise.
+  Missing = skipped in the locked line (≤K=2) or truly omitted from locks.
+  Prefer Wrong over Missing when the spoken token does not exact-match within K.
+  Soft / tashkeel notes on Correct — still paint GREEN.
 
 ================================================================================

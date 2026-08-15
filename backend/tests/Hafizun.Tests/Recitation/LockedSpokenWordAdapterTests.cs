@@ -93,7 +93,8 @@ public class LockedSpokenWordAdapterTests
 		var ok = LockedSpokenWordAdapter.TryAccept(ev, 0, "بِسْمِ", out var spoken);
 
 		ok.Should().BeTrue();
-		spoken!.Words[0].Should().Be("اللَّهِ");
+		spoken!.Words.Should().HaveCount(1);
+		spoken.Words[0].Should().Be("اللَّهِ");
 		spoken.WordIndex.Should().Be(1);
 	}
 
