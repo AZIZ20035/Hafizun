@@ -447,9 +447,26 @@ export class RecitationSessionService {
     
     if (serverSummary) {
       this.lastLiveEndSummary = serverSummary;
+      
+      let ayahsCount = 0;
+      const config = this.activeConfigSubject.value;
+      if (config?.surahRanges?.length) {
+        for (const r of config.surahRanges) {
+          ayahsCount += (r.endAyah - r.startAyah + 1);
+        }
+      } else if (config) {
+        ayahsCount = (config.endAyah - config.startAyah + 1);
+      } else if (serverSummary.surahRanges?.length) {
+        for (const r of serverSummary.surahRanges) {
+          ayahsCount += (r.endAyah - r.startAyah + 1);
+        }
+      } else {
+        ayahsCount = (serverSummary.endAyah - serverSummary.startAyah + 1) || 0;
+      }
+
       stats.accuracyScore = serverSummary.accuracyPercentage;
       stats.correctCount = serverSummary.correctWords;
-      stats.totalWords = serverSummary.totalWords;
+      stats.totalWords = Math.max(1, serverSummary.totalWords - ayahsCount);
       stats.wrongCount = serverSummary.mistakeCount;
       stats.durationSeconds = serverSummary.durationSeconds;
     } else {

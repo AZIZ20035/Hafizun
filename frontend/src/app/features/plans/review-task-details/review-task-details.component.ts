@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, HostListener, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
@@ -6,6 +6,10 @@ import { catchError } from 'rxjs/operators';
 import { PlanService } from '../services/plan.service';
 import { QuranMetadataService } from '../services/quran-metadata.service';
 import { MutashabihatService } from '../services/mutashabihat.service';
+import { RecitationSessionService, SessionConfig } from '../../../core/services/recitation-session.service';
+import { RecitationApiError } from '../../../core/services/recitation-api.service';
+import { ToastService } from '../../../core/services/toast.service';
+import { ThemeService } from '../../../core/services/theme.service';
 import {
   GetPlanDetailsResponse,
   PlanReviewTask,
@@ -19,7 +23,26 @@ import { SurahMetadata } from '../models/plan-wizard.models';
 import {
   GetPageMutashabihatResponse,
   AyahMutashabihat,
+  PhraseMutashabihat
 } from '../models/mutashabihat.models';
+
+/** A single phrase flattened with its parent ayah context */
+export interface FlatPhrase {
+  phrase: PhraseMutashabihat;
+  surahNameArabic: string;
+  surahNumber: number;
+  ayahNumber: number;
+  ayahTextArabic: string;
+  pageNumber: number;
+}
+
+export interface OccurrenceModalData {
+  surahNameArabic: string;
+  ayahNumber: number;
+  ayahTextArabic: string;
+  phraseTextArabic?: string;
+  pageNumber?: number;
+}
 
 export interface ReviewTaskPageState {
   pageNumber: number;
@@ -37,6 +60,8 @@ export interface ReviewTaskPageState {
   ayahMistakes: ReviewTaskAyahErrors[];
 }
 
+export type ReviewViewMode = 'summary' | 'mutashabihat' | 'mic-check';
+
 @Component({
   selector: 'app-review-task-details',
   standalone: true,
@@ -44,12 +69,15 @@ export interface ReviewTaskPageState {
   templateUrl: './review-task-details.component.html',
   styleUrls: ['./review-task-details.component.css'],
 })
-export class ReviewTaskDetailsComponent implements OnInit {
+export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
+  readonly themeService = inject(ThemeService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly planService = inject(PlanService);
   private readonly quranMetadataService = inject(QuranMetadataService);
   private readonly mutashabihatService = inject(MutashabihatService);
+  private readonly sessionService = inject(RecitationSessionService);
+  private readonly toast = inject(ToastService);
 
   planId: string | null = null;
   taskId: string | null = null;
@@ -64,6 +92,27 @@ export class ReviewTaskDetailsComponent implements OnInit {
   isLoading = true;
   error: string | null = null;
   taskNotFound = false;
+
+  // Wizard Fullscreen State
+  isFullscreenMode = false;
+  selectedOccurrenceModal: OccurrenceModalData | null = null;
+  flatPhrases: FlatPhrase[] = [];
+  selectedPhraseIndex = 0;
+  showMicCheck = false;
+
+  // View mode (mirroring session-details wizard)
+  viewMode: ReviewViewMode = 'summary';
+
+  // Mic Check State
+  isStartingSession = false;
+  isTestingMic = false;
+  micAudioLevel = 0;
+  micErrorMessage: string | null = null;
+  micPermissionState: 'idle' | 'testing' | 'granted' | 'denied' | 'success' = 'idle';
+
+  private mediaStream: MediaStream | null = null;
+  private audioContext: AudioContext | null = null;
+  private animFrameId: number | null = null;
 
   /**
    * Tracks which ayahs are expanded: key = `${surahNumber}_${ayahNumber}`
@@ -87,6 +136,52 @@ export class ReviewTaskDetailsComponent implements OnInit {
       this.error = 'معرّف الخطة أو المهمة غير صالح.';
       this.isLoading = false;
     }
+  }
+
+  ngOnDestroy(): void {
+    this.stopMicTest();
+    this.exitNativeFullscreen();
+    if (typeof document !== 'undefined') {
+      document.body.classList.remove('session-fullscreen-active');
+    }
+  }
+
+  @HostListener('window:keydown', ['$event'])
+  handleKeyDown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      if (this.selectedOccurrenceModal) {
+        this.closeOccurrenceModal();
+      } else if (this.viewMode !== 'summary') {
+        this.exitFullscreenMode();
+      }
+    }
+  }
+
+  @HostListener('document:fullscreenchange', ['$event'])
+  @HostListener('document:webkitfullscreenchange', ['$event'])
+  @HostListener('document:msfullscreenchange', ['$event'])
+  onFullscreenChange(): void {
+    if (typeof document !== 'undefined') {
+      const doc = document as any;
+      this.isFullscreenMode = !!(doc.fullscreenElement || doc.webkitFullscreenElement || doc.msFullscreenElement);
+      if (!this.isFullscreenMode) {
+        document.body.classList.remove('session-fullscreen-active');
+        if (this.viewMode !== 'summary') {
+          this.viewMode = 'summary';
+          this.showMicCheck = false;
+        }
+      }
+    }
+  }
+
+  // ─── Modal ──────────────────────────────────────────────────────────────────
+
+  openOccurrenceModal(data: OccurrenceModalData): void {
+    this.selectedOccurrenceModal = data;
+  }
+
+  closeOccurrenceModal(): void {
+    this.selectedOccurrenceModal = null;
   }
 
   loadTaskData(planId: string, taskId: string): void {
@@ -152,6 +247,58 @@ export class ReviewTaskDetailsComponent implements OnInit {
         console.error('Error loading task details:', err);
         this.error = 'تعذر الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت وإعادة المحاولة.';
         this.isLoading = false;
+      },
+    });
+  }
+
+  private initAndFlatten(pages: number[]): void {
+    if (!pages || pages.length === 0) {
+      this.flatPhrases = [];
+      return;
+    }
+
+    const requests = pages.map((pageNum) =>
+      this.mutashabihatService.getPageMutashabihat(pageNum).pipe(
+        catchError((err) => {
+          console.error(`Error loading mutashabihat for page ${pageNum}:`, err);
+          return of({ success: false, isSuccess: false, data: null, message: 'Error' });
+        })
+      )
+    );
+
+    forkJoin(requests).subscribe({
+      next: (responses) => {
+        const allFlat: FlatPhrase[] = [];
+
+        pages.forEach((pageNum, idx) => {
+          const res = responses[idx];
+          const isSuccess = res?.isSuccess ?? res?.success;
+          const data: GetPageMutashabihatResponse | null = isSuccess ? res.data : null;
+
+          if (data && data.ayahs) {
+            for (const ayah of data.ayahs) {
+              if (ayah.phrases && ayah.phrases.length > 0) {
+                for (const phrase of ayah.phrases) {
+                  allFlat.push({
+                    phrase,
+                    surahNameArabic: ayah.surahNameArabic,
+                    surahNumber: ayah.surahNumber,
+                    ayahNumber: ayah.ayahNumber,
+                    ayahTextArabic: ayah.ayahTextArabic,
+                    pageNumber: pageNum,
+                  });
+                }
+              }
+            }
+          }
+        });
+
+        this.flatPhrases = allFlat;
+        this.selectedPhraseIndex = 0;
+      },
+      error: (err) => {
+        console.error('Error fetching mutashabihat pages:', err);
+        this.flatPhrases = [];
       },
     });
   }
@@ -342,34 +489,64 @@ export class ReviewTaskDetailsComponent implements OnInit {
     return matching.map((s) => s.nameArabic || s.name).join(' • ');
   }
 
+  get isFarReview(): boolean {
+    if (!this.task) return false;
+    const typeVal = this.task.reviewType;
+    return typeVal === ReviewType.FarReview || 
+           (typeVal as any) === 1 || 
+           (typeVal as any) === '1' ||
+           String(typeVal || '').toLowerCase().includes('far');
+  }
+
   get taskTypeLabel(): string {
     if (!this.task) return '';
-    return this.task.reviewType === ReviewType.NearReview || (this.task.reviewType as any) === 'NearReview'
-      ? 'مراجعة قريبة'
-      : 'مراجعة بعيدة';
+    return this.isFarReview ? 'مراجعة بعيدة' : 'مراجعة قريبة';
+  }
+
+  get resolvedTaskType(): 'FarReview' | 'NearReview' {
+    return this.isFarReview ? 'FarReview' : 'NearReview';
+  }
+
+  get computedStatus(): 'completed' | 'active' | 'locked' {
+    if (!this.task) return 'locked';
+    const s = this.task.status;
+    const now = new Date();
+    const availableDate = this.task.availableAt ? new Date(this.task.availableAt) : null;
+    const expireDate = this.task.expireAt ? new Date(this.task.expireAt) : null;
+
+    if (s === PlanItemStatus.Completed || (s as any) === 'Completed' || (s as any) === 2 || !!this.task.completedAt) {
+      return 'completed';
+    }
+    
+    if (availableDate || expireDate) {
+      let isAvailable = true;
+      if (availableDate && now < availableDate) {
+        isAvailable = false;
+      }
+      if (expireDate && now > expireDate) {
+        isAvailable = false;
+      }
+      return isAvailable ? 'active' : 'locked';
+    }
+    
+    if (s === PlanItemStatus.Available || (s as any) === 'Available' || (s as any) === 1) {
+      return 'active';
+    }
+    
+    return 'locked';
   }
 
   get taskStatusLabel(): string {
-    if (!this.task) return 'غير محدد';
-    const s = this.task.status;
-    if (s === PlanItemStatus.Completed || (s as any) === 'Completed' || (s as any) === 2) {
-      return 'مكتملة';
-    }
-    if (s === PlanItemStatus.Available || (s as any) === 'Available' || (s as any) === 1) {
-      return 'مستحقة للبدء';
-    }
+    const st = this.computedStatus;
+    if (st === 'completed') return 'مكتملة';
+    if (st === 'active') return 'متاحة الآن';
     return 'مغلقة';
   }
 
   get taskStatusClass(): string {
-    if (!this.task) return 'status-locked';
-    const s = this.task.status;
-    if (s === PlanItemStatus.Completed || (s as any) === 'Completed' || (s as any) === 2) {
-      return 'status-completed';
-    }
-    if (s === PlanItemStatus.Available || (s as any) === 'Available' || (s as any) === 1) {
-      return 'status-active';
-    }
+    const st = this.computedStatus;
+    if (st === 'completed') return 'status-completed';
+    if (st === 'active') return 'status-active';
     return 'status-locked';
   }
 
@@ -459,6 +636,235 @@ export class ReviewTaskDetailsComponent implements OnInit {
       }).format(d);
     } catch {
       return dateStr;
+    }
+  }
+
+  goToSummaryView(): void {
+    this.viewMode = 'summary';
+    this.showMicCheck = false;
+    this.exitNativeFullscreen();
+    if (typeof document !== 'undefined') {
+      document.body.classList.remove('session-fullscreen-active');
+    }
+  }
+
+  goToMutashabihatView(): void {
+    this.viewMode = 'mutashabihat';
+    this.showMicCheck = false;
+    this.enterNativeFullscreen();
+  }
+
+  goToMicCheckView(): void {
+    this.viewMode = 'mic-check';
+    this.showMicCheck = true;
+    this.enterNativeFullscreen();
+  }
+
+  // ─── Full-screen Management ──────────────────────────────────────────────────
+
+  toggleNativeFullscreen(): void {
+    if (typeof document === 'undefined') return;
+    const doc = document as any;
+
+    if (!doc.fullscreenElement && !doc.webkitFullscreenElement && !doc.msFullscreenElement) {
+      this.enterNativeFullscreen();
+    } else {
+      this.exitNativeFullscreen();
+    }
+  }
+
+  enterNativeFullscreen(): void {
+    if (typeof document === 'undefined') return;
+    const elem = document.documentElement as any;
+
+    if (elem.requestFullscreen) {
+      elem.requestFullscreen().catch(() => {});
+    } else if (elem.webkitRequestFullscreen) {
+      elem.webkitRequestFullscreen().catch(() => {});
+    } else if (elem.msRequestFullscreen) {
+      elem.msRequestFullscreen().catch(() => {});
+    }
+
+    document.body.classList.add('session-fullscreen-active');
+    this.isFullscreenMode = true;
+  }
+
+  exitNativeFullscreen(): void {
+    if (typeof document === 'undefined') return;
+    const doc = document as any;
+
+    if (doc.exitFullscreen && doc.fullscreenElement) {
+      doc.exitFullscreen().catch(() => {});
+    } else if (doc.webkitExitFullscreen && doc.webkitFullscreenElement) {
+      doc.webkitExitFullscreen().catch(() => {});
+    } else if (doc.msExitFullscreen && doc.msFullscreenElement) {
+      doc.msExitFullscreen().catch(() => {});
+    }
+
+    document.body.classList.remove('session-fullscreen-active');
+    this.isFullscreenMode = false;
+  }
+
+  exitFullscreenMode(): void {
+    this.goToSummaryView();
+    this.exitNativeFullscreen();
+  }
+
+  // ─── Mutashabihat Full-screen View Helpers ─────────────────────────────────
+
+  getPhraseSimilarityText(phrase: PhraseMutashabihat): string {
+    if (!phrase || !phrase.similarOccurrences || phrase.similarOccurrences.length === 0) {
+      return 'لا يوجد تشابه متطابق';
+    }
+    const count = phrase.similarOccurrences.length;
+    if (count === 1) return 'موضع واحد مشابه';
+    if (count === 2) return 'موضعان مشابهان';
+    if (count >= 3 && count <= 10) return `${this.toArabicDigits(count)} مواضع مشابهة`;
+    return `${this.toArabicDigits(count)} موضعاً مشابهاً`;
+  }
+
+  get selectedFlat(): FlatPhrase | undefined {
+    return this.flatPhrases[this.selectedPhraseIndex];
+  }
+
+  getCleanAyahText(text: string): string {
+    if (!text) return '';
+    return text.replace(/\u06DD\d+/g, '').trim();
+  }
+
+  getAyahEndSymbol(ayahNum: number | string): string {
+    return ` \u06DD${this.toArabicDigits(Number(ayahNum))}`;
+  }
+
+  selectPhrase(index: number): void {
+    this.selectedPhraseIndex = index;
+    
+    // Optional: scroll the list so the selected item is centered
+    if (typeof document !== 'undefined') {
+      setTimeout(() => {
+        const selectedEl = document.getElementById(`phrase-item-${index}`);
+        if (selectedEl) {
+          selectedEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }, 50);
+    }
+  }
+
+  // ─── Availability ─────────────────────────────────────────────────────────
+
+  get canStartReview(): boolean {
+    return this.computedStatus === 'active';
+  }
+
+  // ─── Microphone Testing (copied from session-details) ─────────────────────
+
+  async toggleMicTest(): Promise<void> {
+    if (this.isTestingMic) {
+      this.stopMicTest();
+      return;
+    }
+    try {
+      this.isTestingMic = true;
+      this.micErrorMessage = null;
+      this.micPermissionState = 'testing';
+
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      this.mediaStream = stream;
+      this.micPermissionState = 'granted';
+
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (AudioCtx) {
+        this.audioContext = new AudioCtx();
+        const source = this.audioContext.createMediaStreamSource(stream);
+        const analyser = this.audioContext.createAnalyser();
+        analyser.fftSize = 256;
+        source.connect(analyser);
+        const dataArray = new Uint8Array(analyser.frequencyBinCount);
+        const updateLevel = () => {
+          if (!this.isTestingMic) return;
+          analyser.getByteFrequencyData(dataArray);
+          let sum = 0;
+          for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+          this.micAudioLevel = Math.min(100, Math.round((sum / dataArray.length / 128) * 100));
+          this.animFrameId = requestAnimationFrame(updateLevel);
+        };
+        updateLevel();
+      }
+      this.micPermissionState = 'success';
+    } catch (err: any) {
+      this.isTestingMic = false;
+      this.micPermissionState = 'denied';
+      this.micErrorMessage = 'لم يتم السماح بالوصول للميكروفون. يرجى تفعيل الإذن من إعدادات المتصفح.';
+    }
+  }
+
+  stopMicTest(): void {
+    this.isTestingMic = false;
+    this.micAudioLevel = 0;
+    if (this.animFrameId) { cancelAnimationFrame(this.animFrameId); this.animFrameId = null; }
+    if (this.mediaStream) { this.mediaStream.getTracks().forEach((t) => t.stop()); this.mediaStream = null; }
+    if (this.audioContext) { void this.audioContext.close(); this.audioContext = null; }
+  }
+
+  // ─── Start Recitation (mirroring session-details, taskType = 'Review') ─────
+
+  async startRecitation(): Promise<void> {
+    if (!this.canStartReview || this.isStartingSession) return;
+    this.stopMicTest();
+    this.isStartingSession = true;
+
+    try {
+      const pages = this.task?.pages || [];
+      const flatPages: number[] = [];
+      pages.forEach((p: any) => {
+        if (typeof p === 'number') {
+          flatPages.push(p);
+        } else if (p && p.pageNumbers) {
+          flatPages.push(...p.pageNumbers);
+        }
+      });
+
+      const uniqueSurahs = Array.from(
+        new Set(
+          flatPages.flatMap((pg) =>
+            this.surahsMetadata
+              .filter((s) => s.startPage <= pg && s.endPage >= pg)
+              .map((s) => s.nameArabic || s.name)
+          )
+        )
+      );
+
+      const firstPage = flatPages[0] || 1;
+      const matchingSurah = this.surahsMetadata.find(
+        (s) => s.startPage <= firstPage && s.endPage >= firstPage
+      );
+
+      const config: SessionConfig = {
+        surahId: matchingSurah?.id || 1,
+        startAyah: 1,
+        endAyah: 999,
+        mode: 'revision',
+        showText: false,
+        isLiveTask: true,
+        taskId: this.taskId || this.task?.taskId || '',
+        taskType: this.resolvedTaskType,
+        taskSurahNames: uniqueSurahs,
+      };
+
+      this.sessionService.activeConfig = config;
+
+      await this.sessionService.startLiveSession(config);
+      await this.router.navigate(['/session']);
+    } catch (err) {
+      console.error('Failed to start live review session:', err);
+      const apiErr = RecitationApiError.fromHttp(
+        err,
+        'تعذر الاتصال بالخادم لبدء التسميع. يرجى التحقق من الاتصال بالإنترنت وإعادة المحاولة.'
+      );
+      this.micErrorMessage = apiErr.message;
+      this.toast.error(apiErr.message, { durationMs: 6000 });
+    } finally {
+      this.isStartingSession = false;
     }
   }
 }
