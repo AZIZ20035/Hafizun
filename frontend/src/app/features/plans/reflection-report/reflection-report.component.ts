@@ -134,9 +134,10 @@ export class ReflectionReportComponent implements OnInit, OnDestroy {
 
   readonly reportDateLabel = computed(() => {
     const data = this.reportData();
-    if (data?.currentReport?.createdAt) {
+    const dateStr = data?.weeklyReport?.createdAt || data?.currentReport?.createdAt;
+    if (dateStr) {
       try {
-        const date = new Date(data.currentReport.createdAt);
+        const date = new Date(dateStr);
         return new Intl.DateTimeFormat('ar-EG', { month: 'long', year: 'numeric' }).format(date);
       } catch {
         // Fallback
@@ -145,10 +146,10 @@ export class ReflectionReportComponent implements OnInit, OnDestroy {
     return new Intl.DateTimeFormat('ar-EG', { month: 'long', year: 'numeric' }).format(new Date());
   });
 
-  // Dynamic parsed Focus Areas for Card 2
+  // Dynamic parsed Focus Areas for Card
   readonly parsedFocusAreas = computed(() => {
     const data = this.reportData();
-    const text = data?.currentReport?.focusAreas;
+    const text = data?.weeklyReport?.focusAreas || data?.currentReport?.focusAreas;
     if (!text || !text.trim()) {
       return null;
     }
@@ -236,7 +237,8 @@ export class ReflectionReportComponent implements OnInit, OnDestroy {
             revisionAccuracies: response.data.revisionAccuracies ?? [],
             // Keep currentReport/previousReport as-is; computed signals guard them
             currentReport: response.data.currentReport ?? null as any,
-            previousReport: response.data.previousReport ?? null
+            previousReport: response.data.previousReport ?? null,
+            weeklyReport: response.data.weeklyReport ?? null
           };
           this.reportData.set(normalizedData);
         } else {
