@@ -49,18 +49,19 @@ namespace Hafizun.Features.PlanManagement.Plan.GetPlanDetails
             // Step 4 — assemble final response
             return new GetPlanDetailsResponse
             {
-                PlanId                  = basicPlan.PlanId,
-                PlanName                = basicPlan.PlanName,
-                Status                  = basicPlan.Status,
-                CreatedAt               = basicPlan.CreatedAt,
-                NextGenerationDate      = basicPlan.NextGenerationDate,
-                UpdatedAt               = basicPlan.UpdatedAt,
-                MemorizationSessionDays = basicPlan.MemorizationSessionDays,
-                PagesCountPerSession    = basicPlan.PagesCountPerSession,
-                MemorizationPageNumbers = basicPlan.MemorizationPageNumbers,
-                ReviewPageNumbers       = basicPlan.ReviewPageNumbers,
-                MemorizationSessions    = sessions,
-                ReviewTasks             = reviewTasksResult.Items
+                PlanId                    = basicPlan.PlanId,
+                PlanName                  = basicPlan.PlanName,
+                Status                    = basicPlan.Status,
+                ConsecutiveAbsenceBalance = basicPlan.ConsecutiveAbsenceBalance,
+                CreatedAt                 = basicPlan.CreatedAt,
+                NextGenerationDate        = basicPlan.NextGenerationDate,
+                UpdatedAt                 = basicPlan.UpdatedAt,
+                MemorizationSessionDays   = basicPlan.MemorizationSessionDays,
+                PagesCountPerSession      = basicPlan.PagesCountPerSession,
+                MemorizationPageNumbers   = basicPlan.MemorizationPageNumbers,
+                ReviewPageNumbers         = basicPlan.ReviewPageNumbers,
+                MemorizationSessions      = sessions,
+                ReviewTasks               = reviewTasksResult.Items
             };
         }
     }

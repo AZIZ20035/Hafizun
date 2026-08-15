@@ -40,7 +40,8 @@ namespace Hafizun.Features.PlanManagement.Plan.CreatePlan
                 {
                     PlanId = planResult.PlanId,
                     ResolvedMemorizationPages = planResult.ResolvedMemorizationPages,
-                    PagesPerSession = planResult.PagesPerSession
+                    PagesPerSession = planResult.PagesPerSession,
+                    MemorizationSessionDays = planResult.MemorizationSessionDays
                 }, cancellationToken);
 
                 await _context.SaveChangesAsync(cancellationToken);

@@ -215,6 +215,9 @@ namespace Hafizun
             builder.Services.AddScoped<Hafizun.Features.PlanManagement.Plan.DeletePlan.DeletePlanOrchestrator>();
             builder.Services.AddScoped<GenerateWeeklyTasksOrchestrator>();
 			builder.Services.AddScoped<Hafizun.Features.LiveRecitation.EndLiveSession.EndLiveSessionOrchestrator>();
+			builder.Services.AddScoped<Hafizun.Features.PlanManagement.PlanMemorizationSession.ExpiryJob.ProcessExpiredMemorizationSessionsOrchestrator>();
+			builder.Services.AddScoped<Hafizun.Features.PlanManagement.PlanMemorizationSession.ExpiryJob.ProcessExpiredMemorizationSessionsJob>();
+			builder.Services.AddScoped<Hafizun.Common.Contracts.IEgyptDateTimeHelper, Hafizun.Common.Services.EgyptDateTimeHelper>();
 			builder.Services.AddScoped<Hafizun.Features.Recitation.EndSession.EndSessionOrchestrator>();
 
 

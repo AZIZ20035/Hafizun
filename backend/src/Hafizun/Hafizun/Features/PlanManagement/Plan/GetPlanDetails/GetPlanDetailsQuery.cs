@@ -26,6 +26,8 @@ namespace Hafizun.Features.PlanManagement.Plan.GetPlanDetails
 
         public Domain.Enums.PlanStatus Status { get; init; }
 
+        public int ConsecutiveAbsenceBalance { get; init; }
+
         public DateTime CreatedAt { get; init; }
 
         public DateTime NextGenerationDate { get; init; }
