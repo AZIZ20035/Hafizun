@@ -8,16 +8,24 @@ import { QuranMetadataService } from '../services/quran-metadata.service';
 import { GetPlanDetailsResponse, PlanItemStatus, PlanStatus, PLAN_STATUS_LABELS, PlanReviewTask, ReviewType } from '../models/plan.models';
 import { SurahMetadata } from '../models/plan-wizard.models';
 import { formatArabicWeeks } from '../utils/plan-estimate.util';
+import { checkSessionGating, getAbsenceBalanceInfo, AbsenceBalanceInfo, SessionGatingResult } from '../utils/egypt-date.util';
 
 export interface MappedSession {
   sessionId: string;
   orderIndex: number;
   pages: number[];
   status: PlanItemStatus;
-  statusLabel: 'completed' | 'active' | 'locked';
+  statusLabel: 'completed' | 'active' | 'locked' | 'gated';
   dayName: string;
   dateLabel: string;
   prevDayName?: string;
+  canStart: boolean;
+  gatingReason?: string;
+  gatingMessage?: string;
+  isRetryWindow?: boolean;
+  expireDateLabel?: string;
+  availableDateLabel?: string;
+  isFirstAttemptWindow?: boolean;
 }
 
 export interface DaySlot {
@@ -466,18 +474,42 @@ export class PlanDetailsComponent implements OnInit, OnChanges {
     return `الأسبوع ${word}`;
   }
 
+  get isPlanClosed(): boolean {
+    const status = this.plan?.status as any;
+    const balance = this.plan?.consecutiveAbsenceBalance;
+    return status === PlanStatus.Closed || status === 'Closed' || status === 4 || (balance !== undefined && balance <= -3);
+  }
+
+  get absenceInfo(): AbsenceBalanceInfo {
+    return getAbsenceBalanceInfo(this.plan?.consecutiveAbsenceBalance, this.plan?.status);
+  }
+
   private mapSessions(planData: GetPlanDetailsResponse): void {
     const rawSessions = planData.memorizationSessions || [];
+    const isClosed = planData.status === PlanStatus.Closed || 
+                     (planData.status as any) === 'Closed' || 
+                     (planData.status as any) === 4 || 
+                     (planData.consecutiveAbsenceBalance !== undefined && planData.consecutiveAbsenceBalance <= -3);
+
     this.mappedSessions = rawSessions.map((s, index) => {
       const sDate = this.getSessionDate(planData.createdAt, planData.memorizationSessionDays, index);
       const dayName = this.getSessionDayName(sDate);
       const dateLabel = this.getSessionDateLabel(sDate);
       
-      let statusLabel: 'completed' | 'active' | 'locked' = 'locked';
-      if (s.status === PlanItemStatus.Completed || (s.status as any) === 'Completed' || (s.status as any) === 2) {
+      const gating = checkSessionGating(s, planData.status);
+
+      let statusLabel: 'completed' | 'active' | 'locked' | 'gated' = 'locked';
+      const isCompleted = s.status === PlanItemStatus.Completed || (s.status as any) === 'Completed' || (s.status as any) === 2 || !!s.completedAt;
+      const isAvailable = s.status === PlanItemStatus.Available || (s.status as any) === 'Available' || (s.status as any) === 1;
+
+      if (isCompleted) {
         statusLabel = 'completed';
-      } else if (s.status === PlanItemStatus.Available || (s.status as any) === 'Available' || (s.status as any) === 1) {
-        statusLabel = 'active';
+      } else if (isAvailable) {
+        if (isClosed || !gating.canStart) {
+          statusLabel = 'gated';
+        } else {
+          statusLabel = 'active';
+        }
       } else {
         statusLabel = 'locked';
       }
@@ -494,7 +526,14 @@ export class PlanDetailsComponent implements OnInit, OnChanges {
         statusLabel,
         dayName,
         dateLabel,
-        prevDayName
+        prevDayName,
+        canStart: gating.canStart,
+        gatingReason: gating.reason,
+        gatingMessage: gating.message,
+        isRetryWindow: gating.isRetryWindow,
+        expireDateLabel: gating.expireDateLabel,
+        availableDateLabel: gating.availableDateLabel,
+        isFirstAttemptWindow: s.isFirstAttemptWindow
       };
     });
   }
@@ -505,6 +544,7 @@ export class PlanDetailsComponent implements OnInit, OnChanges {
     if (status === PlanStatus.Completed || status === 'Completed' || status === 2) return 'مكتملة';
     if (status === PlanStatus.Draft || status === 'Draft' || status === 0) return 'مسودة';
     if (status === PlanStatus.Cancelled || status === 'Cancelled' || status === 3) return 'ملغاة';
+    if (status === PlanStatus.Closed || status === 'Closed' || status === 4) return 'مغلقة';
     return PLAN_STATUS_LABELS[status as PlanStatus] || 'غير محدد';
   }
 
