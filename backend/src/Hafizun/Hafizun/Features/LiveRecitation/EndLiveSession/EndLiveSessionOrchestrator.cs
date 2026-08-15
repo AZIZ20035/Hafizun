@@ -78,15 +78,58 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 					_logger.LogError(ex, "Failed to create near review tasks via CloseCommand for plan {PlanId}", response.PlanId);
 				}
 			}
-      
+
+			int sessionsCount = 1;
+			double previousAccuracy = 0;
+
+			if (response.PlanId.HasValue)
+			{
+				try
+				{
+					var planResultsQuery = _context.RecitationResults
+						.AsNoTracking()
+						.Include(r => r.MemorizationSession)
+						.Include(r => r.ReviewTask)
+						.AsQueryable();
+
+					if (response.IsMemorizationSession)
+					{
+						planResultsQuery = planResultsQuery.Where(r => r.MemorizationSession != null && r.MemorizationSession.PlanId == response.PlanId.Value);
+					}
+					else
+					{
+						planResultsQuery = planResultsQuery.Where(r => r.ReviewTask != null && r.ReviewTask.PlanId == response.PlanId.Value);
+					}
+
+					var planResults = await planResultsQuery
+						.OrderByDescending(r => r.CompletedAt)
+						.Select(r => r.AccuracyPercentage)
+						.ToListAsync(cancellationToken);
+
+					if (planResults.Count > 0)
+					{
+						sessionsCount = planResults.Count;
+					}
+					if (planResults.Count > 1)
+					{
+						previousAccuracy = planResults[1];
+					}
+				}
+				catch (Exception exCount)
+				{
+					_logger.LogWarning(exCount, "Failed to retrieve past sessions count for plan {PlanId}", response.PlanId.Value);
+				}
+			}
+
       // Step 3: Use Common SessionReflection AI feature to generate detailed report feedback
 			try
 			{
 				var reflectionCommand = new GenerateWeeklyReflectionCommand
 				{
-					Type = ReflectionType.Session,
+					Type = response.IsMemorizationSession ? ReflectionType.Session : ReflectionType.Revision,
 					Accuracy = response.AccuracyPercentage,
-					SessionsCount = 1,
+					PreviousAccuracy = previousAccuracy,
+					SessionsCount = sessionsCount,
 					SessionSurahs = response.SurahRanges.Select(r => r.SurahName).Distinct().ToList(),
 					UserMistakes = response.WordsNeedingAttention.Select(w => new UserMistakeEntry
 					{
@@ -145,20 +188,12 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 					// Persist AI reflection report in Report entity for live session plan
 					try
 					{
-						var lastResult = await _context.RecitationResults
-							.AsNoTracking()
-							.Include(r => r.MemorizationSession)
-							.Include(r => r.ReviewTask)
-							.OrderByDescending(r => r.CompletedAt)
-							.FirstOrDefaultAsync(cancellationToken);
-
-						Guid? planId = lastResult?.MemorizationSession?.PlanId ?? lastResult?.ReviewTask?.PlanId;
-						if (planId.HasValue)
+						if (response.PlanId.HasValue)
 						{
 							var report = new Report
 							{
 								Id = Guid.NewGuid(),
-								PlanId = planId.Value,
+								PlanId = response.PlanId.Value,
 								Summary = reflection.Summary ?? string.Empty,
 								BestPracticeTimeRecommendation = reflection.BestPracticeTimeRecommendation ?? string.Empty,
 								FocusAreas = reflection.FocusAreas ?? string.Empty,
