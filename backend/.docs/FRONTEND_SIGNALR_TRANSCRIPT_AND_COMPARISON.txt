@@ -1,7 +1,7 @@
 ================================================================================
 HAFIZUN — FRONTEND GUIDE (TXT)
 How to handle ASP.NET SignalR responses: TRANSCRIPT + COMPARISON
-Updated: 2026-08-01  |  Matches backend after word-by-word + batch eval work
+Updated: 2026-08-15  |  Continuous live captions until user Stop (+ word-by-word scoring)
 ================================================================================
 
 This file is for the frontend team.
@@ -13,6 +13,7 @@ RULE OF THUMB
 -------------
   Transcript events  → update the LIVE CAPTION / subtitle only
   Comparison event   → update MUSHAF WORD COLORS + notes + cursor ONLY
+  Continuous take    → caption grows until Stop; silence is NOT ayah-done
 
 Never mix them.
 
@@ -28,6 +29,8 @@ Never mix them.
 4. Register ALL listeners BEFORE calling StartStreaming
 5. Invoke StartStreaming(sessionId)
 6. Stream mic audio: SendAudioChunk(float[])  // 16 kHz mono float samples
+7. User Stop → invoke StopStreaming()   // keeps ASR socket; expect UtteranceComplete
+8. Leave page / end session → EndStreaming() or disconnect
 
 Initial UI state for every mushaf word:
   - status: hidden / gray / unread
@@ -66,7 +69,10 @@ Suggested local state:
 8. Prefer evaluation.message for toast/tooltip text
 9. Prefer evaluation.sequence when animating paint order across bursts
 10. Caption may arrive BEFORE scores (FinalTranscript first, then WordEvaluationResult)
-    That is NORMAL. Do not wait to show the caption.
+11. CONTINUOUS TAKE: silence / VadEvent do NOT finish the ayah
+12. PartialTranscript.text REPLACES the live caption (do not append)
+13. Save / clear live caption only on UtteranceComplete (user Stop)
+14. StopStreaming() = stop take (socket open). EndStreaming() = leave / close socket.
 
 
 ================================================================================

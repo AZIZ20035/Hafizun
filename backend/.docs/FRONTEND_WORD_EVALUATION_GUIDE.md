@@ -14,6 +14,9 @@ If the UI looks wrong, almost always the FE is using the wrong event or applying
 5. `Wrong` = **red**, cursor **still advances** (do not block on wrong words).
 6. Apply updates by `wordIndex` (sorted ascending). Also honor `sequence` for animation order across bursts.
 7. Captions come from `PartialTranscript` / `StableTranscript` / slim `FinalTranscript` (`isWordFinal`). Scoring is separate and batched.
+8. **Continuous take until Stop:** do not treat silence / `VadEvent` as ayah finished. Save / clear live caption only on `UtteranceComplete` (`manual_stop`).
+9. On `PartialTranscript`, **replace** the live caption with `text` — never append onto previous chunks.
+10. Hub: `StopStreaming()` = user Stop (ASR stop, socket stays open). `EndStreaming()` = leave / close ASR socket.
 
 ---
 

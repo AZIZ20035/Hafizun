@@ -28,11 +28,6 @@ namespace Hafizun.Features.Recitation.Services
 			if (ev.IsUtteranceCompleteFinal || ev.UtteranceComplete == true)
 				return false;
 
-			var reasonOk = string.Equals(ev.Reason, "word_stable", StringComparison.OrdinalIgnoreCase)
-			               || ev.Incremental == true;
-			if (!reasonOk)
-				return false;
-
 			// Practice repeat — do not advance mushaf cursor.
 			if (ev.Repeat == true)
 				return false;
@@ -46,12 +41,17 @@ namespace Hafizun.Features.Recitation.Services
 			if (rawText.Length == 0)
 				return false;
 
-			// Parse all tokens from the newly locked text
-			var words = Tokenize(rawText);
-			if (words.Count == 0)
+			// Mid-ayah locks: reason must be word_stable (not incremental-only / silence).
+			if (!string.Equals(ev.Reason, "word_stable", StringComparison.OrdinalIgnoreCase))
 				return false;
 
-			var joinedWords = string.Join(" ", words);
+			// First token only — multi-token text caused batch Wrong / look-behind cascades.
+			var allTokens = Tokenize(rawText);
+			if (allTokens.Count == 0)
+				return false;
+			var words = (IReadOnlyList<string>)[allTokens[0]];
+
+			var joinedWords = words[0];
 			var line = ResolveStableLine(ev, previousLockedLine, joinedWords, idx);
 			if (line.Length == 0)
 				return false;
@@ -120,15 +120,15 @@ namespace Hafizun.Features.Recitation.Services
 			if (allWords.Count <= lockedCount)
 				return false;
 
-			var tailWords = allWords.Skip(lockedCount).ToList();
-			
+			// One token per engine call — multi-token tails caused Wrong cascades.
+			var firstTail = allWords[lockedCount];
 			var prev = (previousLockedLine ?? string.Empty).Trim();
-			var line = prev.Length > 0 ? prev + " " + string.Join(" ", tailWords) : string.Join(" ", tailWords);
+			var line = prev.Length > 0 ? prev + " " + firstTail : firstTail;
 
 			spoken = new LockedSpokenWord
 			{
 				WordIndex = lockedCount,
-				Words = tailWords,
+				Words = [firstTail],
 				StableText = line,
 				FromPhraseChunk = true,
 				LatencyMs = ev.AsrMs ?? ev.LatencyMs
