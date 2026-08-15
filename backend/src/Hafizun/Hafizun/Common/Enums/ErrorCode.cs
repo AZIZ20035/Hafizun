@@ -34,6 +34,10 @@ namespace Hafizun.Common.Enums
 		InternalServerError = 500,
 
 		[Description("Service unavailable")]
-		ServiceUnavailable = 503
+		ServiceUnavailable = 503,
+
+		[Description("Too many requests")]
+		TooManyRequests = 429,
+
 	}
 }

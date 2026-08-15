@@ -2,6 +2,7 @@ using FluentValidation;
 using Hafizun.Api.Common.Middleware;
 using Hafizun.Common.Contracts;
 using Hafizun.Common.Extensions;
+using Hafizun.Common.Models;
 using Hafizun.Common.options;
 using Hafizun.Common.Options;
 using Hafizun.Common.Services;
@@ -15,6 +16,8 @@ using Hafizun.Features.Authentication.Register;
 using Hafizun.Features.Authentication.ResendConfirmationEmail;
 using Hafizun.Features.Authentication.ResetPassword;
 using Hafizun.Features.FreeRecitation.SessionStore;
+using Hafizun.Features.PlanManagement.PlanReviewTask.Distant;
+using Hafizun.Features.PlanManagement.PlanReviewTask.Distant.Create;
 using Hafizun.Features.Profile.ChangeProfilePhoto;
 using Hafizun.Features.Profile.CompleteOnboarding;
 using Hafizun.Features.Profile.ProfileDetails;
@@ -23,12 +26,11 @@ using Hafizun.Features.Profile.ViewProfile;
 using Hafizun.Features.Quran.GetAyahs;
 using Hafizun.Features.Quran.GetJuzSurahs;
 using Hafizun.Features.Quran.GetSurahs;
+using Hafizun.Features.Quran.Mutashabihat.Shared;
 using Hafizun.Features.Recitation.Asr;
 using Hafizun.Features.Recitation.Hubs;
 using Hafizun.Features.Recitation.Services;
 using Hafizun.Features.Recitation.Stores;
-using Hafizun.Features.PlanManagement.PlanReviewTask.Distant;
-using Hafizun.Features.Quran.Mutashabihat.Shared;
 using Hafizun.Persistence;
 using Hangfire;
 using MediatR;
@@ -39,10 +41,10 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
-using System.Text;
 using System.Net.Http.Headers;
+using System.Security.Claims;
+using System.Text;
 using System.Threading.RateLimiting;
-using Hafizun.Features.PlanManagement.PlanReviewTask.Distant.Create;
 
 namespace Hafizun
 {
@@ -329,6 +331,51 @@ namespace Hafizun
 
 			builder.Services.AddHangfireServer();
 
+			//Configure RateLimter
+			builder.Services.AddRateLimiter(options =>
+			{
+				options.GlobalLimiter =
+					PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
+					{
+						var userId = httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+						var ipAddress =
+							httpContext.Connection.RemoteIpAddress?.ToString()
+							?? "unknown";
+
+						var partitionKey = !string.IsNullOrWhiteSpace(userId)
+						? $"user:{userId}"
+						: $"ip:{httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"}";
+
+						return RateLimitPartition.GetSlidingWindowLimiter(
+							partitionKey: partitionKey,
+							factory: _ => new SlidingWindowRateLimiterOptions
+							{
+								PermitLimit = 50,
+								Window = TimeSpan.FromSeconds(10),
+								SegmentsPerWindow = 5,
+								AutoReplenishment = true
+							});
+					});
+
+				options.OnRejected = async (context, cancellationToken) =>
+				{
+					var response = context.HttpContext.Response;
+
+					response.StatusCode = StatusCodes.Status429TooManyRequests;
+					response.ContentType = "application/json";
+
+					response.Headers.RetryAfter = "10";
+
+					var apiResponse =  EndpointResponse<object>.Failure(null,
+						"لقد تجاوزت الحد المسموح به من الطلبات. يرجى المحاولة لاحقًا.",
+						Common.Enums.ErrorCode.TooManyRequests);
+
+					await response.WriteAsJsonAsync(
+						apiResponse,
+						cancellationToken);
+				};
+			});
 
 
 			var app = builder.Build();
@@ -362,7 +409,8 @@ namespace Hafizun
 
             app.UseCors("FrontendPolicy");
 
-            app.UseRateLimiter();
+
+			app.UseRateLimiter();
 
 
             app.UseAuthentication();
