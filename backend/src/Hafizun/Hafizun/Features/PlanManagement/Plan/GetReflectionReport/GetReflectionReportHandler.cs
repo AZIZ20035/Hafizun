@@ -171,7 +171,6 @@ namespace Hafizun.Features.PlanManagement.Plan.GetReflectionReport
                                  (r.ReviewTask != null &&
                                   r.ReviewTask.PlanId == request.PlanId)))
                     .Include(r => r.WordResults)
-                    .Take(7)
                     .ToListAsync(cancellationToken);
 
                 if (!results.Any())
