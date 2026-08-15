@@ -1,24 +1,27 @@
-export interface ReviewPage {
-  surahName: string;
-  pageNumbers: number[];
-}
+export type TaskCategory = 'memorization' | 'review';
+export type TaskReviewType = 'memorization' | 'near' | 'far';
 
-export interface ReviewTask {
-  taskId: string;
+export interface TodayTask {
+  id: string; // taskId or sessionId
+  type: TaskCategory; // 'memorization' | 'review'
+  reviewType: TaskReviewType; // 'memorization' | 'near' | 'far'
   orderIndex: number;
-  reviewType: number; // 0 = NearReview, 1 = FarReview
-  pages: ReviewPage[];
-  status: number; // 0 = Pending, 1 = Completed
-  availableAt: string;
-  expireAt: string;
-  completedAt: string | null;
-  result: {
-    accuracyScore: number;
-    completionTimeSeconds?: number;
-  } | null;
-
-  // UI properties added during orchestration
-  computedStatus: 'completed' | 'available' | 'locked' | 'expired';
+  title: string; // "حفظ جديد", "مراجعة قريبة", "مراجعة بعيدة"
+  surahName: string;
   surahId: number;
+  pages: number[];
+  pagesDisplay: string;
+  status: 'available' | 'locked' | 'completed' | 'expired';
+  availableAt?: string;
+  expireAt?: string;
+  completedAt?: string | null;
   estimatedMinutes: number;
+  accuracyScore?: number;
+  
+  // Specific identifiers
+  sessionId?: string; // set if type === 'memorization'
+  taskId?: string;    // set if type === 'review'
+  rawItem?: any;
 }
+
+export type ReviewFilter = 'all' | 'memorization' | 'near' | 'far';

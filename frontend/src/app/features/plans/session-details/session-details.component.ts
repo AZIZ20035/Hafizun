@@ -10,12 +10,20 @@ import { ThemeService } from '../../../core/services/theme.service';
 import { RecitationSessionService, SessionConfig } from '../../../core/services/recitation-session.service';
 import { RecitationApiError } from '../../../core/services/recitation-api.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { SidebarService } from '../../../core/services/sidebar.service';
 import {
   GetPlanDetailsResponse,
   PlanMemorizationSession,
   PlanItemStatus,
+  PlanStatus,
 } from '../models/plan.models';
 import { SurahMetadata } from '../models/plan-wizard.models';
+import {
+  checkSessionGating,
+  getAbsenceBalanceInfo,
+  AbsenceBalanceInfo,
+  SessionGatingResult,
+} from '../utils/egypt-date.util';
 import {
   GetPageMutashabihatResponse,
   PageMutashabihatState,
@@ -60,6 +68,7 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
   private readonly mutashabihatService = inject(MutashabihatService);
   private readonly sessionService = inject(RecitationSessionService);
   private readonly toast = inject(ToastService);
+  public readonly sidebarService = inject(SidebarService);
 
   planId: string | null = null;
   sessionId: string | null = null;
@@ -68,7 +77,7 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
   session: PlanMemorizationSession | null = null;
   surahsMetadata: SurahMetadata[] = [];
 
-  // Inside full-screen view mode: 'summary' (Session Details) | 'mutashabihat' | 'mic-check'
+  // Inside view mode: 'summary' (Session Details) | 'mutashabihat' | 'mic-check'
   viewMode: SessionViewMode = 'summary';
 
   // Old page-based state (kept for spec compatibility)
@@ -104,11 +113,10 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
     this.planId = this.route.snapshot.paramMap.get('planId');
     this.sessionId = this.route.snapshot.paramMap.get('sessionId');
 
-    // Auto-enter Fullscreen mode on entry
-    if (typeof document !== 'undefined') {
-      document.body.classList.add('session-fullscreen-active');
+    // Collapse the sidebar if open so mutashabihat has full comfortable room
+    if (this.sidebarService.expanded()) {
+      this.sidebarService.collapse();
     }
-    this.enterNativeFullscreen();
 
     if (this.planId && this.sessionId) {
       this.loadSessionData(this.planId, this.sessionId);
@@ -120,7 +128,12 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.stopMicTest();
-    this.exitNativeFullscreen();
+    if (typeof document !== 'undefined') {
+      document.body.classList.remove('session-fullscreen-active');
+    }
+    if (!this.isStartingSession) {
+      this.exitNativeFullscreen();
+    }
   }
 
   @HostListener('window:keydown', ['$event'])
@@ -308,20 +321,22 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
 
   enterNativeFullscreen(): void {
     this.isFullscreenMode = true;
-    const elem = document.documentElement as any;
-    if (elem.requestFullscreen) {
-      void elem.requestFullscreen().catch(() => {});
-    } else if (elem.webkitRequestFullscreen) {
-      void elem.webkitRequestFullscreen();
-    } else if (elem.msRequestFullscreen) {
-      void elem.msRequestFullscreen();
+    if (typeof document !== 'undefined') {
+      document.body.classList.add('session-fullscreen-active');
+      const elem = document.documentElement as any;
+      if (elem.requestFullscreen) {
+        void elem.requestFullscreen().catch(() => {});
+      } else if (elem.webkitRequestFullscreen) {
+        void elem.webkitRequestFullscreen();
+      } else if (elem.msRequestFullscreen) {
+        void elem.msRequestFullscreen();
+      }
     }
   }
 
   exitNativeFullscreen(): void {
     this.isFullscreenMode = false;
     if (typeof document !== 'undefined') {
-      document.body.classList.remove('session-fullscreen-active');
       const doc = document as any;
       if (doc.fullscreenElement || doc.webkitFullscreenElement || doc.msFullscreenElement) {
         if (doc.exitFullscreen) {
@@ -336,6 +351,9 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
   }
 
   exitFullscreenMode(): void {
+    if (typeof document !== 'undefined') {
+      document.body.classList.remove('session-fullscreen-active');
+    }
     this.exitNativeFullscreen();
     this.goBack();
   }
@@ -390,11 +408,40 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
     if (this.audioContext) { void this.audioContext.close(); this.audioContext = null; }
   }
 
-  async startRecitation(): Promise<void> {
-    if (this.isStartingSession) return;
+  // ─── Gating & Absence State ────────────────────────────────────────────────
+  get isPlanClosed(): boolean {
+    const status = this.plan?.status as any;
+    const balance = this.plan?.consecutiveAbsenceBalance;
+    return status === PlanStatus.Closed || status === 'Closed' || status === 4 || (balance !== undefined && balance <= -3);
+  }
 
+  get absenceInfo(): AbsenceBalanceInfo {
+    return getAbsenceBalanceInfo(this.plan?.consecutiveAbsenceBalance, this.plan?.status);
+  }
+
+  get gatingResult(): SessionGatingResult {
+    return checkSessionGating(this.session, this.plan?.status);
+  }
+
+  get canStartSession(): boolean {
+    return this.gatingResult.canStart;
+  }
+
+  get sessionGatingMessage(): string {
+    return this.gatingResult.message || '';
+  }
+
+  get sessionGatingReason(): string {
+    return this.gatingResult.reason || '';
+  }
+
+  async startRecitation(): Promise<void> {
+    if (!this.canStartSession || this.isStartingSession) return;
     this.stopMicTest();
     this.isStartingSession = true;
+
+    // Request fullscreen immediately while the user click gesture is active
+    this.enterNativeFullscreen();
 
     try {
       const uniqueSurahs = Array.from(
@@ -427,7 +474,6 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
       this.sessionService.activeConfig = config;
 
       await this.sessionService.startLiveSession(config);
-      this.enterNativeFullscreen();
       await this.router.navigate(['/session']);
     } catch (err) {
       console.error('Failed to start live recitation session:', err);
@@ -437,7 +483,6 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
       );
       this.micErrorMessage = apiErr.message;
       this.toast.error(apiErr.message, { durationMs: 6000 });
-    } finally {
       this.isStartingSession = false;
     }
   }
@@ -462,17 +507,28 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
 
   get sessionStatusLabel(): string {
     if (!this.session) return 'غير محدد';
+    if (this.isPlanClosed) return 'خطة مغلقة';
     const s = this.session.status;
-    if (s === PlanItemStatus.Completed || (s as any) === 'Completed' || (s as any) === 2) return 'مكتملة';
-    if (s === PlanItemStatus.Available || (s as any) === 'Available' || (s as any) === 1) return 'مستحقة للبدء';
+    if (s === PlanItemStatus.Completed || (s as any) === 'Completed' || (s as any) === 2 || !!this.session.completedAt) return 'مكتملة';
+    if (s === PlanItemStatus.Available || (s as any) === 'Available' || (s as any) === 1) {
+      if (!this.canStartSession) {
+        if (this.gatingResult.reason === 'early_first_attempt') return 'مجدولة لموعدها';
+        return 'غير متاحة للبدء';
+      }
+      return this.gatingResult.isRetryWindow ? 'فرصة إعادة' : 'مستحقة للبدء';
+    }
     return 'مغلقة';
   }
 
   get sessionStatusClass(): string {
     if (!this.session) return 'status-locked';
+    if (this.isPlanClosed) return 'status-closed';
     const s = this.session.status;
-    if (s === PlanItemStatus.Completed || (s as any) === 'Completed' || (s as any) === 2) return 'status-completed';
-    if (s === PlanItemStatus.Available || (s as any) === 'Available' || (s as any) === 1) return 'status-active';
+    if (s === PlanItemStatus.Completed || (s as any) === 'Completed' || (s as any) === 2 || !!this.session.completedAt) return 'status-completed';
+    if (s === PlanItemStatus.Available || (s as any) === 'Available' || (s as any) === 1) {
+      if (!this.canStartSession) return 'status-scheduled';
+      return 'status-active';
+    }
     return 'status-locked';
   }
 

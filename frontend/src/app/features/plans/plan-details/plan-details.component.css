@@ -607,7 +607,7 @@
 }
 
 @media (min-width: 1024px) {
-  .metrics-bento-grid { grid-template-columns: repeat(3, 1fr); }
+  .metrics-bento-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
 .bento-card {
@@ -1688,3 +1688,441 @@
   border-radius: 50%;
   animation: spin-anim 0.8s linear infinite;
 }
+
+/* ─── CLOSED PLAN BANNER ─── */
+.closed-plan-banner {
+  position: relative;
+  width: 100%;
+  border-radius: 1.5rem;
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.08) 0%, rgba(220, 38, 38, 0.02) 100%);
+  border: 1.5px solid rgba(220, 38, 38, 0.35);
+  box-shadow: 0 8px 30px rgba(220, 38, 38, 0.08);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+:host-context([data-theme="dark"]) .closed-plan-banner {
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.16) 0%, rgba(20, 20, 20, 0.95) 100%);
+  border-color: rgba(220, 38, 38, 0.45);
+  box-shadow: 0 10px 35px rgba(220, 38, 38, 0.18);
+}
+
+.banner-red-glow {
+  position: absolute;
+  top: -50%;
+  right: -20%;
+  width: 350px;
+  height: 250px;
+  background: radial-gradient(circle, rgba(220, 38, 38, 0.15) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.closed-plan-banner .banner-content {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1.25rem 1.5rem;
+  flex-wrap: wrap;
+}
+
+.closed-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 1.1rem;
+  background-color: rgba(220, 38, 38, 0.15);
+  color: #dc2626;
+  flex-shrink: 0;
+}
+
+:host-context([data-theme="dark"]) .closed-icon {
+  background-color: rgba(220, 38, 38, 0.25);
+  color: #f87171;
+}
+
+.closed-plan-banner .banner-text-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  flex: 1;
+  min-width: 260px;
+}
+
+.banner-header-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.closed-plan-banner .banner-title {
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: #dc2626;
+  margin: 0;
+}
+
+:host-context([data-theme="dark"]) .closed-plan-banner .banner-title {
+  color: #f87171;
+}
+
+.closed-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background-color: rgba(220, 38, 38, 0.12);
+  border: 1px solid rgba(220, 38, 38, 0.3);
+  color: #dc2626;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+:host-context([data-theme="dark"]) .closed-badge {
+  background-color: rgba(220, 38, 38, 0.22);
+  border-color: rgba(248, 113, 113, 0.4);
+  color: #f87171;
+}
+
+.closed-plan-banner .banner-desc {
+  font-size: 0.85rem;
+  color: var(--text-secondary, #555);
+  margin: 0;
+  line-height: 1.5;
+}
+
+:host-context([data-theme="dark"]) .closed-plan-banner .banner-desc {
+  color: #cccccc;
+}
+
+.closed-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 1.25rem;
+  min-height: 40px;
+  border-radius: 999px;
+  background-color: rgba(220, 38, 38, 0.12);
+  border: 1.5px solid rgba(220, 38, 38, 0.35);
+  color: #dc2626;
+  font-size: 0.825rem;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+:host-context([data-theme="dark"]) .closed-action-btn {
+  background-color: rgba(220, 38, 38, 0.2);
+  border-color: rgba(248, 113, 113, 0.4);
+  color: #fca5a5;
+}
+
+.closed-action-btn:hover {
+  background-color: #dc2626;
+  color: #ffffff;
+  border-color: #dc2626;
+}
+
+/* ─── ABSENCE BALANCE WARNING BANNER ─── */
+.absence-warning-banner {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.35rem;
+  border-radius: 1.25rem;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.1) 0%, rgba(245, 158, 11, 0.03) 100%);
+  border: 1.5px solid rgba(245, 158, 11, 0.35);
+  box-shadow: 0 4px 20px rgba(245, 158, 11, 0.08);
+  box-sizing: border-box;
+}
+
+:host-context([data-theme="dark"]) .absence-warning-banner {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.18) 0%, rgba(20, 20, 20, 0.9) 100%);
+  border-color: rgba(245, 158, 11, 0.4);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+}
+
+.absence-icon-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 1rem;
+  background-color: rgba(245, 158, 11, 0.18);
+  color: #d97706;
+  flex-shrink: 0;
+}
+
+:host-context([data-theme="dark"]) .absence-icon-box {
+  background-color: rgba(245, 158, 11, 0.25);
+  color: #fbbf24;
+}
+
+.absence-text-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1;
+}
+
+.absence-header-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.absence-title {
+  font-size: 0.975rem;
+  font-weight: 900;
+  color: #d97706;
+  margin: 0;
+}
+
+:host-context([data-theme="dark"]) .absence-title {
+  color: #fbbf24;
+}
+
+.absence-count-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background-color: rgba(245, 158, 11, 0.15);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #b45309;
+  font-size: 0.725rem;
+  font-weight: 800;
+}
+
+:host-context([data-theme="dark"]) .absence-count-tag {
+  background-color: rgba(245, 158, 11, 0.25);
+  border-color: rgba(251, 191, 36, 0.4);
+  color: #fde68a;
+}
+
+.absence-desc {
+  font-size: 0.825rem;
+  color: var(--text-secondary, #555);
+  margin: 0;
+  line-height: 1.45;
+}
+
+:host-context([data-theme="dark"]) .absence-desc {
+  color: #cccccc;
+}
+
+/* ─── HERO STATUS BADGES ─── */
+.hero-badge-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 0.4rem;
+}
+
+.hero-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.pill-active {
+  background-color: rgba(207, 168, 60, 0.15);
+  border: 1.5px solid #cfa83c;
+  color: var(--gold-dark, #aa7c11);
+}
+
+:host-context([data-theme="dark"]) .pill-active {
+  background-color: rgba(207, 168, 60, 0.2);
+  border-color: #ffd700;
+  color: #f3e5ab;
+}
+
+.pill-closed {
+  background-color: rgba(220, 38, 38, 0.15);
+  border: 1.5px solid #dc2626;
+  color: #dc2626;
+}
+
+:host-context([data-theme="dark"]) .pill-closed {
+  background-color: rgba(220, 38, 38, 0.25);
+  border-color: #f87171;
+  color: #fca5a5;
+}
+
+.pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.gold-dot {
+  background-color: #cfa83c;
+  box-shadow: 0 0 6px #cfa83c;
+  animation: pulse-dot-anim 1.5s infinite;
+}
+
+.red-dot {
+  background-color: #dc2626;
+  box-shadow: 0 0 6px rgba(220, 38, 38, 0.6);
+}
+
+.is-closed-hero {
+  border-color: rgba(220, 38, 38, 0.3) !important;
+}
+
+:host-context([data-theme="dark"]) .is-closed-hero {
+  border-color: rgba(220, 38, 38, 0.4) !important;
+}
+
+/* ─── GATED & RETRY EVENT BLOCKS IN CALENDAR ─── */
+.event-deadline-pill {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--gold-dark, #aa7c11);
+  background-color: rgba(207, 168, 60, 0.12);
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+}
+
+:host-context([data-theme="dark"]) .event-deadline-pill {
+  color: #f3e5ab;
+  background-color: rgba(207, 168, 60, 0.2);
+}
+
+.event-gated {
+  background: rgba(156, 163, 175, 0.06);
+  border: 1.5px dashed rgba(156, 163, 175, 0.3);
+}
+
+:host-context([data-theme="dark"]) .event-gated {
+  background: rgba(255, 255, 255, 0.02);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.event-closed-plan {
+  background: rgba(220, 38, 38, 0.05) !important;
+  border: 1px solid rgba(220, 38, 38, 0.25) !important;
+}
+
+:host-context([data-theme="dark"]) .event-closed-plan {
+  background: rgba(220, 38, 38, 0.1) !important;
+  border-color: rgba(220, 38, 38, 0.3) !important;
+}
+
+.tag-scheduled {
+  background-color: rgba(59, 130, 246, 0.12);
+  color: #2563eb;
+}
+
+:host-context([data-theme="dark"]) .tag-scheduled {
+  background-color: rgba(59, 130, 246, 0.2);
+  color: #93c5fd;
+}
+
+.tag-closed-plan {
+  background-color: rgba(220, 38, 38, 0.12);
+  color: #dc2626;
+}
+
+:host-context([data-theme="dark"]) .tag-closed-plan {
+  background-color: rgba(220, 38, 38, 0.2);
+  color: #f87171;
+}
+
+.event-schedule-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-secondary, #666);
+}
+
+:host-context([data-theme="dark"]) .event-schedule-note {
+  color: #aaaaaa;
+}
+
+.btn-gated-details {
+  background-color: rgba(156, 163, 175, 0.1);
+  color: var(--text-primary, #333);
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.1));
+}
+
+:host-context([data-theme="dark"]) .btn-gated-details {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: #e0e0e0;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.btn-gated-details:hover {
+  background-color: var(--gold, #cfa83c);
+  color: #ffffff;
+  border-color: var(--gold, #cfa83c);
+}
+
+/* ─── REVIEW TASK STATUS PILL ─── */
+.task-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.25rem;
+}
+
+.task-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.725rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.task-status-pill.pill-active {
+  background-color: rgba(207, 168, 60, 0.12);
+  color: var(--gold-dark, #aa7c11);
+  border: 1px solid rgba(207, 168, 60, 0.25);
+}
+
+:host-context([data-theme="dark"]) .task-status-pill.pill-active {
+  background-color: rgba(207, 168, 60, 0.18);
+  color: #f3e5ab;
+  border-color: rgba(207, 168, 60, 0.35);
+}
+
+.task-status-pill.pill-locked {
+  background-color: rgba(156, 163, 175, 0.08);
+  color: var(--text-secondary, #666);
+  border: 1px solid rgba(156, 163, 175, 0.15);
+}
+
+:host-context([data-theme="dark"]) .task-status-pill.pill-locked {
+  background-color: rgba(255, 255, 255, 0.04);
+  color: #aaaaaa;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.task-status-pill.pill-completed {
+  background-color: rgba(16, 185, 129, 0.08);
+  color: #059669;
+  border: 1px solid rgba(16, 185, 129, 0.2);
+}
+
+:host-context([data-theme="dark"]) .task-status-pill.pill-completed {
+  background-color: rgba(16, 185, 129, 0.12);
+  color: #34d399;
+  border-color: rgba(16, 185, 129, 0.25);
+}
+

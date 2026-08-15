@@ -55,6 +55,7 @@ export interface TranscriptAyahBlock {
 export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('portalRoot', { static: true }) portalRoot!: ElementRef<HTMLElement>;
   @ViewChild('transcriptScroll') transcriptScroll?: ElementRef<HTMLElement>;
+  @ViewChild('captionScroll') captionScroll?: ElementRef<HTMLElement>;
 
   activeConfig: SessionConfig | null = null;
   activeSurah: Surah | undefined = undefined;
@@ -109,6 +110,15 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
   isSpeaking = false;
   /** Backend VAD: speech_end — optional “ending” indicator */
   isEndingSpeech = false;
+
+  /** What the HUD should show right now (live → frozen → last final). */
+  get captionDisplay(): string {
+    return (this.liveTail || this.lockedText || this.finalCaption || '').trim();
+  }
+
+  get hasLiveCaption(): boolean {
+    return this.captionDisplay.length > 0;
+  }
 
   /** DEV-only plain SignalR log */
   readonly showDevAsrMonitor = !environment.production;
@@ -211,6 +221,7 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
       this.sessionService.liveTail$.subscribe((t) => {
         this.liveTail = t;
         this.livePartial = t;
+        this.queueCaptionScroll();
       }),
     );
 
@@ -326,6 +337,11 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
     } else {
       this.pause();
     }
+  }
+
+  /** Same choice as session setup — show / hide pending mushaf words. */
+  toggleShowText(): void {
+    this.sessionService.toggleShowText();
   }
 
   async endSession(): Promise<void> {
@@ -848,6 +864,17 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private scrollRaf: number | null = null;
+  private captionScrollRaf: number | null = null;
+
+  private queueCaptionScroll(): void {
+    if (this.captionScrollRaf != null) cancelAnimationFrame(this.captionScrollRaf);
+    this.captionScrollRaf = requestAnimationFrame(() => {
+      this.captionScrollRaf = null;
+      const el = this.captionScroll?.nativeElement;
+      if (!el) return;
+      el.scrollTop = el.scrollHeight;
+    });
+  }
 
   private queueTranscriptScroll(): void {
     if (this.scrollRaf != null) cancelAnimationFrame(this.scrollRaf);

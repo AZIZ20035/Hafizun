@@ -1,4 +1,4 @@
-<div class="session-details-wrapper" dir="rtl">
+<div class="session-details-wrapper" dir="rtl" [class.hidden]="viewMode !== 'summary'">
 
   <!-- Loading State Skeleton -->
   @if (isLoading) {
@@ -150,9 +150,22 @@
           </div>
         </div>
       </div>
+
+      <!-- CTA Buttons (mirroring session-details) -->
+      @if (viewMode === 'summary') {
+        @if (canStartReview) {
+          <div class="hero-cta-row font-cairo" style="justify-content: center;">
+            <button type="button" class="rt-btn-gold rt-btn-lg font-cairo" (click)="goToMicCheckView()">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              <span>بدء التسميع الآن</span>
+            </button>
+          </div>
+        }
+      }
     </div>
   </div>
 
+  @if (viewMode === 'summary') {
   <!-- Pages and Details Section -->
   <div class="pages-section">
     <div class="section-header">
@@ -454,7 +467,159 @@
       }
     </div>
   </div>
-
   }
-
+  }
 </div>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     FULL-SCREEN SESSION WIZARD SHELL
+     ═══════════════════════════════════════════════════════════════════════════ -->
+@if (viewMode !== 'summary') {
+<div class="sp-shell font-cairo" [attr.data-mode]="viewMode" dir="rtl">
+
+  <!-- ─── TOP WIZARD HEADER (48px Fixed) ─── -->
+  <header class="sp-header font-cairo">
+    <div class="sp-header-inner font-cairo">
+      
+      <!-- Right: Brand & Surahs Title -->
+      <div class="sp-header-right font-cairo">
+        <div class="sp-brand font-cairo">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          <span>تسميع المراجعة</span>
+        </div>
+        @if (task) {
+          <span class="sp-header-surah font-cairo">{{ taskSurahsText }}</span>
+        }
+      </div>
+
+      <!-- Left: Theme Toggle, Fullscreen & Exit -->
+      <div class="sp-header-left font-cairo">
+        <button
+          type="button"
+          class="sp-icon-btn theme-toggle-btn font-cairo"
+          (click)="themeService.toggleTheme()"
+          [title]="themeService.theme() === 'dark' ? 'التحويل للوضع الفاتح' : 'التحويل للوضع الداكن'"
+        >
+          @if (themeService.theme() === 'dark') {
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+          } @else {
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          }
+        </button>
+
+        <button
+          type="button"
+          class="sp-icon-btn font-cairo"
+          (click)="toggleNativeFullscreen()"
+          [title]="isFullscreenMode ? 'إنهاء ملء الشاشة (F11 / ESC)' : 'ملء الشاشة (F11)'"
+        >
+          @if (isFullscreenMode) {
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"></path>
+            </svg>
+          } @else {
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+            </svg>
+          }
+        </button>
+
+        <button type="button" class="sp-icon-btn sp-close-btn font-cairo" (click)="exitFullscreenMode()" title="خروج (ESC)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ─── FULLSCREEN CANVAS CONTAINER ─── -->
+  <div class="sp-fullscreen-canvas font-cairo">
+
+    <div class="sp-mic-view font-cairo animate-fade-in">
+      <div class="sp-mic-center font-cairo">
+
+        <!-- Glowing Microphone Circle Icon -->
+        <div class="sp-mic-glow font-cairo">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="23"/>
+            <line x1="8" y1="23" x2="16" y2="23"/>
+          </svg>
+        </div>
+
+        <h2 class="sp-mic-title font-cairo">
+          أنت الآن جاهز لبدء التسميع
+        </h2>
+
+        <p class="sp-mic-desc font-cairo">
+          مهمة المراجعة: <strong>{{ taskSurahsText }}</strong> ({{ pagesCountFormatted }}).
+          تأكد من وضوح صوتك بالميكروفون ثم انطلق للتسميع.
+        </p>
+
+        <!-- Mic Testing Card -->
+        <div class="sp-mic-box font-cairo">
+          <div class="sp-mic-row font-cairo">
+            <div class="sp-mic-info font-cairo">
+              <h3 class="font-cairo">فحص الميكروفون والصوت</h3>
+              <p class="font-cairo">تأكد من عمل الميكروفون بشكل صحيح قبل البدء</p>
+            </div>
+            <button type="button" class="sp-mic-btn font-cairo" [class.testing]="isTestingMic" (click)="toggleMicTest()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+              <span>{{ isTestingMic ? 'إيقاف' : 'تجرِبة الميكروفون' }}</span>
+            </button>
+          </div>
+
+          @if (isTestingMic) {
+            <div class="sp-meter font-cairo">
+              <div class="sp-meter-fill font-cairo" [style.width.%]="micAudioLevel"></div>
+            </div>
+            <span class="sp-meter-label font-cairo">
+              @if (micAudioLevel > 15) { الميكروفون يعمل بنجاح (الصوت ممتاز) } @else { تحدث الآن لاختبار الصوت... }
+            </span>
+          }
+
+          @if (micErrorMessage) {
+            <p class="sp-mic-error font-cairo">{{ micErrorMessage }}</p>
+          }
+        </div>
+
+        <div class="mic-actions-row font-cairo">
+          <button 
+            type="button" 
+            class="sp-btn-gold sp-btn-lg font-cairo" 
+            [disabled]="!canStartReview || isStartingSession"
+            [class.btn-disabled-gated]="!canStartReview"
+            (click)="startRecitation()"
+          >
+            @if (isStartingSession) {
+              <svg class="animate-spin inline-block" width="20" height="20" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              <span>جاري بدء التسميع...</span>
+            } @else {
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              <span>بدء التسميع الآن</span>
+            }
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+}

@@ -438,6 +438,10 @@ body.modal-open .app-main,
 }
 
 /* ─── FULLSCREEN SESSION MODE — HIDE HEADER & SIDEBAR COMPLETELY ─── */
+body.session-fullscreen-active {
+  overflow: hidden !important;
+}
+
 body.session-fullscreen-active .app-header,
 body.session-fullscreen-active app-sidebar,
 body.session-fullscreen-active app-bottom-nav,
