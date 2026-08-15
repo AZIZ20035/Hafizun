@@ -186,8 +186,9 @@ namespace Hafizun.Features.PlanManagement.Plan.GetReflectionReport
                     .Select(r => new SessionDetailEntry
                     {
                         TimeOfDay = r.CompletedAt,
-                        Accuracy  = r.AccuracyPercentage
-                    })
+                        Accuracy  = r.AccuracyPercentage,
+                        Type = r.MemorizationSession != null ? "تسميع" : "مراجعة",
+					})
                     .ToList();
 
                 // Distinct surahs referenced in word results

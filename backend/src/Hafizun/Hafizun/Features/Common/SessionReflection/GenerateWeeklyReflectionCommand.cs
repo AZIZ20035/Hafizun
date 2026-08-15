@@ -35,5 +35,6 @@ namespace Hafizun.Features.Common.WeeklyReflection
 	{
 		public DateTime TimeOfDay { get; init; }
 		public double Accuracy { get; init; }
+		public string Type { get; set; }
 	}
 }
