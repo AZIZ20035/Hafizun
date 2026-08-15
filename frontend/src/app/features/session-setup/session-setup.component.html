@@ -532,14 +532,6 @@
           <span>{{ ayahValidationError }}</span>
         </div>
 
-        <!-- Estimated Duration Box (Only visible when valid) -->
-        <div
-          *ngIf="isValidRange"
-          class="text-xs font-bold text-center text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 py-2.5 px-3 rounded-xl border border-amber-200 dark:border-amber-800/50 flex items-center justify-center gap-2"
-        >
-          <span>⏱️ الوقت التقديري للجلسة:</span>
-          <span class="font-black text-xs text-gold-700 dark:text-gold-300">{{ estimatedDuration }}</span>
-        </div>
       </div>
 
       <!-- Step 3: Text Display Switch -->
@@ -652,23 +644,17 @@
           </span>
         </div>
 
-        <div class="grid grid-cols-2 gap-2.5 text-xs pt-1">
-          <div class="p-2.5 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800">
-            <span class="block text-3xs theme-text-muted mb-0.5">نطاق الآيات</span>
+        <div class="text-xs pt-1">
+          <div class="p-2.5 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 flex items-center justify-between">
+            <span class="text-3xs theme-text-muted">نطاق الآيات:</span>
             <span *ngIf="!sessionService.activeConfig?.isLiveTask" class="font-black text-gray-900 dark:text-white">من {{ toArabicDigits(startAyah) }} إلى {{ toArabicDigits(endAyah) }}</span>
             <span *ngIf="sessionService.activeConfig?.isLiveTask" class="font-black text-gray-900 dark:text-white">نطاق مخصص</span>
-          </div>
-
-          <div class="p-2.5 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800">
-            <span class="block text-3xs theme-text-muted mb-0.5">الوقت التقديري</span>
-            <span *ngIf="!sessionService.activeConfig?.isLiveTask" class="font-black text-amber-700 dark:text-amber-300">⏱️ {{ estimatedDuration }}</span>
-            <span *ngIf="sessionService.activeConfig?.isLiveTask" class="font-black text-amber-700 dark:text-amber-300">⏱️ يحدد لاحقاً</span>
           </div>
         </div>
 
         <div class="flex items-center justify-between text-xs pt-1 border-t border-gold/15">
           <span class="theme-text-muted font-bold">إظهار كلمات المصحف:</span>
-          <span class="font-black text-gray-900 dark:text-white">{{ showText ? 'مفعّل 📖' : 'معطّل 🙈' }}</span>
+          <span class="font-black text-gray-900 dark:text-white">{{ showText ? 'مفعّل' : 'معطّل' }}</span>
         </div>
       </div>
 

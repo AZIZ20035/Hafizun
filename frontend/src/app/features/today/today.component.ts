@@ -1,20 +1,36 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { PlanService } from '../plans/services/plan.service';
 import { ActivePlanService } from '@core/services/active-plan.service';
-import { RecitationSessionService } from '../../core/services/recitation-session.service';
 import { QuranDataService } from '../../core/services/quran-data.service';
+import { QuranMetadataService } from '../plans/services/quran-metadata.service';
+import { SurahMetadata } from '../plans/models/plan-wizard.models';
 import { ToastService } from '../../core/services/toast.service';
-import { ReviewTask } from './models/today.models';
+import { TodayTask, ReviewFilter } from './models/today.models';
+import { PlanMemorizationSession, PlanReviewTask, GetPlanDetailsResponse } from '../plans/models/plan.models';
 
 // Import presentational child components
 import { DailyGoalBannerComponent } from './components/daily-goal-banner/daily-goal-banner.component';
-import { SegmentedFiltersComponent, ReviewFilter } from './components/segmented-filters/segmented-filters.component';
+import { SegmentedFiltersComponent } from './components/segmented-filters/segmented-filters.component';
 import { UpNextSpotlightComponent } from './components/up-next-spotlight/up-next-spotlight.component';
 import { TaskCardComponent } from './components/task-card/task-card.component';
 import { CelebrationCardComponent } from './components/celebration-card/celebration-card.component';
 import { StickyStartBarComponent } from './components/sticky-start-bar/sticky-start-bar.component';
+
+export interface JourneyGraphNode {
+  stepNumber: number;
+  title: string;
+  surahName: string;
+  pagesDisplay: string;
+  status: 'active' | 'completed' | 'upcoming' | 'locked';
+  statusLabel: string;
+  task: TodayTask | null;
+  alignment: 'right' | 'left' | 'center';
+  nodeType: 'start' | 'memorization' | 'near' | 'far' | 'milestone';
+}
 
 @Component({
   selector: 'app-today',
@@ -33,24 +49,147 @@ import { StickyStartBarComponent } from './components/sticky-start-bar/sticky-st
   styleUrl: './today.component.css'
 })
 export class TodayComponent implements OnInit {
+  protected readonly Math = Math;
+
   private readonly planService = inject(PlanService);
   private readonly activePlan = inject(ActivePlanService);
-  private readonly sessionService = inject(RecitationSessionService);
   private readonly quranDataService = inject(QuranDataService);
+  private readonly quranMetadataService = inject(QuranMetadataService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
 
   planId: string | null = null;
-  tasks: ReviewTask[] = [];
-  filteredTasks: ReviewTask[] = [];
+  planName: string = 'الخطة الحالية';
+  surahsMetadata: SurahMetadata[] = [];
+
+  allTasks: TodayTask[] = [];
+  filteredTasks: TodayTask[] = [];
+  memorizationTasksList: TodayTask[] = [];
+  nearReviewTasksList: TodayTask[] = [];
+  farReviewTasksList: TodayTask[] = [];
+  journeyGraphNodes: JourneyGraphNode[] = [];
+
   loading: boolean = true;
   error: string | null = null;
 
-  // Visual metrics
-  completedCount: number = 0;
-  totalCount: number = 0;
-  upNextTask: ReviewTask | null = null;
+  // Breakdown counts
+  memorizationCompleted: number = 0;
+  memorizationTotal: number = 0;
+  reviewCompleted: number = 0;
+  reviewTotal: number = 0;
+  overallCompleted: number = 0;
+  overallTotal: number = 0;
+  totalEstimatedMinutes: number = 0;
+
+  get overallProgressPercentage(): number {
+    if (!this.overallTotal || this.overallTotal === 0) return 0;
+    return Math.min(100, Math.round((this.overallCompleted / this.overallTotal) * 100));
+  }
+
+  // Filter Counts
+  countAll: number = 0;
+  countMemorization: number = 0;
+  countNear: number = 0;
+  countFar: number = 0;
+
+  upNextTask: TodayTask | null = null;
   allCompleted: boolean = false;
+  hasNoTasksToday: boolean = false;
+
+  // View mode state ('snake' = Serpentine Snake Path, 'bento' = Bento Grid Normal View)
+  viewMode: 'snake' | 'bento' = 'bento';
+
+  setViewMode(mode: 'snake' | 'bento') {
+    this.viewMode = mode;
+    if (mode === 'snake' && this.selectedFilter !== 'all') {
+      this.selectedFilter = 'all';
+      this.applyFilterAndMetrics();
+    }
+  }
+
+  // Floating / Draggable Progress Card State (for Snake Mode)
+  isDragging: boolean = false;
+  isCollapsed: boolean = false;
+  dragPosition: { x: number; y: number } | null = null;
+  private _dragStartMouse = { x: 0, y: 0 };
+  private _dragStartCard = { x: 0, y: 0 };
+  private _dragMoved = false;
+
+  private readonly _onMouseMove = (e: MouseEvent) => this._handleMouseMove(e);
+  private readonly _onMouseUp = () => this._handleMouseUp();
+  private readonly _onTouchMove = (e: TouchEvent) => this._handleTouchMove(e);
+  private readonly _onTouchEnd = () => this._handleTouchEnd();
+
+  toggleCollapse(): void {
+    if (this._dragMoved) return;
+    this.isCollapsed = !this.isCollapsed;
+  }
+
+  onDragMouseDown(event: MouseEvent): void {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    this._startDrag(event.clientX, event.clientY);
+    document.addEventListener('mousemove', this._onMouseMove);
+    document.addEventListener('mouseup', this._onMouseUp);
+  }
+
+  private _handleMouseMove(event: MouseEvent): void {
+    this._moveDrag(event.clientX, event.clientY);
+  }
+
+  private _handleMouseUp(): void {
+    this._endDrag();
+    document.removeEventListener('mousemove', this._onMouseMove);
+    document.removeEventListener('mouseup', this._onMouseUp);
+  }
+
+  onDragTouchStart(event: TouchEvent): void {
+    if (event.touches.length !== 1) return;
+    const t = event.touches[0];
+    this._startDrag(t.clientX, t.clientY);
+    document.addEventListener('touchmove', this._onTouchMove, { passive: false });
+    document.addEventListener('touchend', this._onTouchEnd);
+  }
+
+  private _handleTouchMove(event: TouchEvent): void {
+    if (event.touches.length === 1) {
+      event.preventDefault();
+      this._moveDrag(event.touches[0].clientX, event.touches[0].clientY);
+    }
+  }
+
+  private _handleTouchEnd(): void {
+    this._endDrag();
+    document.removeEventListener('touchmove', this._onTouchMove);
+    document.removeEventListener('touchend', this._onTouchEnd);
+  }
+
+  private _startDrag(mx: number, my: number): void {
+    const pos = this.dragPosition;
+    this._dragStartMouse.x = mx;
+    this._dragStartMouse.y = my;
+    this._dragStartCard.x = pos?.x ?? (window.innerWidth - 330);
+    this._dragStartCard.y = pos?.y ?? 130;
+    this._dragMoved = false;
+    this.isDragging = true;
+  }
+
+  private _moveDrag(mx: number, my: number): void {
+    const dx = mx - this._dragStartMouse.x;
+    const dy = my - this._dragStartMouse.y;
+    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) this._dragMoved = true;
+
+    const cardW = 310;
+    const cardH = this.isCollapsed ? 65 : 200;
+    const newX = Math.max(10, Math.min(window.innerWidth - cardW - 10, this._dragStartCard.x + dx));
+    const newY = Math.max(10, Math.min(window.innerHeight - cardH - 10, this._dragStartCard.y + dy));
+
+    this.dragPosition = { x: newX, y: newY };
+  }
+
+  private _endDrag(): void {
+    this.isDragging = false;
+  }
 
   // Filter state
   selectedFilter: ReviewFilter = 'all';
@@ -60,8 +199,34 @@ export class TodayComponent implements OnInit {
   pageSize: number = 10;
   totalPages: number = 1;
 
+  // Greeting
+  greetingText: string = 'أهلاً بك';
+  currentHijriDateText: string = '';
+
   ngOnInit(): void {
+    this.initGreeting();
     void this.bootstrapFromActivePlan();
+  }
+
+  private initGreeting(): void {
+    const hour = new Date().getHours();
+    if (hour >= 5 && hour < 12) {
+      this.greetingText = 'صباح الخير والبركة';
+    } else if (hour >= 12 && hour < 18) {
+      this.greetingText = 'مساء الخير والنور';
+    } else {
+      this.greetingText = 'أهلاً بك وطاب مساؤك';
+    }
+
+    try {
+      this.currentHijriDateText = new Intl.DateTimeFormat('ar-SA-u-ca-islamic', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      }).format(new Date());
+    } catch {
+      this.currentHijriDateText = 'اليوم المبارك';
+    }
   }
 
   private async bootstrapFromActivePlan(): Promise<void> {
@@ -78,243 +243,402 @@ export class TodayComponent implements OnInit {
     }
 
     this.planId = this.activePlan.currentPlanId();
-    this.loadTasks(this.planId!);
+    this.loadTodayData(this.planId!);
   }
 
-  loadTasks(planId: string) {
+  loadTodayData(planId: string) {
     this.loading = true;
-    this.planService.getReviewTasks(planId, this.currentPage, this.pageSize).subscribe({
-      next: (res) => {
-        this.loading = false;
-        
-        // Paginated structure: res.data contains items and metadata
-        const dataContainer = res?.data;
-        const items = dataContainer?.items || dataContainer || [];
-        
-        // Parse metadata
-        this.currentPage = dataContainer?.pageNumber || dataContainer?.page || this.currentPage;
-        this.pageSize = dataContainer?.pageSize || this.pageSize;
-        this.totalCount = dataContainer?.totalCount || dataContainer?.total || items.length;
-        this.totalPages = dataContainer?.totalPages || Math.ceil(this.totalCount / this.pageSize) || 1;
 
-        if (items && items.length > 0) {
-          this.processTasks(items);
+    forkJoin({
+      planRes: this.planService.getPlanById(planId).pipe(
+        catchError(err => {
+          console.warn('Error fetching plan details:', err);
+          return of(null);
+        })
+      ),
+      reviewRes: this.planService.getReviewTasks(planId, 1, 50).pipe(
+        catchError(err => {
+          console.warn('Error fetching review tasks:', err);
+          return of(null);
+        })
+      ),
+      metadataRes: this.quranMetadataService.getQuranMetadata().pipe(
+        catchError(err => {
+          console.warn('Error fetching Quran metadata:', err);
+          return of(null);
+        })
+      )
+    }).subscribe({
+      next: ({ planRes, reviewRes, metadataRes }) => {
+        this.loading = false;
+        this.surahsMetadata = metadataRes?.surahs || [];
+
+        const planData = planRes?.data;
+        if (planData?.planName) {
+          this.planName = planData.planName;
+        }
+
+        const rawSessions: PlanMemorizationSession[] = planData?.memorizationSessions || [];
+        const reviewDataContainer = reviewRes?.data;
+        const rawReviewItems: PlanReviewTask[] = reviewDataContainer?.items || reviewDataContainer || [];
+
+        if (rawSessions.length > 0 || rawReviewItems.length > 0) {
+          this.processRawTasks(planData, rawSessions, rawReviewItems);
         } else {
-          this.loadFallbackMockTasks();
+          this.allTasks = [];
+          this.applyFilterAndMetrics();
         }
       },
       error: (err) => {
-        console.warn('HTTP error fetching review tasks, loading robust demo dataset:', err);
+        console.warn('HTTP error fetching today dataset:', err);
         this.loading = false;
-        this.loadFallbackMockTasks();
+        this.allTasks = [];
+        this.applyFilterAndMetrics();
       }
     });
   }
 
-  goToNextPage() {
-    if (this.currentPage < this.totalPages && this.planId) {
-      this.currentPage++;
-      this.loadTasks(this.planId);
-    }
-  }
-
-  goToPrevPage() {
-    if (this.currentPage > 1 && this.planId) {
-      this.currentPage--;
-      this.loadTasks(this.planId);
-    }
-  }
-
-  processTasks(items: any[]) {
+  private processRawTasks(planData: GetPlanDetailsResponse | undefined, sessions: PlanMemorizationSession[], reviewItems: PlanReviewTask[]) {
+    const allSurahs = this.quranDataService.getAllSurahs();
     const now = new Date();
+    const todayStr = this.toDateOnlyString(now);
 
-    // 1. Sort by availableAt, and then orderIndex
-    const sorted = [...items].sort((a, b) => {
-      const dateA = new Date(a.availableAt).getTime();
-      const dateB = new Date(b.availableAt).getTime();
-      if (dateA !== dateB) return dateA - dateB;
-      return a.orderIndex - b.orderIndex;
+    // =========================================================================
+    // 1. MEMORIZATION SESSIONS (Strict Backend Status: Available = 1, Completed Today = 2)
+    // =========================================================================
+    const memorizationTasks: TodayTask[] = [];
+
+    // Filter only sessions that the backend marked Available (1) or Completed Today
+    const activeOrCompletedSessions = sessions.filter(sess => {
+      const isComp = sess.status === 2 || (sess.status as any) === 'Completed' || sess.completedAt != null;
+      const isCompToday = isComp && sess.completedAt && this.toDateOnlyString(new Date(sess.completedAt)) === todayStr;
+      const isAvail = sess.status === 1 || (sess.status as any) === 'Available';
+      return isAvail || isCompToday;
     });
 
-    // 2. Map and compute states
-    let firstUncompletedFound = false;
+    activeOrCompletedSessions.forEach((sess, idx) => {
+      const isComp = sess.status === 2 || (sess.status as any) === 'Completed' || sess.completedAt != null;
+      const pages = sess.pages || [];
+      const firstPage = pages[0] || 1;
+      
+      let matchedSurah = this.surahsMetadata.find(s => firstPage >= s.startPage && firstPage <= s.endPage);
+      let surahName = matchedSurah ? matchedSurah.nameArabic : 'سورة';
+      let surahId = matchedSurah ? matchedSurah.id : 1;
 
-    this.tasks = sorted.map((item) => {
-      const statusStr = String(item.status).toLowerCase();
-      const isCompleted = item.completedAt !== null || statusStr === '2' || statusStr === 'completed';
-      const isExpired = !isCompleted && now > new Date(item.expireAt);
-      const isFuture = now < new Date(item.availableAt);
-
-      let computedStatus: 'completed' | 'available' | 'locked' | 'expired';
-
-      if (isCompleted) {
-        computedStatus = 'completed';
-      } else if (statusStr === '0' || statusStr === 'locked') {
-        computedStatus = 'locked';
-      } else if (statusStr === '1' || statusStr === 'available') {
-        computedStatus = 'available';
-      } else if (isExpired) {
-        computedStatus = 'expired';
-      } else if (isFuture) {
-        computedStatus = 'locked';
-      } else {
-        // Safe fallback if status is completely unknown
-        computedStatus = 'locked';
+      if (!matchedSurah) {
+        const fallbackSurah = allSurahs.find(s => s.nameArabic === surahName);
+        if (fallbackSurah) {
+          surahId = fallbackSurah.id;
+        }
       }
 
-      // Resolve Surah Name to ID
-      const firstPage = item.pages?.[0];
-      const surahName = firstPage?.surahName || 'النساء';
-      const allSurahs = this.quranDataService.getAllSurahs();
+      const pagesDisplay = pages.length > 1
+        ? `الصفحات ${this.toArabicNumerals(pages[0])} - ${this.toArabicNumerals(pages[pages.length - 1])}`
+        : (pages.length === 1 ? `صفحة ${this.toArabicNumerals(pages[0])}` : '');
+
+      memorizationTasks.push({
+        id: sess.sessionId || `session-${idx}`,
+        type: 'memorization',
+        reviewType: 'memorization',
+        orderIndex: sess.orderIndex ?? (idx + 1),
+        title: 'ورد الحفظ الجديد',
+        surahName,
+        surahId,
+        pages,
+        pagesDisplay,
+        status: isComp ? 'completed' : 'available',
+        completedAt: sess.completedAt,
+        estimatedMinutes: Math.max(3, pages.length * 4),
+        sessionId: sess.sessionId,
+        rawItem: sess
+      });
+    });
+
+    // =========================================================================
+    // 2. REVIEW TASKS (Strict Backend Status: Available = 1, Completed Today = 2)
+    // =========================================================================
+    const reviewTasks: TodayTask[] = [];
+
+    // Filter only review items that the backend marked Available (1) or Completed Today
+    const activeOrCompletedReviews = reviewItems.filter(rev => {
+      const isComp = rev.completedAt != null || String(rev.status) === '2' || String(rev.status).toLowerCase() === 'completed';
+      const isCompToday = isComp && rev.completedAt && this.toDateOnlyString(new Date(rev.completedAt)) === todayStr;
+      const isAvail = !isComp && (String(rev.status) === '1' || String(rev.status).toLowerCase() === 'available');
+      return isAvail || isCompToday;
+    });
+
+    activeOrCompletedReviews.forEach(rev => {
+      const isCompleted = rev.completedAt !== null || String(rev.status).toLowerCase() === 'completed' || String(rev.status) === '2';
+      const isNear = rev.reviewType === 0 || String(rev.reviewType) === 'NearReview';
+      const firstPageGroup = rev.pages?.[0];
+      const surahName = firstPageGroup?.surahName || (isNear ? 'النساء' : 'البقرة');
+      const pageNumbers: number[] = firstPageGroup?.pageNumbers || [];
 
       let matchedSurah = allSurahs.find(s => s.nameArabic === surahName);
       if (!matchedSurah) {
         matchedSurah = allSurahs.find(s => surahName.includes(s.nameArabic) || s.nameArabic.includes(surahName));
       }
-      const surahId = matchedSurah ? matchedSurah.id : 4; // Fallback to Surah An-Nisa' (4)
+      const surahId = matchedSurah ? matchedSurah.id : 1;
 
-      // Estimated minutes
-      const pageCount = firstPage?.pageNumbers?.length || 5;
-      const estimatedMinutes = Math.max(3, pageCount * 2);
+      const pagesDisplay = pageNumbers.length > 1
+        ? `الصفحات ${this.toArabicNumerals(pageNumbers[0])} - ${this.toArabicNumerals(pageNumbers[pageNumbers.length - 1])}`
+        : (pageNumbers.length === 1 ? `صفحة ${this.toArabicNumerals(pageNumbers[0])}` : '');
 
-      return {
-        ...item,
-        taskId: item.id || item.taskId,
-        computedStatus,
+      const resObj = rev.result as any;
+      const accuracyScore = typeof resObj === 'object' && resObj !== null 
+        ? resObj.accuracyScore 
+        : (typeof resObj === 'number' ? resObj : undefined);
+
+      reviewTasks.push({
+        id: rev.taskId || `task-${rev.orderIndex}`,
+        type: 'review',
+        reviewType: isNear ? 'near' : 'far',
+        orderIndex: rev.orderIndex ?? 1,
+        title: isNear ? 'مراجعة قريبة' : 'مراجعة بعيدة',
+        surahName,
         surahId,
-        estimatedMinutes
-      };
+        pages: pageNumbers,
+        pagesDisplay,
+        status: isCompleted ? 'completed' : 'available',
+        availableAt: rev.availableAt,
+        expireAt: rev.expireAt,
+        completedAt: rev.completedAt,
+        estimatedMinutes: Math.max(3, pageNumbers.length * 2),
+        accuracyScore,
+        taskId: rev.taskId,
+        rawItem: rev
+      });
+    });
+
+    // Merge tasks directly provided by the backend:
+    this.allTasks = [...memorizationTasks, ...reviewTasks].sort((a, b) => {
+      if (a.status === 'available' && b.status !== 'available') return -1;
+      if (a.status !== 'available' && b.status === 'available') return 1;
+      return a.orderIndex - b.orderIndex;
     });
 
     this.applyFilterAndMetrics();
   }
 
-  loadFallbackMockTasks() {
-    // Generate clean demo review tasks matching different scenarios
-    const demoItems = [
-      {
-        taskId: 'bea21182-4f4b-4a0f-b6d5-be7247b64e34',
-        orderIndex: 1,
-        reviewType: 0, // NearReview
-        pages: [{ surahName: 'النساء', pageNumbers: [77, 78, 79, 80] }],
-        status: 1,
-        availableAt: '2026-07-25T12:00:00',
-        expireAt: '2026-08-01T12:00:00',
-        completedAt: '2026-07-29T10:30:00',
-        result: { accuracyScore: 94 }
-      },
-      {
-        taskId: 'e28a473f-c98f-4ad1-b258-3d12bf8b975e',
-        orderIndex: 2,
-        reviewType: 1, // FarReview
-        pages: [{ surahName: 'النساء', pageNumbers: [81, 82, 83] }],
-        status: 0,
-        availableAt: '2026-07-26T12:00:00',
-        expireAt: '2026-08-02T12:00:00',
-        completedAt: null,
-        result: null
-      },
-      {
-        taskId: 'fd74bb12-32b4-432a-bc96-1c84b1234b41',
-        orderIndex: 3,
-        reviewType: 0, // NearReview
-        pages: [{ surahName: 'النساء', pageNumbers: [84, 85, 86, 87] }],
-        status: 0,
-        availableAt: '2026-07-27T12:00:00',
-        expireAt: '2026-08-03T12:00:00',
-        completedAt: null,
-        result: null
-      },
-      {
-        taskId: 'aa94b4b4-82a2-4c9e-b996-522fd6458c41',
-        orderIndex: 4,
-        reviewType: 1, // FarReview
-        pages: [{ surahName: 'البقرة', pageNumbers: [2, 3, 4, 5] }],
-        status: 0,
-        availableAt: '2026-07-31T08:00:00', // Future task
-        expireAt: '2026-08-07T08:00:00',
-        completedAt: null,
-        result: null
-      },
-      {
-        taskId: 'ff951111-4f4b-4a0f-b6d5-be7247b64e34',
-        orderIndex: 5,
-        reviewType: 0, // NearReview
-        pages: [{ surahName: 'الملك', pageNumbers: [562, 563] }],
-        status: 0,
-        availableAt: '2026-07-20T12:00:00',
-        expireAt: '2026-07-24T12:00:00', // Expired task
-        completedAt: null,
-        result: null
-      }
-    ];
-
-    this.totalCount = demoItems.length;
-    this.totalPages = Math.ceil(this.totalCount / this.pageSize) || 1;
-
-    const startIndex = (this.currentPage - 1) * this.pageSize;
-    const paginatedItems = demoItems.slice(startIndex, startIndex + this.pageSize);
-
-    this.processTasks(paginatedItems);
+  private toDateOnlyString(d: Date): string {
+    return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
   }
 
   applyFilterAndMetrics() {
-    // 1. Calculate general progress metrics
-    const completed = this.tasks.filter(t => t.computedStatus === 'completed');
-    this.completedCount = completed.length;
-    this.totalCount = this.tasks.length;
+    // 1. Memorization tasks
+    this.memorizationTasksList = this.allTasks.filter(t => t.type === 'memorization');
+    this.memorizationTotal = this.memorizationTasksList.length;
+    this.memorizationCompleted = this.memorizationTasksList.filter(t => t.status === 'completed').length;
 
-    // 2. Find next available/incomplete task
-    this.upNextTask = this.tasks.find(t => t.computedStatus === 'available') || null;
+    // 2. Review tasks
+    const revTasks = this.allTasks.filter(t => t.type === 'review');
+    this.nearReviewTasksList = this.allTasks.filter(t => t.reviewType === 'near');
+    this.farReviewTasksList = this.allTasks.filter(t => t.reviewType === 'far');
 
-    // 3. Determine if everything is completed (excluding expired/future tasks since they can't be completed now)
-    // Wait, if all pending tasks are completed, or all tasks are done, show celebration
-    const incompleteAvailable = this.tasks.filter(t => t.computedStatus === 'available' || t.computedStatus === 'locked');
-    this.allCompleted = this.totalCount > 0 && incompleteAvailable.length === 0;
+    this.reviewTotal = revTasks.length;
+    this.reviewCompleted = revTasks.filter(t => t.status === 'completed').length;
 
-    // 4. Apply selected tab filter
+    // 3. Overall counts
+    this.overallTotal = this.allTasks.length;
+    this.overallCompleted = this.allTasks.filter(t => t.status === 'completed').length;
+
+    // 4. Tab filter counts
+    this.countAll = this.allTasks.length;
+    this.countMemorization = this.memorizationTasksList.length;
+    this.countNear = this.nearReviewTasksList.length;
+    this.countFar = this.farReviewTasksList.length;
+
+    // 5. Apply current tab filter for task list
     if (this.selectedFilter === 'all') {
-      this.filteredTasks = [...this.tasks];
-    } else {
-      const typeIndex = this.selectedFilter === 'near' ? 0 : 1;
-      this.filteredTasks = this.tasks.filter(t => t.reviewType === typeIndex);
+      this.filteredTasks = [...this.allTasks];
+    } else if (this.selectedFilter === 'memorization') {
+      this.filteredTasks = this.allTasks.filter(t => t.type === 'memorization');
+    } else if (this.selectedFilter === 'near') {
+      this.filteredTasks = this.allTasks.filter(t => t.reviewType === 'near');
+    } else if (this.selectedFilter === 'far') {
+      this.filteredTasks = this.allTasks.filter(t => t.reviewType === 'far');
     }
+
+    // 6. Up next task (first available task matching selected filter)
+    this.upNextTask = this.filteredTasks.find(t => t.status === 'available') || null;
+
+    // 7. Total estimated minutes for remaining pending tasks
+    const pendingTasks = this.allTasks.filter(t => t.status === 'available');
+    this.totalEstimatedMinutes = pendingTasks.reduce((acc, t) => acc + (t.estimatedMinutes || 5), 0);
+
+    // 8. Check if user has no tasks today or completed everything
+    this.hasNoTasksToday = this.overallTotal === 0;
+    this.allCompleted = this.overallTotal > 0 && pendingTasks.length === 0;
+
+    // 9. Build Interactive Graph Nodes for today's tasks
+    this.buildJourneyGraphNodes();
+
+    // Pagination calculations
+    this.totalPages = Math.ceil(this.filteredTasks.length / this.pageSize) || 1;
+  }
+
+  // Modal details state
+  selectedTaskForModal: TodayTask | null = null;
+  isModalOpen: boolean = false;
+
+  openTaskModal(task: TodayTask | null) {
+    if (!task) return;
+    this.selectedTaskForModal = task;
+    this.isModalOpen = true;
+  }
+
+  closeTaskModal() {
+    this.isModalOpen = false;
+    this.selectedTaskForModal = null;
+  }
+
+  startTaskFromModal() {
+    if (this.selectedTaskForModal) {
+      const task = this.selectedTaskForModal;
+      this.closeTaskModal();
+      this.startTask(task);
+    }
+  }
+
+  // Dynamic SVG Serpentine Path Generator
+  snakePathD: string = 'M 400 50 C 650 150, 650 300, 400 400 C 150 500, 150 650, 400 750';
+  snakeViewBoxHeight: number = 900;
+  activeNodeStep: number = 1;
+
+  private generateSnakePathSvg(): void {
+    const totalNodes = this.journeyGraphNodes.length;
+    if (totalNodes <= 1) {
+      this.snakePathD = 'M 400 70 L 400 350';
+      this.snakeViewBoxHeight = 450;
+      return;
+    }
+
+    const rowHeight = 140;
+    this.snakeViewBoxHeight = totalNodes * rowHeight;
+
+    const points: { x: number; y: number }[] = this.journeyGraphNodes.map((node, i) => {
+      let x = 400;
+      if (node.alignment === 'right') x = 470;
+      if (node.alignment === 'left') x = 330;
+      const y = i * rowHeight + rowHeight / 2;
+      return { x, y };
+    });
+
+    let path = `M ${points[0].x} ${points[0].y}`;
+    for (let i = 0; i < points.length - 1; i++) {
+      const p1 = points[i];
+      const p2 = points[i + 1];
+      const midY = (p1.y + p2.y) / 2;
+      path += ` C ${p1.x} ${midY}, ${p2.x} ${midY}, ${p2.x} ${p2.y}`;
+    }
+
+    this.snakePathD = path;
+
+    const activeNode = this.journeyGraphNodes.find(n => n.status === 'active');
+    this.activeNodeStep = activeNode ? activeNode.stepNumber : (this.allCompleted ? totalNodes - 1 : 1);
+  }
+
+  private buildJourneyGraphNodes() {
+    this.journeyGraphNodes = [];
+
+    // 1. Start Node (نقطة الانطلاق)
+    this.journeyGraphNodes.push({
+      stepNumber: 0,
+      title: 'نقطة الانطلاق',
+      surahName: 'مطلع اليوم',
+      pagesDisplay: 'بسم الله أبدأ',
+      status: this.overallCompleted > 0 ? 'completed' : 'active',
+      statusLabel: 'بداية الورد',
+      task: null,
+      alignment: 'center',
+      nodeType: 'start'
+    });
+
+    const tasksToDisplay = this.allTasks;
+
+    // 2. Task Nodes with serpentine alternating alignments (Right -> Left -> Right -> Left...)
+    tasksToDisplay.forEach((task, idx) => {
+      const isComp = task.status === 'completed';
+      const isAct = task.status === 'available';
+      const alignment: 'right' | 'left' | 'center' = (idx % 2 === 0) ? 'right' : 'left';
+
+      let nodeType: 'memorization' | 'near' | 'far' = 'memorization';
+      if (task.type === 'memorization') {
+        nodeType = 'memorization';
+      } else if (task.reviewType === 'near') {
+        nodeType = 'near';
+      } else {
+        nodeType = 'far';
+      }
+
+      this.journeyGraphNodes.push({
+        stepNumber: idx + 1,
+        title: task.type === 'memorization' ? 'ورد الحفظ الجديد' : (task.reviewType === 'near' ? 'مراجعة قريبة' : 'مراجعة بعيدة'),
+        surahName: task.surahName,
+        pagesDisplay: task.pagesDisplay,
+        status: isComp ? 'completed' : (isAct ? 'active' : 'upcoming'),
+        statusLabel: isComp ? 'مكتمل' : 'مستحق للبدء',
+        task,
+        alignment,
+        nodeType
+      });
+    });
+
+    // 3. Milestone Goal Node at end of snake path
+    this.journeyGraphNodes.push({
+      stepNumber: this.journeyGraphNodes.length,
+      title: 'هدف اليوم المبارك',
+      surahName: 'ختام الورد',
+      pagesDisplay: `${this.toArabicNumerals(this.overallCompleted)} من ${this.toArabicNumerals(this.overallTotal)} مكتمل`,
+      status: this.allCompleted ? 'completed' : 'upcoming',
+      statusLabel: this.allCompleted ? 'تم الإنجاز بنجاح ✦' : 'غاية اليوم',
+      task: null,
+      alignment: 'center',
+      nodeType: 'milestone'
+    });
+
+    // Generate dynamic SVG path for nodes
+    this.generateSnakePathSvg();
   }
 
   onFilterChanged(filter: ReviewFilter) {
     this.selectedFilter = filter;
+    this.currentPage = 1;
     this.applyFilterAndMetrics();
   }
 
-  startTask(task: ReviewTask) {
-    if (task.computedStatus !== 'available') {
-      this.toast.error('هذه المهمة مغلقة حالياً أو منتهية الصلاحية.');
+  goToNextPage() {
+    if (this.currentPage < this.totalPages) {
+      this.currentPage++;
+    }
+  }
+
+  goToPrevPage() {
+    if (this.currentPage > 1) {
+      this.currentPage--;
+    }
+  }
+
+  startTask(task: TodayTask) {
+    if (task.status !== 'available') {
+      this.toast.error('هذه المهمة غير متاحة حالياً.');
       return;
     }
 
-    // Configure recitation session — backend resolves exact pages/words internally
-    const taskType = task.reviewType === 0 ? 'NearReview' : 'FarReview';
+    if (!this.planId) {
+      this.toast.error('لم يتم تحديد خطة فعالة.');
+      return;
+    }
 
-    // Get unique surah names from task pages
-    const uniqueSurahs = Array.from(new Set(task.pages?.map(p => p.surahName) || []));
-
-    this.sessionService.activeConfig = {
-      surahId: task.surahId, // first surah for display; backend overrides with exact ranges
-      startAyah: 1,
-      endAyah: 999, // placeholder; backend provides exact ranges via surahRanges
-      mode: 'revision',
-      showText: false,
-      isLiveTask: true,
-      taskId: task.taskId,
-      taskType: taskType,
-      taskSurahNames: uniqueSurahs
-    };
-
-    // Navigate to Session Setup (mic check)
-    this.router.navigate(['/app/session-setup']);
+    if (task.type === 'memorization' && task.sessionId) {
+      void this.router.navigate(['/app/plans', this.planId, 'sessions', task.sessionId]);
+    } else if (task.type === 'review' && task.taskId) {
+      void this.router.navigate(['/app/plans', this.planId, 'review-tasks', task.taskId]);
+    } else {
+      this.toast.error('تعذر فتح تفاصيل الجلسة.');
+    }
   }
 
-  // --- Numerals helpers ---
   toArabicNumerals(num: number): string {
     const arabicDigits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
     return num.toString().split('').map(digit => {

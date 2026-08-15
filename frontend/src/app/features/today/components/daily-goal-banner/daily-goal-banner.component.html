@@ -1,37 +1,86 @@
-<div class="daily-banner-card p-5 md:p-6 rounded-2xl border mb-6 relative overflow-hidden select-none">
-  <!-- Glowing backlight effect -->
-  <div class="banner-glow absolute -right-20 -top-20 w-40 h-40 rounded-full blur-3xl opacity-20 pointer-events-none"></div>
+<div class="daily-banner-card p-5 md:p-6 rounded-3xl border mb-8 relative overflow-hidden select-none shadow-lg">
+  <!-- Glowing backdrop blobs -->
+  <div class="banner-glow-1 absolute -right-20 -top-20 w-48 h-48 rounded-full blur-3xl opacity-20 pointer-events-none"></div>
+  <div class="banner-glow-2 absolute -left-10 -bottom-10 w-36 h-36 rounded-full blur-3xl opacity-15 pointer-events-none"></div>
 
-  <div class="flex flex-col gap-3 relative z-10">
+  <div class="flex flex-col gap-5 relative z-10">
+    <!-- Top Header & Overall Percentage -->
     <div class="flex items-center justify-between">
-      <div class="flex items-center gap-2">
-        <div class="w-8 h-8 rounded-lg bg-gold/15 flex items-center justify-center text-gold border border-gold/20">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+      <div class="flex items-center gap-3">
+        <div class="icon-box w-10 h-10 rounded-2xl flex items-center justify-center border shadow-sm">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <polyline points="12 6 12 12 16 14"/>
           </svg>
         </div>
-        <span class="text-sm font-bold text-gold tracking-wide">الهدف اليومي للمراجعة</span>
+        <div>
+          <span class="text-xs font-bold tracking-wide uppercase gold-accent-text">الهدف اليومي الكامل</span>
+          <h3 class="text-lg md:text-xl font-extrabold theme-text leading-tight">
+            أنجزت {{ toArabicNumerals(overallCompleted) }} من {{ toArabicNumerals(overallTotal) }} مهام اليوم
+          </h3>
+        </div>
       </div>
-      <span class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-gold/10 text-gold border border-gold/15">
-        {{ progressPercentage }}%
-      </span>
+
+      <div class="percentage-pill px-3.5 py-1.5 rounded-full text-xs font-extrabold border flex items-center gap-1.5 shadow-sm">
+        <span>{{ toArabicNumerals(overallProgressPercentage) }}%</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+          <polyline points="22 4 12 14.01 9 11.01"/>
+        </svg>
+      </div>
     </div>
 
-    <div class="flex items-end justify-between mt-1">
-      <h3 class="text-lg md:text-xl font-extrabold theme-text">
-        أنجزت {{ completedCount }} من {{ totalCount }} مهام
-      </h3>
-      <span class="text-xs font-semibold theme-text-muted">
-        المتبقي: {{ totalCount - completedCount }}
-      </span>
-    </div>
-
-    <!-- Progress bar track -->
-    <div class="w-full h-3 rounded-full bg-gold-bg-track overflow-hidden border border-gold-border-track mt-1">
+    <!-- Main Overall Progress Bar Track -->
+    <div class="w-full h-3.5 rounded-full track-bg overflow-hidden border p-0.5 relative">
       <div 
-        class="h-full progress-bar-fill rounded-full transition-all duration-500 ease-out"
-        [style.width.%]="progressPercentage"
+        class="h-full progress-bar-fill rounded-full transition-all duration-700 ease-out shadow-md"
+        [style.width.%]="overallProgressPercentage"
       ></div>
+    </div>
+
+    <!-- Breakdown Grid (Memorization vs Review) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-1">
+      <!-- Memorization Card -->
+      <div class="breakdown-card p-3.5 rounded-2xl border flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="mini-icon w-8 h-8 rounded-xl flex items-center justify-center gold-mini-bg border">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 7v14"/>
+              <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>
+            </svg>
+          </div>
+          <div>
+            <span class="text-[11px] font-extrabold theme-text-secondary">ورد الحفظ الجديد</span>
+            <div class="text-xs font-black theme-text">
+              {{ toArabicNumerals(memorizationCompleted) }} / {{ toArabicNumerals(memorizationTotal) }} جلسات
+            </div>
+          </div>
+        </div>
+        <span class="text-xs font-bold px-2 py-0.5 rounded-full gold-tag border">
+          {{ toArabicNumerals(memorizationProgressPercentage) }}%
+        </span>
+      </div>
+
+      <!-- Review Card -->
+      <div class="breakdown-card p-3.5 rounded-2xl border flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="mini-icon w-8 h-8 rounded-xl flex items-center justify-center review-mini-bg border">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+            </svg>
+          </div>
+          <div>
+            <span class="text-[11px] font-extrabold theme-text-secondary">ورد المراجعة</span>
+            <div class="text-xs font-black theme-text">
+              {{ toArabicNumerals(reviewCompleted) }} / {{ toArabicNumerals(reviewTotal) }} مهام
+            </div>
+          </div>
+        </div>
+        <span class="text-xs font-bold px-2 py-0.5 rounded-full review-tag border">
+          {{ toArabicNumerals(reviewProgressPercentage) }}%
+        </span>
+      </div>
     </div>
   </div>
 </div>

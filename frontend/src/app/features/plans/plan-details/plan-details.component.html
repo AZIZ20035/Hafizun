@@ -191,31 +191,33 @@
     </div>
 
     <!-- Smart AI Performance Reflection Banner -->
-    <div class="reflection-banner-container font-cairo">
-      <div class="reflection-banner font-cairo">
-        <div class="banner-gold-glow"></div>
-        <div class="banner-content font-cairo">
-          <div class="banner-icon-box font-cairo">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
-            </svg>
+    @if (reflectionReport && reflectionReport.currentReport) {
+      <div class="reflection-banner-container font-cairo">
+        <div class="reflection-banner font-cairo">
+          <div class="banner-gold-glow"></div>
+          <div class="banner-content font-cairo">
+            <div class="banner-icon-box font-cairo">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+              </svg>
+            </div>
+            <div class="banner-text-group font-cairo">
+              <h3 class="banner-title font-cairo">تقرير الانعكاس وتحليل الأداء جاهز!</h3>
+              <p class="banner-desc font-cairo">{{ reflectionReport.currentReport.summary }}</p>
+            </div>
+            <a [routerLink]="['/app/plans', planId, 'reflection-report']" class="banner-action-btn font-cairo">
+              <span>عرض تحليل الأداء الكامل</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="banner-arrow">
+                <line x1="19" y1="12" x2="5" y2="12"></line>
+                <polyline points="12 19 5 12 12 5"></polyline>
+              </svg>
+            </a>
           </div>
-          <div class="banner-text-group font-cairo">
-            <h3 class="banner-title font-cairo">تقرير الانعكاس وتحليل الأداء جاهز!</h3>
-            <p class="banner-desc font-cairo">أداؤك الحالي ممتاز! لقد حققت تحسناً ملحوظاً في الدقة من ٨٢٪ إلى ٨٧.٥٪ مقارنة بالتقرير السابق...</p>
-          </div>
-          <a [routerLink]="['/app/plans', planId, 'reflection-report']" class="banner-action-btn font-cairo">
-            <span>عرض تحليل الأداء الكامل</span>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="banner-arrow">
-              <line x1="19" y1="12" x2="5" y2="12"></line>
-              <polyline points="12 19 5 12 12 5"></polyline>
-            </svg>
-          </a>
         </div>
       </div>
-    </div>
+    }
 
-    <!-- Metrics Bento Grid Section (3 Clean Cards) -->
+    <!-- Metrics Bento Grid Section (2 Clean Cards) -->
     <div class="metrics-bento-grid font-cairo">
 
       <!-- Bento Card 1: Completed Sessions -->
@@ -250,20 +252,6 @@
           <strong class="bento-val font-cairo">{{ remainingWeeksText }}</strong>
         </div>
         <span class="bento-footer-tag muted font-cairo">متوقع: {{ expectedCompletionDateText }}</span>
-      </div>
-
-      <!-- Bento Card 3: Recitation Time -->
-      <div class="bento-card font-cairo">
-        <div class="bento-icon-box">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-          </svg>
-        </div>
-        <div class="bento-body font-cairo">
-          <span class="bento-label font-cairo">وقت تلاوة اليوم</span>
-          <strong class="bento-val font-cairo">{{ toArabicDigits(tempFields.todayRecitationMinutes) }} <span class="unit">دقيقة</span></strong>
-        </div>
-        <span class="bento-footer-tag muted font-cairo">معدل القراءة اليومي</span>
       </div>
 
     </div>
@@ -488,23 +476,22 @@
 
                   <div class="review-item-card font-cairo" [class.completed-task]="task.statusLabel === 'completed'">
                     <div class="task-info-side font-cairo">
-                      <h3 class="task-surah-title font-cairo">{{ task.surahNames }}</h3>
-                      <div class="task-badges-row font-cairo">
-                        <span class="level-badge {{ task.tempLevelClass }} font-cairo">{{ task.tempLevelLabel }}</span>
-                        <span class="queue-status font-cairo">{{ task.tempStatusLabel }}</span>
+                      <div class="task-title-row font-cairo">
+                        <h3 class="task-surah-title font-cairo">{{ task.surahNames }}</h3>
+                        <span class="task-status-pill font-cairo" [ngClass]="{'pill-active': task.statusLabel === 'active', 'pill-locked': task.statusLabel === 'locked', 'pill-completed': task.statusLabel === 'completed'}">
+                          @if (task.statusLabel === 'active') {
+                            <span class="pulse-gold-dot" style="width:6px; height:6px;"></span> متاحة الآن
+                          } @else if (task.statusLabel === 'locked') {
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg> مغلقة
+                          } @else {
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg> مكتملة
+                          }
+                        </span>
                       </div>
                       <p class="task-pages-desc font-cairo">{{ task.pageRangeText }}</p>
                     </div>
 
                     <div class="task-action-side font-cairo">
-                      <span class="duration-badge font-cairo">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                          <circle cx="12" cy="12" r="10"></circle>
-                          <polyline points="12 6 12 12 16 14"></polyline>
-                        </svg>
-                        <span>{{ task.tempDurationLabel }}</span>
-                      </span>
-
                       <button class="task-arrow-btn font-cairo" (click)="viewReviewTaskDetails(task.taskId)" title="عرض تفاصيل المراجعة">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                           <line x1="19" y1="12" x2="5" y2="12"></line>
@@ -556,23 +543,22 @@
 
                   <div class="review-item-card font-cairo" [class.completed-task]="task.statusLabel === 'completed'">
                     <div class="task-info-side font-cairo">
-                      <h3 class="task-surah-title font-cairo">{{ task.surahNames }}</h3>
-                      <div class="task-badges-row font-cairo">
-                        <span class="level-badge {{ task.tempLevelClass }} font-cairo">{{ task.tempLevelLabel }}</span>
-                        <span class="queue-status font-cairo">{{ task.tempStatusLabel }}</span>
+                      <div class="task-title-row font-cairo">
+                        <h3 class="task-surah-title font-cairo">{{ task.surahNames }}</h3>
+                        <span class="task-status-pill font-cairo" [ngClass]="{'pill-active': task.statusLabel === 'active', 'pill-locked': task.statusLabel === 'locked', 'pill-completed': task.statusLabel === 'completed'}">
+                          @if (task.statusLabel === 'active') {
+                            <span class="pulse-gold-dot" style="width:6px; height:6px;"></span> متاحة الآن
+                          } @else if (task.statusLabel === 'locked') {
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg> مغلقة
+                          } @else {
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg> مكتملة
+                          }
+                        </span>
                       </div>
                       <p class="task-pages-desc font-cairo">{{ task.pageRangeText }}</p>
                     </div>
 
                     <div class="task-action-side font-cairo">
-                      <span class="duration-badge font-cairo">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                          <circle cx="12" cy="12" r="10"></circle>
-                          <polyline points="12 6 12 12 16 14"></polyline>
-                        </svg>
-                        <span>{{ task.tempDurationLabel }}</span>
-                      </span>
-
                       <button class="task-arrow-btn font-cairo" (click)="viewReviewTaskDetails(task.taskId)" title="عرض تفاصيل المراجعة">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                           <line x1="19" y1="12" x2="5" y2="12"></line>
