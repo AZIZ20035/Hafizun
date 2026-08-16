@@ -379,7 +379,15 @@ namespace Hafizun.Features.Recitation.Services
 
 			// Same-length single-letter ASR slip on longer stems (does not allow inserts:
 			// الملك ≠ المالك).
-			return NearEqualSameLength(a, b);
+			if (NearEqualSameLength(a, b))
+				return true;
+
+			// ASR سموات vs mushaf-norm سماوت (وا / او).
+			if (NearEqualAdjacentTransposition(a, b))
+				return true;
+
+			// 1–2 extra/missing letters at start or end only (خلقا↔خلق, not الملك↔المالك).
+			return NearEqualBoundaryTrim(a, b);
 		}
 
 		/// <summary>
@@ -400,6 +408,92 @@ namespace Hafizun.Features.Recitation.Services
 			}
 
 			return diffs == 1;
+		}
+
+		/// <summary>
+		/// Same length ≥ 4, exactly one adjacent pair swapped (rasm / ASR maddah order).
+		/// </summary>
+		private static bool NearEqualAdjacentTransposition(string a, string b)
+		{
+			if (a.Length != b.Length || a.Length < 4)
+				return false;
+
+			var swapped = false;
+			for (var i = 0; i < a.Length; i++)
+			{
+				if (a[i] == b[i])
+					continue;
+				if (swapped || i + 1 >= a.Length)
+					return false;
+				if (a[i] != b[i + 1] || a[i + 1] != b[i])
+					return false;
+				swapped = true;
+				i++;
+			}
+
+			return swapped;
+		}
+
+		/// <summary>
+		/// Soft match when lengths differ by 1–2 and the shorter form is a prefix or suffix
+		/// of the longer (boundary extra letters). Rejects middle insertions such as الملك/المالك.
+		/// </summary>
+		private static bool NearEqualBoundaryTrim(string a, string b)
+		{
+			string shorter;
+			string longer;
+			if (a.Length <= b.Length)
+			{
+				shorter = a;
+				longer = b;
+			}
+			else
+			{
+				shorter = b;
+				longer = a;
+			}
+
+			var extra = longer.Length - shorter.Length;
+			if (extra is < 1 or > 2 || shorter.Length < 3)
+				return false;
+
+			return longer.StartsWith(shorter, StringComparison.Ordinal);
+		}
+
+		/// <summary>
+		/// Drop a following alef after waw/yeh/alef-maqsura (mater lectionis / dagger-alef skip).
+		/// سماوت ↔ سماوات, شيطين ↔ شياطين. Does not touch الملك/المالك (alef after meem).
+		/// </summary>
+		private static string CollapseOptionalAlefAfterMater(string s)
+		{
+			if (s.Length < 2)
+				return s;
+
+			var found = false;
+			for (var i = 0; i < s.Length - 1; i++)
+			{
+				if (s[i] is '\u0648' or '\u064A' or '\u0649' && s[i + 1] == '\u0627')
+				{
+					found = true;
+					break;
+				}
+			}
+
+			if (!found)
+				return s;
+
+			var builder = new StringBuilder(s.Length);
+			for (var i = 0; i < s.Length; i++)
+			{
+				var ch = s[i];
+				builder.Append(ch);
+				if (ch is '\u0648' or '\u064A' or '\u0649'
+				    && i + 1 < s.Length
+				    && s[i + 1] == '\u0627')
+					i++;
+			}
+
+			return builder.ToString();
 		}
 
 		/// <summary>
@@ -430,6 +524,10 @@ namespace Hafizun.Features.Recitation.Services
 					'\u0637' => '\u062A', // ط → ت
 					'\u0629' => '\u0647', // ة → ه (soft only)
 					'\u0649' => '\u064A', // ى → ي (soft only)
+					'\u0621' => '\u0627', // ء → ا (hamza on line)
+					'\u0624' => '\u0648', // ؤ → و
+					'\u0626' => '\u064A', // ئ → ي
+					'\u0622' or '\u0623' or '\u0625' or '\u0671' => '\u0627',
 					_ => ch
 				});
 			}
@@ -441,7 +539,20 @@ namespace Hafizun.Features.Recitation.Services
 		/// Soft stem equality: exact, or after Sad↔Seen unification,
 		/// or after full common-confusion unification.
 		/// </summary>
-		private static bool SoftStemEqual(string a, string b) =>
+		private static bool SoftStemEqual(string a, string b)
+		{
+			if (StemFormsEqual(a, b))
+				return true;
+
+			var ca = CollapseOptionalAlefAfterMater(a);
+			var cb = CollapseOptionalAlefAfterMater(b);
+			if (ReferenceEquals(ca, a) && ReferenceEquals(cb, b))
+				return false;
+
+			return StemFormsEqual(ca, cb) || LetterFormsEqual(ca, cb);
+		}
+
+		private static bool StemFormsEqual(string a, string b) =>
 			StrictEqual(a, b)
 			|| StrictEqual(UnifySadSeen(a), UnifySadSeen(b))
 			|| StrictEqual(UnifyCommonConfusions(a), UnifyCommonConfusions(b));

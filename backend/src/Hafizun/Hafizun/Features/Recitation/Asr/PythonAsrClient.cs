@@ -268,21 +268,10 @@ namespace Hafizun.Features.Recitation.Asr
 						continue;
 					}
 
-					var evt = ParseServerEvent(type, message);
+				var evt = ParseServerEvent(type, message);
 
-					if (type == "final"
-					    && string.Equals(evt.Reason, "word_stable", StringComparison.OrdinalIgnoreCase))
-					{
-						_logger.LogDebug(
-							"ASR word_stable: text={Text}, stable_len={StableLen}, incremental={Incremental}",
-							evt.Text,
-							(evt.StableText ?? evt.Stable)?.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length ?? 0,
-							evt.Incremental);
-					}
-					else if (type == "error")
-					{
-						_logger.LogWarning("ASR error event: {Message}", evt.Message ?? evt.RawJson);
-					}
+				if (type == "error")
+					_logger.LogWarning("ASR error event: {Message}", evt.Message ?? evt.RawJson);
 
 					if (!await _eventChannel.Writer.WaitToWriteAsync(ct))
 						break;

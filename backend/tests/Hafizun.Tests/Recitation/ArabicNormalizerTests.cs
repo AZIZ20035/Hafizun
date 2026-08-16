@@ -46,6 +46,20 @@ public class ArabicNormalizerTests
 	}
 
 	[Fact]
+	public void LettersMatch_Samawat_MushafDaggerVsAsrImlaei()
+	{
+		ArabicNormalizer.LettersMatch("سَمَٰوَٰتٖ", "سماوات").Should().BeTrue();
+		ArabicNormalizer.LettersMatch("سَمَٰوَٰتٖ", "سموات").Should().BeTrue();
+	}
+
+	[Fact]
+	public void LettersMatch_Shayateen_DaggerAfterYeh()
+	{
+		ArabicNormalizer.LettersMatch("لِّلشَّيَٰطِينِ", "للشياطين").Should().BeTrue();
+		ArabicNormalizer.LettersMatch("ٱلشَّيَٰطِينِ", "الشياطين").Should().BeTrue();
+	}
+
+	[Fact]
 	public void LettersMatch_Tibaqa_GapRepairVariants()
 	{
 		// Mulk: طباقا vs diacritic / tanween ASR forms must not permanently miss.
@@ -95,6 +109,20 @@ public class ArabicNormalizerTests
 	public void MatchLetters_DoesNotSoftMatchDifferentWords(string expected, string spoken)
 	{
 		ArabicNormalizer.MatchLetters(expected, spoken).IsMatch.Should().BeFalse();
+	}
+
+	[Fact]
+	public void MatchLetters_Soft_BoundaryExtraLetters()
+	{
+		ArabicNormalizer.LettersMatch("خلق", "خلقا").Should().BeTrue();
+		ArabicNormalizer.LettersMatch("تبارك", "تباركا").Should().BeTrue();
+	}
+
+	[Fact]
+	public void MatchLetters_Soft_HamzaOnLine()
+	{
+		ArabicNormalizer.LettersMatch("بدء", "بدا").Should().BeTrue();
+		ArabicNormalizer.LettersMatch("سؤال", "سوال").Should().BeTrue();
 	}
 
 	[Fact]

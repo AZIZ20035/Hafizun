@@ -13,7 +13,8 @@ namespace Hafizun.Features.Recitation.Services
 			IReadOnlyList<SessionWord> expectedWords,
 			int cursor,
 			LockedSpokenWord spoken,
-			IReadOnlyDictionary<int, WordStatus>? priorStatuses = null);
+			IReadOnlyDictionary<int, WordStatus>? priorStatuses = null,
+			string? previousLockedLine = null);
 
 		/// <summary>Score one ASR-locked word string (tests / thin wrappers).</summary>
 		WordComparisonResult CompareNextWord(
@@ -37,7 +38,7 @@ namespace Hafizun.Features.Recitation.Services
 	}
 
 	/// <summary>
-	/// Mushaf comparison for Python word_stable events via cumulative locked-transcript alignment.
+	/// Mushaf comparison for locked ASR transcripts via monotonic semi-global alignment.
 	/// </summary>
 	public sealed class WordComparisonEngine : IWordComparisonEngine
 	{
@@ -45,7 +46,8 @@ namespace Hafizun.Features.Recitation.Services
 			IReadOnlyList<SessionWord> expectedWords,
 			int cursor,
 			LockedSpokenWord spoken,
-			IReadOnlyDictionary<int, WordStatus>? priorStatuses = null)
+			IReadOnlyDictionary<int, WordStatus>? priorStatuses = null,
+			string? previousLockedLine = null)
 		{
 			ArgumentNullException.ThrowIfNull(spoken);
 
@@ -53,12 +55,64 @@ namespace Hafizun.Features.Recitation.Services
 				? spoken.StableText
 				: string.Join(" ", spoken.Words ?? []);
 
-			var tokens = LockedTranscriptAligner.Tokenize(line);
-			return LockedTranscriptAligner.AlignCumulativeDelta(
+			var tokens = MonotonicTranscriptAligner.Tokenize(line);
+			if (tokens.Count == 0)
+			{
+				return new WordComparisonResult
+				{
+					Evaluations = [],
+					NewCursor = Math.Max(0, cursor)
+				};
+			}
+
+			var prevTokens = MonotonicTranscriptAligner.Tokenize(previousLockedLine);
+			if (IsMonotonicAppend(prevTokens, tokens))
+			{
+				var tail = tokens.Skip(prevTokens.Count).ToList();
+				if (tail.Count == 0)
+				{
+					return new WordComparisonResult
+					{
+						Evaluations = [],
+						NewCursor = Math.Max(0, cursor)
+					};
+				}
+
+				return MonotonicTranscriptAligner.Align(expectedWords, cursor, tail);
+			}
+
+			// Tests / callers that omit previousLockedLine: score only the new words
+			// when they are a proper tail of the cumulative line.
+			var newWords = spoken.Words;
+			if (cursor > 0
+			    && prevTokens.Count == 0
+			    && newWords is { Count: > 0 }
+			    && newWords.Count < tokens.Count)
+			{
+				return MonotonicTranscriptAligner.Align(expectedWords, cursor, newWords);
+			}
+
+			return MonotonicTranscriptAligner.AlignCumulativeDelta(
 				expectedWords,
 				cursor,
 				tokens,
 				priorStatuses);
+		}
+
+		private static bool IsMonotonicAppend(
+			IReadOnlyList<string> previous,
+			IReadOnlyList<string> current)
+		{
+			if (previous.Count == 0 || current.Count < previous.Count)
+				return false;
+
+			for (var i = 0; i < previous.Count; i++)
+			{
+				if (!string.Equals(previous[i], current[i], StringComparison.Ordinal))
+					return false;
+			}
+
+			return true;
 		}
 
 		public WordComparisonResult CompareNextWord(
@@ -78,7 +132,7 @@ namespace Hafizun.Features.Recitation.Services
 				};
 			}
 
-			return LockedTranscriptAligner.Align(
+			return MonotonicTranscriptAligner.Align(
 				expectedWords,
 				cursor,
 				[spokenWord.Trim()]);
@@ -92,7 +146,7 @@ namespace Hafizun.Features.Recitation.Services
 		{
 			ArgumentNullException.ThrowIfNull(expectedWords);
 			ArgumentNullException.ThrowIfNull(spokenWords);
-			return LockedTranscriptAligner.Align(expectedWords, cursor, spokenWords);
+			return MonotonicTranscriptAligner.Align(expectedWords, cursor, spokenWords);
 		}
 
 		public static List<string> ExtractRecitableSubWords(string? text)
@@ -108,25 +162,5 @@ namespace Hafizun.Features.Recitation.Services
 			var parts = cleaned.Split([' ', '\u00A0', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
 			return parts.Where(p => !ArabicNormalizer.IsNonRecitableMarker(p)).ToList();
 		}
-
-		/// <summary>
-		/// True when SpokenWords for the cursor word is an in-progress compound partial
-		/// (fewer tokens than Imla'i sub-words). Used by streaming sync.
-		/// </summary>
-		public static bool IsIncompleteCompoundPartial(SessionWord word, string? spoken)
-		{
-			if (string.IsNullOrWhiteSpace(spoken))
-				return false;
-
-			var imlaei = !string.IsNullOrWhiteSpace(word.ImlaeiText) ? word.ImlaeiText : word.Text;
-			var subs = ExtractRecitableSubWords(imlaei);
-			if (subs.Count <= 1)
-				return false;
-
-			return CountSpokenSubTokens(spoken) < subs.Count;
-		}
-
-		private static int CountSpokenSubTokens(string spoken) =>
-			spoken.Split([' ', '\u00A0', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries).Length;
 	}
 }

@@ -1,89 +1,74 @@
 ================================================================================
-COMPARISON ENGINE — REVIEW + EDGE CASES
-Updated: 2026-08-15 (ayah skip ≤2 + ayah re-say)
+COMPARISON ENGINE — MONOTONIC SEMI-GLOBAL ALIGNMENT
+Updated: 2026-08-16
 ================================================================================
 
 PURPOSE
 -------
-Score the growing ASR locked line (stable_text) against the mushaf using a
-cumulative aligner, recovering from 1–2 omitted word_stable locks and from
-skipping / re-saying up to 2 full ayahs without a Wrong cascade.
+Score the growing ASR locked line (stable_text) against the mushaf with a
+monotonic DP aligner. Spoken tokens are fully consumed. Unused expected
+suffix stays Hidden (not yet recited). Mapping never goes backwards.
 
 
-WHAT WORKS
-----------
-  ✓ Exact / soft letter match (tashkeel notes, clitics, shadda, Imla'i)
-  ✓ Spoken overshoot (مالكين ≈ مالك) as soft Correct
-  ✓ Exact skip of up to K=2 recitable mushaf words (Missing… + Correct)
-  ✓ Exact skip of up to 2 full ayahs when spoken hits a later ayah-start
-    (2-token confirm when available; else unique stem among candidates)
-  ✓ Soft ال-drop (الصراط ≈ صراط) stays on current — does not skip ahead
-  ✓ Soft non-ال match loses to exact match within K ahead
-  ✓ Prior ayah-start re-say (≤2 ayahs back) → Extra "Repeated earlier ayah."
-    (consumes matching remainder of that ayah; mushaf cursor stays put)
-  ✓ Reset-style re-say: AlignCumulativeDelta rewind + repeated-ayah note
-  ✓ Ayah markers auto-Correct and are skipped
-  ✓ Multi-token Imla'i compounds (يا يحيى) when both tokens are in the line
-  ✓ Last non-Extra evaluation per wordIndex wins (re-say Extra won't wipe Correct)
-  ✓ OnLockedWord re-aligns full StableText and emits delta vs session cursor
+ALGORITHM
+---------
+  1. Tokenize locked StableText
+  2. Flatten recitable mushaf words (ayah markers auto-Correct, not in DP)
+  3. Needleman-Wunsch-style DP (semi-global on expected):
+
+       Match exact   +4  (+5 if stem length ≥ 4)  → Correct
+       Match soft    +2  (ال-drop, overshoot/undershoot, confusions)
+       Substitute    -1                            → Wrong
+       Insert spoken -2                            → Extra
+       Delete expected: open -3, extend -2         → Missing
+         (near-miss on current word: -10, so الرحمن/الرحيم does not skip)
+
+  4. Pick j* = argmax dp[m][j] so the rest of the surah is NOT Missing
+  5. Traceback → evaluations; collapse per wordIndex (last non-Extra wins)
+  6. Emit delta vs session cursor / priorStatuses (gap-repair can heal)
+
+Compounds (يا يحيى): consume multiple spoken tokens for one mushaf word.
+Ayah re-say: Extra + "Repeated earlier ayah." when a spoken Extra matches
+a prior ayah-start (≤2 ayahs back). Reset-style rewind adds the same note.
+
+
+WHY THIS REPLACES K-SKIP
+------------------------
+Greedy look-ahead jumped to a later identical من/في and marked the real
+word Missing, shifting every later pair. DP prefers Extra(early من) +
+Correct(ترى) when ترى is still in the locked line.
+
+True omissions still Missing: later distinctive matches outweigh gap cost.
+Long surahs: DP is capped at spokenCount + band (48, retry 128) so the
+rest of Al-Baqarah is never scored as Missing in one lock.
 
 
 EDGE CASES
 ----------
-1) One word Wrong, next word Correct
-   → Wrong advances; next spoken token scores against the next mushaf word.
-
-2) One- or two-word ASR lock skip (e.g. نستعين+اهدنا omitted, الصراط locked)
-   → Exact match within K=2 → Missing skipped words + Correct hit
-
-3) One-word skip across an ayah marker
-   → Marker auto-Correct; Missing previous recitable; Correct next
-
-4) Skip one or two full ayahs (land on later ayah-start + confirmer)
-   → Missing all intervening recitables; Correct on landed ayah-start
-
-5) ASR drift beyond K=2 and not an ayah-start within 2 ayahs
-   → Wrong on current — do NOT open-ended Missing
-
-6) ال-drop soft on الصراط while later صراط exists within K / as ayah-start
-   → Keep soft Correct on current (al-prefix soft gate)
-
-7) Mid-take re-say of a prior ayah (append basmala after ayah 2)
-   → Extra with "Repeated earlier ayah."; cursor stays after ayah 2
-
-8) Caption has a word that never appears in locked line
-   → Missing is correct for scoring (caption ≠ locks)
+1) Sequential exact/soft → Correct; tashkeel notes only when ASR has harakat
+2) Wrong then next Correct → no cascade freeze
+3) Common-word trap (من inserted before ترى, ترى still in line)
+   → Extra + Correct, never Missing ترى
+4) True skip (words absent from locked line + later distinctive hit)
+   → Missing skipped + Correct hit
+5) ال-drop on الصراط stays on current (soft +2 beats Missing+later exact)
+6) Ayah skip ≤ band with confirmer tokens → Missing intervening + Correct
+7) Prior ayah-start re-say → Extra, cursor held
+8) Spoken beyond mushaf end → Extra
+9) Caption-only words (partial) never scored — intake, not this engine
+10) لله ≠ الله (no soft conflation)
 
 
-NOT AUTO-HANDLED (BY DESIGN)
-----------------------------
-  - Mid-ayah look-behind self-correct (only ayah-start re-say)
-  - Matching لله ≈ الله (still Wrong)
-  - Scoring from provisional/partial ASR text (UI only)
-  - Word skip distance > K=2 (unless landed word is an ayah-start ≤2 ayahs ahead)
-  - Ayah skip > 2 ayahs in one jump
-  - Soft-match / ال-drop as a reason to jump to a later ayah
+PERFORMANCE
+-----------
+Each OnLockedWord re-aligns the current locked line against expected[0 ..
+m+band]. Banded DP is O(spoken × band) per lock. Target: tens of milliseconds
+or less at 2000 expected words in Debug; a few milliseconds in Release.
 
 
-ALGORITHM (per accepted lock)
------------------------------
-  1. Tokenize full LockedTranscript / StableText
-  2. Align spoken tokens to mushaf from the start:
-       - Match exact then soft (overshoot / ال-drop allowed)
-       - Else exact hit within K=2 recitable → Missing range + Correct
-       - Else exact ayah-start within ≤2 ayahs ahead (confirmed) → Missing + Correct
-       - Else prior ayah-start within ≤2 ayahs (confirmed) → Extra re-say; keep cursor
-       - Else Wrong and advance
-  3. Markers auto-Correct while aligning
-  4. Emit delta evaluations (indices >= cursor, or status changes)
-  5. Collapse per wordIndex → last non-Extra (beyond-end Extra still wins)
-
-
-FE NOTES
---------
-  Missing = skipped in the locked line (≤K=2 words or ≤2 ayahs) or truly omitted.
-  Extra + "Repeated earlier ayah." = mid-take re-say; do not treat as Wrong on next ayah.
-  Prefer Wrong over Missing when the spoken token does not exact-match within K / ayah-start.
-  Soft / tashkeel notes on Correct — still paint GREEN.
+FE CONTRACT (UNCHANGED)
+-----------------------
+WordEvaluationResult array: wordIndex, expectedWord, spokenWord, status,
+notes, message, sequence. Only this event colors the mushaf.
 
 ================================================================================

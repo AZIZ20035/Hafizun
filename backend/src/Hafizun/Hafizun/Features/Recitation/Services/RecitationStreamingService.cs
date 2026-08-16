@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Threading;
 using Hafizun.Common.Options;
+using Hafizun.Features.FreeRecitation.Enums;
 using Hafizun.Features.FreeRecitation.Models;
 using Hafizun.Features.FreeRecitation.SessionStore;
 using Hafizun.Features.Recitation.Asr;
@@ -324,10 +325,14 @@ namespace Hafizun.Features.Recitation.Services
 									LockedSpokenWordAdapter.CountWords(current.LockedTranscript),
 									LockedSpokenWordAdapter.CountWords(evt.EffectiveStableText),
 									evt.WordIndex);
-								break;
+							}
+							else
+							{
+								await OnLockedWordAsync(current, spoken, ct);
 							}
 
-							await OnLockedWordAsync(current, spoken, ct);
+							await TryCatchUpLockedGrowthAsync(
+								current, evt.EffectiveStableText, evt.AsrMs ?? evt.LatencyMs, ct);
 						}
 						else if (isUtteranceDone)
 						{
@@ -345,6 +350,11 @@ namespace Hafizun.Features.Recitation.Services
 							}
 
 							await OnUtteranceCompleteAsync(current, finalPayload, ct);
+						}
+						else
+						{
+							await TryCatchUpLockedGrowthAsync(
+								current, evt.EffectiveStableText, evt.AsrMs ?? evt.LatencyMs, ct);
 						}
 
 						break;
@@ -394,13 +404,16 @@ namespace Hafizun.Features.Recitation.Services
 			session.LastAsrWordIndexInUtterance = Math.Max(
 				session.LastAsrWordIndexInUtterance,
 				spoken.WordIndex);
+
+			var previousLockedLine = session.LockedTranscript;
 			session.LockedTranscript = spoken.StableText;
 
 			var result = comparisonEngine.OnLockedWord(
 				session.ExpectedWords,
 				session.Cursor,
 				spoken,
-				session.WordStatuses);
+				session.WordStatuses,
+				previousLockedLine);
 
 			if (result.Evaluations.Count == 0)
 			{
@@ -408,7 +421,6 @@ namespace Hafizun.Features.Recitation.Services
 				return;
 			}
 
-			// Already sorted by wordIndex from the engine — assign sequence for FE paint order.
 			foreach (var evaluation in result.Evaluations)
 			{
 				session.WordStatuses[evaluation.WordIndex] = evaluation.Status;
@@ -418,11 +430,43 @@ namespace Hafizun.Features.Recitation.Services
 
 			session.Cursor = result.NewCursor;
 			session.SpokenWordsEvaluatedInUtterance += Math.Max(1, spoken.Words.Count);
-			await sessionStore.UpdateAsync(session);
 
-			// One SignalR message per lock (sorted array) — FE applies in order.
 			await hubContext.Clients.Group(session.SessionId)
 				.SendAsync("WordEvaluationResult", result.Evaluations, cancellationToken);
+
+			await sessionStore.UpdateAsync(session);
+		}
+
+		/// Catch-up when <c>final</c> carries a longer locked prefix than we have scored
+		/// (gap-repair without a new word_stable, or word_stable with extra stable growth).
+		/// </summary>
+		private async Task TryCatchUpLockedGrowthAsync(
+			SessionState session,
+			string? grownLine,
+			double? latencyMs,
+			CancellationToken cancellationToken)
+		{
+			if (string.IsNullOrWhiteSpace(grownLine))
+				return;
+			if (LockedSpokenWordAdapter.CountWords(grownLine)
+			    <= LockedSpokenWordAdapter.CountWords(session.LockedTranscript))
+				return;
+
+			if (!LockedSpokenWordAdapter.TryAcceptLockedGrowth(
+				    grownLine,
+				    session.LastAsrWordIndexInUtterance,
+				    session.LockedTranscript,
+				    latencyMs,
+				    out var grown)
+			    || grown is null)
+				return;
+
+			logger.LogInformation(
+				"ASR final stable catch-up: session={SessionId}, newWords={NewWords}, lockedWords={LockedWords}",
+				session.SessionId,
+				grown.Words.Count,
+				LockedSpokenWordAdapter.CountWords(grown.StableText));
+			await OnLockedWordAsync(session, grown, cancellationToken);
 		}
 
 		/// <summary>
