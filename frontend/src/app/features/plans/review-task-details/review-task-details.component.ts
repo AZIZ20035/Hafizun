@@ -10,21 +10,22 @@ import { RecitationSessionService, SessionConfig } from '../../../core/services/
 import { RecitationApiError } from '../../../core/services/recitation-api.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { ThemeService } from '../../../core/services/theme.service';
+import { SidebarService } from '../../../core/services/sidebar.service';
 import {
   GetPlanDetailsResponse,
   PlanReviewTask,
   PlanItemStatus,
   ReviewType,
   ReviewTaskAyahErrors,
-  ReviewTaskPageErrors,
+  ReviewTaskWordError,
   GetReviewTaskMistakesResponse,
 } from '../models/plan.models';
 import { SurahMetadata } from '../models/plan-wizard.models';
 import {
   GetPageMutashabihatResponse,
-  AyahMutashabihat,
-  PhraseMutashabihat
+  PhraseMutashabihat,
 } from '../models/mutashabihat.models';
+import { CompletedSessionViewComponent } from '../components/completed-session-view/completed-session-view.component';
 
 /** A single phrase flattened with its parent ayah context */
 export interface FlatPhrase {
@@ -36,6 +37,16 @@ export interface FlatPhrase {
   pageNumber: number;
 }
 
+/** A single recitation mistake flattened with its parent ayah & word context */
+export interface FlatMistake {
+  pageNumber: number;
+  surahNumber: number;
+  surahNameArabic: string;
+  ayahNumber: number;
+  ayahTextArabic?: string;
+  word: ReviewTaskWordError;
+}
+
 export interface OccurrenceModalData {
   surahNameArabic: string;
   ayahNumber: number;
@@ -44,20 +55,18 @@ export interface OccurrenceModalData {
   pageNumber?: number;
 }
 
-export interface ReviewTaskPageState {
+export interface PageGroupedReview {
   pageNumber: number;
-  surahNames: string;
+  surahNameArabic: string;
   isExpanded: boolean;
-  
-  // Mutashabihat State
-  mutashabihatState: 'idle' | 'loading' | 'loaded' | 'empty' | 'error';
-  mutashabihatData: GetPageMutashabihatResponse | null;
-  mutashabihatError: string | null;
-
-  // Mistakes State
-  hasMistakes: boolean;
-  emptyMistakesMessage: string;
-  ayahMistakes: ReviewTaskAyahErrors[];
+  phrases: {
+    flatIndex: number;
+    phrase: FlatPhrase;
+  }[];
+  mistakes: {
+    flatIndex: number;
+    mistake: FlatMistake;
+  }[];
 }
 
 export type ReviewViewMode = 'summary' | 'mutashabihat' | 'mic-check';
@@ -65,12 +74,13 @@ export type ReviewViewMode = 'summary' | 'mutashabihat' | 'mic-check';
 @Component({
   selector: 'app-review-task-details',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, CompletedSessionViewComponent],
   templateUrl: './review-task-details.component.html',
   styleUrls: ['./review-task-details.component.css'],
 })
 export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
   readonly themeService = inject(ThemeService);
+  public readonly sidebarService = inject(SidebarService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly planService = inject(PlanService);
@@ -87,21 +97,32 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
   surahsMetadata: SurahMetadata[] = [];
   totalMistakesCount = 0;
 
-  pagesState: ReviewTaskPageState[] = [];
-
   isLoading = true;
   error: string | null = null;
   taskNotFound = false;
 
-  // Wizard Fullscreen State
-  isFullscreenMode = false;
-  selectedOccurrenceModal: OccurrenceModalData | null = null;
-  flatPhrases: FlatPhrase[] = [];
-  selectedPhraseIndex = 0;
-  showMicCheck = false;
-
-  // View mode (mirroring session-details wizard)
+  // View Mode ('summary' | 'mutashabihat' | 'mic-check')
   viewMode: ReviewViewMode = 'summary';
+
+  // Grouped review data (by page)
+  pageGroupedReview: PageGroupedReview[] = [];
+  flatPhrases: FlatPhrase[] = [];
+  flatMistakes: FlatMistake[] = [];
+
+  // Selected item in explorer
+  selectedItemType: 'mutashabihat' | 'mistake' = 'mutashabihat';
+  selectedPhraseIndex = 0;
+  selectedMistakeIndex = 0;
+
+  // Modal inspection
+  selectedOccurrenceModal: OccurrenceModalData | null = null;
+
+  // Filter state for explorer ('all' | 'mutashabihat' | 'mistakes')
+  activeFilter: 'all' | 'mutashabihat' | 'mistakes' = 'all';
+
+  // Fullscreen state
+  isFullscreenMode = false;
+  showMicCheck = false;
 
   // Mic Check State
   isStartingSession = false;
@@ -114,21 +135,14 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
   private audioContext: AudioContext | null = null;
   private animFrameId: number | null = null;
 
-  /**
-   * Tracks which ayahs are expanded: key = `${surahNumber}_${ayahNumber}`
-   * All ayahs start expanded (open by default for readability).
-   */
-  private expandedAyahs = new Set<string>();
-
-  /**
-   * Tracks which phrases are expanded: key = phraseId (number).
-   * All phrases start expanded (open by default so similar occurrences are visible).
-   */
-  private expandedPhrases = new Set<number>();
-
   ngOnInit(): void {
     this.planId = this.route.snapshot.paramMap.get('planId');
     this.taskId = this.route.snapshot.paramMap.get('taskId');
+
+    // Collapse sidebar for comfortable viewing
+    if (this.sidebarService.expanded()) {
+      this.sidebarService.collapse();
+    }
 
     if (this.planId && this.taskId) {
       this.loadTaskData(this.planId, this.taskId);
@@ -152,7 +166,7 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
       if (this.selectedOccurrenceModal) {
         this.closeOccurrenceModal();
       } else if (this.viewMode !== 'summary') {
-        this.exitFullscreenMode();
+        this.goToSummaryView();
       }
     }
   }
@@ -164,25 +178,10 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
     if (typeof document !== 'undefined') {
       const doc = document as any;
       this.isFullscreenMode = !!(doc.fullscreenElement || doc.webkitFullscreenElement || doc.msFullscreenElement);
-      if (!this.isFullscreenMode) {
-        document.body.classList.remove('session-fullscreen-active');
-        if (this.viewMode !== 'summary') {
-          this.viewMode = 'summary';
-          this.showMicCheck = false;
-        }
-      }
     }
   }
 
-  // ─── Modal ──────────────────────────────────────────────────────────────────
-
-  openOccurrenceModal(data: OccurrenceModalData): void {
-    this.selectedOccurrenceModal = data;
-  }
-
-  closeOccurrenceModal(): void {
-    this.selectedOccurrenceModal = null;
-  }
+  // ─── Data Loading ────────────────────────────────────────────────────────────
 
   loadTaskData(planId: string, taskId: string): void {
     this.isLoading = true;
@@ -228,20 +227,46 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
 
             this.task = {
               ...found,
-              pages: flatPages
+              pages: flatPages,
             };
 
-            const mistakesData = mistakesRes.isSuccess ? mistakesRes.data : null;
+            const mistakesData: GetReviewTaskMistakesResponse | null = mistakesRes.isSuccess ? mistakesRes.data : null;
             this.totalMistakesCount = mistakesData?.totalMistakes || 0;
-            this.initPagesState(flatPages, mistakesData);
+
+            // Flatten mistakes
+            const mistakesList: FlatMistake[] = [];
+            if (mistakesData && mistakesData.pages) {
+              mistakesData.pages.forEach((page) => {
+                if (page.ayahs) {
+                  page.ayahs.forEach((ayah) => {
+                    if (ayah.words) {
+                      ayah.words.forEach((word) => {
+                        mistakesList.push({
+                          pageNumber: page.pageNumber,
+                          surahNumber: ayah.surahNumber,
+                          surahNameArabic: ayah.surahNameArabic,
+                          ayahNumber: ayah.ayahNumber,
+                          word,
+                        });
+                      });
+                    }
+                  });
+                }
+              });
+            }
+            this.flatMistakes = mistakesList;
+
+            // Fetch Mutashabihat for all task pages
+            this.loadMutashabihatAndBuildGroups(flatPages);
           } else {
             this.taskNotFound = true;
             this.error = 'لم يتم العثور على مهمة المراجعة المحددة في هذه الخطة.';
+            this.isLoading = false;
           }
         } else {
           this.error = planRes.message || 'تعذر تحميل تفاصيل الخطة.';
+          this.isLoading = false;
         }
-        this.isLoading = false;
       },
       error: (err) => {
         console.error('Error loading task details:', err);
@@ -251,9 +276,11 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
     });
   }
 
-  private initAndFlatten(pages: number[]): void {
+  private loadMutashabihatAndBuildGroups(pages: number[]): void {
     if (!pages || pages.length === 0) {
       this.flatPhrases = [];
+      this.buildPageGroupedReview(pages);
+      this.isLoading = false;
       return;
     }
 
@@ -268,7 +295,7 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
 
     forkJoin(requests).subscribe({
       next: (responses) => {
-        const allFlat: FlatPhrase[] = [];
+        const allFlatPhrases: FlatPhrase[] = [];
 
         pages.forEach((pageNum, idx) => {
           const res = responses[idx];
@@ -279,7 +306,7 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
             for (const ayah of data.ayahs) {
               if (ayah.phrases && ayah.phrases.length > 0) {
                 for (const phrase of ayah.phrases) {
-                  allFlat.push({
+                  allFlatPhrases.push({
                     phrase,
                     surahNameArabic: ayah.surahNameArabic,
                     surahNumber: ayah.surahNumber,
@@ -293,379 +320,179 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
           }
         });
 
-        this.flatPhrases = allFlat;
-        this.selectedPhraseIndex = 0;
-      },
-      error: (err) => {
-        console.error('Error fetching mutashabihat pages:', err);
-        this.flatPhrases = [];
-      },
-    });
-  }
+        this.flatPhrases = allFlatPhrases;
+        this.buildPageGroupedReview(pages);
 
-  private initPagesState(pages: number[], mistakesData: GetReviewTaskMistakesResponse | null): void {
-    this.pagesState = pages.map((pageNum, index) => {
-      const cached = this.mutashabihatService.getCachedPage(pageNum);
-      const surahNames = this.getSurahNamesForPage(pageNum);
-
-      // Find mistakes for this page in the response
-      const pageMistakes = mistakesData?.pages?.find((p) => p.pageNumber === pageNum);
-
-      let initialMutashabihatState: 'idle' | 'loading' | 'loaded' | 'empty' | 'error' = 'idle';
-      let mutashabihatData = null;
-      if (cached) {
-        const hasPhrases = (cached.ayahs || []).some(
-          (a) => a.phrases && a.phrases.length > 0
-        );
-        initialMutashabihatState = hasPhrases ? 'loaded' : 'empty';
-        mutashabihatData = cached;
-      }
-
-      return {
-        pageNumber: pageNum,
-        surahNames,
-        isExpanded: index === 0,
-        
-        // Mutashabihat State
-        mutashabihatState: initialMutashabihatState,
-        mutashabihatData,
-        mutashabihatError: null,
-
-        // Mistakes State
-        hasMistakes: pageMistakes?.hasErrors ?? false,
-        emptyMistakesMessage: pageMistakes?.emptyMessage || 'لا توجد أخطاء مسجلة في هذه الصفحة.',
-        ayahMistakes: pageMistakes?.ayahs || []
-      };
-    });
-
-    if (this.pagesState.length > 0 && this.pagesState[0].mutashabihatState === 'idle') {
-      this.loadPageMutashabihat(this.pagesState[0].pageNumber);
-    }
-  }
-
-  // ─── Page Accordion ───────────────────────────────────────────────────────────
-
-  togglePage(pageNumber: number): void {
-    const pageItem = this.pagesState.find((p) => p.pageNumber === pageNumber);
-    if (!pageItem) return;
-
-    pageItem.isExpanded = !pageItem.isExpanded;
-
-    if (pageItem.isExpanded && (pageItem.mutashabihatState === 'idle' || pageItem.mutashabihatState === 'error')) {
-      this.loadPageMutashabihat(pageNumber);
-    }
-  }
-
-  loadPageMutashabihat(pageNumber: number): void {
-    const pageItem = this.pagesState.find((p) => p.pageNumber === pageNumber);
-    if (!pageItem) return;
-
-    pageItem.mutashabihatState = 'loading';
-    pageItem.mutashabihatError = null;
-
-    this.mutashabihatService.getPageMutashabihat(pageNumber).subscribe({
-      next: (res) => {
-        const isSuccess = res.isSuccess ?? res.success;
-        if (isSuccess && res.data) {
-          pageItem.mutashabihatData = res.data;
-          const totalPhrases = (res.data.ayahs || []).reduce(
-            (acc, a) => acc + (a.phrases?.length || 0),
-            0
-          );
-          pageItem.mutashabihatState = totalPhrases > 0 ? 'loaded' : 'empty';
-
-          // Auto-expand all ayahs and phrases when a page loads
-          (res.data.ayahs || []).forEach((ayah) => {
-            this.expandedAyahs.add(`${ayah.surahNumber}_${ayah.ayahNumber}`);
-            (ayah.phrases || []).forEach((phrase) => {
-              this.expandedPhrases.add(phrase.phraseId);
-            });
-          });
-        } else {
-          pageItem.mutashabihatState = 'error';
-          pageItem.mutashabihatError = res.message || 'تعذر تحميل متشابهات الصفحة.';
+        // Selection defaults
+        if (this.flatPhrases.length > 0) {
+          this.selectedItemType = 'mutashabihat';
+          this.selectedPhraseIndex = 0;
+        } else if (this.flatMistakes.length > 0) {
+          this.selectedItemType = 'mistake';
+          this.selectedMistakeIndex = 0;
         }
+
+        this.isLoading = false;
       },
       error: (err) => {
-        console.error(`Failed to fetch mutashabihat for page ${pageNumber}:`, err);
-        pageItem.mutashabihatState = 'error';
-        pageItem.mutashabihatError = 'تعذر الاتصال بالخادم لتحميل متشابهات الصفحة.';
+        console.error('Error fetching mutashabihat pages for review task:', err);
+        this.flatPhrases = [];
+        this.buildPageGroupedReview(pages);
+        this.isLoading = false;
       },
     });
   }
 
-  // ─── Ayah Accordion ───────────────────────────────────────────────────────────
+  private buildPageGroupedReview(pages: number[]): void {
+    const sortedPages = Array.from(new Set(pages)).sort((a, b) => a - b);
+    const groups: PageGroupedReview[] = [];
 
-  toggleAyah(surahNumber: number, ayahNumber: number): void {
-    const key = `${surahNumber}_${ayahNumber}`;
-    if (this.expandedAyahs.has(key)) {
-      this.expandedAyahs.delete(key);
-    } else {
-      this.expandedAyahs.add(key);
-    }
+    sortedPages.forEach((pageNum, index) => {
+      const pagePhrases: { flatIndex: number; phrase: FlatPhrase }[] = [];
+      this.flatPhrases.forEach((fp, fIdx) => {
+        if (fp.pageNumber === pageNum) {
+          pagePhrases.push({ flatIndex: fIdx, phrase: fp });
+        }
+      });
+
+      const pageMistakes: { flatIndex: number; mistake: FlatMistake }[] = [];
+      this.flatMistakes.forEach((fm, mIdx) => {
+        if (fm.pageNumber === pageNum) {
+          pageMistakes.push({ flatIndex: mIdx, mistake: fm });
+        }
+      });
+
+      // Only include page if it has mutashabihat or mistakes, or show all assigned pages
+      const surahName = this.getSurahNamesForPage(pageNum);
+
+      groups.push({
+        pageNumber: pageNum,
+        surahNameArabic: surahName,
+        isExpanded: index === 0, // only first page open by default
+        phrases: pagePhrases,
+        mistakes: pageMistakes,
+      });
+    });
+
+    this.pageGroupedReview = groups;
   }
 
-  isAyahExpanded(surahNumber: number, ayahNumber: number): boolean {
-    return this.expandedAyahs.has(`${surahNumber}_${ayahNumber}`);
-  }
-
-  // ─── Phrase Accordion ─────────────────────────────────────────────────────────
-
-  togglePhrase(phraseId: number): void {
-    if (this.expandedPhrases.has(phraseId)) {
-      this.expandedPhrases.delete(phraseId);
-    } else {
-      this.expandedPhrases.add(phraseId);
-    }
-  }
-
-  isPhraseExpanded(phraseId: number): boolean {
-    return this.expandedPhrases.has(phraseId);
-  }
-
-  // ─── Actions ─────────────────────────────────────────────────────────────────
-
-  retryPage(pageNumber: number, event?: Event): void {
-    if (event) {
-      event.stopPropagation();
-    }
-    this.loadPageMutashabihat(pageNumber);
-  }
-
-  retryLoad(): void {
-    if (this.planId && this.taskId) {
-      this.loadTaskData(this.planId, this.taskId);
-    }
-  }
-
-  goBack(): void {
-    if (this.planId) {
-      this.router.navigate(['/app/plans', this.planId]);
-    } else {
-      this.router.navigate(['/app/plans']);
-    }
-  }
-
-  // ─── Helper / Computed Values ─────────────────────────────────────────────────
-
-  getSurahNamesForPage(pageNumber: number): string {
-    if (!this.surahsMetadata || this.surahsMetadata.length === 0) {
-      return `صفحة ${this.toArabicDigits(pageNumber)}`;
-    }
-
-    const matching = this.surahsMetadata.filter(
-      (s) => s.startPage <= pageNumber && s.endPage >= pageNumber
-    );
-
-    if (matching.length === 0) {
-      return `صفحة ${this.toArabicDigits(pageNumber)}`;
-    }
-
-    return matching.map((s) => s.nameArabic || s.name).join(' • ');
-  }
-
-  get taskSurahsText(): string {
-    if (!this.task || !this.task.pages || this.task.pages.length === 0) {
-      return 'غير محدد';
-    }
-
-    const minPage = Math.min(...this.task.pages);
-    const maxPage = Math.max(...this.task.pages);
-
-    if (!this.surahsMetadata || this.surahsMetadata.length === 0) {
-      return minPage === maxPage
-        ? `صفحة ${this.toArabicDigits(minPage)}`
-        : `الصفحات ${this.toArabicDigits(minPage)} - ${this.toArabicDigits(maxPage)}`;
-    }
-
-    const matching = this.surahsMetadata.filter(
-      (s) => s.startPage <= maxPage && s.endPage >= minPage
-    );
-
-    if (matching.length === 0) {
-      return `الصفحات ${this.toArabicDigits(minPage)} - ${this.toArabicDigits(maxPage)}`;
-    }
-
-    return matching.map((s) => s.nameArabic || s.name).join(' • ');
-  }
-
-  get isFarReview(): boolean {
-    if (!this.task) return false;
-    const typeVal = this.task.reviewType;
-    return typeVal === ReviewType.FarReview || 
-           (typeVal as any) === 1 || 
-           (typeVal as any) === '1' ||
-           String(typeVal || '').toLowerCase().includes('far');
-  }
-
-  get taskTypeLabel(): string {
-    if (!this.task) return '';
-    return this.isFarReview ? 'مراجعة بعيدة' : 'مراجعة قريبة';
-  }
-
-  get resolvedTaskType(): 'FarReview' | 'NearReview' {
-    return this.isFarReview ? 'FarReview' : 'NearReview';
-  }
-
-  get computedStatus(): 'completed' | 'active' | 'locked' {
-    if (!this.task) return 'locked';
-    const s = this.task.status;
-    const now = new Date();
-    const availableDate = this.task.availableAt ? new Date(this.task.availableAt) : null;
-    const expireDate = this.task.expireAt ? new Date(this.task.expireAt) : null;
-
-    if (s === PlanItemStatus.Completed || (s as any) === 'Completed' || (s as any) === 2 || !!this.task.completedAt) {
-      return 'completed';
-    }
-    
-    if (availableDate || expireDate) {
-      let isAvailable = true;
-      if (availableDate && now < availableDate) {
-        isAvailable = false;
-      }
-      if (expireDate && now > expireDate) {
-        isAvailable = false;
-      }
-      return isAvailable ? 'active' : 'locked';
-    }
-    
-    if (s === PlanItemStatus.Available || (s as any) === 'Available' || (s as any) === 1) {
-      return 'active';
-    }
-    
-    return 'locked';
-  }
-
-  get taskStatusLabel(): string {
-    const st = this.computedStatus;
-    if (st === 'completed') return 'مكتملة';
-    if (st === 'active') return 'متاحة الآن';
-    return 'مغلقة';
-  }
-
-  get taskStatusClass(): string {
-    const st = this.computedStatus;
-    if (st === 'completed') return 'status-completed';
-    if (st === 'active') return 'status-active';
-    return 'status-locked';
-  }
-
-  get pageRangeText(): string {
-    if (!this.task || !this.task.pages || this.task.pages.length === 0) {
-      return 'لا توجد صفحات';
-    }
-    const minPage = Math.min(...this.task.pages);
-    const maxPage = Math.max(...this.task.pages);
-    if (minPage === maxPage) {
-      return `صفحة ${this.toArabicDigits(minPage)}`;
-    }
-    return `من صفحة ${this.toArabicDigits(minPage)} إلى ${this.toArabicDigits(maxPage)}`;
-  }
-
-  get pagesCountFormatted(): string {
-    const count = this.task?.pages?.length || 0;
-    if (count === 0) return 'لا يوجد';
-    if (count === 1) return 'صفحة واحدة';
-    if (count === 2) return 'صفحتان';
-    if (count >= 3 && count <= 10) return `${this.toArabicDigits(count)} صفحات`;
-    return `${this.toArabicDigits(count)} صفحة`;
-  }
-
-  get completedDateFormatted(): string | null {
-    if (!this.task?.completedAt) return null;
-    try {
-      const d = new Date(this.task.completedAt);
-      return new Intl.DateTimeFormat('ar-SA', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      }).format(d);
-    } catch {
-      return null;
-    }
-  }
-
-  toArabicDigits(val: number | string): string {
-    return String(val).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
-  }
-
-  getAyahsWithPhrases(pageData: GetPageMutashabihatResponse | null): AyahMutashabihat[] {
-    if (!pageData || !pageData.ayahs) return [];
-    return pageData.ayahs.filter((a) => a.phrases && a.phrases.length > 0);
-  }
-
-  getTotalPhrasesCount(pageData: GetPageMutashabihatResponse | null): number {
-    if (!pageData || !pageData.ayahs) return 0;
-    return pageData.ayahs.reduce((acc, a) => acc + (a.phrases?.length || 0), 0);
-  }
-
-  getWordStatusText(status: number): string {
-    switch (status) {
-      case 2:
-        return 'خطأ نطق';
-      case 3:
-        return 'نسيان';
-      case 4:
-        return 'زيادة';
-      default:
-        return 'خطأ غير محدد';
-    }
-  }
-
-  getWordStatusClass(status: number): string {
-    switch (status) {
-      case 2:
-        return 'badge-wrong';
-      case 3:
-        return 'badge-missing';
-      case 4:
-        return 'badge-extra';
-      default:
-        return 'badge-unknown';
-    }
-  }
-
-  formatDate(dateStr: string): string {
-    try {
-      const d = new Date(dateStr);
-      return new Intl.DateTimeFormat('ar-SA', {
-        day: 'numeric',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-      }).format(d);
-    } catch {
-      return dateStr;
-    }
-  }
+  // ─── Sub-view Navigation ───────────────────────────────────────────────────
 
   goToSummaryView(): void {
     this.viewMode = 'summary';
     this.showMicCheck = false;
-    this.exitNativeFullscreen();
-    if (typeof document !== 'undefined') {
-      document.body.classList.remove('session-fullscreen-active');
-    }
   }
 
-  goToMutashabihatView(): void {
+  goToReviewExplorerView(): void {
     this.viewMode = 'mutashabihat';
     this.showMicCheck = false;
-    this.enterNativeFullscreen();
   }
 
   goToMicCheckView(): void {
     this.viewMode = 'mic-check';
     this.showMicCheck = true;
-    this.enterNativeFullscreen();
   }
 
-  // ─── Full-screen Management ──────────────────────────────────────────────────
+  // ─── Selection Handlers ────────────────────────────────────────────────────
+
+  selectPhrase(index: number): void {
+    this.selectedItemType = 'mutashabihat';
+    this.viewMode = 'mutashabihat';
+    this.showMicCheck = false;
+    if (index >= 0 && index < this.flatPhrases.length) {
+      this.selectedPhraseIndex = index;
+      const target = this.flatPhrases[index];
+      const grp = this.pageGroupedReview.find((g) => g.pageNumber === target.pageNumber);
+      if (grp) grp.isExpanded = true;
+    }
+  }
+
+  selectMistake(index: number): void {
+    this.selectedItemType = 'mistake';
+    this.viewMode = 'mutashabihat';
+    this.showMicCheck = false;
+    if (index >= 0 && index < this.flatMistakes.length) {
+      this.selectedMistakeIndex = index;
+      const target = this.flatMistakes[index];
+      const grp = this.pageGroupedReview.find((g) => g.pageNumber === target.pageNumber);
+      if (grp) grp.isExpanded = true;
+    }
+  }
+
+  togglePageGroup(group: PageGroupedReview, event?: Event): void {
+    if (event) {
+      event.stopPropagation();
+    }
+    group.isExpanded = !group.isExpanded;
+  }
+
+  get selectedFlat(): FlatPhrase | null {
+    if (this.selectedPhraseIndex >= 0 && this.selectedPhraseIndex < this.flatPhrases.length) {
+      return this.flatPhrases[this.selectedPhraseIndex];
+    }
+    return null;
+  }
+
+  get selectedMistake(): FlatMistake | null {
+    if (this.selectedMistakeIndex >= 0 && this.selectedMistakeIndex < this.flatMistakes.length) {
+      return this.flatMistakes[this.selectedMistakeIndex];
+    }
+    return null;
+  }
+
+  get totalReviewItemsCount(): number {
+    return this.flatPhrases.length + this.flatMistakes.length;
+  }
+
+  setFilter(filter: 'all' | 'mutashabihat' | 'mistakes'): void {
+    this.activeFilter = filter;
+    if (filter === 'mutashabihat' && this.selectedItemType === 'mistake') {
+      if (this.flatPhrases.length > 0) {
+        this.selectPhrase(0);
+      }
+    } else if (filter === 'mistakes' && this.selectedItemType === 'mutashabihat') {
+      if (this.flatMistakes.length > 0) {
+        this.selectMistake(0);
+      }
+    }
+  }
+
+  get filteredPageGroups(): PageGroupedReview[] {
+    if (this.activeFilter === 'all') {
+      return this.pageGroupedReview;
+    }
+    if (this.activeFilter === 'mutashabihat') {
+      return this.pageGroupedReview.filter((g) => g.phrases.length > 0);
+    }
+    if (this.activeFilter === 'mistakes') {
+      return this.pageGroupedReview.filter((g) => g.mistakes.length > 0);
+    }
+    return this.pageGroupedReview;
+  }
+
+  get currentFilteredTotalCount(): number {
+    if (this.activeFilter === 'all') return this.totalReviewItemsCount;
+    if (this.activeFilter === 'mutashabihat') return this.flatPhrases.length;
+    if (this.activeFilter === 'mistakes') return this.flatMistakes.length;
+    return 0;
+  }
+
+  // ─── Modal Inspection ──────────────────────────────────────────────────────
+
+  openOccurrenceModal(data: OccurrenceModalData): void {
+    this.selectedOccurrenceModal = data;
+  }
+
+  closeOccurrenceModal(): void {
+    this.selectedOccurrenceModal = null;
+  }
+
+  // ─── Fullscreen Management ─────────────────────────────────────────────────
 
   toggleNativeFullscreen(): void {
     if (typeof document === 'undefined') return;
     const doc = document as any;
-
     if (!doc.fullscreenElement && !doc.webkitFullscreenElement && !doc.msFullscreenElement) {
       this.enterNativeFullscreen();
     } else {
@@ -675,8 +502,9 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
 
   enterNativeFullscreen(): void {
     if (typeof document === 'undefined') return;
+    this.isFullscreenMode = true;
+    document.body.classList.add('session-fullscreen-active');
     const elem = document.documentElement as any;
-
     if (elem.requestFullscreen) {
       elem.requestFullscreen().catch(() => {});
     } else if (elem.webkitRequestFullscreen) {
@@ -684,15 +512,13 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
     } else if (elem.msRequestFullscreen) {
       elem.msRequestFullscreen().catch(() => {});
     }
-
-    document.body.classList.add('session-fullscreen-active');
-    this.isFullscreenMode = true;
   }
 
   exitNativeFullscreen(): void {
     if (typeof document === 'undefined') return;
+    this.isFullscreenMode = false;
+    document.body.classList.remove('session-fullscreen-active');
     const doc = document as any;
-
     if (doc.exitFullscreen && doc.fullscreenElement) {
       doc.exitFullscreen().catch(() => {});
     } else if (doc.webkitExitFullscreen && doc.webkitFullscreenElement) {
@@ -700,63 +526,9 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
     } else if (doc.msExitFullscreen && doc.msFullscreenElement) {
       doc.msExitFullscreen().catch(() => {});
     }
-
-    document.body.classList.remove('session-fullscreen-active');
-    this.isFullscreenMode = false;
   }
 
-  exitFullscreenMode(): void {
-    this.goToSummaryView();
-    this.exitNativeFullscreen();
-  }
-
-  // ─── Mutashabihat Full-screen View Helpers ─────────────────────────────────
-
-  getPhraseSimilarityText(phrase: PhraseMutashabihat): string {
-    if (!phrase || !phrase.similarOccurrences || phrase.similarOccurrences.length === 0) {
-      return 'لا يوجد تشابه متطابق';
-    }
-    const count = phrase.similarOccurrences.length;
-    if (count === 1) return 'موضع واحد مشابه';
-    if (count === 2) return 'موضعان مشابهان';
-    if (count >= 3 && count <= 10) return `${this.toArabicDigits(count)} مواضع مشابهة`;
-    return `${this.toArabicDigits(count)} موضعاً مشابهاً`;
-  }
-
-  get selectedFlat(): FlatPhrase | undefined {
-    return this.flatPhrases[this.selectedPhraseIndex];
-  }
-
-  getCleanAyahText(text: string): string {
-    if (!text) return '';
-    return text.replace(/\u06DD\d+/g, '').trim();
-  }
-
-  getAyahEndSymbol(ayahNum: number | string): string {
-    return ` \u06DD${this.toArabicDigits(Number(ayahNum))}`;
-  }
-
-  selectPhrase(index: number): void {
-    this.selectedPhraseIndex = index;
-    
-    // Optional: scroll the list so the selected item is centered
-    if (typeof document !== 'undefined') {
-      setTimeout(() => {
-        const selectedEl = document.getElementById(`phrase-item-${index}`);
-        if (selectedEl) {
-          selectedEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-      }, 50);
-    }
-  }
-
-  // ─── Availability ─────────────────────────────────────────────────────────
-
-  get canStartReview(): boolean {
-    return this.computedStatus === 'active';
-  }
-
-  // ─── Microphone Testing (copied from session-details) ─────────────────────
+  // ─── Microphone Testing ────────────────────────────────────────────────────
 
   async toggleMicTest(): Promise<void> {
     if (this.isTestingMic) {
@@ -801,12 +573,21 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
   stopMicTest(): void {
     this.isTestingMic = false;
     this.micAudioLevel = 0;
-    if (this.animFrameId) { cancelAnimationFrame(this.animFrameId); this.animFrameId = null; }
-    if (this.mediaStream) { this.mediaStream.getTracks().forEach((t) => t.stop()); this.mediaStream = null; }
-    if (this.audioContext) { void this.audioContext.close(); this.audioContext = null; }
+    if (this.animFrameId) {
+      cancelAnimationFrame(this.animFrameId);
+      this.animFrameId = null;
+    }
+    if (this.mediaStream) {
+      this.mediaStream.getTracks().forEach((t) => t.stop());
+      this.mediaStream = null;
+    }
+    if (this.audioContext) {
+      void this.audioContext.close();
+      this.audioContext = null;
+    }
   }
 
-  // ─── Start Recitation (mirroring session-details, taskType = 'Review') ─────
+  // ─── Start Recitation ──────────────────────────────────────────────────────
 
   async startRecitation(): Promise<void> {
     if (!this.canStartReview || this.isStartingSession) return;
@@ -865,6 +646,199 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
       this.toast.error(apiErr.message, { durationMs: 6000 });
     } finally {
       this.isStartingSession = false;
+    }
+  }
+
+  // ─── Helper / Computed Properties ──────────────────────────────────────────
+
+  getSurahNamesForPage(pageNumber: number): string {
+    if (!this.surahsMetadata || this.surahsMetadata.length === 0) {
+      return `صفحة ${this.toArabicDigits(pageNumber)}`;
+    }
+    const matching = this.surahsMetadata.filter(
+      (s) => s.startPage <= pageNumber && s.endPage >= pageNumber
+    );
+    if (matching.length === 0) {
+      return `صفحة ${this.toArabicDigits(pageNumber)}`;
+    }
+    return matching.map((s) => s.nameArabic || s.name).join(' • ');
+  }
+
+  get taskSurahsText(): string {
+    if (!this.task || !this.task.pages || this.task.pages.length === 0) {
+      return 'غير محدد';
+    }
+    const minPage = Math.min(...this.task.pages);
+    const maxPage = Math.max(...this.task.pages);
+
+    if (!this.surahsMetadata || this.surahsMetadata.length === 0) {
+      return minPage === maxPage
+        ? `صفحة ${this.toArabicDigits(minPage)}`
+        : `الصفحات ${this.toArabicDigits(minPage)} - ${this.toArabicDigits(maxPage)}`;
+    }
+
+    const matching = this.surahsMetadata.filter(
+      (s) => s.startPage <= maxPage && s.endPage >= minPage
+    );
+    if (matching.length === 0) {
+      return `الصفحات ${this.toArabicDigits(minPage)} - ${this.toArabicDigits(maxPage)}`;
+    }
+    return matching.map((s) => s.nameArabic || s.name).join(' • ');
+  }
+
+  get isFarReview(): boolean {
+    if (!this.task) return false;
+    const typeVal = this.task.reviewType;
+    return (
+      typeVal === ReviewType.FarReview ||
+      (typeVal as any) === 1 ||
+      (typeVal as any) === '1' ||
+      String(typeVal || '').toLowerCase().includes('far')
+    );
+  }
+
+  get taskTypeLabel(): string {
+    if (!this.task) return '';
+    return this.isFarReview ? 'مراجعة بعيدة' : 'مراجعة قريبة';
+  }
+
+  get resolvedTaskType(): 'FarReview' | 'NearReview' {
+    return this.isFarReview ? 'FarReview' : 'NearReview';
+  }
+
+  get computedStatus(): 'completed' | 'active' | 'locked' {
+    if (!this.task) return 'locked';
+    const s = this.task.status;
+    const now = new Date();
+    const availableDate = this.task.availableAt ? new Date(this.task.availableAt) : null;
+    const expireDate = this.task.expireAt ? new Date(this.task.expireAt) : null;
+
+    if (
+      s === PlanItemStatus.Completed ||
+      (s as any) === 'Completed' ||
+      (s as any) === 2 ||
+      !!this.task.completedAt
+    ) {
+      return 'completed';
+    }
+
+    if (availableDate || expireDate) {
+      let isAvailable = true;
+      if (availableDate && now < availableDate) {
+        isAvailable = false;
+      }
+      if (expireDate && now > expireDate) {
+        isAvailable = false;
+      }
+      return isAvailable ? 'active' : 'locked';
+    }
+
+    if (s === PlanItemStatus.Available || (s as any) === 'Available' || (s as any) === 1) {
+      return 'active';
+    }
+
+    return 'locked';
+  }
+
+  get taskStatusLabel(): string {
+    const st = this.computedStatus;
+    if (st === 'completed') return 'مكتملة';
+    if (st === 'active') return 'متاحة الآن';
+    return 'مغلقة';
+  }
+
+  get taskStatusClass(): string {
+    const st = this.computedStatus;
+    if (st === 'completed') return 'status-completed';
+    if (st === 'active') return 'status-active';
+    return 'status-locked';
+  }
+
+  get canStartReview(): boolean {
+    return this.computedStatus === 'active';
+  }
+
+  get isTaskCompleted(): boolean {
+    return this.computedStatus === 'completed';
+  }
+
+  get pageRangeText(): string {
+    if (!this.task || !this.task.pages || this.task.pages.length === 0) {
+      return 'لا توجد صفحات';
+    }
+    const minPage = Math.min(...this.task.pages);
+    const maxPage = Math.max(...this.task.pages);
+    if (minPage === maxPage) {
+      return `صفحة ${this.toArabicDigits(minPage)}`;
+    }
+    return `من صفحة ${this.toArabicDigits(minPage)} إلى ${this.toArabicDigits(maxPage)}`;
+  }
+
+  get pagesCountFormatted(): string {
+    const count = this.task?.pages?.length || 0;
+    if (count === 0) return 'لا يوجد';
+    if (count === 1) return 'صفحة واحدة';
+    if (count === 2) return 'صفحتان';
+    if (count >= 3 && count <= 10) return `${this.toArabicDigits(count)} صفحات`;
+    return `${this.toArabicDigits(count)} صفحة`;
+  }
+
+  toArabicDigits(val: number | string): string {
+    return String(val).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+  }
+
+  getCleanAyahText(text: string): string {
+    if (!text) return '';
+    return text.replace(/[\s\d٠-٩]+$/, '').trim();
+  }
+
+  getAyahEndSymbol(ayahNum: number | string): string {
+    return `﴿ ${this.toArabicDigits(ayahNum)} ﴾`;
+  }
+
+  getWordStatusText(status: number): string {
+    switch (status) {
+      case 2:
+        return 'خطأ نطق';
+      case 3:
+        return 'نسيان';
+      case 4:
+        return 'زيادة';
+      default:
+        return 'خطأ تلاوة';
+    }
+  }
+
+  getMistakeWordStatus(occurrences: any[] | undefined): string {
+    if (!occurrences || occurrences.length === 0) return 'خطأ تلاوة';
+    const status = occurrences[0]?.status ?? 2;
+    return this.getWordStatusText(status);
+  }
+
+  formatOccDate(dateStr: string): string {
+    if (!dateStr) return '';
+    try {
+      const d = new Date(dateStr);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}/${m}/${day}`;
+    } catch {
+      return dateStr;
+    }
+  }
+
+  retryLoad(): void {
+    if (this.planId && this.taskId) {
+      this.loadTaskData(this.planId, this.taskId);
+    }
+  }
+
+  goBack(): void {
+    if (this.planId) {
+      this.router.navigate(['/app/plans', this.planId]);
+    } else {
+      this.router.navigate(['/app/plans']);
     }
   }
 }

@@ -188,13 +188,21 @@ export class SessionSummaryComponent implements OnInit {
       ayahsCount = dto.endAyah - dto.startAyah + 1;
     }
 
+    // Prefer active recitation duration recorded live during session
+    const clientActiveDuration = this.sessionService.lastCompletedSummary?.durationSeconds 
+      || this.sessionService.lastActiveDurationSeconds;
+
+    const finalDuration = clientActiveDuration && clientActiveDuration > 0
+      ? Math.round(clientActiveDuration)
+      : Math.round(dto.durationSeconds || 0);
+
     this.summaryData = {
       surahName: dto.surahName,
       surahId: dto.surahId,
       startAyah: dto.startAyah,
       endAyah: dto.endAyah,
       accuracyPercentage: dto.accuracyPercentage,
-      durationSeconds: Math.round(dto.durationSeconds || 0),
+      durationSeconds: finalDuration,
       correctWordsCount: dto.correctWords,
       totalWordsCount: dto.totalWords || ayahsCount,
       mistakeCount: dto.mistakeCount,

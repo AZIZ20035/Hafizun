@@ -1,6 +1,5 @@
-import { Injectable, inject } from '@angular/core';
-import { ApiService } from '@core/http/api.service';
-import { Observable } from 'rxjs';
+import { Observable, of } from 'rxjs';
+import { tap } from 'rxjs/operators';
 import { CreatePlanRequest, CreatePlanResponse } from '../models/plan-wizard.models';
 import { PlanSummary, GetPlanDetailsResponse, PagedPlansResponse, DeletePlanResponse, GetReviewTaskMistakesResponse, PaginatedSessionsResponse } from '../models/plan.models';
 import { ApiResponse } from '@shared/models/api-response.model';
@@ -12,8 +11,11 @@ import { HttpParams } from '@angular/common/http';
 })
 export class PlanService {
   private readonly api = inject(ApiService);
+  private planCache = new Map<string, { data: ApiResponse<GetPlanDetailsResponse>; timestamp: number }>();
+  private readonly CACHE_TTL_MS = 60000; // 60 seconds TTL
 
   createPlan(payload: CreatePlanRequest): Observable<ApiResponse<CreatePlanResponse>> {
+    this.invalidatePlanCache();
     return this.api.post<ApiResponse<CreatePlanResponse>>('plans', payload);
   }
 
@@ -29,6 +31,7 @@ export class PlanService {
   }
 
   editPlan(id: string, payload: CreatePlanRequest): Observable<ApiResponse<GetPlanDetailsResponse>> {
+    this.invalidatePlanCache(id);
     return this.api.put<ApiResponse<GetPlanDetailsResponse>>(`plans/${id}`, payload);
   }
 
@@ -68,8 +71,28 @@ export class PlanService {
     return this.api.get<ApiResponse<PagedPlansResponse>>('plans', httpParams);
   }
 
-  getPlanById(id: string): Observable<ApiResponse<GetPlanDetailsResponse>> {
-    return this.api.get<ApiResponse<GetPlanDetailsResponse>>(`plans/${id}`);
+  getPlanById(id: string, forceRefresh = false): Observable<ApiResponse<GetPlanDetailsResponse>> {
+    const cached = this.planCache.get(id);
+    const now = Date.now();
+    if (!forceRefresh && cached && (now - cached.timestamp < this.CACHE_TTL_MS)) {
+      return of(cached.data);
+    }
+    return this.api.get<ApiResponse<GetPlanDetailsResponse>>(`plans/${id}`).pipe(
+      tap((res: ApiResponse<GetPlanDetailsResponse>) => {
+        const isSuccess = res && (res.isSuccess ?? res.success);
+        if (isSuccess && res.data) {
+          this.planCache.set(id, { data: res, timestamp: Date.now() });
+        }
+      })
+    );
+  }
+
+  invalidatePlanCache(id?: string): void {
+    if (id) {
+      this.planCache.delete(id);
+    } else {
+      this.planCache.clear();
+    }
   }
 
   getReflectionReport(planId: string): Observable<ApiResponse<ReflectionReportData>> {

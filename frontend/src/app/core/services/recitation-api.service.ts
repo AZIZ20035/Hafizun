@@ -115,12 +115,21 @@ export class RecitationApiService {
     return res.data;
   }
 
-  async endSession(sessionId: string, aborted: boolean = false): Promise<LiveSessionEndSummaryDto | null> {
+  async endSession(
+    sessionId: string,
+    aborted: boolean = false,
+    durationSeconds?: number,
+  ): Promise<LiveSessionEndSummaryDto | null> {
     if (!sessionId) return null;
 
     try {
+      let url = `recitation/session/end/${sessionId}?aborted=${aborted}`;
+      if (durationSeconds !== undefined && durationSeconds > 0) {
+        url += `&durationSeconds=${Math.round(durationSeconds)}`;
+      }
+
       const res = await firstValueFrom(
-        this.api.delete<ApiResponse<LiveSessionEndSummaryDto>>(`recitation/session/end/${sessionId}?aborted=${aborted}`),
+        this.api.delete<ApiResponse<LiveSessionEndSummaryDto>>(url),
       );
       
       const ok = res?.success ?? res?.isSuccess;
@@ -136,12 +145,21 @@ export class RecitationApiService {
     }
   }
 
-  async endLiveTaskSession(sessionId: string, aborted: boolean = false): Promise<LiveSessionEndSummaryDto | null> {
+  async endLiveTaskSession(
+    sessionId: string,
+    aborted: boolean = false,
+    durationSeconds?: number,
+  ): Promise<LiveSessionEndSummaryDto | null> {
     if (!sessionId) return null;
 
     try {
+      let url = `live-recitation/session/end/${sessionId}?aborted=${aborted}`;
+      if (durationSeconds !== undefined && durationSeconds > 0) {
+        url += `&durationSeconds=${Math.round(durationSeconds)}`;
+      }
+
       const res = await firstValueFrom(
-        this.api.delete<ApiResponse<LiveSessionEndSummaryDto>>(`live-recitation/session/end/${sessionId}?aborted=${aborted}`),
+        this.api.delete<ApiResponse<LiveSessionEndSummaryDto>>(url),
       );
       
       const ok = res?.success ?? res?.isSuccess;

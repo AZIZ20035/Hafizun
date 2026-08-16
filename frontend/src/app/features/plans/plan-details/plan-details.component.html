@@ -276,19 +276,94 @@
           </div>
         </div>
 
-        <!-- Modern Clean Segmented Week Tabs Bar -->
+        <!-- Modern Smart Week Navigator -->
         @if (mappedWeeks.length > 0) {
-          <div class="calendar-week-tabs-bar font-cairo">
-            @for (w of mappedWeeks; track w.weekNumber; let idx = $index) {
-              <button 
-                type="button" 
-                class="cal-tab-item font-cairo" 
-                [class.is-active-tab]="selectedWeekIndex === idx"
-                (click)="selectWeek(idx)"
+          <div class="calendar-week-nav-bar font-cairo">
+            
+            <!-- Quick Prev/Next Arrow Buttons with Carousel Tabs -->
+            <div class="week-tabs-carousel font-cairo">
+              <!-- Previous Week Button (Moves to previous week) -->
+              <button
+                type="button"
+                class="week-nav-arrow-btn font-cairo"
+                [disabled]="selectedWeekIndex === 0"
+                (click)="prevWeek()"
+                title="الأسبوع السابق"
               >
-                <span class="tab-label font-cairo">{{ w.weekLabel }}</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </button>
+
+              <!-- Window of Max 5 Visible Tabs -->
+              <div class="week-tabs-window font-cairo">
+                @for (item of visibleWeekTabs; track item.week.weekNumber) {
+                  <button 
+                    type="button" 
+                    class="cal-tab-item font-cairo" 
+                    [class.is-active-tab]="selectedWeekIndex === item.index"
+                    (click)="selectWeek(item.index)"
+                  >
+                    <span class="tab-label font-cairo">{{ getShortWeekLabel(item.week.weekNumber) }}</span>
+                  </button>
+                }
+              </div>
+
+              <!-- Next Week Button (Moves forward in weeks) -->
+              <button
+                type="button"
+                class="week-nav-arrow-btn font-cairo"
+                [disabled]="selectedWeekIndex === mappedWeeks.length - 1"
+                (click)="nextWeek()"
+                title="الأسبوع التالي"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+              </button>
+            </div>
+
+            <!-- Direct Jump Dropdown Pill -->
+            @if (mappedWeeks.length > 5) {
+              <div class="week-picker-select-wrapper font-cairo" title="الانتقال المباشر لأي أسبوع">
+                <select 
+                  class="week-native-select font-cairo" 
+                  [value]="selectedWeekIndex" 
+                  (change)="onWeekSelectChange($event)"
+                >
+                  @for (w of mappedWeeks; track w.weekNumber; let idx = $index) {
+                    <option [value]="idx">
+                      الأسبوع {{ toArabicDigits(w.weekNumber) }} من {{ toArabicDigits(mappedWeeks.length) }}
+                    </option>
+                  }
+                </select>
+                <div class="week-select-display-badge font-cairo">
+                  <span>{{ toArabicDigits(selectedWeek ? selectedWeek.weekNumber : 1) }} / {{ toArabicDigits(mappedWeeks.length) }}</span>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </div>
+              </div>
+            }
+
+            <!-- Jump to Current Week Button -->
+            @if (mappedWeeks.length > 1) {
+              <button
+                type="button"
+                class="jump-current-week-btn font-cairo"
+                [class.is-current-active]="selectedWeekIndex === currentWeekIndex"
+                [disabled]="selectedWeekIndex === currentWeekIndex"
+                (click)="goToCurrentWeek()"
+                title="الانتقال للأسبوع الحالي"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+                <span>الأسبوع الحالي</span>
               </button>
             }
+
           </div>
         }
       </div>
@@ -400,7 +475,7 @@
                       </span>
                     </div>
                     <div class="event-title font-cairo">جلسة منجزة</div>
-                    <div class="event-mastery-txt font-cairo">الإتقان: ٪{{ toArabicDigits(tempFields.timelineItemMastery) }}</div>
+                    <div class="event-mastery-txt font-cairo">{{ getSessionMasteryText(slot.session) }}</div>
                     <button class="event-action-btn btn-completed font-cairo" (click)="startSession(slot.session!.sessionId)">
                       <span>التفاصيل</span>
                     </button>

@@ -746,8 +746,16 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
+  gap: 1.25rem;
+  width: 100%;
+}
+
+@media (max-width: 1100px) {
+  .calendar-top-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+  }
 }
 
 .calendar-title-badge {
@@ -791,39 +799,100 @@
 
 :host-context([data-theme="dark"]) .calendar-sub-title { color: #aaaaaa; }
 
-/* Modern Clean Segmented Week Tabs Bar */
-.calendar-week-tabs-bar {
+/* Modern Smart Week Navigator */
+.calendar-week-nav-bar {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.35rem;
+  gap: 0.5rem;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+@media (max-width: 1100px) {
+  .calendar-week-nav-bar {
+    justify-content: space-between;
+    width: 100%;
+  }
+}
+
+.week-tabs-carousel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.25rem 0.35rem;
   border-radius: 999px;
   background-color: var(--bg-card, #ffffff);
   border: 1px solid var(--border, rgba(0, 0, 0, 0.08));
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.02);
-  flex-wrap: wrap;
 }
 
-:host-context([data-theme="dark"]) .calendar-week-tabs-bar {
+:host-context([data-theme="dark"]) .week-tabs-carousel {
   background-color: #141414;
   border-color: rgba(255, 255, 255, 0.08);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
 }
 
+.week-nav-arrow-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  background: transparent;
+  color: var(--text-secondary, #666);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+:host-context([data-theme="dark"]) .week-nav-arrow-btn {
+  border-color: rgba(255, 255, 255, 0.08);
+  color: #aaa;
+}
+
+.week-nav-arrow-btn:hover:not(:disabled) {
+  background: rgba(207, 168, 60, 0.15);
+  color: var(--gold-dark, #aa7c11);
+  border-color: rgba(207, 168, 60, 0.3);
+}
+
+:host-context([data-theme="dark"]) .week-nav-arrow-btn:hover:not(:disabled) {
+  background: rgba(207, 168, 60, 0.22);
+  color: #ffd700;
+}
+
+.week-nav-arrow-btn:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+
+.week-tabs-window {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
 .cal-tab-item {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.45rem 1rem;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.75rem;
+  min-height: 32px;
+  min-width: 66px;
   border-radius: 999px;
   border: 1.5px solid transparent;
   background: transparent;
   color: var(--text-secondary, #666);
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: 800;
   cursor: pointer;
-  transition: all 0.22s ease;
+  transition: all 0.2s ease;
   white-space: nowrap;
+  text-align: center;
 }
 
 :host-context([data-theme="dark"]) .cal-tab-item {
@@ -845,9 +914,85 @@
   box-shadow: 0 4px 14px rgba(207, 168, 60, 0.35);
 }
 
-.tab-count {
-  font-size: 0.75rem;
-  opacity: 0.85;
+/* Week Picker Dropdown */
+.week-picker-select-wrapper {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.week-native-select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+  z-index: 10;
+  font-family: 'Cairo', sans-serif;
+}
+
+.week-select-display-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.85rem;
+  min-height: 36px;
+  border-radius: 999px;
+  background: rgba(207, 168, 60, 0.1);
+  border: 1px solid rgba(207, 168, 60, 0.3);
+  color: var(--gold-dark, #aa7c11);
+  font-size: 0.8rem;
+  font-weight: 800;
+  pointer-events: none;
+  transition: all 0.2s ease;
+}
+
+:host-context([data-theme="dark"]) .week-select-display-badge {
+  background: rgba(207, 168, 60, 0.16);
+  border-color: rgba(207, 168, 60, 0.4);
+  color: #f3e5ab;
+}
+
+.week-picker-select-wrapper:hover .week-select-display-badge {
+  background: rgba(207, 168, 60, 0.18);
+  border-color: var(--gold, #cfa83c);
+}
+
+/* Jump to Current Week */
+.jump-current-week-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.85rem;
+  min-height: 36px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  color: #059669;
+  font-size: 0.775rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: 'Cairo', sans-serif;
+}
+
+:host-context([data-theme="dark"]) .jump-current-week-btn {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(16, 185, 129, 0.4);
+  color: #34d399;
+}
+
+.jump-current-week-btn:hover:not(:disabled) {
+  background: rgba(16, 185, 129, 0.2);
+  transform: translateY(-1px);
+}
+
+.jump-current-week-btn.is-current-active,
+.jump-current-week-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+  transform: none !important;
 }
 
 /* ─── Calendar Table Sheet (Unified Sheet Grid) ─── */

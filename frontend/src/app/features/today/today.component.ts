@@ -10,7 +10,7 @@ import { QuranMetadataService } from '../plans/services/quran-metadata.service';
 import { SurahMetadata } from '../plans/models/plan-wizard.models';
 import { ToastService } from '../../core/services/toast.service';
 import { TodayTask, ReviewFilter } from './models/today.models';
-import { PlanMemorizationSession, PlanReviewTask, GetPlanDetailsResponse, PlanStatus, PlanItemStatus } from '../plans/models/plan.models';
+import { PlanMemorizationSession, PlanReviewTask, GetPlanDetailsResponse, PlanStatus, PlanItemStatus, ReviewType } from '../plans/models/plan.models';
 import { toEgyptDateString, formatEgyptShortDate } from '../plans/utils/egypt-date.util';
 
 // Import presentational child components
@@ -257,12 +257,6 @@ export class TodayComponent implements OnInit {
           return of(null);
         })
       ),
-      reviewRes: this.planService.getReviewTasks(planId, 1, 50).pipe(
-        catchError(err => {
-          console.warn('Error fetching review tasks:', err);
-          return of(null);
-        })
-      ),
       metadataRes: this.quranMetadataService.getQuranMetadata().pipe(
         catchError(err => {
           console.warn('Error fetching Quran metadata:', err);
@@ -270,7 +264,7 @@ export class TodayComponent implements OnInit {
         })
       )
     }).subscribe({
-      next: ({ planRes, reviewRes, metadataRes }) => {
+      next: ({ planRes, metadataRes }) => {
         this.loading = false;
         this.surahsMetadata = metadataRes?.surahs || [];
 
@@ -280,8 +274,19 @@ export class TodayComponent implements OnInit {
         }
 
         const rawSessions: PlanMemorizationSession[] = planData?.memorizationSessions || [];
-        const reviewDataContainer = reviewRes?.data;
-        const rawReviewItems: PlanReviewTask[] = reviewDataContainer?.items || reviewDataContainer || [];
+        const sourceReviewItems: PlanReviewTask[] = planData?.reviewTasks || [];
+        
+        // Deduplicate review tasks by taskId / orderIndex
+        const seenReviewKeys = new Set<string>();
+        const rawReviewItems: PlanReviewTask[] = [];
+        for (const rt of sourceReviewItems) {
+          if (!rt) continue;
+          const key = rt.taskId || `order-${rt.orderIndex}-${rt.reviewType}`;
+          if (!seenReviewKeys.has(key)) {
+            seenReviewKeys.add(key);
+            rawReviewItems.push(rt);
+          }
+        }
 
         if (rawSessions.length > 0 || rawReviewItems.length > 0) {
           this.processRawTasks(planData, rawSessions, rawReviewItems);
@@ -367,7 +372,9 @@ export class TodayComponent implements OnInit {
       const firstPage = pages[0] || 1;
       
       let matchedSurah = this.surahsMetadata.find(s => firstPage >= s.startPage && firstPage <= s.endPage);
-      let surahName = matchedSurah ? matchedSurah.nameArabic : 'سورة';
+      let surahName = matchedSurah 
+        ? (matchedSurah.nameArabic.startsWith('سورة') ? matchedSurah.nameArabic : `سورة ${matchedSurah.nameArabic}`)
+        : 'سورة الفاتحة';
       let surahId = matchedSurah ? matchedSurah.id : 1;
 
       if (!matchedSurah) {
@@ -382,7 +389,7 @@ export class TodayComponent implements OnInit {
         : (pages.length === 1 ? `صفحة ${this.toArabicNumerals(pages[0])}` : '');
 
       memorizationTasks.push({
-        id: sess.sessionId || `session-${idx}`,
+        id: sess.sessionId || `session-${sess.orderIndex ?? idx}`,
         type: 'memorization',
         reviewType: 'memorization',
         orderIndex: sess.orderIndex ?? (idx + 1),
@@ -406,46 +413,89 @@ export class TodayComponent implements OnInit {
     // =========================================================================
     const reviewTasks: TodayTask[] = [];
 
-    // Filter only review items that the backend marked Available (1) or Completed Today
+    // Filter review items that are Active/Available or Completed Today (consistent with PlanDetailsComponent)
     const activeOrCompletedReviews = reviewItems.filter(rev => {
       const isComp = rev.completedAt != null || String(rev.status) === '2' || String(rev.status).toLowerCase() === 'completed';
       if (isComp) {
         return !!(rev.completedAt && toEgyptDateString(rev.completedAt) === todayEgyptStr);
       }
 
-      const isAvail = !isComp && (String(rev.status) === '1' || String(rev.status).toLowerCase() === 'available');
-      if (!isAvail) return false;
+      if (isPlanClosed) return false;
 
-      const expireUtc = rev.expireAt ? new Date(rev.expireAt).getTime() : null;
-      const availableUtc = rev.availableAt ? new Date(rev.availableAt).getTime() : null;
-      const expireEgyptStr = rev.expireAt ? toEgyptDateString(rev.expireAt) : null;
-      const availableEgyptStr = rev.availableAt ? toEgyptDateString(rev.availableAt) : null;
+      const availableDate = rev.availableAt ? new Date(rev.availableAt) : null;
+      const expireDate = rev.expireAt ? new Date(rev.expireAt) : null;
 
-      if (expireUtc && nowUtc > expireUtc) return false;
-      if (availableUtc && nowUtc < availableUtc) return false;
-      if (todayEgyptStr && availableEgyptStr && expireEgyptStr) {
-        return todayEgyptStr >= availableEgyptStr && todayEgyptStr <= expireEgyptStr;
+      // Date gating matching PlanDetailsComponent:
+      if (availableDate || expireDate) {
+        let isAvailable = true;
+        if (availableDate && now < availableDate) {
+          isAvailable = false;
+        }
+        if (expireDate && now > expireDate) {
+          isAvailable = false;
+        }
+        return isAvailable;
       }
 
-      return true;
+      // Status fallback if no date bounds provided
+      const isAvail = (rev.status === PlanItemStatus.Available || String(rev.status) === '1' || String(rev.status).toLowerCase() === 'available');
+      return isAvail;
     });
 
     activeOrCompletedReviews.forEach(rev => {
       const isCompleted = rev.completedAt !== null || String(rev.status).toLowerCase() === 'completed' || String(rev.status) === '2';
-      const isNear = rev.reviewType === 0 || String(rev.reviewType) === 'NearReview';
-      const firstPageGroup = rev.pages?.[0];
-      const surahName = firstPageGroup?.surahName || (isNear ? 'النساء' : 'البقرة');
-      const pageNumbers: number[] = firstPageGroup?.pageNumbers || [];
+      const typeVal = rev.reviewType;
+      const isNear = typeVal === ReviewType.NearReview || 
+                     (typeVal as any) === 0 || 
+                     String(typeVal || '').toLowerCase().includes('near');
 
-      let matchedSurah = allSurahs.find(s => s.nameArabic === surahName);
+      // Extract flat list of page numbers
+      const flatPages: number[] = [];
+      if (rev.pages && rev.pages.length > 0) {
+        rev.pages.forEach((p: any) => {
+          if (typeof p === 'number') {
+            flatPages.push(p);
+          } else if (p && p.pageNumbers) {
+            flatPages.push(...p.pageNumbers);
+          }
+        });
+      }
+
+      let surahNames = '';
+      if (rev.pages && rev.pages.length > 0) {
+        surahNames = rev.pages
+          .map((p: any) => typeof p === 'number' ? '' : p.surahName)
+          .filter((name: string) => !!name)
+          .join(' • ');
+      }
+
+      const startPage = flatPages.length > 0 ? Math.min(...flatPages) : 0;
+      const endPage = flatPages.length > 0 ? Math.max(...flatPages) : 0;
+
+      if (!surahNames && this.surahsMetadata.length > 0 && startPage > 0 && endPage > 0) {
+        const overlapping = this.surahsMetadata.filter(s => s.startPage <= endPage && s.endPage >= startPage);
+        if (overlapping.length > 0) {
+          surahNames = overlapping.map(s => s.nameArabic || s.name).join(' • ');
+        }
+      }
+
+      if (!surahNames) {
+        surahNames = startPage > 0 ? `الصفحات ${this.toArabicNumerals(startPage)} - ${this.toArabicNumerals(endPage)}` : (isNear ? 'مراجعة قريبة' : 'مراجعة بعيدة');
+      } else {
+        if (!surahNames.startsWith('سورة') && !surahNames.startsWith('جزء') && !surahNames.startsWith('الصفحات')) {
+          surahNames = `سورة ${surahNames}`;
+        }
+      }
+
+      let matchedSurah = allSurahs.find(s => s.nameArabic === surahNames);
       if (!matchedSurah) {
-        matchedSurah = allSurahs.find(s => surahName.includes(s.nameArabic) || s.nameArabic.includes(surahName));
+        matchedSurah = allSurahs.find(s => surahNames.includes(s.nameArabic) || s.nameArabic.includes(surahNames));
       }
       const surahId = matchedSurah ? matchedSurah.id : 1;
 
-      const pagesDisplay = pageNumbers.length > 1
-        ? `الصفحات ${this.toArabicNumerals(pageNumbers[0])} - ${this.toArabicNumerals(pageNumbers[pageNumbers.length - 1])}`
-        : (pageNumbers.length === 1 ? `صفحة ${this.toArabicNumerals(pageNumbers[0])}` : '');
+      const pagesDisplay = flatPages.length > 1
+        ? `الصفحات ${this.toArabicNumerals(flatPages[0])} - ${this.toArabicNumerals(flatPages[flatPages.length - 1])}`
+        : (flatPages.length === 1 ? `صفحة ${this.toArabicNumerals(flatPages[0])}` : '');
 
       const resObj = rev.result as any;
       const accuracyScore = typeof resObj === 'object' && resObj !== null 
@@ -453,28 +503,47 @@ export class TodayComponent implements OnInit {
         : (typeof resObj === 'number' ? resObj : undefined);
 
       reviewTasks.push({
-        id: rev.taskId || `task-${rev.orderIndex}`,
+        id: rev.taskId || `task-${rev.orderIndex}-${isNear ? 'near' : 'far'}`,
         type: 'review',
         reviewType: isNear ? 'near' : 'far',
         orderIndex: rev.orderIndex ?? 1,
         title: isNear ? 'مراجعة قريبة' : 'مراجعة بعيدة',
-        surahName,
+        surahName: surahNames,
         surahId,
-        pages: pageNumbers,
+        pages: flatPages,
         pagesDisplay,
         status: isCompleted ? 'completed' : 'available',
         availableAt: rev.availableAt,
         expireAt: rev.expireAt,
         completedAt: rev.completedAt,
-        estimatedMinutes: Math.max(3, pageNumbers.length * 2),
+        estimatedMinutes: Math.max(3, flatPages.length * 2),
         accuracyScore,
         taskId: rev.taskId,
         rawItem: rev
       });
     });
 
-    // Merge tasks directly provided by the backend:
-    this.allTasks = [...memorizationTasks, ...reviewTasks].sort((a, b) => {
+    // Deduplicate tasks by logical identity (type + reviewType + pages)
+    const sortedRawTasks = [...memorizationTasks, ...reviewTasks].sort((a, b) => {
+      if (a.status === 'completed' && b.status !== 'completed') return -1;
+      if (a.status !== 'completed' && b.status === 'completed') return 1;
+      if (a.status === 'available' && b.status !== 'available') return -1;
+      if (a.status !== 'available' && b.status === 'available') return 1;
+      return a.orderIndex - b.orderIndex;
+    });
+
+    const seenTaskKeys = new Set<string>();
+    const combinedTasks: TodayTask[] = [];
+
+    for (const t of sortedRawTasks) {
+      const logicalKey = `${t.type}_${t.reviewType}_${t.pagesDisplay || t.pages.join(',')}`;
+      if (!seenTaskKeys.has(logicalKey)) {
+        seenTaskKeys.add(logicalKey);
+        combinedTasks.push(t);
+      }
+    }
+
+    this.allTasks = combinedTasks.sort((a, b) => {
       if (a.status === 'available' && b.status !== 'available') return -1;
       if (a.status !== 'available' && b.status === 'available') return 1;
       return a.orderIndex - b.orderIndex;

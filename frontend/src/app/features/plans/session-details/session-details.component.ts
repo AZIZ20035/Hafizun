@@ -18,6 +18,7 @@ import {
   PlanStatus,
 } from '../models/plan.models';
 import { SurahMetadata } from '../models/plan-wizard.models';
+import { CompletedSessionViewComponent } from '../components/completed-session-view/completed-session-view.component';
 import {
   checkSessionGating,
   getAbsenceBalanceInfo,
@@ -42,6 +43,17 @@ export interface FlatPhrase {
   pageNumber: number;
 }
 
+/** Page-grouped mutashabihat container for sidebar categorization */
+export interface PageGroupedPhrases {
+  pageNumber: number;
+  surahNameArabic: string;
+  isExpanded: boolean;
+  items: {
+    flatIndex: number;
+    phrase: FlatPhrase;
+  }[];
+}
+
 export interface OccurrenceModalData {
   surahNameArabic: string;
   ayahNumber: number;
@@ -55,7 +67,7 @@ export type SessionViewMode = 'summary' | 'mutashabihat' | 'mic-check';
 @Component({
   selector: 'app-session-details',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, CompletedSessionViewComponent],
   templateUrl: './session-details.component.html',
   styleUrls: ['./session-details.component.css'],
 })
@@ -85,6 +97,7 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
 
   // Flat phrase list & selection
   flatPhrases: FlatPhrase[] = [];
+  pageGroupedPhrases: PageGroupedPhrases[] = [];
   selectedPhraseIndex = 0;
   showMicCheck = false;
 
@@ -222,6 +235,7 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
   private initAndFlatten(pages: number[]): void {
     if (!pages || pages.length === 0) {
       this.flatPhrases = [];
+      this.pageGroupedPhrases = [];
       this.isLoading = false;
       return;
     }
@@ -263,15 +277,60 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
         });
 
         this.flatPhrases = allFlat;
+        this.buildPageGroupedPhrases();
         this.selectedPhraseIndex = 0;
         this.isLoading = false;
       },
       error: (err) => {
         console.error('Error fetching mutashabihat pages:', err);
         this.flatPhrases = [];
+        this.pageGroupedPhrases = [];
         this.isLoading = false;
       },
     });
+  }
+
+  private buildPageGroupedPhrases(): void {
+    const pageMap = new Map<number, {
+      pageNumber: number;
+      surahNameArabic: string;
+      isExpanded: boolean;
+      items: { flatIndex: number; phrase: FlatPhrase }[];
+    }>();
+
+    this.flatPhrases.forEach((fp, index) => {
+      if (!pageMap.has(fp.pageNumber)) {
+        const surahName = this.getSurahNamesForPage(fp.pageNumber) || fp.surahNameArabic;
+        pageMap.set(fp.pageNumber, {
+          pageNumber: fp.pageNumber,
+          surahNameArabic: surahName,
+          isExpanded: false,
+          items: [],
+        });
+      }
+      pageMap.get(fp.pageNumber)!.items.push({
+        flatIndex: index,
+        phrase: fp,
+      });
+    });
+
+    const sortedGroups = Array.from(pageMap.values()).sort(
+      (a, b) => a.pageNumber - b.pageNumber
+    );
+
+    // Default: keep all closed except the first page
+    if (sortedGroups.length > 0) {
+      sortedGroups[0].isExpanded = true;
+    }
+
+    this.pageGroupedPhrases = sortedGroups;
+  }
+
+  togglePageGroup(group: PageGroupedPhrases, event?: Event): void {
+    if (event) {
+      event.stopPropagation();
+    }
+    group.isExpanded = !group.isExpanded;
   }
 
   // ─── Selection ──────────────────────────────────────────────────────────────
@@ -281,6 +340,11 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
     this.viewMode = 'mutashabihat';
     if (index >= 0 && index < this.flatPhrases.length) {
       this.selectedPhraseIndex = index;
+      const targetPhrase = this.flatPhrases[index];
+      const group = this.pageGroupedPhrases.find((g) => g.pageNumber === targetPhrase.pageNumber);
+      if (group) {
+        group.isExpanded = true;
+      }
     }
   }
 
@@ -503,6 +567,12 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
   get sessionOrderArabic(): string {
     if (!this.session) return '١';
     return this.toArabicDigits(this.session.orderIndex + 1);
+  }
+
+  get isSessionCompleted(): boolean {
+    if (!this.session) return false;
+    const s = this.session.status;
+    return s === PlanItemStatus.Completed || (s as any) === 'Completed' || (s as any) === 2 || !!this.session.completedAt;
   }
 
   get sessionStatusLabel(): string {

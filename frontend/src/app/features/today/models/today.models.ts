@@ -12,8 +12,8 @@ export interface TodayTask {
   pages: number[];
   pagesDisplay: string;
   status: 'available' | 'locked' | 'completed' | 'expired';
-  availableAt?: string;
-  expireAt?: string;
+  availableAt?: string | null;
+  expireAt?: string | null;
   completedAt?: string | null;
   estimatedMinutes: number;
   accuracyScore?: number;
