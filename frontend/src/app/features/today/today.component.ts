@@ -10,7 +10,8 @@ import { QuranMetadataService } from '../plans/services/quran-metadata.service';
 import { SurahMetadata } from '../plans/models/plan-wizard.models';
 import { ToastService } from '../../core/services/toast.service';
 import { TodayTask, ReviewFilter } from './models/today.models';
-import { PlanMemorizationSession, PlanReviewTask, GetPlanDetailsResponse } from '../plans/models/plan.models';
+import { PlanMemorizationSession, PlanReviewTask, GetPlanDetailsResponse, PlanStatus, PlanItemStatus } from '../plans/models/plan.models';
+import { toEgyptDateString, formatEgyptShortDate } from '../plans/utils/egypt-date.util';
 
 // Import presentational child components
 import { DailyGoalBannerComponent } from './components/daily-goal-banner/daily-goal-banner.component';
@@ -301,23 +302,67 @@ export class TodayComponent implements OnInit {
   private processRawTasks(planData: GetPlanDetailsResponse | undefined, sessions: PlanMemorizationSession[], reviewItems: PlanReviewTask[]) {
     const allSurahs = this.quranDataService.getAllSurahs();
     const now = new Date();
-    const todayStr = this.toDateOnlyString(now);
+    const todayEgyptStr = toEgyptDateString(now);
+    const nowUtc = now.getTime();
+
+    const isPlanClosed = (planData?.status as any) === PlanStatus.Closed || 
+                         (planData?.status as any) === 4 || 
+                         (planData?.status as any) === 'Closed';
 
     // =========================================================================
-    // 1. MEMORIZATION SESSIONS (Strict Backend Status: Available = 1, Completed Today = 2)
+    // 1. MEMORIZATION SESSIONS (Backend Egypt DateTime Rules)
     // =========================================================================
     const memorizationTasks: TodayTask[] = [];
 
-    // Filter only sessions that the backend marked Available (1) or Completed Today
+    // Filter only sessions that belong to Today:
+    // - Completed today in Egypt date
+    // - Available today (when not closed, matching ExpireAt Egypt day on initial attempt, or within [AvailableAt, ExpireAt] on retry window)
     const activeOrCompletedSessions = sessions.filter(sess => {
-      const isComp = sess.status === 2 || (sess.status as any) === 'Completed' || sess.completedAt != null;
-      const isCompToday = isComp && sess.completedAt && this.toDateOnlyString(new Date(sess.completedAt)) === todayStr;
-      const isAvail = sess.status === 1 || (sess.status as any) === 'Available';
-      return isAvail || isCompToday;
+      const isComp = sess.status === PlanItemStatus.Completed || 
+                     (sess.status as any) === 'Completed' || 
+                     (sess.status as any) === 2 || 
+                     sess.completedAt != null;
+
+      if (isComp) {
+        return !!(sess.completedAt && toEgyptDateString(sess.completedAt) === todayEgyptStr);
+      }
+
+      if (isPlanClosed) return false;
+
+      const isAvail = sess.status === PlanItemStatus.Available || 
+                      (sess.status as any) === 'Available' || 
+                      (sess.status as any) === 1;
+      if (!isAvail) return false;
+
+      const isFirstAttempt = sess.isFirstAttemptWindow !== false;
+      const expireEgyptStr = sess.expireAt ? toEgyptDateString(sess.expireAt) : null;
+      const availableEgyptStr = sess.availableAt ? toEgyptDateString(sess.availableAt) : null;
+      const expireUtc = sess.expireAt ? new Date(sess.expireAt).getTime() : null;
+      const availableUtc = sess.availableAt ? new Date(sess.availableAt).getTime() : null;
+
+      if (isFirstAttempt) {
+        // Initial attempt: recitation can only start on the ExpireAt Egypt local day
+        if (expireEgyptStr && todayEgyptStr) {
+          return todayEgyptStr === expireEgyptStr && (!expireUtc || nowUtc <= expireUtc);
+        }
+        return true;
+      } else {
+        // Retry/recovery window (isFirstAttempt == false):
+        // Allowed whenever AvailableAt <= now <= ExpireAt in Egypt timezone
+        if (expireUtc && nowUtc > expireUtc) return false;
+        if (availableUtc && nowUtc < availableUtc) return false;
+        if (todayEgyptStr && availableEgyptStr && expireEgyptStr) {
+          return todayEgyptStr >= availableEgyptStr && todayEgyptStr <= expireEgyptStr;
+        }
+        return true;
+      }
     });
 
     activeOrCompletedSessions.forEach((sess, idx) => {
-      const isComp = sess.status === 2 || (sess.status as any) === 'Completed' || sess.completedAt != null;
+      const isComp = sess.status === PlanItemStatus.Completed || 
+                     (sess.status as any) === 'Completed' || 
+                     (sess.status as any) === 2 || 
+                     sess.completedAt != null;
       const pages = sess.pages || [];
       const firstPage = pages[0] || 1;
       
@@ -347,7 +392,9 @@ export class TodayComponent implements OnInit {
         pages,
         pagesDisplay,
         status: isComp ? 'completed' : 'available',
-        completedAt: sess.completedAt,
+        availableAt: sess.availableAt || undefined,
+        expireAt: sess.expireAt || undefined,
+        completedAt: sess.completedAt || undefined,
         estimatedMinutes: Math.max(3, pages.length * 4),
         sessionId: sess.sessionId,
         rawItem: sess
@@ -362,9 +409,25 @@ export class TodayComponent implements OnInit {
     // Filter only review items that the backend marked Available (1) or Completed Today
     const activeOrCompletedReviews = reviewItems.filter(rev => {
       const isComp = rev.completedAt != null || String(rev.status) === '2' || String(rev.status).toLowerCase() === 'completed';
-      const isCompToday = isComp && rev.completedAt && this.toDateOnlyString(new Date(rev.completedAt)) === todayStr;
+      if (isComp) {
+        return !!(rev.completedAt && toEgyptDateString(rev.completedAt) === todayEgyptStr);
+      }
+
       const isAvail = !isComp && (String(rev.status) === '1' || String(rev.status).toLowerCase() === 'available');
-      return isAvail || isCompToday;
+      if (!isAvail) return false;
+
+      const expireUtc = rev.expireAt ? new Date(rev.expireAt).getTime() : null;
+      const availableUtc = rev.availableAt ? new Date(rev.availableAt).getTime() : null;
+      const expireEgyptStr = rev.expireAt ? toEgyptDateString(rev.expireAt) : null;
+      const availableEgyptStr = rev.availableAt ? toEgyptDateString(rev.availableAt) : null;
+
+      if (expireUtc && nowUtc > expireUtc) return false;
+      if (availableUtc && nowUtc < availableUtc) return false;
+      if (todayEgyptStr && availableEgyptStr && expireEgyptStr) {
+        return todayEgyptStr >= availableEgyptStr && todayEgyptStr <= expireEgyptStr;
+      }
+
+      return true;
     });
 
     activeOrCompletedReviews.forEach(rev => {
@@ -421,7 +484,7 @@ export class TodayComponent implements OnInit {
   }
 
   private toDateOnlyString(d: Date): string {
-    return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    return toEgyptDateString(d) || `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
   }
 
   applyFilterAndMetrics() {

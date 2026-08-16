@@ -20,27 +20,16 @@
         </span>
       </div>
       <h1 class="text-3xl md:text-4xl font-black gold-gradient-text tracking-tight mt-1 leading-normal pb-0.5">
-        لوحة الورد اليومي
+        وِرد اليوم
       </h1>
       <p class="text-xs md:text-sm font-bold theme-text-secondary leading-relaxed pt-1 flex items-center gap-1.5">
-        <span>الخطة الفعالة:</span> <span class="gold-text font-black text-sm md:text-base">{{ planName }}</span>
+        <span>الخطة الحالية:</span> <span class="gold-text font-black text-sm md:text-base">{{ planName }}</span>
       </p>
     </div>
 
     <!-- View Mode Switcher -->
     <div class="flex items-center gap-3 self-start md:self-auto flex-wrap">
       <div class="view-switcher-pill p-1 rounded-2xl border flex items-center gap-1 shadow-md">
-        <button 
-          (click)="setViewMode('snake')"
-          class="view-switch-btn px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all min-h-[40px]"
-          [ngClass]="viewMode === 'snake' ? 'active-view-btn shadow-md' : 'inactive-view-btn'"
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-          </svg>
-          <span>مسار النجوم</span>
-        </button>
-
         <button 
           (click)="setViewMode('bento')"
           class="view-switch-btn px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all min-h-[40px]"
@@ -52,7 +41,18 @@
             <rect x="14" y="14" width="7" height="7"/>
             <rect x="3" y="14" width="7" height="7"/>
           </svg>
-          <span>الشبكة الكلاسيكية</span>
+          <span>عرض البطاقات</span>
+        </button>
+
+        <button 
+          (click)="setViewMode('snake')"
+          class="view-switch-btn px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all min-h-[40px]"
+          [ngClass]="viewMode === 'snake' ? 'active-view-btn shadow-md' : 'inactive-view-btn'"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+          </svg>
+          <span>مسار الإنجاز</span>
         </button>
       </div>
     </div>
@@ -61,7 +61,7 @@
   <!-- Loading State -->
   <div *ngIf="loading" class="flex flex-col items-center justify-center py-36 gap-5 z-20 relative">
     <div class="spinner-ring w-16 h-16 rounded-full border-4 border-gold/20 border-t-gold animate-spin shadow-2xl"></div>
-    <span class="text-sm font-black theme-text-secondary tracking-wide">جاري تحميل لوحة الأوراد...</span>
+    <span class="text-sm font-black theme-text-secondary tracking-wide">جاري تحميل أوراد اليوم...</span>
   </div>
 
   <!-- Main Content Layout -->
@@ -81,13 +81,13 @@
 
       <div class="flex flex-col gap-3 max-w-xl">
         <span class="text-xs font-black px-4 py-1.5 rounded-full border gold-text bg-gold/10 self-center">
-          يوم مبارك ✦ لا توجد أوراد معلقة
+          يوم مبارك ✦ لا توجد أوراد مقررة لليوم
         </span>
         <h2 class="text-2xl md:text-3xl font-black font-quran gold-gradient-text mt-1">
           "وَلَقَدْ يَسَّرْنَا الْقُرْآنَ لِلذِّكْرِ فَهَلْ مِنْ مُدَّكِرٍ"
         </h2>
         <p class="text-xs md:text-sm font-bold theme-text-secondary leading-relaxed">
-          ما شاء الله! لا توجد أوراد مقررة أو متبقية لليوم في خطتك. استغل وقتك في التلاوة الحرة، التدبر، أو مراجعة ما تم حفظه مسبقاً لزيادة التثبيت والأجر.
+          ما شاء الله تبارك الله! لا توجد مهام حفظ أو مراجعة مقررة لليوم في خطتك المباركة. يمكنك استثمار وقتك في التلاوة الحرة والتدبر ومراجعة ما سبق تثبيته.
         </p>
       </div>
 
@@ -100,13 +100,13 @@
             <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
             <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
           </svg>
-          <span>تلاوة القرآن الكريم</span>
+          <span>بدء تلاوة حرة</span>
         </a>
         <a 
           [routerLink]="['/app/plans', planId]" 
           class="cta-secondary-btn px-6 py-3.5 rounded-2xl flex items-center gap-2 text-xs md:text-sm font-black border transition-all duration-300 min-h-[48px]"
         >
-          <span>استعراض الخطة العامة</span>
+          <span>استعراض مسار الخطة</span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="15 18 9 12 15 6"/>
           </svg>
@@ -539,14 +539,14 @@
                 </span>
                 <span class="pulse-live-badge text-[10px] font-black px-2.5 py-0.5 rounded-full border flex items-center gap-1">
                   <span class="w-1.5 h-1.5 rounded-full bg-gold animate-ping"></span>
-                  <span>الشبكة الكلاسيكية ⊞</span>
+                  <span>عرض البطاقات ⊞</span>
                 </span>
               </div>
               <h3 class="text-lg md:text-xl font-black theme-text tracking-tight">
-                أنجزت {{ toArabicNumerals(overallCompleted) }} من أصل {{ toArabicNumerals(overallTotal) }} أوراد
+                أنجزت {{ toArabicNumerals(overallCompleted) }} من {{ toArabicNumerals(overallTotal) }} {{ overallTotal === 1 ? 'وِرد' : (overallTotal === 2 ? 'وِردين' : (overallTotal <= 10 ? 'أوراد' : 'ورداً')) }}
               </h3>
               <p class="text-xs font-bold theme-text-secondary">
-                استعرض أوراد اليوم في شبكة البطاقات الكلاسيكية
+                استعرض أورادك اليومية وتابع تقدّمك خطوة بخطوة
               </p>
             </div>
           </div>
@@ -608,28 +608,28 @@
           </svg>
         </div>
         <div class="flex flex-col">
-          <span class="text-xs font-black gold-text">تفاصيل الجلسة اليومية</span>
+          <span class="text-xs font-black gold-text">تفاصيل الوِرد اليومي</span>
           <h3 class="text-2xl font-black font-quran gold-gradient-text">سورة {{ selectedTaskForModal.surahName }}</h3>
         </div>
       </div>
 
       <div class="modal-details-grid grid grid-cols-3 gap-3.5 p-4 rounded-2xl border">
         <div class="flex flex-col gap-0.5">
-          <span class="text-[11px] font-bold theme-text-muted">نوع الورد</span>
+          <span class="text-[11px] font-bold theme-text-muted">نوع الوِرد</span>
           <span class="text-xs font-black theme-text">
             {{ selectedTaskForModal.type === 'memorization' ? 'ورد حفظ جديد' : (selectedTaskForModal.reviewType === 'near' ? 'مراجعة قريبة' : 'مراجعة بعيدة') }}
           </span>
         </div>
 
         <div class="flex flex-col gap-0.5">
-          <span class="text-[11px] font-bold theme-text-muted">النطاق المقرر</span>
+          <span class="text-[11px] font-bold theme-text-muted">النطاق المقرّر</span>
           <span class="text-xs font-black theme-text">{{ selectedTaskForModal.pagesDisplay }}</span>
         </div>
 
         <div class="flex flex-col gap-0.5">
-          <span class="text-[11px] font-bold theme-text-muted">حالة الورد</span>
+          <span class="text-[11px] font-bold theme-text-muted">حالة الوِرد</span>
           <span class="text-xs font-black theme-text">
-            {{ selectedTaskForModal.status === 'completed' ? 'مكتمل' : 'جاهز للبدء' }}
+            {{ selectedTaskForModal.status === 'completed' ? 'مكتمل بنجاح' : 'جاهز للتسميع' }}
           </span>
         </div>
       </div>
@@ -647,7 +647,7 @@
           (click)="startTaskFromModal()" 
           class="shimmer-gold-btn px-6 py-3 rounded-2xl flex items-center gap-2 text-xs font-black transition-all shadow-xl min-h-[48px]"
         >
-          <span>ابدأ الورد الآن</span>
+          <span>بدء التسميع الآن</span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
             <polyline points="15 18 9 12 15 6"/>
           </svg>
