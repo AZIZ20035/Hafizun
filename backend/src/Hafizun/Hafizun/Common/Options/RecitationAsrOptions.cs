@@ -5,7 +5,7 @@ namespace Hafizun.Common.Options
 		public const string SectionName = "RecitationAsr";
 
 		public string BaseUrl { get; set; } =
-			"ws://localhost:8000";
+            "ws://localhost:8000";
 
 		public string Path { get; set; } = "/v1/ws/transcribe";
 

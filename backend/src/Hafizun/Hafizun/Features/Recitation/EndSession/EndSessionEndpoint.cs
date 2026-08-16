@@ -14,10 +14,16 @@ namespace Hafizun.Features.Recitation.EndSession
 			app.MapDelete(ApiRoutes.Recitation.EndSession, async (
 				string sessionId,
 				[FromQuery] bool aborted,
+				[FromQuery] double? durationSeconds,
 				EndSessionOrchestrator orchestrator,
 				FluentValidation.IValidator<EndSessionCommand> validator) =>
 			{
-				var command = new EndSessionCommand { SessionId = sessionId, IsAborted = aborted };
+				var command = new EndSessionCommand
+				{
+					SessionId = sessionId,
+					IsAborted = aborted,
+					DurationSeconds = durationSeconds
+				};
 
 				var validationResult = await validator.ValidateAsync(command);
 				if (!validationResult.IsValid)

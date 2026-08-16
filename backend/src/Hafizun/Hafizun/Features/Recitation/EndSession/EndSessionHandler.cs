@@ -3,6 +3,7 @@ using Hafizun.Common.Enums;
 using Hafizun.Common.Models;
 using Hafizun.Domain.Entities;
 using Hafizun.Features.FreeRecitation.Enums;
+using Hafizun.Features.FreeRecitation.Models;
 using Hafizun.Features.FreeRecitation.SessionStore;
 using Hafizun.Features.Recitation.Services;
 using Hafizun.Features.Recitation.Stores;
@@ -117,9 +118,11 @@ namespace Hafizun.Features.Recitation.EndSession
 
 			// Compute analytics in-memory (no DB persistence for Tarteel session)
 			var now = DateTime.UtcNow;
-			var duration = now - session.StartedAtUtc;
+			var duration = command.DurationSeconds.HasValue && command.DurationSeconds.Value >= 0
+				? TimeSpan.FromSeconds(command.DurationSeconds.Value)
+				: (now - session.StartedAtUtc);
 
-			int totalWords = session.ExpectedWords.Count;
+			int totalWords = 0;
 			int correctWords = 0;
 			int mistakeCount = 0;
 
@@ -127,6 +130,12 @@ namespace Hafizun.Features.Recitation.EndSession
 
 			foreach (var expectedWord in session.ExpectedWords)
 			{
+				// Skip end-ayah markers and non-recitable structural markers so they are not counted in total words or accuracy
+				if (IsNonRecitable(expectedWord))
+					continue;
+
+				totalWords++;
+
 				var status = session.WordStatuses.TryGetValue(expectedWord.GlobalIndex, out var ws)
 					? ws
 					: WordStatus.Hidden;
@@ -197,5 +206,10 @@ namespace Hafizun.Features.Recitation.EndSession
 				},
 				"تم إنهاء الجلسة بنجاح.");
 		}
+
+		private static bool IsNonRecitable(SessionWord word) =>
+			string.IsNullOrWhiteSpace(word.Text)
+			|| ArabicNormalizer.IsNonRecitableMarker(word.Text)
+			|| ArabicNormalizer.IsNonRecitableMarker(word.ImlaeiText);
 	}
 }
