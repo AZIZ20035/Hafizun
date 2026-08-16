@@ -15,6 +15,8 @@ import {
   PlanReviewTask,
   PlanItemStatus,
   ReviewType,
+  MistakeOccurrence,
+  ReviewTaskWordError,
   ReviewTaskAyahErrors,
   ReviewTaskPageErrors,
   GetReviewTaskMistakesResponse,
@@ -85,7 +87,18 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
   plan: GetPlanDetailsResponse | null = null;
   task: PlanReviewTask | null = null;
   surahsMetadata: SurahMetadata[] = [];
-  totalMistakesCount = 0;
+
+  // Mistakes Filtering State
+  rawMistakesData: GetReviewTaskMistakesResponse | null = null;
+  mistakesFilter: 'all' | 'currentPlan' = 'all';
+  totalMistakesAllPlans = 0;
+  totalMistakesCurrentPlan = 0;
+
+  get totalMistakesCount(): number {
+    return this.mistakesFilter === 'currentPlan'
+      ? this.totalMistakesCurrentPlan
+      : this.totalMistakesAllPlans;
+  }
 
   pagesState: ReviewTaskPageState[] = [];
 
@@ -232,7 +245,8 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
             };
 
             const mistakesData = mistakesRes.isSuccess ? mistakesRes.data : null;
-            this.totalMistakesCount = mistakesData?.totalMistakes || 0;
+            this.rawMistakesData = mistakesData;
+            this.calculateMistakesCounts(mistakesData);
             this.initPagesState(flatPages, mistakesData);
           } else {
             this.taskNotFound = true;
@@ -249,6 +263,84 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
         this.isLoading = false;
       },
     });
+  }
+
+  private calculateMistakesCounts(mistakesData: GetReviewTaskMistakesResponse | null): void {
+    let all = 0;
+    let cur = 0;
+    if (mistakesData?.pages) {
+      for (const p of mistakesData.pages) {
+        for (const a of p.ayahs || []) {
+          for (const w of a.words || []) {
+            for (const occ of w.occurrences || []) {
+              all++;
+              if (occ.isCurrentPlan || (this.planId && occ.planId === this.planId)) {
+                cur++;
+              }
+            }
+          }
+        }
+      }
+    }
+    this.totalMistakesAllPlans = all;
+    this.totalMistakesCurrentPlan = cur;
+  }
+
+  setMistakesFilter(filter: 'all' | 'currentPlan'): void {
+    if (this.mistakesFilter === filter) return;
+    this.mistakesFilter = filter;
+    this.applyMistakesFilter();
+  }
+
+  private applyMistakesFilter(): void {
+    if (!this.pagesState || this.pagesState.length === 0) return;
+
+    for (const pageState of this.pagesState) {
+      const pageMistakes = this.rawMistakesData?.pages?.find((p) => p.pageNumber === pageState.pageNumber);
+      if (!pageMistakes || !pageMistakes.ayahs || pageMistakes.ayahs.length === 0) {
+        pageState.hasMistakes = false;
+        pageState.ayahMistakes = [];
+        pageState.emptyMistakesMessage = pageMistakes?.emptyMessage || 'لا توجد أخطاء مسجلة في هذه الصفحة.';
+        continue;
+      }
+
+      if (this.mistakesFilter === 'all') {
+        pageState.hasMistakes = pageMistakes.hasErrors && pageMistakes.ayahs.length > 0;
+        pageState.ayahMistakes = pageMistakes.ayahs;
+        pageState.emptyMistakesMessage = pageMistakes.emptyMessage || 'لا توجد أخطاء مسجلة في هذه الصفحة.';
+      } else {
+        // Filter occurrences for current plan
+        const filteredAyahs: ReviewTaskAyahErrors[] = [];
+
+        for (const ayah of pageMistakes.ayahs) {
+          const filteredWords = (ayah.words || [])
+            .map((word) => {
+              const occurrences = (word.occurrences || []).filter(
+                (occ) => occ.isCurrentPlan || (this.planId && occ.planId === this.planId)
+              );
+              return { ...word, occurrences };
+            })
+            .filter((word) => word.occurrences.length > 0);
+
+          if (filteredWords.length > 0) {
+            filteredAyahs.push({
+              ...ayah,
+              words: filteredWords,
+            });
+          }
+        }
+
+        pageState.ayahMistakes = filteredAyahs;
+        pageState.hasMistakes = filteredAyahs.length > 0;
+        pageState.emptyMistakesMessage = pageState.hasMistakes
+          ? ''
+          : 'لا توجد أخطاء مسجلة لهذه الصفحة في الخطة الحالية.';
+      }
+    }
+  }
+
+  isOccurrenceFromCurrentPlan(occ: MistakeOccurrence): boolean {
+    return !!(occ.isCurrentPlan || (this.planId && occ.planId === this.planId));
   }
 
   private initAndFlatten(pages: number[]): void {
@@ -308,9 +400,6 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
       const cached = this.mutashabihatService.getCachedPage(pageNum);
       const surahNames = this.getSurahNamesForPage(pageNum);
 
-      // Find mistakes for this page in the response
-      const pageMistakes = mistakesData?.pages?.find((p) => p.pageNumber === pageNum);
-
       let initialMutashabihatState: 'idle' | 'loading' | 'loaded' | 'empty' | 'error' = 'idle';
       let mutashabihatData = null;
       if (cached) {
@@ -332,11 +421,13 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
         mutashabihatError: null,
 
         // Mistakes State
-        hasMistakes: pageMistakes?.hasErrors ?? false,
-        emptyMistakesMessage: pageMistakes?.emptyMessage || 'لا توجد أخطاء مسجلة في هذه الصفحة.',
-        ayahMistakes: pageMistakes?.ayahs || []
+        hasMistakes: false,
+        emptyMistakesMessage: 'لا توجد أخطاء مسجلة في هذه الصفحة.',
+        ayahMistakes: []
       };
     });
+
+    this.applyMistakesFilter();
 
     if (this.pagesState.length > 0 && this.pagesState[0].mutashabihatState === 'idle') {
       this.loadPageMutashabihat(this.pagesState[0].pageNumber);

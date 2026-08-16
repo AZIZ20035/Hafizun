@@ -104,9 +104,11 @@
         <span class="dot-separator">•</span>
         <span>أُنجزت في: {{ completedDateFormatted }}</span>
         }
-        @if (totalMistakesCount > 0) {
+        @if (totalMistakesCount > 0 || mistakesFilter === 'currentPlan') {
         <span class="dot-separator">•</span>
-        <span class="text-wrong font-bold">إجمالي الأخطاء: {{ toArabicDigits(totalMistakesCount) }}</span>
+        <span class="text-wrong font-bold">
+          {{ mistakesFilter === 'currentPlan' ? 'أخطاء الخطة الحالية' : 'إجمالي الأخطاء' }}: {{ toArabicDigits(totalMistakesCount) }}
+        </span>
         }
       </p>
 
@@ -183,6 +185,43 @@
           </p>
         </div>
       </div>
+
+      <!-- Mistakes Filter Tabs Switcher -->
+      <div class="mistakes-filter-tabs" role="tablist" aria-label="تصفية الأخطاء حسب الخطة">
+        <button
+          type="button"
+          class="filter-tab-btn"
+          [class.active]="mistakesFilter === 'all'"
+          (click)="setMistakesFilter('all')"
+          role="tab"
+          [attr.aria-selected]="mistakesFilter === 'all'"
+          title="عرض جميع الأخطاء المسجلة في هذه الصفحات من كل الخطط"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="2" y1="12" x2="22" y2="12"></line>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+          </svg>
+          <span>جميع الخطط</span>
+          <span class="tab-count-badge">{{ toArabicDigits(totalMistakesAllPlans) }}</span>
+        </button>
+
+        <button
+          type="button"
+          class="filter-tab-btn"
+          [class.active]="mistakesFilter === 'currentPlan'"
+          (click)="setMistakesFilter('currentPlan')"
+          role="tab"
+          [attr.aria-selected]="mistakesFilter === 'currentPlan'"
+          title="عرض أخطاء هذه الصفحات التي حدثت في الخطة الحالية فقط"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+          </svg>
+          <span>الخطة الحالية فقط</span>
+          <span class="tab-count-badge">{{ toArabicDigits(totalMistakesCurrentPlan) }}</span>
+        </button>
+      </div>
     </div>
 
     <!-- Accordion List of Pages in the Review Task -->
@@ -242,14 +281,22 @@
                Section 1: Previous Recitation Mistakes (Historical)
                ═══════════════════════════════════════════════════════ -->
           <div class="mistakes-section-container">
-            <h3 class="subsection-title">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
-                <line x1="12" y1="9" x2="12" y2="13"></line>
-                <line x1="12" y1="17" x2="12.01" y2="17"></line>
-              </svg>
-              <span>أخطاء التلاوة السابقة المسجلة في الصفحة</span>
-            </h3>
+            <div class="subsection-header-row">
+              <h3 class="subsection-title">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                  <line x1="12" y1="9" x2="12" y2="13"></line>
+                  <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+                <span>أخطاء التلاوة السابقة المسجلة في الصفحة</span>
+              </h3>
+
+              @if (mistakesFilter === 'currentPlan') {
+              <span class="active-filter-indicator">
+                (معروض أخطاء الخطة الحالية فقط)
+              </span>
+              }
+            </div>
 
             @if (!page.hasMistakes) {
             <div class="mistake-empty-box">
@@ -282,9 +329,20 @@
                       @for (occ of word.occurrences; track occ.recitationResultId + '_' + occ.occurredAt) {
                       <div class="occurrence-card">
                         <div class="occ-header">
-                          <span class="source-badge" [class.badge-memorization]="occ.sourceType === 'Memorization'" [class.badge-review]="occ.sourceType === 'Review'">
-                            {{ occ.sourceTypeArabic }}
-                          </span>
+                          <div class="occ-badges-group">
+                            <span class="source-badge" [class.badge-memorization]="occ.sourceType === 'Memorization'" [class.badge-review]="occ.sourceType === 'Review'">
+                              {{ occ.sourceTypeArabic }}
+                            </span>
+                            @if (isOccurrenceFromCurrentPlan(occ)) {
+                            <span class="plan-origin-badge current-plan-badge" title="هذا الخطأ مسجل ضمن الخطة الحالية">
+                              الخطة الحالية
+                            </span>
+                            } @else {
+                            <span class="plan-origin-badge other-plan-badge" title="هذا الخطأ مسجل في خطة سابقة أخرى">
+                              خطة سابقة
+                            </span>
+                            }
+                          </div>
                           <span class="occ-date">{{ formatDate(occ.occurredAt) }}</span>
                         </div>
 

@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, ActivatedRoute, Router } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { of, throwError } from 'rxjs';
 import { ReviewTaskDetailsComponent } from './review-task-details.component';
 import { PlanService } from '../services/plan.service';
@@ -46,7 +48,8 @@ describe('ReviewTaskDetailsComponent', () => {
     success: true,
     isSuccess: true,
     data: {
-      totalMistakes: 1,
+      currentPlanId: 'plan-123',
+      totalMistakes: 2,
       pages: [
         {
           pageNumber: 562,
@@ -67,8 +70,20 @@ describe('ReviewTaskDetailsComponent', () => {
                       recitationResultId: 'result-999',
                       sourceType: 'Memorization',
                       sourceTypeArabic: 'جلسة حفظ',
+                      planId: 'plan-123',
+                      isCurrentPlan: true,
                       occurredAt: '2026-08-03T10:00:00Z',
                       spokenWord: 'جَعَلَ',
+                      status: 2,
+                    },
+                    {
+                      recitationResultId: 'result-888',
+                      sourceType: 'Review',
+                      sourceTypeArabic: 'مهمة مراجعة',
+                      planId: 'plan-old-999',
+                      isCurrentPlan: false,
+                      occurredAt: '2026-07-20T10:00:00Z',
+                      spokenWord: 'خَلَقْنا',
                       status: 2,
                     },
                   ],
@@ -158,6 +173,8 @@ describe('ReviewTaskDetailsComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ReviewTaskDetailsComponent],
       providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
         provideRouter([]),
         {
           provide: ActivatedRoute,
@@ -191,7 +208,9 @@ describe('ReviewTaskDetailsComponent', () => {
     expect(component).toBeTruthy();
     expect(component.plan?.planId).toBe('plan-123');
     expect(component.task?.taskId).toBe('task-456');
-    expect(component.totalMistakesCount).toBe(1);
+    expect(component.totalMistakesCount).toBe(2);
+    expect(component.totalMistakesAllPlans).toBe(2);
+    expect(component.totalMistakesCurrentPlan).toBe(1);
     expect(component.isLoading).toBeFalse();
   });
 
@@ -201,8 +220,37 @@ describe('ReviewTaskDetailsComponent', () => {
     expect(component.pagesState[0].isExpanded).toBeTrue();
     expect(component.pagesState[0].hasMistakes).toBeTrue();
     expect(component.pagesState[0].ayahMistakes.length).toBe(1);
+    expect(component.pagesState[0].ayahMistakes[0].words[0].occurrences.length).toBe(2);
     expect(mutashabihatSpy.getPageMutashabihat).toHaveBeenCalledWith(562);
     expect(component.pagesState[0].mutashabihatState).toBe('loaded');
+  });
+
+  it('should filter mistakes when switching between all and currentPlan filter', () => {
+    // Initially 'all'
+    expect(component.mistakesFilter).toBe('all');
+    expect(component.totalMistakesCount).toBe(2);
+    expect(component.pagesState[0].ayahMistakes[0].words[0].occurrences.length).toBe(2);
+
+    // Switch to currentPlan
+    component.setMistakesFilter('currentPlan');
+    expect(component.mistakesFilter).toBe('currentPlan');
+    expect(component.totalMistakesCount).toBe(1);
+    expect(component.pagesState[0].ayahMistakes[0].words[0].occurrences.length).toBe(1);
+    expect(component.pagesState[0].ayahMistakes[0].words[0].occurrences[0].recitationResultId).toBe('result-999');
+
+    // Switch back to all
+    component.setMistakesFilter('all');
+    expect(component.mistakesFilter).toBe('all');
+    expect(component.totalMistakesCount).toBe(2);
+    expect(component.pagesState[0].ayahMistakes[0].words[0].occurrences.length).toBe(2);
+  });
+
+  it('should correctly identify whether an occurrence is from the current plan', () => {
+    const currentOcc = mockMistakesResponse.data.pages[0].ayahs[0].words[0].occurrences[0];
+    const otherOcc = mockMistakesResponse.data.pages[0].ayahs[0].words[0].occurrences[1];
+
+    expect(component.isOccurrenceFromCurrentPlan(currentOcc)).toBeTrue();
+    expect(component.isOccurrenceFromCurrentPlan(otherOcc)).toBeFalse();
   });
 
   it('should derive Arabic task labels, status, and formatted values', () => {
