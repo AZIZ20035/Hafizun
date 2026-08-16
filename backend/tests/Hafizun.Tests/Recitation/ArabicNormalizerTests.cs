@@ -46,6 +46,22 @@ public class ArabicNormalizerTests
 	}
 
 	[Fact]
+	public void LettersMatch_Tibaqa_GapRepairVariants()
+	{
+		// Mulk: طباقا vs diacritic / tanween ASR forms must not permanently miss.
+		ArabicNormalizer.LettersMatch("طِبَاقًا", "طِبَاقا").Should().BeTrue();
+		ArabicNormalizer.LettersMatch("طِبَاقًا", "طباقا").Should().BeTrue();
+		ArabicNormalizer.Normalize("طِبَاقا").Should().Be(ArabicNormalizer.Normalize("طباقا"));
+	}
+
+	[Fact]
+	public void LettersMatch_Soft_TaTahConfusion_Futur()
+	{
+		ArabicNormalizer.LettersMatch("فُطُورٖ", "فُتُورٍ").Should().BeTrue();
+		ArabicNormalizer.LettersMatch("فطور", "فتور").Should().BeTrue();
+	}
+
+	[Fact]
 	public void LettersMatch_WalLayl_MushafVsAsr()
 	{
 		// Surah Ad-Duha: mushaf shadda form vs ASR doubled-lam form

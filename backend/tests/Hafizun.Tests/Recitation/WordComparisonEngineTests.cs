@@ -253,14 +253,14 @@ public class WordComparisonEngineTests
 	}
 
 	[Fact]
-	public void CompareNextWord_SkipToDistinctiveWord_BeyondK2_MarksWrong()
+	public void CompareNextWord_SkipToDistinctiveWord_BeyondK2_UniqueWideSkip()
 	{
-		// K=2 cannot reach نستعين from يوم → Wrong, no multi-word Missing span.
+		// Distinctive stem (نستعين, len≥5) unique in window → confirmed-by-uniqueness wide skip.
 		var expected = CreateExpected("يَوْمِ", "ٱلدِّينِ", "إِيَّاكَ", "نَعْبُدُ", "وَإِيَّاكَ", "نَسْتَعِينُ");
 		var r = _engine.CompareNextWord(expected, 0, "نستعين");
-		r.Evaluations.Should().ContainSingle(e => e.WordIndex == 0 && e.Status == WordStatus.Wrong);
-		r.Evaluations.Should().NotContain(e => e.Status == WordStatus.Missing);
-		r.NewCursor.Should().Be(1);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 0 && e.Status == WordStatus.Missing);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 5 && e.Status == WordStatus.Correct);
+		r.NewCursor.Should().Be(6);
 	}
 
 	[Fact]
@@ -622,6 +622,163 @@ public class WordComparisonEngineTests
 		r.Evaluations[0].WordIndex.Should().Be(0);
 		r.Evaluations[0].Status.Should().Be(WordStatus.Wrong);
 		r.NewCursor.Should().Be(1);
+	}
+
+	[Fact]
+	public void Compare_ConfirmedWideSkip_ThreeWords_MissingThenCorrect()
+	{
+		// Root bug: ASR drops الرحمن من تفاوت (3 words > K=2) then continues at فارجع.
+		// Without confirmed wide-skip this cascades Wrong across the rest of the ayah.
+		var expected = CreateExpected(
+			"مَا", "تَرَىٰ", "فِي", "خَلْقِ",
+			"ٱلرَّحۡمَٰنِ", "مِن", "تَفَٰوُتٖ",
+			"فَٱرۡجِعِ", "ٱلۡبَصَرَ", "هَلۡ", "تَرَىٰ", "مِن", "فُطُورٖ");
+
+		var spoken = new[]
+		{
+			"مَا", "تَرَى", "فِي", "خَلْقِ",
+			"فَارْجِعِ", "الْبَصَرَ", "هَلْ", "تَرَى", "مِنْ", "فُتُورٍ"
+		};
+
+		var r = _engine.Compare(expected, 0, spoken);
+
+		r.Evaluations.Should().Contain(e => e.WordIndex == 4 && e.Status == WordStatus.Missing); // الرحمن
+		r.Evaluations.Should().Contain(e => e.WordIndex == 5 && e.Status == WordStatus.Missing); // من
+		r.Evaluations.Should().Contain(e => e.WordIndex == 6 && e.Status == WordStatus.Missing); // تفاوت
+		r.Evaluations.Should().Contain(e => e.WordIndex == 7 && e.Status == WordStatus.Correct && e.SpokenWord == "فَارْجِعِ");
+		r.Evaluations.Should().Contain(e => e.WordIndex == 8 && e.Status == WordStatus.Correct);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 12 && e.Status == WordStatus.Correct); // فطور↔فتور soft
+		r.Evaluations.Should().NotContain(e => e.Status == WordStatus.Wrong);
+		r.NewCursor.Should().Be(13);
+	}
+
+	[Fact]
+	public void CompareNextWord_SpokenTruncation_Huwa_IsCorrectSoft()
+	{
+		var expected = CreateExpected("وَهُوَ", "الْعَزِيزُ");
+		var r = _engine.CompareNextWord(expected, 0, "وَهُ");
+		r.Evaluations.Should().ContainSingle(e =>
+			e.WordIndex == 0 &&
+			e.Status == WordStatus.Correct &&
+			e.SpokenWord == "وَهُ");
+		r.NewCursor.Should().Be(1);
+	}
+
+	[Fact]
+	public void CompareNextWord_Truncation_DoesNotMatchAlVsAlladhi()
+	{
+		var expected = CreateExpected("ٱلَّذِي", "خَلَقَ");
+		var r = _engine.CompareNextWord(expected, 0, "ال");
+		r.Evaluations.Should().ContainSingle(e => e.WordIndex == 0 && e.Status == WordStatus.Wrong);
+	}
+
+	[Fact]
+	public void Compare_WideSkip_WithoutNextConfirmation_DoesNotJumpOnCommonWord()
+	{
+		// "من" beyond K=2 must not wide-skip (short stem, no confirmer).
+		var expected = CreateExpected(
+			"ٱلرَّحۡمَٰنِ", "تَفَٰوُتٖ", "فَٱرۡجِعِ", "ٱلۡبَصَرَ", "مِن", "فُطُورٖ");
+
+		var r = _engine.CompareNextWord(expected, 0, "مِنْ");
+		r.Evaluations.Should().ContainSingle(e => e.WordIndex == 0 && e.Status == WordStatus.Wrong);
+		r.NewCursor.Should().Be(1);
+	}
+
+	[Fact]
+	public void Compare_MulkAyah3Span_NoCascadeWrong()
+	{
+		// Production transcript span that previously shifted فارجع onto الرحمن, etc.
+		var expected = CreateExpected(
+			"ٱلَّذِي", "خَلَقَ", "سَبۡعَ", "سَمَٰوَٰتٖ", "طِبَاقٗا",
+			"مَّا", "تَرَىٰ", "فِي", "خَلۡقِ",
+			"ٱلرَّحۡمَٰنِ", "مِن", "تَفَٰوُتٖۖ",
+			"فَٱرۡجِعِ", "ٱلۡبَصَرَ", "هَلۡ", "تَرَىٰ", "مِن", "فُطُورٖ");
+
+		var spoken = new[]
+		{
+			"الَّذِي", "خَلَقَ", "سَبْعَ", "سَمَاوَاتٍ", "طِبَاقًا",
+			"مَا", "تَرَى", "فِي", "خَلْقِ",
+			"فَارْجِعِ", "الْبَصَرَ", "هَلْ", "تَرَى", "مِنْ", "فُتُورٍ"
+		};
+
+		var r = _engine.Compare(expected, 0, spoken);
+
+		r.Evaluations.Where(e => e.Status == WordStatus.Missing).Select(e => e.WordIndex)
+			.Should().BeEquivalentTo(new[] { 9, 10, 11 });
+		r.Evaluations.Should().Contain(e => e.WordIndex == 12 && e.Status == WordStatus.Correct);
+		r.Evaluations.Should().NotContain(e =>
+			e.Status == WordStatus.Wrong &&
+			(e.SpokenWord.Contains("فَارْجِعِ", StringComparison.Ordinal)
+			 || e.SpokenWord.Contains("الْبَصَرَ", StringComparison.Ordinal)
+			 || e.SpokenWord.Contains("هَلْ", StringComparison.Ordinal)));
+	}
+
+	[Fact]
+	public void Compare_FullGoodMulkAyah3_ZeroMissing()
+	{
+		// When the locked transcript contains every word, nothing may be marked Missing.
+		var expected = CreateExpected(
+			"مَا", "تَرَىٰ", "فِي", "خَلْقِ",
+			"ٱلرَّحۡمَٰنِ", "مِن", "تَفَٰوُتٖ",
+			"فَٱرۡجِعِ", "ٱلۡبَصَرَ", "هَلۡ", "تَرَىٰ", "مِن", "فُطُورٖ");
+
+		var spoken = new[]
+		{
+			"مَا", "تَرَى", "فِي", "خَلْقِ",
+			"الرَّحْمَنِ", "مِنْ", "تَفَاوُتٍ",
+			"فَارْجِعِ", "الْبَصَرَ", "هَلْ", "تَرَى", "مِنْ", "فُتُورٍ"
+		};
+
+		var r = _engine.Compare(expected, 0, spoken);
+
+		r.Evaluations.Should().NotContain(e => e.Status == WordStatus.Missing);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 4 && e.Status == WordStatus.Correct);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 7 && e.Status == WordStatus.Correct);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 12 && e.Status == WordStatus.Correct);
+		r.NewCursor.Should().Be(13);
+	}
+
+	[Fact]
+	public void Compare_CommonWordTrap_DoesNotMissingWhenWordStillInSpoken()
+	{
+		// At ترى, spoken من must not K=2-Missing ترى while ترى still appears later in the line.
+		var expected = CreateExpected("هَلۡ", "تَرَىٰ", "مِن", "فُطُورٖ");
+		var spoken = new[] { "هَلْ", "مِنْ", "تَرَى", "مِنْ", "فُتُورٍ" };
+
+		var r = _engine.Compare(expected, 0, spoken);
+
+		r.Evaluations.Should().NotContain(e => e.WordIndex == 1 && e.Status == WordStatus.Missing);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 1 && e.Status == WordStatus.Correct);
+	}
+
+	[Fact]
+	public void Compare_TrueSkip_AbsentWords_StillMissing()
+	{
+		// Real omission: skipped words absent from spoken + confirmer → Missing is correct.
+		var expected = CreateExpected(
+			"خَلْقِ", "ٱلرَّحۡمَٰنِ", "مِن", "تَفَٰوُتٖ", "فَٱرۡجِعِ", "ٱلۡبَصَرَ");
+		var spoken = new[] { "خَلْقِ", "فَارْجِعِ", "الْبَصَرَ" };
+
+		var r = _engine.Compare(expected, 0, spoken);
+
+		r.Evaluations.Should().Contain(e => e.WordIndex == 1 && e.Status == WordStatus.Missing);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 2 && e.Status == WordStatus.Missing);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 3 && e.Status == WordStatus.Missing);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 4 && e.Status == WordStatus.Correct);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 5 && e.Status == WordStatus.Correct);
+	}
+
+	[Fact]
+	public void CompareNextWord_SimilarWordHold_DoesNotK2Skip()
+	{
+		// Spoken exact-matches the next word but is also similar to current → do not Missing-jump.
+		var expected = CreateExpected("ٱلرَّحۡمَٰنِ", "ٱلرَّحِيمِ", "ٱلۡحَمۡدُ");
+		var r = _engine.CompareNextWord(expected, 0, "الرَّحِيمِ");
+
+		r.Evaluations.Should().NotContain(e => e.Status == WordStatus.Missing);
+		// Either soft-Correct on الرحمن or Wrong — never skip to الرحيم as Missing span.
+		r.Evaluations.Should().Contain(e => e.WordIndex == 0);
+		r.Evaluations.Should().NotContain(e => e.WordIndex == 1 && e.Status == WordStatus.Correct);
 	}
 
 	private static List<SessionWord> CreateExpected(params string[] words) =>

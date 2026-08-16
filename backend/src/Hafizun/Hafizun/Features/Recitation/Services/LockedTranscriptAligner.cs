@@ -5,7 +5,7 @@ using Hafizun.Features.Recitation.Models;
 namespace Hafizun.Features.Recitation.Services
 {
 	/// <summary>
-	/// Cumulative locked-transcript ↔ mushaf aligner (K=2 exact word-skip + ≤2 ayah skip/re-say).
+	/// Cumulative locked-transcript ↔ mushaf aligner (K=2 exact word-skip + confirmed wide skip + ≤2 ayah skip/re-say).
 	/// Replaces the one-token look-ahead/behind FSM for sparse ASR word_stable streams.
 	/// </summary>
 	public static class LockedTranscriptAligner
@@ -13,11 +13,25 @@ namespace Hafizun.Features.Recitation.Services
 		/// <summary>Max recitable mushaf words to skip (Missing) when spoken exact-matches further ahead.</summary>
 		public const int MaxExactSkipRecitable = 2;
 
+		/// <summary>Max recitable mushaf words to skip when spoken exact-matches and is confirmed by the next spoken word.</summary>
+		public const int MaxWideSkipRecitable = 10;
+
 		/// <summary>Max full ayahs to skip (Missing) when spoken exact-matches a later ayah-start.</summary>
 		public const int MaxAyahSkip = 2;
 
 		/// <summary>Max prior ayahs to treat as re-say (Extra) when spoken exact-matches a prior ayah-start.</summary>
 		public const int MaxAyahLookBehind = 2;
+
+		/// <summary>Max spoken tokens to peek ahead when detecting ASR-inserted extra words.</summary>
+		public const int MaxInsertionLookAhead = 3;
+
+		/// <summary>Max spoken tokens to scan ahead when checking skipped words are still present.</summary>
+		public const int MaxOccupancyLookAhead = 12;
+
+		/// <summary>
+		/// Short particles (من/في/ما) often recur later in the ayah — they must not block a real skip.
+		/// </summary>
+		public const int MinOccupancyStemLength = 3;
 
 		public const string RepeatedAyahNote = "Repeated earlier ayah.";
 
@@ -89,12 +103,15 @@ namespace Hafizun.Features.Recitation.Services
 					expectedImlaei, expectedNorm, spoken, spokenNorm);
 
 				var overshoot = IsSpokenLetterOvershoot(expectedNorm, spokenNorm);
+				var undershoot = IsSpokenLetterUndershoot(expectedNorm, spokenNorm);
 				var alPrefixSoft = IsAlPrefixSoftPair(expectedNorm, spokenNorm);
 				var exactAhead = FindExactMatchWithinSkip(expectedWords, ei, spoken, spokenNorm);
 
-				// Exact hit within K only when current does not match (incl. intentional ال-drop).
+				// Exact hit within K only when current does not match and skip is safe.
 				if (exactAhead is int hit && hit > ei
-				    && !match.IsMatch && !overshoot && !alPrefixSoft)
+				    && !match.IsMatch && !overshoot && !undershoot && !alPrefixSoft
+				    && CanEmitSkip(
+					    expectedWords, ei, hit, spokenTokens, si, spoken, spokenNorm, expectedImlaei))
 				{
 					EmitMissingRange(evaluations, expectedWords, ei, hit);
 					var hitWord = expectedWords[hit];
@@ -110,22 +127,44 @@ namespace Hafizun.Features.Recitation.Services
 					continue;
 				}
 
-				if (match.IsMatch || overshoot || alPrefixSoft)
+				if (match.IsMatch || overshoot || undershoot || alPrefixSoft)
 				{
 					evaluations.Add(MakeEval(
 						expected.GlobalIndex,
 						expected.Text ?? "",
 						spoken,
 						WordStatus.Correct,
-						BuildNotes(expectedImlaei, spoken, softMatch: !match.IsMatch || match.IsSoft || overshoot || alPrefixSoft)));
+						BuildNotes(expectedImlaei, spoken, softMatch: !match.IsMatch || match.IsSoft || overshoot || undershoot || alPrefixSoft)));
 					ei++;
+					si++;
+					continue;
+				}
+
+				// Confirmed wide skip: > K words, but confirmed by the *next* spoken word matching
+				// (or unique exact hit when this is the last spoken token).
+				if (TryFindConfirmedWideSkipAhead(expectedWords, ei, spokenTokens, si, spoken, spokenNorm) is int wideHit
+				    && CanEmitSkip(
+					    expectedWords, ei, wideHit, spokenTokens, si, spoken, spokenNorm, expectedImlaei))
+				{
+					EmitMissingRange(evaluations, expectedWords, ei, wideHit);
+					var hitWord = expectedWords[wideHit];
+					var hitImlaei = ImlaeiOf(hitWord);
+					evaluations.Add(MakeEval(
+						hitWord.GlobalIndex,
+						hitWord.Text ?? "",
+						spoken,
+						WordStatus.Correct,
+						BuildNotes(hitImlaei, spoken, softMatch: false)));
+					ei = wideHit + 1;
 					si++;
 					continue;
 				}
 
 				// Exact ayah-start within ≤2 ayahs ahead → Missing skipped ayah words + Correct.
 				if (TryFindConfirmedAyahStartAhead(
-					    expectedWords, ei, spokenTokens, si, spoken, spokenNorm) is int ayahHit)
+					    expectedWords, ei, spokenTokens, si, spoken, spokenNorm) is int ayahHit
+				    && CanEmitSkip(
+					    expectedWords, ei, ayahHit, spokenTokens, si, spoken, spokenNorm, expectedImlaei))
 				{
 					EmitMissingRange(evaluations, expectedWords, ei, ayahHit);
 					var hitWord = expectedWords[ayahHit];
@@ -159,6 +198,57 @@ namespace Hafizun.Features.Recitation.Services
 						]));
 					si = resay.NextSpokenIndex;
 					continue;
+				}
+
+				// Inserted-word recovery: if a nearby following spoken token matches the
+				// current expected word, the current spoken is ASR noise (filler / fragment).
+				// Mark skipped spoken tokens as Extra without shifting the mushaf cursor.
+				if (!ArabicNormalizer.IsSimilarWord(expectedImlaei, spoken))
+				{
+					var insertionHit = false;
+					var peekLimit = Math.Min(spokenTokens.Count, si + 1 + MaxInsertionLookAhead);
+					for (var peek = si + 1; peek < peekLimit; peek++)
+					{
+						var peekToken = spokenTokens[peek]?.Trim() ?? "";
+						if (peekToken.Length == 0)
+							continue;
+
+						var peekNorm = ArabicNormalizer.Normalize(peekToken);
+						var peekMatch = ArabicNormalizer.MatchLettersPrecomputed(
+							expectedImlaei, expectedNorm, peekToken, peekNorm);
+						var peekOvershoot = IsSpokenLetterOvershoot(expectedNorm, peekNorm);
+						var peekUndershoot = IsSpokenLetterUndershoot(expectedNorm, peekNorm);
+						var peekAlPrefix = IsAlPrefixSoftPair(expectedNorm, peekNorm);
+
+						if (peekMatch.IsMatch || peekOvershoot || peekUndershoot || peekAlPrefix)
+						{
+							for (var x = si; x < peek; x++)
+							{
+								var t = spokenTokens[x]?.Trim() ?? "";
+								if (t.Length == 0)
+									continue;
+								evaluations.Add(MakeEval(
+									expected.GlobalIndex,
+									expected.Text ?? "",
+									t,
+									WordStatus.Extra,
+									[
+										new EvaluationNote
+										{
+											Type = EvaluationNoteType.Pronunciation,
+											Message = "Extra word."
+										}
+									]));
+							}
+
+							si = peek;
+							insertionHit = true;
+							break;
+						}
+					}
+
+					if (insertionHit)
+						continue;
 				}
 
 				// No match and no exact skip — Wrong and advance (consume spoken).
@@ -340,6 +430,208 @@ namespace Hafizun.Features.Recitation.Services
 				skipped++;
 				if (IsExactRecitableMatch(expectedWords[i], spoken, spokenNorm))
 					return i;
+			}
+
+			return null;
+		}
+
+		/// <summary>
+		/// Skip → Missing only when safe: not a near-miss on current, skipped words absent
+		/// from the remaining spoken line, and hit is confirmed (next token or unique).
+		/// </summary>
+		private static bool CanEmitSkip(
+			IReadOnlyList<SessionWord> expectedWords,
+			int fromEi,
+			int hit,
+			IReadOnlyList<string> spokenTokens,
+			int spokenIndex,
+			string spoken,
+			string spokenNorm,
+			string currentExpectedImlaei)
+		{
+			if (hit <= fromEi)
+				return false;
+
+			// Near-miss on the current mushaf word → do not jump (prefer Wrong).
+			if (IsNearMissCurrentWord(currentExpectedImlaei, spoken))
+				return false;
+
+			// If any skipped expected word still appears later in the locked spoken line, it is not Missing.
+			if (SkippedWordsStillPresentInSpoken(expectedWords, fromEi, hit, spokenTokens, spokenIndex))
+				return false;
+
+			return IsSkipConfirmed(expectedWords, fromEi, hit, spokenTokens, spokenIndex, spoken, spokenNorm);
+		}
+
+		/// <summary>
+		/// True when spoken is a near-miss for the current expected word (do not K=2/wide/ayah-skip).
+		/// Uses default Levenshtein similarity plus a collapsed shared-prefix check so geminated
+		/// siblings like الرحمن/الرحيم hold, without treating unrelated ال* pairs (الحمد/الرحمن) as similar.
+		/// </summary>
+		private static bool IsNearMissCurrentWord(string expectedImlaei, string spoken)
+		{
+			if (ArabicNormalizer.IsSimilarWord(expectedImlaei, spoken))
+				return true;
+
+			var a = CollapseLetterDoubles(ArabicNormalizer.Normalize(expectedImlaei));
+			var b = CollapseLetterDoubles(ArabicNormalizer.Normalize(spoken));
+			if (a.Length < 4 || b.Length < 4 || string.Equals(a, b, StringComparison.Ordinal))
+				return false;
+
+			var common = 0;
+			var limit = Math.Min(a.Length, b.Length);
+			while (common < limit && a[common] == b[common])
+				common++;
+
+			return common >= 4;
+		}
+
+		/// <summary>Collapse runs of identical letters (shadda gemination) for near-miss prefix checks.</summary>
+		private static string CollapseLetterDoubles(string s)
+		{
+			if (s.Length < 2)
+				return s;
+
+			var builder = new System.Text.StringBuilder(s.Length);
+			builder.Append(s[0]);
+			for (var i = 1; i < s.Length; i++)
+			{
+				if (s[i] == s[i - 1])
+					continue;
+				builder.Append(s[i]);
+			}
+
+			return builder.ToString();
+		}
+
+		/// <summary>
+		/// True when any expected word in <c>[fromEi, hit)</c> soft/exact-matches a spoken token
+		/// after the current one (still in the locked caption).
+		/// Short recurring particles are ignored so they cannot block a true wide skip.
+		/// </summary>
+		private static bool SkippedWordsStillPresentInSpoken(
+			IReadOnlyList<SessionWord> expectedWords,
+			int fromEi,
+			int hit,
+			IReadOnlyList<string> spokenTokens,
+			int spokenIndex)
+		{
+			var peekEnd = Math.Min(spokenTokens.Count, spokenIndex + 1 + MaxOccupancyLookAhead);
+			for (var j = fromEi; j < hit; j++)
+			{
+				if (IsMarkerOnly(expectedWords[j]) || string.IsNullOrWhiteSpace(expectedWords[j].Text))
+					continue;
+
+				var imlaei = ImlaeiOf(expectedWords[j]);
+				var expectedNorm = ExpectedNorm(expectedWords[j]);
+				if (expectedNorm.Length < MinOccupancyStemLength)
+					continue;
+
+				for (var k = spokenIndex + 1; k < peekEnd; k++)
+				{
+					var t = spokenTokens[k]?.Trim() ?? "";
+					if (t.Length == 0)
+						continue;
+
+					var tNorm = ArabicNormalizer.Normalize(t);
+					var m = ArabicNormalizer.MatchLettersPrecomputed(imlaei, expectedNorm, t, tNorm);
+					if (m.IsMatch || IsExactRecitableMatch(expectedWords[j], t, tNorm))
+						return true;
+				}
+			}
+
+			return false;
+		}
+
+		/// <summary>
+		/// Confirm skip: next spoken matches the word after hit, or (no next) hit is unique in the skip window.
+		/// </summary>
+		private static bool IsSkipConfirmed(
+			IReadOnlyList<SessionWord> expectedWords,
+			int fromEi,
+			int hit,
+			IReadOnlyList<string> spokenTokens,
+			int spokenIndex,
+			string spoken,
+			string spokenNorm)
+		{
+			var nextSpoken = PeekNextSpoken(spokenTokens, spokenIndex + 1);
+			if (nextSpoken is not null)
+				return NextRecitableExactMatches(expectedWords, hit, nextSpoken);
+
+			// Single locked token / end of line: allow only a unique hit in [fromEi .. hit].
+			var pool = new List<int>();
+			for (var i = fromEi; i <= hit && i < expectedWords.Count; i++)
+			{
+				if (IsMarkerOnly(expectedWords[i]) || string.IsNullOrWhiteSpace(expectedWords[i].Text))
+					continue;
+				pool.Add(i);
+			}
+
+			return IsUniqueExactAmong(expectedWords, pool, spoken, spokenNorm, hit);
+		}
+
+		private static int? TryFindConfirmedWideSkipAhead(
+			IReadOnlyList<SessionWord> expectedWords,
+			int fromEi,
+			IReadOnlyList<string> spokenTokens,
+			int spokenIndex,
+			string spoken,
+			string spokenNorm)
+		{
+			var nextSpoken = PeekNextSpoken(spokenTokens, spokenIndex + 1);
+			var candidates = new List<int>();
+			var skipped = 0;
+			for (var i = fromEi + 1; i < expectedWords.Count; i++)
+			{
+				if (IsMarkerOnly(expectedWords[i]))
+					continue;
+				if (string.IsNullOrWhiteSpace(expectedWords[i].Text))
+					continue;
+
+				skipped++;
+				if (skipped <= MaxExactSkipRecitable)
+					continue; // Handled by FindExactMatchWithinSkip
+				if (skipped > MaxWideSkipRecitable)
+					break;
+
+				if (IsExactRecitableMatch(expectedWords[i], spoken, spokenNorm))
+					candidates.Add(i);
+			}
+
+			if (candidates.Count == 0)
+				return null;
+
+			if (nextSpoken is not null)
+			{
+				foreach (var start in candidates)
+				{
+					if (NextRecitableExactMatches(expectedWords, start, nextSpoken))
+						return start;
+				}
+
+				return null;
+			}
+
+			// No confirmer yet (last locked word in the growing caption):
+			// allow only a unique, distinctive stem (len≥5) so من/في/الله cannot jump.
+			if (spokenNorm.Length < 5)
+				return null;
+
+			var uniquenessPool = new List<int> { fromEi };
+			var poolSkipped = 0;
+			for (var i = fromEi + 1; i < expectedWords.Count && poolSkipped < MaxWideSkipRecitable; i++)
+			{
+				if (IsMarkerOnly(expectedWords[i]) || string.IsNullOrWhiteSpace(expectedWords[i].Text))
+					continue;
+				uniquenessPool.Add(i);
+				poolSkipped++;
+			}
+
+			foreach (var start in candidates)
+			{
+				if (IsUniqueExactAmong(expectedWords, uniquenessPool, spoken, spokenNorm, start))
+					return start;
 			}
 
 			return null;
@@ -772,6 +1064,25 @@ namespace Hafizun.Features.Recitation.Services
 				return false;
 			var extra = spokenNorm.Length - expectedNorm.Length;
 			return extra is >= 1 and <= 2;
+		}
+
+		/// <summary>
+		/// ASR truncation: spoken is a proper prefix of expected with 1–2 letters missing
+		/// (وَهُوَ ↔ وَهُ). Blocks ultra-short stems like الذي↔ال (missing=2, spoken len=2).
+		/// </summary>
+		private static bool IsSpokenLetterUndershoot(string expectedNorm, string spokenNorm)
+		{
+			if (spokenNorm.Length < 2 || expectedNorm.Length <= spokenNorm.Length)
+				return false;
+			if (!expectedNorm.StartsWith(spokenNorm, StringComparison.Ordinal))
+				return false;
+
+			var missing = expectedNorm.Length - spokenNorm.Length;
+			if (missing is < 1 or > 2)
+				return false;
+
+			// missing=2 requires a longer spoken stem so ال≠الذي, في≠فيها-like false hits stay hard.
+			return missing == 1 || spokenNorm.Length >= 3;
 		}
 
 		/// <summary>True when soft pair is only ال present/absent (الصراط ↔ صراط).</summary>

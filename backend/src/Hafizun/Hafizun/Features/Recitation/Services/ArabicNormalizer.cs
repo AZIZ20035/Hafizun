@@ -383,11 +383,11 @@ namespace Hafizun.Features.Recitation.Services
 		}
 
 		/// <summary>
-		/// Soft match when norms are same length, ≥5 letters, and differ by exactly one substitution.
+		/// Soft match when norms are same length, ≥4 letters, and differ by exactly one substitution.
 		/// </summary>
 		private static bool NearEqualSameLength(string a, string b)
 		{
-			if (a.Length != b.Length || a.Length < 5)
+			if (a.Length != b.Length || a.Length < 4)
 				return false;
 
 			var diffs = 0;
@@ -413,6 +413,7 @@ namespace Hafizun.Features.Recitation.Services
 		/// - ض (Dhad, U+0636) ↔ ظ (Zha, U+0638)
 		/// - ث (Tha, U+062B) ↔ س (Seen, U+0633)
 		/// - ذ (Thal, U+0630) ↔ ز (Zay, U+0632)
+		/// - ط (Tah, U+0637) ↔ ت (Ta, U+062A) — ASR commonly substitutes (فطور↔فتور)
 		/// - ة (Ta Marbuta, U+0629) ↔ ه (Ha, U+0647) — ASR commonly substitutes
 		/// - ى (Alef Maqsura, U+0649) ↔ ي (Ya, U+064A) — ASR commonly substitutes
 		/// </summary>
@@ -426,6 +427,7 @@ namespace Hafizun.Features.Recitation.Services
 					'\u0638' => '\u0636', // ظ → ض
 					'\u062B' => '\u0633', // ث → س
 					'\u0632' => '\u0630', // ز → ذ
+					'\u0637' => '\u062A', // ط → ت
 					'\u0629' => '\u0647', // ة → ه (soft only)
 					'\u0649' => '\u064A', // ى → ي (soft only)
 					_ => ch
