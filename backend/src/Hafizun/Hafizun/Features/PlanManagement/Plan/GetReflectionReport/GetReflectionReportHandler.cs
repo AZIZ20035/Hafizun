@@ -171,7 +171,6 @@ namespace Hafizun.Features.PlanManagement.Plan.GetReflectionReport
                                  (r.ReviewTask != null &&
                                   r.ReviewTask.PlanId == request.PlanId)))
                     .Include(r => r.WordResults)
-                    .Take(7)
                     .ToListAsync(cancellationToken);
 
                 if (!results.Any())
@@ -187,8 +186,9 @@ namespace Hafizun.Features.PlanManagement.Plan.GetReflectionReport
                     .Select(r => new SessionDetailEntry
                     {
                         TimeOfDay = r.CompletedAt,
-                        Accuracy  = r.AccuracyPercentage
-                    })
+                        Accuracy  = r.AccuracyPercentage,
+                        Type = r.MemorizationSession != null ? "تسميع" : "مراجعة",
+					})
                     .ToList();
 
                 // Distinct surahs referenced in word results
@@ -205,7 +205,6 @@ namespace Hafizun.Features.PlanManagement.Plan.GetReflectionReport
                     .SelectMany(r => r.WordResults)
                     .Where(w => w.Status == WordStatus.Wrong || w.Status == WordStatus.Missing)
                     .GroupBy(w => new { w.SurahNumber, w.AyahNumber, w.ExpectedWord })
-                    .Take(20)
                     .Select(g =>
                     {
                         var status = g.First().Status;

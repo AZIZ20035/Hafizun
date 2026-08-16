@@ -81,7 +81,8 @@ namespace Hafizun.Features.PlanManagement.Plan.GetReflectionReport
                     sb.AppendLine($"{label}:");
                     sb.AppendLine($"  - الوقت: {d.TimeOfDay:yyyy-MM-dd HH:mm}");
                     sb.AppendLine($"  - الدقة: {d.Accuracy:F1}%");
-                }
+                    sb.AppendLine($"  - النوع: {d.Type:F1}%");
+				}
             }
             sb.AppendLine();
 
