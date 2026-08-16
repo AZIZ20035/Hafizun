@@ -364,6 +364,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
 }
 
 .section-title-wrapper {
@@ -411,6 +413,93 @@
   margin: 0.2rem 0 0;
   font-size: 0.85rem;
   color: var(--text-muted, #71717a);
+}
+
+/* ─── Segmented Filter Tabs for Mistakes ─── */
+.mistakes-filter-tabs {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem;
+  background: var(--bg-stat, #f4f4f5);
+  border: 1px solid var(--border, #e4e4e7);
+  border-radius: 12px;
+  gap: 0.25rem;
+}
+
+:host-context([data-theme="dark"]) .mistakes-filter-tabs {
+  background: #18181b;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.filter-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.85rem;
+  min-height: 36px;
+  background: transparent;
+  border: none;
+  border-radius: 9px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-secondary, #71717a);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.filter-tab-btn:hover {
+  color: var(--text-primary, #0d0d0d);
+  background: rgba(0, 0, 0, 0.04);
+}
+
+:host-context([data-theme="dark"]) .filter-tab-btn {
+  color: rgba(250, 249, 245, 0.65);
+}
+
+:host-context([data-theme="dark"]) .filter-tab-btn:hover {
+  color: #faf9f5;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.filter-tab-btn.active {
+  background: #ffffff;
+  color: #8a6e1f;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06), 0 0 0 1px rgba(207, 168, 60, 0.3);
+}
+
+:host-context([data-theme="dark"]) .filter-tab-btn.active {
+  background: #27272a;
+  color: var(--gold, #cfa83c);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(207, 168, 60, 0.4);
+}
+
+.tab-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: rgba(0, 0, 0, 0.06);
+  color: inherit;
+}
+
+.filter-tab-btn.active .tab-count-badge {
+  background: rgba(207, 168, 60, 0.18);
+  color: #8a6e1f;
+}
+
+:host-context([data-theme="dark"]) .tab-count-badge {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+:host-context([data-theme="dark"]) .filter-tab-btn.active .tab-count-badge {
+  background: rgba(207, 168, 60, 0.25);
+  color: var(--gold-light, #f3e5ab);
 }
 
 /* ==========================================================================
@@ -1309,6 +1398,30 @@
   flex-shrink: 0;
 }
 
+.subsection-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.active-filter-indicator {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #8a6e1f;
+  background: rgba(207, 168, 60, 0.12);
+  padding: 0.2rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid rgba(207, 168, 60, 0.25);
+}
+
+:host-context([data-theme="dark"]) .active-filter-indicator {
+  color: var(--gold-light, #f3e5ab);
+  background: rgba(207, 168, 60, 0.18);
+  border-color: rgba(207, 168, 60, 0.35);
+}
+
 /* Green Empty Box when no mistakes are present */
 .mistake-empty-box {
   display: flex;
@@ -1495,6 +1608,13 @@
   flex-wrap: wrap;
 }
 
+.occ-badges-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
 .source-badge {
   font-size: 0.7rem;
   font-weight: 700;
@@ -1512,6 +1632,37 @@
   background: rgba(16, 185, 129, 0.12);
   color: #10b981;
   border: 1px solid rgba(16, 185, 129, 0.25);
+}
+
+.plan-origin-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.1rem 0.45rem;
+  border-radius: 4px;
+}
+
+.plan-origin-badge.current-plan-badge {
+  background: rgba(207, 168, 60, 0.12);
+  color: #8a6e1f;
+  border: 1px solid rgba(207, 168, 60, 0.3);
+}
+
+:host-context([data-theme="dark"]) .plan-origin-badge.current-plan-badge {
+  background: rgba(207, 168, 60, 0.18);
+  color: var(--gold-light, #f3e5ab);
+  border-color: rgba(207, 168, 60, 0.4);
+}
+
+.plan-origin-badge.other-plan-badge {
+  background: rgba(113, 113, 122, 0.1);
+  color: var(--text-muted, #71717a);
+  border: 1px solid rgba(113, 113, 122, 0.2);
+}
+
+:host-context([data-theme="dark"]) .plan-origin-badge.other-plan-badge {
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(250, 249, 245, 0.6);
+  border-color: rgba(255, 255, 255, 0.1);
 }
 
 .occ-date {
