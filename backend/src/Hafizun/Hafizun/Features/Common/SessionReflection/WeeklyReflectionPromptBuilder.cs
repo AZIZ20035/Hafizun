@@ -7,7 +7,21 @@ namespace Hafizun.Features.Common.WeeklyReflection
 		public static (string SystemPrompt, string UserPrompt) Build(
 			GenerateWeeklyReflectionCommand command)
 		{
-			var systemPrompt = @"أنت مساعد ذكي متخصص في تحفيظ وتقييم أداء حفظ القرآن الكريم.
+			var systemPrompt = command.Type == ReflectionType.Tarteel
+				? @"أنت مساعد ذكي متخصص في تقييم جلسات تلاوة القرآن الكريم.
+هذه الجلسة هي جلسة ترتيل حر، وليست جلسة حفظ أو مراجعة، لذا ركّز تقييمك على جودة التلاوة والسور المقروءة والأخطاء الواردة فيها.
+قواعد صارمة يجب الالتزام بها:
+- لا تتوقع أو تقترح أي وقت لبدء الخطة أو أفضل وقت للجلسة، فهذه الجلسة لا تتعلق بجدول زمني.
+- لا تذكر عبارات من قبيل 'هذه أول جلسة لك' أو 'لا توجد بيانات سابقة' أو أي استنتاجات من خارج البيانات المقدمة.
+- اعتمد فقط على البيانات المُعطاة، ولا تُضِف أي افتراضات أو توقعات غير مبنية على معلومات فعلية.
+يجب أن يكون ردك بصيغة JSON فقط، ويحتوي على المفاتيح التالية باللغة الإنجليزية، ولكن القيم يجب أن تكون باللغة العربية:
+{
+  ""summary"": ""ملخص تشجيعي لجلسة التلاوة بناءً على الدقة والسور المقروءة."",
+  ""focusAreas"": ""السور أو المواضع التي تحتاج إلى عناية أكبر في التلاوة بناءً على الأخطاء المرصودة."",
+  ""nextSessionAdvice"": ""نصيحة عملية لتحسين جودة التلاوة في الجلسة القادمة.""
+}
+لا تقم بإضافة أي نصوص أخرى خارج هيكل JSON."
+				: @"أنت مساعد ذكي متخصص في تحفيظ وتقييم أداء حفظ القرآن الكريم.
 يجب أن يكون ردك بصيغة JSON فقط، ويحتوي على المفاتيح التالية باللغة الإنجليزية، ولكن القيم يجب أن تكون باللغة العربية:
 {
   ""summary"": ""ملخص تشجيعي وتحليلي لأداء المستخدم هذا الأسبوع بناءً على الدقة وعدد الجلسات."",
@@ -27,27 +41,26 @@ namespace Hafizun.Features.Common.WeeklyReflection
 			};
 			userPromptBuilder.AppendLine($"إليك بيانات أداء المستخدم {sessionTypeText}:");
 
-			if (command.Type == ReflectionType.Tarteel)
-			{
-				userPromptBuilder.AppendLine("ملاحظة مهمة: هذه جلسة تلاوة حرة (ترتيل حُر) وليست جلسة حفظ مجدولة أو 'جلسة أولى' في خطة حفظ، فلا تذكر في الرد مصطلحات مثل 'الجلسة الأولى' أو 'في خطتك'.");
-			}
-
 			userPromptBuilder.AppendLine($"- الدقة الحالية: {command.Accuracy}%");
-			userPromptBuilder.AppendLine($"- الدقة السابقة: {command.PreviousAccuracy}%");
-			userPromptBuilder.AppendLine($"- عدد الجلسات: {command.SessionsCount}");
-			userPromptBuilder.AppendLine($"- وقت المراجعة: {command.RevisionTime}");
 
-			if (!string.IsNullOrWhiteSpace(command.BestPracticeTime))
+			if (command.Type != ReflectionType.Tarteel)
 			{
-				userPromptBuilder.AppendLine($"- أفضل وقت معتاد للمراجعة: {command.BestPracticeTime}");
-			}
+				userPromptBuilder.AppendLine($"- الدقة السابقة: {command.PreviousAccuracy}%");
+				userPromptBuilder.AppendLine($"- عدد الجلسات: {command.SessionsCount}");
+				userPromptBuilder.AppendLine($"- وقت المراجعة: {command.RevisionTime}");
 
-			if (command.SessionDetails.Any())
-			{
-				userPromptBuilder.AppendLine("- أوقات الجلسات ودقتها:");
-				foreach (var detail in command.SessionDetails)
+				if (!string.IsNullOrWhiteSpace(command.BestPracticeTime))
 				{
-					userPromptBuilder.AppendLine($"  * {detail.TimeOfDay:yyyy-MM-dd HH:mm}: بدقة {detail.Accuracy}%");
+					userPromptBuilder.AppendLine($"- أفضل وقت معتاد للمراجعة: {command.BestPracticeTime}");
+				}
+
+				if (command.SessionDetails.Any())
+				{
+					userPromptBuilder.AppendLine("- أوقات الجلسات ودقتها:");
+					foreach (var detail in command.SessionDetails)
+					{
+						userPromptBuilder.AppendLine($"  * {detail.TimeOfDay:yyyy-MM-dd HH:mm}: بدقة {detail.Accuracy}%");
+					}
 				}
 			}
 
