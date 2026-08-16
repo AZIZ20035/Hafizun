@@ -196,7 +196,7 @@ export class SessionSummaryComponent implements OnInit {
       accuracyPercentage: dto.accuracyPercentage,
       durationSeconds: Math.round(dto.durationSeconds || 0),
       correctWordsCount: dto.correctWords,
-      totalWordsCount: Math.max(1, dto.totalWords - ayahsCount),
+      totalWordsCount: dto.totalWords || ayahsCount,
       mistakeCount: dto.mistakeCount,
       ayahsCount,
       isMultiSurah: dto.isMultiSurah,

@@ -398,7 +398,7 @@ export class RecitationSessionService {
 
       stats.accuracyScore = serverSummary.accuracyPercentage;
       stats.correctCount = serverSummary.correctWords;
-      stats.totalWords = Math.max(1, serverSummary.totalWords - ayahsCount);
+      stats.totalWords = serverSummary.totalWords || stats.totalWords;
       stats.wrongCount = serverSummary.mistakeCount;
       stats.durationSeconds = serverSummary.durationSeconds;
     } else {
