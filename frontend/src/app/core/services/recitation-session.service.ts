@@ -29,6 +29,8 @@ export interface EvaluatedWord {
   sequence?: number;
   /** backend = WordEvaluationResult only (never from Partial/Final) */
   source?: 'backend';
+  /** Extra (4) spoken token — badge only; never replaces Correct/Wrong/Missing color */
+  hasExtra?: boolean;
 }
 
 export interface SessionConfig {
@@ -511,18 +513,24 @@ export class RecitationSessionService {
         if (p.held === true || !text) {
           return;
         }
-        // Replace — Partial.text is the full live caption
+        // Replace live caption only — lockedCaption (Final.stableText) stays as fallback
         this.liveTailSubject.next(text);
-        this.lockedTextSubject.next('');
+        const stable = (p.stable || '').trim();
+        if (stable) {
+          this.lockedTextSubject.next(stable);
+        }
         this.isEndingSpeechSubject.next(false);
         this.publishLiveCaption();
       }),
     );
 
-    // StableTranscript is optional meta — do not append into live caption
+    // StableTranscript — optional locked prefix preview (caption only)
     this.hubEventsSub.add(
-      this.recitationHub.stableTranscript$.subscribe(() => {
-        // Intentionally ignored for caption display (Partial replaces; UtteranceComplete saves)
+      this.recitationHub.stableTranscript$.subscribe((s) => {
+        const text = (s.text || '').trim();
+        if (!text) return;
+        this.lockedTextSubject.next(text);
+        this.publishLiveCaption();
       }),
     );
 
@@ -604,7 +612,7 @@ export class RecitationSessionService {
 
   /**
    * Caption meta only. Never colors mushaf. Never clears live caption.
-   * Live caption is owned by PartialTranscript (replace) until UtteranceComplete.
+   * Final.isWordFinal → lockedCaption = stableText (Python-aligned).
    */
   private handleFinalTranscript(f: FinalTranscriptPayload): void {
     if (f.isWordFinal) {
@@ -612,7 +620,11 @@ export class RecitationSessionService {
       if (word) {
         this.lastLockedWordSubject.next(word);
       }
-      // Do NOT clear liveTail — Partial owns the live caption until UtteranceComplete
+      const stable = (f.stableText || '').trim();
+      if (stable) {
+        this.lockedTextSubject.next(stable);
+      }
+      // Do NOT clear liveTail — Partial owns the live line until UtteranceComplete
       this.publishLiveCaption();
       return;
     }
@@ -622,6 +634,10 @@ export class RecitationSessionService {
       return;
     }
 
+    const stable = (f.stableText || '').trim();
+    if (stable) {
+      this.lockedTextSubject.next(stable);
+    }
     this.publishLiveCaption();
   }
 
@@ -686,20 +702,20 @@ export class RecitationSessionService {
   }
 
   private publishLiveCaption(): void {
-    // Live caption = Partial.text only (stored in liveTail). locked unused mid-take.
+    // Prefer live Partial.text; fall back to locked Final.stableText / StableTranscript
     const live = this.liveTailSubject.value.trim();
     const locked = this.lockedTextSubject.value.trim();
-    this.liveTranscriptSubject.next([locked, live].filter(Boolean).join(' '));
+    this.liveTranscriptSubject.next(live || locked);
   }
 
   /**
    * Word Evaluation Engine — ONLY mushaf color / notes / cursor source.
-   * - Loop EVERY item (Missing+Correct batches in one event)
-   * - Key by wordIndex; later updates MERGE (Wrong → Correct on self-correct)
-   * - Prefer evaluation.message for tooltip (uiMessage)
-   * - Correct + notes (incl. "Corrected previous word." / "Repeated earlier word.") = still green
-   * - Cursor may jump back when an earlier wordIndex is re-scored
+   * Checklist:
    * - Never driven by Partial / Stable / Final / VadEvent
+   * - Apply EVERY row in the array (not only last)
+   * - status number or string name; overwrite earlier wordIndex (Missing→Correct)
+   * - Unread = Hidden/pending (waiting). Missing = skipped AFTER scoring only
+   * - Extra (4) = badge only — never wipe Correct/Wrong/Missing
    */
   applyWordEvaluations(evaluations: WordEvaluation[]): void {
     if (!Array.isArray(evaluations) || evaluations.length === 0) return;
@@ -707,7 +723,7 @@ export class RecitationSessionService {
     const words = this.evaluatedWordsSubject.value.map((w) => ({ ...w }));
     if (!words.length) return;
 
-    // Animate/paint by sequence; array is already sorted by wordIndex for cursor
+    // Paint by sequence; still apply every row
     const ordered = [...evaluations].sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
 
     let changed = false;
@@ -720,17 +736,46 @@ export class RecitationSessionService {
       }
 
       const statusNum = this.statusToNumber(e.status);
+      const incomingMessage = (e.message ?? '').trim();
+      const incomingNotes = Array.isArray(e.notes) ? e.notes : [];
 
-      // Extra (4) — ignore mushaf paint for now
-      if (statusNum === 4) continue;
+      // Extra (4) — badge only; never overwrite a scored mushaf color
+      if (statusNum === 4) {
+        const prev = words[i].status;
+        if (prev === 'correct' || prev === 'wrong' || prev === 'missing') {
+          words[i] = {
+            ...words[i],
+            hasExtra: true,
+            userSpokenText: e.spokenWord || words[i].userSpokenText,
+            uiMessage: incomingMessage || words[i].uiMessage,
+            notes: incomingNotes.length ? incomingNotes : words[i].notes,
+            sequence: e.sequence ?? words[i].sequence,
+            source: 'backend',
+          };
+        } else {
+          words[i] = {
+            ...words[i],
+            hasExtra: true,
+            userSpokenText: e.spokenWord || words[i].userSpokenText,
+            uiMessage: incomingMessage || words[i].uiMessage,
+            notes: incomingNotes.length ? incomingNotes : words[i].notes,
+            sequence: e.sequence ?? words[i].sequence,
+            source: 'backend',
+          };
+        }
+        changed = true;
+        continue;
+      }
 
       let nextStatus: WordStatus | null = null;
       if (statusNum === 1) {
-        nextStatus = 'correct'; // notes never turn Correct into Wrong
+        nextStatus = 'correct'; // notes / tashkeel = still green
       } else if (statusNum === 2) {
         nextStatus = 'wrong';
+      } else if (statusNum === 3) {
+        nextStatus = 'missing'; // skipped after scoring — not unread
       } else if (statusNum === 0) {
-        // Hidden: never wipe an already-scored word
+        // Hidden = unread/waiting — never paint unread as Missing; never wipe scored
         if (
           words[i].status === 'pending' ||
           words[i].status === 'current' ||
@@ -740,30 +785,37 @@ export class RecitationSessionService {
         } else {
           continue;
         }
-      } else if (statusNum === 3) {
-        nextStatus = 'missing'; // skipped — muted style, not red
       }
 
       if (!nextStatus) continue;
 
-      // MERGE by wordIndex — always apply later updates (Wrong → Correct, etc.)
-      const incomingMessage = (e.message ?? '').trim();
+      // MERGE by wordIndex — later events overwrite (Missing → Correct, Wrong → Correct, …)
       words[i] = {
         ...words[i],
         status: nextStatus,
         source: 'backend',
         userSpokenText: e.spokenWord ?? words[i].userSpokenText,
         expectedWord: e.expectedWord || words[i].token.text,
-        notes: Array.isArray(e.notes) ? e.notes : [],
+        notes: incomingNotes,
         uiMessage: incomingMessage || words[i].uiMessage,
         sequence: e.sequence ?? words[i].sequence,
       };
       changed = true;
+
+      if (!environment.production && (statusNum === 1 || statusNum === 2 || statusNum === 3)) {
+        console.log('[EVAL→mushaf]', {
+          wordIndex: e.wordIndex,
+          resolvedIndex: i,
+          text: words[i].token.text,
+          status: nextStatus,
+          message: incomingMessage,
+        });
+      }
     }
 
     if (!changed) return;
 
-    // Cursor = last advancing eval wordIndex + 1 (contract)
+    // Cursor = highest Correct/Wrong/Missing index + 1
     let maxAdvancing = -1;
     for (const e of evaluations) {
       const st = this.statusToNumber(e.status);

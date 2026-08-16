@@ -147,6 +147,7 @@
                 [class.mushaf-word--ghost]="((w.status === 'pending' || w.status === 'current') && activeConfig?.showText) || (isHinted(w) && (w.status === 'pending' || w.status === 'current'))"
                 [class.mushaf-word--hidden]="(w.status === 'pending' || w.status === 'current') && !activeConfig?.showText && !isHinted(w)"
                 [class.mushaf-word--has-notes]="(w.notes?.length ?? 0) > 0"
+                [class.mushaf-word--has-extra]="!!w.hasExtra"
                 [class.mushaf-word--note-open]="isNoteOpen(w.token.surahId, w.token.ayahNumber, w.token.wordIndex)"
                 (click)="(w.status === 'correct' || w.status === 'wrong' || w.status === 'missing' || w.status === 'provisional') ? onWordClick(w) : null"
                 [attr.aria-label]="(w.status === 'correct' || w.status === 'wrong' || w.status === 'missing' || w.status === 'provisional') ? wordAriaLabel(w.token.surahId, w.token.ayahNumber, w.token.wordIndex, w.token.text) : w.token.text"

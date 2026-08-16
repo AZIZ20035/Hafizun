@@ -848,6 +848,27 @@
   background: #ffd700;
 }
 
+/* Extra (4) — badge only; never replaces Correct/Wrong/Missing color */
+.mushaf-word--has-extra {
+  position: relative;
+}
+
+.mushaf-word--has-extra::before {
+  content: '+';
+  display: inline-block;
+  margin-inline-end: 0.08em;
+  font-size: 0.62em;
+  font-weight: 800;
+  font-family: Cairo, sans-serif;
+  color: #aa7c11;
+  vertical-align: super;
+  line-height: 1;
+}
+
+:host-context([data-theme='dark']) .mushaf-word--has-extra::before {
+  color: #f3e5ab;
+}
+
 .mushaf-word--note-open {
   background: rgba(207, 168, 60, 0.18);
   border-radius: 0.2em;

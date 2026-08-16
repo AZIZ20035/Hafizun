@@ -1,8 +1,8 @@
 /**
  * PCM Chunk AudioWorklet Processor
  *
- * Accumulates mono Float32 samples (~20 ms at the AudioContext rate).
- * Main thread resamples to 16 kHz if needed, then SignalR send(float samples).
+ * Accumulates mono Float32 channel-0 samples at the AudioContext rate (~200 ms).
+ * Main thread resamples to 16 kHz (ASP does not resample), then SignalR SendAudioChunk.
  */
 class PcmChunkProcessor extends AudioWorkletProcessor {
   constructor(options) {
