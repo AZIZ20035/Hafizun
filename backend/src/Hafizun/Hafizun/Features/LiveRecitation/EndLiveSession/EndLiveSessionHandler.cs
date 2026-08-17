@@ -324,6 +324,7 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 					MistakeCount = mistakeCount,
 					IsMemorizationSession = isMemorization,
 					PlanId = planId,
+					RecitationResultId = recitationResult.Id,
 					Pages = sessionPages,
 					AiCoachComments = new List<AiCoachCommentDto>(),
 					WordsNeedingAttention = wordsNeedingAttention

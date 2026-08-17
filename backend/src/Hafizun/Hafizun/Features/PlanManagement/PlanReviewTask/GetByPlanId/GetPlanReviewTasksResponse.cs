@@ -1,5 +1,4 @@
 using Hafizun.Domain.Enums;
-using Hafizun.Features.PlanManagement.Common;
 
 namespace Hafizun.Features.PlanManagement.PlanReviewTask.GetByPlanId
 {
@@ -25,16 +24,6 @@ namespace Hafizun.Features.PlanManagement.PlanReviewTask.GetByPlanId
         public DateTime? CompletedAt { get; init; }
 
         public double? Result { get; init; }
-
-        /// <summary>
-        /// The most recent recitation result for this task. Null if not yet attempted.
-        /// </summary>
-        public RecitationResultDto? RecitationResult { get; init; }
-
-        /// <summary>
-        /// AI-generated reflection / feedback report for the task. Null if not yet attempted or available.
-        /// </summary>
-        public SessionReportDto? Report { get; init; }
     }
 
     /// <summary>

@@ -1,6 +1,5 @@
 using Hafizun.Common.Models;
 using Hafizun.Domain.Entities;
-using Hafizun.Features.PlanManagement.Common;
 using Hafizun.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -35,26 +34,8 @@ namespace Hafizun.Features.PlanManagement.PlanReviewTask.GetByPlanId
                     s.StartPage,
                     s.EndPage,
                     s.NameArabic
-                })
+				})
                 .ToListAsync(cancellationToken);
-
-            // Pre-compute page-to-surah mapping locally for fast O(1) lookups during task iteration
-            var pageToSurahNames = new Dictionary<int, List<string>>();
-            foreach (var surah in surahs)
-            {
-                for (int p = surah.StartPage; p <= surah.EndPage; p++)
-                {
-                    if (!pageToSurahNames.TryGetValue(p, out var list))
-                    {
-                        list = new List<string>();
-                        pageToSurahNames[p] = list;
-                    }
-                    if (!list.Contains(surah.NameArabic))
-                    {
-                        list.Add(surah.NameArabic);
-                    }
-                }
-            }
 
             List<GetPlanReviewTaskPageResponse> BuildPageDetails(IEnumerable<int> pages)
             {
@@ -67,11 +48,18 @@ namespace Hafizun.Features.PlanManagement.PlanReviewTask.GetByPlanId
                 return pageList
                     .SelectMany(pageNumber =>
                     {
-                        if (pageToSurahNames.TryGetValue(pageNumber, out var names) && names.Count > 0)
+                        var matchingSurahs = surahs
+                            .Where(surah => pageNumber >= surah.StartPage && pageNumber <= surah.EndPage)
+                            .Select(surah => surah.NameArabic)
+                            .Distinct()
+                            .ToList();
+
+                        if (!matchingSurahs.Any())
                         {
-                            return names.Select(name => (PageNumber: pageNumber, SurahName: name));
+                            return new[] { (PageNumber: pageNumber, SurahName: string.Empty) };
                         }
-                        return new[] { (PageNumber: pageNumber, SurahName: string.Empty) };
+
+                        return matchingSurahs.Select(surahName => (PageNumber: pageNumber, SurahName: surahName));
                     })
                     .GroupBy(p => p.SurahName)
                     .OrderBy(g => g.Min(p => p.PageNumber))
@@ -90,115 +78,10 @@ namespace Hafizun.Features.PlanManagement.PlanReviewTask.GetByPlanId
 
             var totalCount = await query.CountAsync(cancellationToken);
 
-            List<Domain.Entities.PlanReviewTask> tasks;
-
             if (request.PageNumber is null || request.PageSize is null)
             {
-                tasks = await query.ToListAsync(cancellationToken);
-            }
-            else
-            {
-                var skip = (request.PageNumber.Value - 1) * request.PageSize.Value;
-                tasks = await query
-                    .Skip(skip)
-                    .Take(request.PageSize.Value)
-                    .ToListAsync(cancellationToken);
-            }
-
-            // Load recitation results for this plan's review tasks, projecting directly with split query
-            var recitationResults = await _context.RecitationResults
-                .AsNoTracking()
-                .AsSplitQuery()
-                .Where(r => r.PlanReviewTaskId != null && r.ReviewTask!.PlanId == request.PlanId)
-                .Select(r => new
-                {
-                    r.Id,
-                    PlanReviewTaskId = r.PlanReviewTaskId!.Value,
-                    r.AccuracyPercentage,
-                    r.TotalWords,
-                    r.CorrectWords,
-                    r.MistakeCount,
-                    r.DurationTicks,
-                    r.StartedAt,
-                    r.CompletedAt,
-                    WordResults = r.WordResults.Select(w => new RecitationWordResultDto
-                    {
-                        GlobalIndex = w.GlobalIndex,
-                        PageNumber = w.PageNumber,
-                        SurahNumber = w.SurahNumber,
-                        AyahNumber = w.AyahNumber,
-                        WordNumber = w.WordNumber,
-                        ExpectedWord = w.ExpectedWord,
-                        SpokenWord = w.SpokenWord,
-                        Status = w.Status
-                    }).ToList()
-                })
-                .ToListAsync(cancellationToken);
-
-            var resultMap = recitationResults
-                .GroupBy(r => r.PlanReviewTaskId)
-                .ToDictionary(
-                    g => g.Key,
-                    g => g.OrderByDescending(r => r.CompletedAt).First());
-
-            // Load session reports for this plan only if any recitation results exist
-            var reports = recitationResults.Count > 0
-                ? await _context.Reports
-                    .AsNoTracking()
-                    .Where(r => r.PlanId == request.PlanId && !(r is GeneralReport))
-                    .OrderBy(r => r.CreatedAt)
-                    .Select(r => new SessionReportDto
-                    {
-                        Id = r.Id,
-                        Summary = r.Summary,
-                        BestPracticeTimeRecommendation = r.BestPracticeTimeRecommendation,
-                        FocusAreas = r.FocusAreas,
-                        NextSessionAdvice = r.NextSessionAdvice,
-                        CreatedAt = r.CreatedAt
-                    })
-                    .ToListAsync(cancellationToken)
-                : new List<SessionReportDto>();
-
-            var items = tasks.Select(t =>
-            {
-                RecitationResultDto? resultDto = null;
-                SessionReportDto? reportDto = null;
-
-                if (resultMap.TryGetValue(t.Id, out var result))
-                {
-                    if (reports.Count > 0)
-                    {
-                        reportDto = reports
-                            .OrderBy(r => Math.Abs((r.CreatedAt - result.CompletedAt).TotalSeconds))
-                            .FirstOrDefault();
-                    }
-
-                    resultDto = new RecitationResultDto
-                    {
-                        Id = result.Id,
-                        AccuracyPercentage = result.AccuracyPercentage,
-                        TotalWords = result.TotalWords,
-                        CorrectWords = result.CorrectWords,
-                        MistakeCount = result.MistakeCount,
-                        DurationTicks = result.DurationTicks,
-                        StartedAt = result.StartedAt,
-                        CompletedAt = result.CompletedAt,
-                        Report = reportDto,
-                        WordResults = result.WordResults.Select(w => new RecitationWordResultDto
-                        {
-                            GlobalIndex = w.GlobalIndex,
-                            PageNumber = w.PageNumber,
-                            SurahNumber = w.SurahNumber,
-                            AyahNumber = w.AyahNumber,
-                            WordNumber = w.WordNumber,
-                            ExpectedWord = w.ExpectedWord,
-                            SpokenWord = w.SpokenWord,
-                            Status = w.Status
-                        }).ToList()
-                    };
-                }
-
-                return new GetPlanReviewTasksResponse
+                var allTasks = await query.ToListAsync(cancellationToken);
+                var allItems = allTasks.Select(t => new GetPlanReviewTasksResponse
                 {
                     TaskId      = t.Id,
                     OrderIndex  = t.OrderIndex,
@@ -208,14 +91,40 @@ namespace Hafizun.Features.PlanManagement.PlanReviewTask.GetByPlanId
                     AvailableAt = t.AvailableAt,
                     ExpireAt    = t.ExpireAt,
                     CompletedAt = t.CompletedAt,
-                    Result      = t.Result,
-                    RecitationResult = resultDto,
-                    Report      = reportDto
-                };
-            }).ToList();
+                    Result      = t.Result
+                }).ToList();
 
-            var pageNumber = request.PageNumber ?? 1;
-            var pageSize = request.PageSize ?? (totalCount == 0 ? 0 : totalCount);
+                return new PagedResponse<GetPlanReviewTasksResponse>
+                {
+                    Items = allItems,
+                    PageNumber = 1,
+                    PageSize = totalCount == 0 ? 0 : totalCount,
+                    TotalCount = totalCount,
+                    TotalPages = totalCount == 0 ? 0 : 1
+                };
+            }
+
+            var pageNumber = request.PageNumber.Value;
+            var pageSize = request.PageSize.Value;
+            var skip = (pageNumber - 1) * pageSize;
+
+            var pagedTasks = await query
+                .Skip(skip)
+                .Take(pageSize)
+                .ToListAsync(cancellationToken);
+
+            var items = pagedTasks.Select(t => new GetPlanReviewTasksResponse
+            {
+                TaskId      = t.Id,
+                OrderIndex  = t.OrderIndex,
+                ReviewType  = t.ReviewType,
+                Pages       = BuildPageDetails(t.Pages),
+                Status      = t.Status,
+                AvailableAt = t.AvailableAt,
+                ExpireAt    = t.ExpireAt,
+                CompletedAt = t.CompletedAt,
+                Result      = t.Result
+            }).ToList();
 
             return new PagedResponse<GetPlanReviewTasksResponse>
             {
@@ -228,4 +137,3 @@ namespace Hafizun.Features.PlanManagement.PlanReviewTask.GetByPlanId
         }
     }
 }
-

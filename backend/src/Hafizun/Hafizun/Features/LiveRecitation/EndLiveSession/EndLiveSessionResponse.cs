@@ -19,6 +19,8 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 
 		public bool IsMemorizationSession { get; set; }
 		public Guid? PlanId { get; set; }
+		public Guid? RecitationResultId { get; set; }
+		public Guid? ReportId { get; set; }
 		public List<int> Pages { get; set; } = new();
 
 		public List<AiCoachCommentDto> AiCoachComments { get; set; } = new();
