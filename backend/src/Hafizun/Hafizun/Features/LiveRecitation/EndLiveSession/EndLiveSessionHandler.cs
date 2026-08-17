@@ -243,6 +243,11 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 			int topStartAyah = surahRanges.FirstOrDefault()?.StartAyah ?? 0;
 			int topEndAyah = surahRanges.LastOrDefault()?.EndAyah ?? 0;
 
+			var lastReadWord = session.ExpectedWords
+				.Where(w => session.WordStatuses.TryGetValue(w.GlobalIndex, out var s) && s != WordStatus.Hidden)
+				.LastOrDefault();
+			int? lastReadAyah = lastReadWord?.AyahNumber;
+
 			// ── Persist RecitationResult ──
 			var recitationResult = new RecitationResult
 			{
@@ -315,6 +320,7 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 					SurahName = topSurahName,
 					StartAyah = topStartAyah,
 					EndAyah = topEndAyah,
+					LastReadAyah = lastReadAyah,
 					IsMultiSurah = isMultiSurah,
 					SurahRanges = surahRanges,
 					AccuracyPercentage = accuracy,

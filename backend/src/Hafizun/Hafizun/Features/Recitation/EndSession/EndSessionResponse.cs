@@ -7,6 +7,7 @@ namespace Hafizun.Features.Recitation.EndSession
 		public string SurahName { get; set; } = string.Empty;
 		public int StartAyah { get; set; }
 		public int EndAyah { get; set; }
+		public int? LastReadAyah { get; set; }
 
 		public double AccuracyPercentage { get; set; }
 		public double DurationSeconds { get; set; }
