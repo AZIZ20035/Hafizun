@@ -55,6 +55,9 @@ namespace Hafizun.Features.Recitation.EndSession
 					Type = ReflectionType.Tarteel,
 					Accuracy = response.AccuracyPercentage,
 					SessionsCount = 1,
+					StartAyah = response.StartAyah,
+					EndAyah = response.EndAyah,
+					LastReadAyah = response.LastReadAyah,
 					SessionSurahs = string.IsNullOrEmpty(response.SurahName) ? new List<string>() : new List<string> { response.SurahName },
 					UserMistakes = response.WordsNeedingAttention.Select(w => new UserMistakeEntry
 					{
