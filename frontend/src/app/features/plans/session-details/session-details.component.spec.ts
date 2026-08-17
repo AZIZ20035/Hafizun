@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, ActivatedRoute, Router } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { of, throwError } from 'rxjs';
 import { SessionDetailsComponent } from './session-details.component';
 import { PlanService } from '../services/plan.service';
@@ -137,6 +139,8 @@ describe('SessionDetailsComponent', () => {
     await TestBed.configureTestingModule({
       imports: [SessionDetailsComponent],
       providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
         provideRouter([]),
         {
           provide: ActivatedRoute,

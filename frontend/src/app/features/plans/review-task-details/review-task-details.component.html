@@ -263,13 +263,27 @@
         <div class="stat-card font-cairo">
           <div class="stat-icon-wrapper font-cairo text-amber-500">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+          </div>
+          <div class="stat-details font-cairo">
+            <span class="stat-lbl font-cairo">أخطاء الخطة الحالية</span>
+            <span class="stat-val font-cairo" [class.text-amber-500]="currentPlanMistakesCount > 0">
+              {{ currentPlanMistakesCount > 0 ? (toArabicDigits(currentPlanMistakesCount) + ' أخطاء بالخطة') : 'خالٍ بالخطة الحالية' }}
+            </span>
+          </div>
+        </div>
+
+        <div class="stat-card font-cairo">
+          <div class="stat-icon-wrapper font-cairo text-amber-500">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="10"></circle>
               <line x1="12" y1="8" x2="12" y2="12"></line>
               <line x1="12" y1="16" x2="12.01" y2="16"></line>
             </svg>
           </div>
           <div class="stat-details font-cairo">
-            <span class="stat-lbl font-cairo">الأخطاء التراكمية</span>
+            <span class="stat-lbl font-cairo">إجمالي الأخطاء (كل الخطط)</span>
             <span class="stat-val font-cairo" [class.text-amber-500]="totalMistakesCount > 0">
               {{ totalMistakesCount > 0 ? (toArabicDigits(totalMistakesCount) + ' أخطاء مسجلة') : 'لا توجد أخطاء مسجلة' }}
             </span>
@@ -452,14 +466,14 @@
             <span class="sp-sidebar-count-chip font-cairo">{{ toArabicDigits(currentFilteredTotalCount) }}</span>
           </div>
 
-          <!-- Segmented Filter Bar -->
+          <!-- Primary Segmented Filter Bar -->
           <div class="sp-sidebar-filter-bar font-cairo" role="tablist" aria-label="تصفية المحتوى">
             <button
               type="button"
               class="sp-filter-btn font-cairo"
               [class.active]="activeFilter === 'all'"
               (click)="setFilter('all')"
-              title="عرض المتشابهات وأخطاء التلاوة معاً"
+              title="عرض المتشابهات وجميع أخطاء التلاوة"
             >
               <span>الكل</span>
               <span class="filter-count-tag font-cairo">{{ toArabicDigits(totalReviewItemsCount) }}</span>
@@ -482,17 +496,78 @@
               class="sp-filter-btn font-cairo btn-mistakes"
               [class.active]="activeFilter === 'mistakes'"
               (click)="setFilter('mistakes')"
-              title="عرض أخطاء التلاوة السابقة فقط"
+              title="عرض أخطاء التلاوة السابقة"
             >
               <span class="filter-icon">!</span>
               <span>الأخطاء</span>
               <span class="filter-count-tag font-cairo">{{ toArabicDigits(flatMistakes.length) }}</span>
             </button>
           </div>
+
+          <!-- Secondary Sub-Filter for Mistakes Scope (Appears when showing All or Mistakes) -->
+          @if (activeFilter === 'all' || activeFilter === 'mistakes') {
+            <div class="sp-sub-filter-wrapper font-cairo animate-fade-in">
+              <div class="sp-sub-filter-label-row font-cairo">
+                <span class="sub-filter-star">✦</span>
+                <span class="sub-filter-title font-cairo">نطاق الأخطاء السابقة:</span>
+              </div>
+
+              <div class="sp-sub-filter-bar font-cairo" role="tablist" aria-label="نطاق أخطاء التلاوة">
+                <button
+                  type="button"
+                  class="sp-sub-filter-btn font-cairo"
+                  [class.active]="mistakesScope === 'allPlans'"
+                  (click)="setMistakesScope('allPlans')"
+                  title="عرض جميع الأخطاء المسجلة في هذه الصفحات عبر كافة الخطط السابقة"
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="2" y1="12" x2="22" y2="12"></line>
+                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                  </svg>
+                  <span>كل الخطط السابقة</span>
+                  <span class="sub-filter-count font-cairo">{{ toArabicDigits(flatMistakes.length) }}</span>
+                </button>
+
+                <button
+                  type="button"
+                  class="sp-sub-filter-btn font-cairo"
+                  [class.active]="mistakesScope === 'currentPlan'"
+                  (click)="setMistakesScope('currentPlan')"
+                  title="عرض الأخطاء التي وقعت أثناء جلسات الخطة الحالية فقط"
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                  </svg>
+                  <span>أخطاء هذه الخطة</span>
+                  <span class="sub-filter-count font-cairo">{{ toArabicDigits(currentPlanMistakesCount) }}</span>
+                </button>
+              </div>
+            </div>
+          }
         </div>
 
         <div class="sp-sidebar-list font-cairo">
-          @for (group of filteredPageGroups; track group.pageNumber) {
+          @if (filteredPageGroups.length === 0) {
+            <div class="sp-empty-filter-box font-cairo animate-fade-in">
+              <span class="sp-empty-filter-icon">✦</span>
+              <p class="sp-empty-filter-title font-cairo">
+                @if (mistakesScope === 'currentPlan' && (activeFilter === 'mistakes' || activeFilter === 'all')) {
+                  لا توجد أخطاء مسجلة لهذه الصفحات في الخطة الحالية.
+                } @else if (activeFilter === 'mutashabihat') {
+                  لا توجد متشابهات لفظية مسجلة لهذه الصفحات.
+                } @else {
+                  لا توجد عناصر مطابقة للتصفية المحددة.
+                }
+              </p>
+              @if (mistakesScope === 'currentPlan' && flatMistakes.length > 0) {
+                <button type="button" class="sp-reset-filter-btn font-cairo" (click)="setMistakesScope('allPlans')">
+                  عرض أخطاء جميع الخطط ({{ toArabicDigits(flatMistakes.length) }})
+                </button>
+              }
+            </div>
+          } @else {
+            @for (group of filteredPageGroups; track group.pageNumber) {
             <div class="sp-page-group-section font-cairo" [class.is-open]="group.isExpanded">
               <!-- Interactive Accordion Page Group Header (Non-sticky) -->
               <button
@@ -602,24 +677,7 @@
 
               </div>
             </div>
-          }
-
-          @if (filteredPageGroups.length === 0) {
-            <div class="sp-empty-filter-box font-cairo animate-fade-in">
-              <span class="sp-empty-filter-icon">✦</span>
-              <p class="sp-empty-filter-title font-cairo">
-                @if (activeFilter === 'mutashabihat') {
-                  لا توجد متشابهات لفظية مسجلة في هذا الوِرد
-                } @else if (activeFilter === 'mistakes') {
-                  لا توجد أخطاء تلاوة سابقة في هذا الوِرد
-                } @else {
-                  لا توجد عناصر لعرضها
-                }
-              </p>
-              <button type="button" class="sp-reset-filter-btn font-cairo" (click)="setFilter('all')">
-                عرض جميع العناصر
-              </button>
-            </div>
+            }
           }
         </div>
 
@@ -768,10 +826,22 @@
                   <h4 class="history-title font-cairo">سجل الملاحظات والتكرار:</h4>
                   <div class="history-grid font-cairo">
                     @for (occ of mistake.word.occurrences; track occ.recitationResultId) {
-                    <div class="history-item font-cairo">
+                    <div class="history-item font-cairo" [class.is-current-plan-item]="isOccurrenceFromCurrentPlan(occ)">
                       <div class="history-item-top font-cairo">
-                        <span class="history-type font-cairo">{{ occ.sourceTypeArabic || 'جلسة سابقة' }}</span>
+                        <div class="history-left font-cairo">
+                          <span class="history-type font-cairo">{{ occ.sourceTypeArabic || 'جلسة سابقة' }}</span>
+                          @if (isOccurrenceFromCurrentPlan(occ)) {
+                            <span class="plan-origin-badge current-plan-badge font-cairo">الخطة الحالية</span>
+                          } @else {
+                            <span class="plan-origin-badge other-plan-badge font-cairo">خطة سابقة</span>
+                          }
+                        </div>
                         <span class="history-date font-cairo">{{ formatOccDate(occ.occurredAt) }}</span>
+                      </div>
+                      <div class="history-status-row font-cairo">
+                        <span class="history-status-tag font-cairo" [ngClass]="getWordStatusClass(occ.status)">
+                          {{ getWordStatusText(occ.status) }}
+                        </span>
                       </div>
                       @if (occ.spokenWord) {
                         <p class="history-spoken font-cairo">

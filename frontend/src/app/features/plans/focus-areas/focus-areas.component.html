@@ -3,262 +3,530 @@
   <div class="ambient-glow glow-top-gold" aria-hidden="true"></div>
   <div class="ambient-glow glow-bottom-gold" aria-hidden="true"></div>
 
-  <div class="focus-content-fluid">
-
-    <!-- Hero Header Banner -->
-    <header class="focus-hero-card shadow-goldGlow">
-      <div class="hero-glow" aria-hidden="true"></div>
-      <div class="hero-main-content font-cairo">
-        <div class="hero-text-side">
-          <div class="hero-badge font-cairo">
-            <span class="pulse-dot"></span>
-            <span>تحليل التثبيت والضبط الذكي</span>
-          </div>
-          <h1 class="hero-title font-cairo">مواضع التركيز وتثبيت الحفظ</h1>
-          <p class="hero-subtitle font-cairo">
-            استعراض تفصيلي وموجه للسور والآيات التي تواجه فيها صعوبة أو تكررت فيها الأخطاء، مع توفير نصائح وتكرارات ذكية مخصصة لتثبيت حفظك.
-          </p>
+  <!-- Loading State Skeleton -->
+  @if (isLoading()) {
+    <div class="focus-content-fluid">
+      <div class="skeleton-wrapper">
+        <div class="skeleton-header skeleton-shimmer"></div>
+        <div class="skeleton-hero skeleton-shimmer"></div>
+        <div class="skeleton-metrics-grid">
+          <div class="skeleton-metric skeleton-shimmer"></div>
+          <div class="skeleton-metric skeleton-shimmer"></div>
+          <div class="skeleton-metric skeleton-shimmer"></div>
+          <div class="skeleton-metric skeleton-shimmer"></div>
         </div>
-
-        <div class="hero-actions-side">
-          <a [routerLink]="['/app/plans', planId(), 'reflection-report']" class="back-btn font-cairo" aria-label="العودة لتقرير الانعكاس">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M19 12H5M12 19l-7-7 7-7"/>
-            </svg>
-            <span>تقرير الانعكاس</span>
-          </a>
-        </div>
+        <div class="skeleton-page-card skeleton-shimmer"></div>
+        <div class="skeleton-page-card skeleton-shimmer"></div>
       </div>
-    </header>
+    </div>
+  }
 
-    <!-- Metrics Summary Cards -->
-    <section class="summary-metrics-grid font-cairo">
-      <!-- Card 1: Total Focus Areas -->
-      <div class="metric-card">
-        <div class="metric-icon-box gold">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+  <!-- Error State -->
+  @else if (error()) {
+    <div class="focus-content-fluid">
+      <div class="error-container font-cairo">
+        <div class="error-icon-box">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"></circle>
-            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-            <path d="M2 12h20"></path>
-          </svg>
-        </div>
-        <div class="metric-info">
-          <span class="metric-label">إجمالي مواضع التركيز</span>
-          <div class="metric-value-row">
-            <span class="metric-number">{{ toArabicDigits(focusAreas().length) }}</span>
-            <span class="metric-unit">موضع</span>
-          </div>
-          <span class="metric-subtext">تتطلب المراجعة والتكرار</span>
-        </div>
-      </div>
-
-      <!-- Card 2: High Priority Items -->
-      <div class="metric-card">
-        <div class="metric-icon-box crimson">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"></polygon>
             <line x1="12" y1="8" x2="12" y2="12"></line>
             <line x1="12" y1="16" x2="12.01" y2="16"></line>
           </svg>
         </div>
-        <div class="metric-info">
-          <span class="metric-label">أولوية مرتفعة</span>
-          <div class="metric-value-row">
-            <span class="metric-number text-crimson">{{ toArabicDigits(highPriorityCount()) }}</span>
-            <span class="metric-unit">مواضع</span>
-          </div>
-          <span class="metric-subtext">تحتاج لتكثيف التدريب فوراُ</span>
+        <h2 class="error-heading">تعذر تحميل تفاصيل مواضع التركيز والأخطاء</h2>
+        <p class="error-text">{{ error() }}</p>
+        <div class="error-actions">
+          <button type="button" class="retry-btn font-cairo" (click)="retryLoad()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
+            </svg>
+            <span>إعادة المحاولة</span>
+          </button>
+          <button type="button" class="back-btn font-cairo" (click)="goBack()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+            <span>العودة للخطة</span>
+          </button>
         </div>
       </div>
+    </div>
+  }
 
-      <!-- Card 3: Mutashabihat Count -->
-      <div class="metric-card">
-        <div class="metric-icon-box amber">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M16 3h5v5"></path>
-            <path d="M4 20L21 3"></path>
-            <path d="M21 16v5h-5"></path>
-            <path d="M15 15l6 6"></path>
-            <path d="M4 4l5 5"></path>
-          </svg>
+  <!-- Main Content Loaded -->
+  @else {
+    <div class="focus-content-fluid">
+
+      <!-- Top Navigation & Breadcrumbs Row -->
+      <nav class="top-nav-row font-cairo" aria-label="شريط التنقل المساري">
+        <div class="breadcrumbs">
+          <a routerLink="/app/plans" class="breadcrumb-link">خططي ومساراتي</a>
+          <span class="breadcrumb-separator">/</span>
+          @if (plan()) {
+            <a [routerLink]="['/app/plans', plan()!.planId]" class="breadcrumb-link">{{ plan()!.planName }}</a>
+            <span class="breadcrumb-separator">/</span>
+          }
+          <span class="breadcrumb-current">مواضع التركيز وأخطاء التلاوة</span>
         </div>
-        <div class="metric-info">
-          <span class="metric-label">متشابهات لفظية</span>
-          <div class="metric-value-row">
-            <span class="metric-number text-amber">{{ toArabicDigits(mutashabihatCount()) }}</span>
-            <span class="metric-unit">روابط</span>
+
+        <div class="nav-actions">
+          <button type="button" class="back-action-btn font-cairo" (click)="goBack()" title="العودة لتفاصيل الخطة">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 18l6-6-6-6"/>
+            </svg>
+            <span>العودة للخطة</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- Hero Header Banner -->
+      <header class="focus-hero-card shadow-goldGlow">
+        <div class="hero-glow" aria-hidden="true"></div>
+        <div class="hero-main-content font-cairo">
+          <div class="hero-text-side">
+            <div class="hero-badge font-cairo">
+              <span class="pulse-dot"></span>
+              <span>تحليل التثبيت وسجل أخطاء التلاوة</span>
+            </div>
+            <h1 class="hero-title font-cairo">مواضع التركيز وأخطاء التلاوة</h1>
+            <p class="hero-subtitle font-cairo">
+              استعراض شامل وتفصيلي للأخطاء المسجلة في مهام المراجعة المكتملة، لمساعدتك على مراجعة الآيات الصعبة وتثبيت حفظك بدقة متناهية.
+            </p>
+            @if (plan()) {
+              <div class="hero-plan-meta">
+                <span class="meta-item">الخطة: <strong>{{ plan()!.planName }}</strong></span>
+                <span class="dot-separator">•</span>
+                <span class="meta-item">مهام المراجعة المكتملة: <strong class="text-gold">{{ toArabicDigits(completedReviewTasks().length) }}</strong></span>
+                <span class="dot-separator">•</span>
+                <span class="meta-item">إجمالي الأخطاء: <strong class="text-crimson font-bold">{{ toArabicDigits(totalMistakesCount()) }}</strong></span>
+                <span class="dot-separator">•</span>
+                <span class="meta-item">الصفحات المتأثرة: <strong>{{ toArabicDigits(pagesWithMistakesCount()) }} صفحة</strong></span>
+              </div>
+            }
           </div>
-          <span class="metric-subtext">تحتاج للمقارنة والربط</span>
-        </div>
-      </div>
 
-      <!-- Card 4: Average Accuracy in Focus Areas -->
-      <div class="metric-card">
-        <div class="metric-icon-box blue">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-            <polyline points="22 4 12 14.01 9 11.01"></polyline>
-          </svg>
-        </div>
-        <div class="metric-info">
-          <span class="metric-label">متوسط الدقة بالمواضع</span>
-          <div class="metric-value-row">
-            <span class="metric-number text-gold">{{ toArabicDigits(averageFocusAccuracy()) }}٪</span>
+          <div class="hero-actions-side">
+            @if (planId()) {
+              <a [routerLink]="['/app/plans', planId(), 'reflection-report']" class="reflection-link-btn font-cairo" aria-label="الذهاب لتقرير الانعكاس">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="16" y1="13" x2="8" y2="13"></line>
+                  <line x1="16" y1="17" x2="8" y2="17"></line>
+                  <polyline points="10 9 9 9 8 9"></polyline>
+                </svg>
+                <span>تقرير الانعكاس الدوري</span>
+              </a>
+            }
           </div>
-          <span class="metric-subtext">معدل الإتقان الحالي</span>
         </div>
-      </div>
-    </section>
+      </header>
 
-    <!-- Toolbar: Search & Filter Tabs -->
-    <section class="focus-toolbar font-cairo">
-      <div class="toolbar-search">
-        <div class="search-box-wrapper">
-          <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-          <input
-            type="text"
-            class="search-input"
-            placeholder="ابحث باسم السورة أو رقم الآية..."
-            [value]="searchQuery()"
-            (input)="onSearchInput($event)"
-          />
-          @if (searchQuery()) {
-            <button class="clear-search-btn" (click)="searchQuery.set('')" aria-label="مسح البحث">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <line x1="18" y1="6" x2="6" y2="18"></line>
-                <line x1="6" y1="6" x2="18" y2="18"></line>
+      <!-- ─── SUMMARY METRICS CARDS ─── -->
+      <section class="summary-metrics-grid font-cairo" aria-label="ملخص إحصائيات الأخطاء">
+        <!-- Card 1: Completed Tasks Analyzed -->
+        <div class="metric-card">
+          <div class="metric-icon-box gold">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+              <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+          </div>
+          <div class="metric-info">
+            <span class="metric-label">مهام مراجعة مكتملة</span>
+            <div class="metric-value-row">
+              <span class="metric-number text-gold">{{ toArabicDigits(completedReviewTasks().length) }}</span>
+              <span class="metric-unit">مهمة مكتملة</span>
+            </div>
+            <span class="metric-subtext">تم تحليل أخطائها التراكمية</span>
+          </div>
+        </div>
+
+        <!-- Card 2: Total Recitation Mistakes -->
+        <div class="metric-card">
+          <div class="metric-icon-box crimson">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+          </div>
+          <div class="metric-info">
+            <span class="metric-label">إجمالي أخطاء التلاوة</span>
+            <div class="metric-value-row">
+              <span class="metric-number text-crimson">{{ toArabicDigits(totalMistakesCount()) }}</span>
+              <span class="metric-unit">خطأ مسجل</span>
+            </div>
+            <span class="metric-subtext">في المهام المكتملة</span>
+          </div>
+        </div>
+
+        <!-- Card 3: Pronunciation & Diacritics Errors (Status 2) -->
+        <div class="metric-card">
+          <div class="metric-icon-box amber">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+          </div>
+          <div class="metric-info">
+            <span class="metric-label">أخطاء في النطق والتشكيل</span>
+            <div class="metric-value-row">
+              <span class="metric-number text-amber">{{ toArabicDigits(wrongPronunciationCount()) }}</span>
+              <span class="metric-unit">كلمة</span>
+            </div>
+            <span class="metric-subtext">تحتاج لمراعاة الضبط السليم</span>
+          </div>
+        </div>
+
+        <!-- Card 4: Pages with Mistakes -->
+        <div class="metric-card">
+          <div class="metric-icon-box blue">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            </svg>
+          </div>
+          <div class="metric-info">
+            <span class="metric-label">الصفحات المتأثرة</span>
+            <div class="metric-value-row">
+              <span class="metric-number text-blue">{{ toArabicDigits(pagesWithMistakesCount()) }}</span>
+              <span class="metric-unit">صفحة</span>
+            </div>
+            <span class="metric-subtext">تحتوي على أخطاء مسجلة</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─── RECITATION MISTAKES BREAKDOWN SECTION ─── -->
+      <section class="mistakes-main-section font-cairo" aria-label="تفاصيل أخطاء التلاوة">
+        <div class="section-header-row">
+          <div class="section-title-wrapper">
+            <div class="section-icon-box crimson">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                <line x1="12" y1="9" x2="12" y2="13"></line>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
               </svg>
-            </button>
+            </div>
+            <div>
+              <h2 class="section-title">سجل أخطاء التلاوة للمهام المكتملة</h2>
+              <p class="section-subtitle">
+                استعراض الكلمات والآيات التي حدثت فيها أخطاء أثناء تسميع مهام المراجعة المكتملة
+              </p>
+            </div>
+          </div>
+
+          <!-- Accordion Bulk Actions -->
+          @if (pagesMistakes().length > 0) {
+            <div class="bulk-toggle-actions">
+              <button type="button" class="toggle-action-btn font-cairo" (click)="expandAllPages()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="7 13 12 18 17 13"/><polyline points="7 6 12 11 17 6"/></svg>
+                <span>توسيع الكل</span>
+              </button>
+              <button type="button" class="toggle-action-btn font-cairo" (click)="collapseAllPages()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 11 12 6 7 11"/><polyline points="17 18 12 13 7 18"/></svg>
+                <span>طي الكل</span>
+              </button>
+            </div>
           }
         </div>
-      </div>
 
-      <div class="toolbar-filters">
-        <div class="filter-tabs">
-          <button
-            class="tab-btn"
-            [class.active]="selectedFilter() === 'all'"
-            (click)="setFilter('all')"
-          >
-            <span>الكل</span>
-            <span class="tab-badge">{{ toArabicDigits(focusAreas().length) }}</span>
-          </button>
-          <button
-            class="tab-btn"
-            [class.active]="selectedFilter() === 'low_accuracy'"
-            (click)="setFilter('low_accuracy')"
-          >
-            <span>دقة منخفضة</span>
-          </button>
-          <button
-            class="tab-btn"
-            [class.active]="selectedFilter() === 'mutashabihat'"
-            (click)="setFilter('mutashabihat')"
-          >
-            <span>متشابهات لفظية</span>
-          </button>
-          <button
-            class="tab-btn"
-            [class.active]="selectedFilter() === 'recent'"
-            (click)="setFilter('recent')"
-          >
-            <span>حفظ حديث</span>
-          </button>
-        </div>
-      </div>
-    </section>
+        <!-- ─── COMPLETED TASKS SELECTOR BAR (IF MULTIPLE) ─── -->
+        @if (completedReviewTasks().length > 0) {
+          <div class="task-filter-bar font-cairo">
+            <div class="task-filter-header">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="9 11 12 14 22 4"></polyline>
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+              </svg>
+              <span>تصفية بحسب مهمة المراجعة المكتملة:</span>
+            </div>
 
-    <!-- ─── BENTO GRID OF FOCUS AREA CARDS ─── -->
-    @if (filteredItems().length > 0) {
-      <div class="focus-bento-grid">
-        @for (item of filteredItems(); track item.id) {
-          <div class="focus-card" [class.priority-high-card]="item.priority === 'high'">
-            <!-- Card Header -->
-            <div class="card-header font-cairo">
-              <div class="surah-info font-cairo">
-                <span class="surah-title font-arabic font-quran">{{ item.surahName }}</span>
-                <span class="ayah-range font-cairo">{{ item.ayahRange }}</span>
-              </div>
-
-              <div
-                class="priority-badge font-cairo"
-                [class.prio-high]="item.priority === 'high'"
-                [class.prio-medium]="item.priority === 'medium'"
-                [class.prio-low]="item.priority === 'low'"
+            <div class="task-filter-pills">
+              <button
+                type="button"
+                class="task-pill font-cairo"
+                [class.active]="selectedTaskId() === 'all'"
+                (click)="setTaskFilter('all')"
               >
-                <span>{{ item.typeLabel }} ({{ toArabicDigits(item.accuracyPercentage) }}٪)</span>
-              </div>
-            </div>
+                <span>جميع المهام المكتملة</span>
+                <span class="pill-count">({{ toArabicDigits(completedReviewTasks().length) }})</span>
+              </button>
 
-            <!-- Quranic Snippet -->
-            <div class="card-snippet-box font-arabic font-quran">
-              <p class="snippet-text">« {{ item.ayahSnippet }} »</p>
-            </div>
-
-            <!-- Error Description -->
-            <div class="card-desc-box font-cairo">
-              <span class="desc-label">طبيعة التحدي:</span>
-              <p class="desc-text">{{ item.description }}</p>
-            </div>
-
-            <!-- Recommendation Drill Advice Box -->
-            <div class="card-recommendation-box font-cairo">
-              <div class="rec-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                </svg>
-              </div>
-              <div class="rec-content">
-                <span class="rec-title">توصية الذكاء الاصطناعي للتثبيت:</span>
-                <p class="rec-text">{{ item.recommendation }}</p>
-              </div>
+              @for (task of completedReviewTasks(); track task.taskId) {
+                <button
+                  type="button"
+                  class="task-pill font-cairo"
+                  [class.active]="selectedTaskId() === task.taskId"
+                  (click)="setTaskFilter(task.taskId)"
+                >
+                  <span>{{ getTaskLabel(task) }}</span>
+                </button>
+              }
             </div>
           </div>
         }
-      </div>
-    }
 
-    <!-- ─── NO ITEMS / NO FILTER MATCHES STATE ─── -->
-    @else {
-      @if (focusAreas().length === 0) {
-        <div class="empty-panel font-cairo">
-          <div class="empty-icon-box font-cairo">
-            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-              <circle cx="12" cy="12" r="10"></circle>
-              <path d="M12 8v4l3 3"></path>
-            </svg>
+        <!-- Toolbar: Search & Mistake Status Filter Tabs -->
+        <div class="focus-toolbar font-cairo">
+          <div class="toolbar-search">
+            <div class="search-box-wrapper">
+              <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input
+                type="text"
+                class="search-input"
+                placeholder="ابحث باسم السورة، رقم الصفحة، الكلمة الصحيحة أو المقروءة..."
+                [value]="searchQuery()"
+                (input)="onSearchInput($event)"
+              />
+              @if (searchQuery()) {
+                <button class="clear-search-btn" (click)="clearSearch()" aria-label="مسح البحث">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                  </svg>
+                </button>
+              }
+            </div>
           </div>
-          <h3 class="empty-title font-cairo">لا توجد مواضع تركيز حتى الآن</h3>
-          <p class="empty-desc font-cairo">
-            لم يتم تسجيل أي مواضع تحتاج إلى إعادة تثبيت أو مراجعة مركزة لهذه الخطة بعد. قم بإكمال وردك وجلساتك اليومية ليقوم النظام بتحليل أدائك وتوليد مواضع التركيز.
-          </p>
-          <a [routerLink]="['/app/plans', planId()]" class="clear-filters-btn font-cairo" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center;">
-            <span>العودة لتفاصيل الخطة</span>
-          </a>
-        </div>
-      } @else {
-        <div class="empty-panel font-cairo">
-          <div class="empty-icon-box font-cairo">
-            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-          </div>
-          <h3 class="empty-title font-cairo">لا تتوفر مواضع تطابق البحث</h3>
-          <p class="empty-desc font-cairo">جرب التغيير في كلمة البحث أو مسح الفلاتر المحددة.</p>
-          <button (click)="selectedFilter.set('all'); searchQuery.set('')" class="clear-filters-btn font-cairo">إعادة ضبط الفلاتر</button>
-        </div>
-      }
-    }
 
-    <!-- Notice Banner -->
-    <div class="development-notice font-cairo">
-      <span class="notice-sparkle">✦</span>
-      <span>يتم تحديث مواضع التركيز تلقائياً بناءً على نتائج الجلسات والتسميع الصوتي الذكي في حافظون.</span>
+          <div class="toolbar-filters">
+            <div class="filter-tabs">
+              <button
+                type="button"
+                class="tab-btn font-cairo"
+                [class.active]="selectedMistakeFilter() === 'all'"
+                (click)="setMistakeFilter('all')"
+              >
+                <span>الكل</span>
+                <span class="tab-badge">{{ toArabicDigits(totalMistakesCount()) }}</span>
+              </button>
+              <button
+                type="button"
+                class="tab-btn font-cairo"
+                [class.active]="selectedMistakeFilter() === 'wrong'"
+                (click)="setMistakeFilter('wrong')"
+              >
+                <span class="dot-wrong"></span>
+                <span>خطأ نطق</span>
+                <span class="tab-badge">{{ toArabicDigits(wrongPronunciationCount()) }}</span>
+              </button>
+              <button
+                type="button"
+                class="tab-btn font-cairo"
+                [class.active]="selectedMistakeFilter() === 'missing'"
+                (click)="setMistakeFilter('missing')"
+              >
+                <span class="dot-missing"></span>
+                <span>نسيان ونقص</span>
+                <span class="tab-badge">{{ toArabicDigits(missingWordsCount()) }}</span>
+              </button>
+              <button
+                type="button"
+                class="tab-btn font-cairo"
+                [class.active]="selectedMistakeFilter() === 'extra'"
+                (click)="setMistakeFilter('extra')"
+              >
+                <span class="dot-extra"></span>
+                <span>زيادة</span>
+                <span class="tab-badge">{{ toArabicDigits(extraWordsCount()) }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ─── ACCORDION OF PAGES & MISTAKES ─── -->
+        @if (filteredPagesMistakes().length > 0) {
+          <div class="pages-list">
+            @for (page of filteredPagesMistakes(); track page.pageNumber) {
+              <div class="page-card" [class.is-expanded]="page.isExpanded" [class.page-has-errors]="page.hasErrors">
+
+                <!-- Page Header / Toggle -->
+                <button
+                  type="button"
+                  class="page-card-header font-cairo"
+                  (click)="togglePage(page.pageNumber)"
+                  [attr.aria-expanded]="page.isExpanded"
+                >
+                  <div class="page-header-right">
+                    <div class="page-number-badge font-cairo">
+                      <span>صفحة {{ toArabicDigits(page.pageNumber) }}</span>
+                    </div>
+                    <div class="page-surahs-info">
+                      <span class="page-surahs-name font-cairo">{{ page.surahNames }}</span>
+                    </div>
+                  </div>
+
+                  <div class="page-header-left">
+                    @if (page.hasErrors && page.ayahs.length > 0) {
+                      <span class="state-pill error-pill font-cairo">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                          <circle cx="12" cy="12" r="10"></circle>
+                          <line x1="12" y1="8" x2="12" y2="12"></line>
+                        </svg>
+                        <span>{{ toArabicDigits(page.totalMistakes) }} أخطاء مسجلة</span>
+                      </span>
+                    } @else {
+                      <span class="state-pill success-pill font-cairo">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                          <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                        <span>خالية من الأخطاء</span>
+                      </span>
+                    }
+
+                    <div class="chevron-icon" [class.rotated]="page.isExpanded">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                      </svg>
+                    </div>
+                  </div>
+                </button>
+
+                <!-- Page Body Content -->
+                @if (page.isExpanded) {
+                  <div class="page-card-body font-cairo">
+                    <div class="mistakes-section-container font-cairo">
+                      @if (!page.hasErrors || page.ayahs.length === 0) {
+                        <div class="mistake-empty-box font-cairo">
+                          <div class="empty-icon-circle-green">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                              <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                            </svg>
+                          </div>
+                          <p class="empty-text-green">{{ page.emptyMessage }}</p>
+                        </div>
+                      } @else {
+                        <div class="ayah-mistakes-wrapper">
+                          @for (ayah of page.ayahs; track ayah.surahNumber + '_' + ayah.ayahNumber) {
+                            <div class="ayah-mistake-group">
+                              <!-- Ayah Header -->
+                              <div class="ayah-mistake-header font-cairo">
+                                <span class="surah-badge-name font-arabic font-quran">{{ ayah.surahNameArabic }}</span>
+                                <span class="ayah-badge-number font-cairo">الآية {{ toArabicDigits(ayah.ayahNumber) }}</span>
+                                <span class="ayah-mistakes-count-badge font-cairo">
+                                  {{ toArabicDigits(ayah.words.length) }} كلمات بها ملاحظات
+                                </span>
+                              </div>
+
+                              <!-- Word Mistakes Blocks -->
+                              <div class="word-mistakes-flex">
+                                @for (word of ayah.words; track word.globalIndex) {
+                                  <div class="word-mistake-block font-cairo">
+                                    <div class="expected-word-header">
+                                      <span class="expected-label">الكلمة في المصحف:</span>
+                                      <span class="expected-text font-arabic font-quran">{{ word.expectedWord }}</span>
+                                    </div>
+
+                                    <!-- Historical Occurrences Timeline -->
+                                    <div class="occurrences-timeline">
+                                      @for (occ of word.occurrences; track occ.recitationResultId + '_' + occ.occurredAt) {
+                                        <div class="occurrence-card font-cairo">
+                                          <div class="occ-header">
+                                            <span
+                                              class="source-badge font-cairo"
+                                              [class.badge-memorization]="occ.sourceType === 'Memorization'"
+                                              [class.badge-review]="occ.sourceType === 'Review'"
+                                            >
+                                              {{ occ.sourceTypeArabic || (occ.sourceType === 'Memorization' ? 'حفظ جديد' : 'مراجعة') }}
+                                            </span>
+                                            <span class="occ-date font-cairo">{{ formatDate(occ.occurredAt) }}</span>
+                                          </div>
+
+                                          <div class="occ-details font-cairo">
+                                            <span class="status-pill-small font-cairo" [ngClass]="getWordStatusClass(occ.status)">
+                                              {{ getWordStatusText(occ.status) }}
+                                            </span>
+                                            @if (occ.spokenWord) {
+                                              <span class="spoken-word-val font-cairo">
+                                                قرأها: <span class="spoken-arabic font-arabic font-quran">« {{ occ.spokenWord }} »</span>
+                                              </span>
+                                            } @else {
+                                              <span class="spoken-word-val no-spoken font-cairo">(لم يقرأ الكلمة أو تجاوزها)</span>
+                                            }
+                                          </div>
+                                        </div>
+                                      }
+                                    </div>
+                                  </div>
+                                }
+                              </div>
+                            </div>
+                          }
+                        </div>
+                      }
+                    </div>
+                  </div>
+                }
+
+              </div>
+            }
+          </div>
+        }
+
+        <!-- ─── EMPTY STATE (NO COMPLETED TASKS / NO MISTAKES / NO MATCHES) ─── -->
+        @else {
+          @if (completedReviewTasks().length === 0) {
+            <div class="empty-panel font-cairo">
+              <div class="empty-icon-box font-cairo">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+              </div>
+              <h3 class="empty-title font-cairo">لا توجد مهام مراجعة مكتملة بعد</h3>
+              <p class="empty-desc font-cairo">
+                يتم جلب وتحليل سجل الأخطاء حصرياً من مهام المراجعة المكتملة. عند إتمام وتسميع مهام مراجعتك ستظهر قائمة الأخطاء ونقاط التركيز هنا تلقائياً.
+              </p>
+              <button type="button" class="back-btn font-cairo" (click)="goBack()">
+                <span>العودة لتفاصيل الخطة</span>
+              </button>
+            </div>
+          } @else if (pagesMistakes().length === 0 || totalMistakesCount() === 0) {
+            <div class="empty-panel font-cairo">
+              <div class="empty-icon-box-green font-cairo">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+              </div>
+              <h3 class="empty-title font-cairo">خالية تماماً من الأخطاء</h3>
+              <p class="empty-desc font-cairo">
+                ما شاء الله! لم يتم تسجيل أي أخطاء في مهام المراجعة المكتملة لهذه الخطة حتى الآن. استمر في المراجعة المنتظمة للحفاظ على إتقانك.
+              </p>
+              <button type="button" class="back-btn font-cairo" (click)="goBack()">
+                <span>العودة لتفاصيل الخطة</span>
+              </button>
+            </div>
+          } @else {
+            <div class="empty-panel font-cairo">
+              <div class="empty-icon-box font-cairo">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+              </div>
+              <h3 class="empty-title font-cairo">لا توجد نتائج تطابق البحث أو الفلتر</h3>
+              <p class="empty-desc font-cairo">جرب البحث بكلمة أخرى أو تغيير تصنيف الخطأ أو المهمة المحددة.</p>
+              <button type="button" class="clear-filters-btn font-cairo" (click)="selectedMistakeFilter.set('all'); selectedTaskId.set('all'); clearSearch()">
+                <span>إعادة ضبط الفلاتر والبحث</span>
+              </button>
+            </div>
+          }
+        }
+      </section>
+
+      <!-- Bottom Development Notice Banner -->
+      <footer class="development-notice font-cairo">
+        <span class="notice-sparkle">✦</span>
+        <span>يتم تحديث مواضع التركيز وسجل أخطاء التلاوة تلقائياً من مهام المراجعة المكتملة بعد كل جلسة تسميع ذكية.</span>
+      </footer>
+
     </div>
-
-  </div>
+  }
 </div>

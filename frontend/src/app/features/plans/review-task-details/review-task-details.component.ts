@@ -16,6 +16,7 @@ import {
   PlanReviewTask,
   PlanItemStatus,
   ReviewType,
+  MistakeOccurrence,
   ReviewTaskAyahErrors,
   ReviewTaskWordError,
   GetReviewTaskMistakesResponse,
@@ -121,6 +122,9 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
 
   // Filter state for explorer ('all' | 'mutashabihat' | 'mistakes')
   activeFilter: 'all' | 'mutashabihat' | 'mistakes' = 'all';
+
+  // Scope filter for mistakes ('allPlans' | 'currentPlan')
+  mistakesScope: 'allPlans' | 'currentPlan' = 'allPlans';
 
   // Fullscreen state
   isFullscreenMode = false;
@@ -463,6 +467,11 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
   togglePageGroup(group: PageGroupedReview, event?: Event): void {
     if (event) {
       event.stopPropagation();
+      event.preventDefault();
+    }
+    const real = this.pageGroupedReview.find((g) => g.pageNumber === group.pageNumber);
+    if (real) {
+      real.isExpanded = !real.isExpanded;
     }
     group.isExpanded = !group.isExpanded;
   }
@@ -485,37 +494,105 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
     return this.flatPhrases.length + this.flatMistakes.length;
   }
 
+  isOccurrenceFromCurrentPlan(occ: MistakeOccurrence): boolean {
+    return !!(occ.isCurrentPlan || (this.planId && occ.planId === this.planId));
+  }
+
+  get currentPlanMistakes(): FlatMistake[] {
+    return this.flatMistakes.filter((m) =>
+      (m.word.occurrences || []).some((occ) => this.isOccurrenceFromCurrentPlan(occ))
+    );
+  }
+
+  get currentPlanMistakesCount(): number {
+    let count = 0;
+    for (const m of this.flatMistakes) {
+      for (const occ of m.word.occurrences || []) {
+        if (this.isOccurrenceFromCurrentPlan(occ)) {
+          count++;
+        }
+      }
+    }
+    return count;
+  }
+
+  getWordStatusClass(status: number): string {
+    switch (status) {
+      case 1:
+        return 'status-correct';
+      case 2:
+        return 'status-wrong';
+      case 3:
+        return 'status-missing';
+      case 4:
+        return 'status-extra';
+      default:
+        return 'status-hidden';
+    }
+  }
+
   setFilter(filter: 'all' | 'mutashabihat' | 'mistakes'): void {
     this.activeFilter = filter;
-    if (filter === 'mutashabihat' && this.selectedItemType === 'mistake') {
+    if (filter === 'mutashabihat') {
+      this.selectedItemType = 'mutashabihat';
       if (this.flatPhrases.length > 0) {
         this.selectPhrase(0);
       }
-    } else if (filter === 'mistakes' && this.selectedItemType === 'mutashabihat') {
-      if (this.flatMistakes.length > 0) {
-        this.selectMistake(0);
+    } else if (filter === 'mistakes') {
+      this.selectedItemType = 'mistake';
+      const activeList = this.currentActiveMistakes;
+      if (activeList.length > 0) {
+        const idx = this.flatMistakes.indexOf(activeList[0]);
+        this.selectMistake(idx >= 0 ? idx : 0);
       }
     }
   }
 
+  setMistakesScope(scope: 'allPlans' | 'currentPlan'): void {
+    if (this.mistakesScope === scope) return;
+    this.mistakesScope = scope;
+
+    // If currently viewing a mistake that isn't in currentPlan, select first valid one
+    if (this.selectedItemType === 'mistake') {
+      const activeList = this.currentActiveMistakes;
+      if (activeList.length > 0) {
+        const currentSelected = this.selectedMistake;
+        const stillPresent = currentSelected && activeList.includes(currentSelected);
+        if (!stillPresent) {
+          const idx = this.flatMistakes.indexOf(activeList[0]);
+          this.selectMistake(idx >= 0 ? idx : 0);
+        }
+      }
+    }
+  }
+
+  get currentActiveMistakes(): FlatMistake[] {
+    return this.mistakesScope === 'currentPlan' ? this.currentPlanMistakes : this.flatMistakes;
+  }
+
   get filteredPageGroups(): PageGroupedReview[] {
-    if (this.activeFilter === 'all') {
-      return this.pageGroupedReview;
-    }
-    if (this.activeFilter === 'mutashabihat') {
-      return this.pageGroupedReview.filter((g) => g.phrases.length > 0);
-    }
-    if (this.activeFilter === 'mistakes') {
-      return this.pageGroupedReview.filter((g) => g.mistakes.length > 0);
-    }
-    return this.pageGroupedReview;
+    return this.pageGroupedReview
+      .map((group) => {
+        const phrases = this.activeFilter === 'mistakes' ? [] : group.phrases;
+        let mistakes = this.activeFilter === 'mutashabihat' ? [] : group.mistakes;
+        if (this.mistakesScope === 'currentPlan' && this.activeFilter !== 'mutashabihat') {
+          mistakes = mistakes.filter((m) =>
+            (m.mistake.word.occurrences || []).some((occ) => this.isOccurrenceFromCurrentPlan(occ))
+          );
+        }
+        return {
+          ...group,
+          phrases,
+          mistakes,
+        };
+      })
+      .filter((g) => g.phrases.length > 0 || g.mistakes.length > 0);
   }
 
   get currentFilteredTotalCount(): number {
-    if (this.activeFilter === 'all') return this.totalReviewItemsCount;
     if (this.activeFilter === 'mutashabihat') return this.flatPhrases.length;
-    if (this.activeFilter === 'mistakes') return this.flatMistakes.length;
-    return 0;
+    if (this.activeFilter === 'mistakes') return this.currentActiveMistakes.length;
+    return this.flatPhrases.length + this.currentActiveMistakes.length;
   }
 
   // ─── Modal Inspection ──────────────────────────────────────────────────────

@@ -175,6 +175,8 @@ export interface MistakeOccurrence {
   sourceTypeArabic: string;
   sourceSessionId?: string | null;
   sourceReviewTaskId?: string | null;
+  planId?: string | null;
+  isCurrentPlan?: boolean;
   occurredAt: string;
   spokenWord?: string | null;
   status: number;
@@ -202,6 +204,7 @@ export interface ReviewTaskPageErrors {
 }
 
 export interface GetReviewTaskMistakesResponse {
+  currentPlanId?: string;
   totalMistakes: number;
   pages: ReviewTaskPageErrors[];
 }
