@@ -2,7 +2,7 @@ import { Component, OnInit, OnDestroy, HostListener, inject } from '@angular/cor
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, finalize } from 'rxjs/operators';
 import { PlanService } from '../services/plan.service';
 import { QuranMetadataService } from '../services/quran-metadata.service';
 import { MutashabihatService } from '../services/mutashabihat.service';
@@ -15,6 +15,7 @@ import {
   GetPlanDetailsResponse,
   PlanMemorizationSession,
   PlanItemStatus,
+  ReviewType,
   PlanStatus,
   TaskRecitationResultData,
 } from '../models/plan.models';
@@ -47,6 +48,7 @@ export interface FlatPhrase {
 /** Page-grouped mutashabihat container for sidebar categorization */
 export interface PageGroupedPhrases {
   pageNumber: number;
+  surahNumber?: number;
   surahNameArabic: string;
   isExpanded: boolean;
   items: {
@@ -90,6 +92,7 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
   session: PlanMemorizationSession | null = null;
   surahsMetadata: SurahMetadata[] = [];
   taskResultData: TaskRecitationResultData | null = null;
+  isLoadingResult = false;
 
   // Inside view mode: 'summary' (Session Details) | 'mutashabihat' | 'mic-check'
   viewMode: SessionViewMode = 'summary';
@@ -180,6 +183,9 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
   goToMutashabihatView(): void {
     this.viewMode = 'mutashabihat';
     this.showMicCheck = false;
+    if (this.flatPhrases.length === 0 && this.session?.pages) {
+      this.initAndFlatten(this.session.pages);
+    }
   }
 
   goToMicCheckView(): void {
@@ -192,7 +198,8 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
   loadSessionData(planId: string, sessionId: string): void {
     this.isLoading = true;
     this.error = null;
-    this.sessionNotFound = false;
+    const queryTaskType = this.route.snapshot.queryParams['taskType'] as string | undefined;
+    const queryRecitationResultId = this.route.snapshot.queryParams['recitationResultId'] as string | undefined;
 
     forkJoin({
       planRes: this.planService.getPlanById(planId),
@@ -209,60 +216,147 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
           this.plan = planRes.data;
           this.surahsMetadata = metadata?.surahs || [];
 
-          const found = (planRes.data.memorizationSessions || []).find(
-            (s) => s.sessionId === sessionId
+          let found = (planRes.data.memorizationSessions || []).find(
+            (s) => s.sessionId === sessionId || 
+                   s.recitationResult?.id === sessionId ||
+                   (s as any).recitationResultId === sessionId ||
+                   (queryRecitationResultId && (s.recitationResult?.id === queryRecitationResultId || (s as any).recitationResultId === queryRecitationResultId))
           );
+
+          if (!found && (planRes.data.memorizationSessions || []).length > 0) {
+            const completedMems = (planRes.data.memorizationSessions || []).filter(
+              (s) => s.status === PlanItemStatus.Completed || !!s.completedAt || !!s.recitationResult
+            );
+            if (completedMems.length > 0) {
+              found = completedMems[0];
+            }
+          }
 
           if (found) {
             this.session = found;
-            if (found.status === PlanItemStatus.Completed || this.isSessionCompleted) {
-              this.planService.getTaskResult(sessionId, 'NewMemorization').pipe(
+            const actualTaskId = found.sessionId || sessionId;
+            const isCompleted = found.status === PlanItemStatus.Completed || (found.status as any) === 'Completed' || (found.status as any) === 2 || !!found.completedAt || !!found.recitationResult;
+            if (isCompleted) {
+              this.isLoadingResult = true;
+              this.planService.getTaskResult(actualTaskId, 'NewMemorization').pipe(
                 catchError((err) => {
                   console.warn('Could not fetch task recitation result:', err);
                   return of(null);
+                }),
+                finalize(() => {
+                  this.isLoadingResult = false;
                 })
               ).subscribe((res) => {
                 if (res && (res.isSuccess ?? (res as any).success) && res.data) {
                   this.taskResultData = res.data;
+                  if (res.data.recitationResult) {
+                    this.session!.recitationResult = res.data.recitationResult;
+                  }
+                  if (res.data.taskCompletedAt) {
+                    this.session!.completedAt = res.data.taskCompletedAt;
+                  }
+                  if (res.data.report || res.data.recitationResult?.report) {
+                    this.session!.report = res.data.report || res.data.recitationResult?.report;
+                  }
+                }
+              });
+            } else {
+              this.initAndFlatten(found.pages || []);
+            }
+          } else {
+            let foundReview = (planRes.data.reviewTasks || []).find(
+              (t) => t.taskId === sessionId || 
+                     t.recitationResult?.id === sessionId ||
+                     (t as any).recitationResultId === sessionId ||
+                     (queryRecitationResultId && (t.recitationResult?.id === queryRecitationResultId || (t as any).recitationResultId === queryRecitationResultId))
+            );
+
+            if (!foundReview && (planRes.data.reviewTasks || []).length > 0) {
+              const completedRevs = (planRes.data.reviewTasks || []).filter(
+                (t) => t.status === PlanItemStatus.Completed || !!t.completedAt || !!t.recitationResult
+              );
+              if (completedRevs.length > 0) {
+                foundReview = completedRevs[0];
+              }
+            }
+
+            if (foundReview) {
+              const actualTaskId = foundReview.taskId || sessionId;
+              this.session = {
+                sessionId: actualTaskId,
+                orderIndex: foundReview.orderIndex || 1,
+                pages: (foundReview.pages as any) || [],
+                status: foundReview.status || PlanItemStatus.Completed,
+                completedAt: foundReview.completedAt,
+                recitationResult: foundReview.recitationResult,
+                report: foundReview.report
+              };
+
+              const taskType = queryTaskType || (foundReview.reviewType === ReviewType.FarReview ? 'FarReview' : 'NearReview');
+              this.isLoadingResult = true;
+              this.planService.getTaskResult(actualTaskId, taskType).pipe(
+                catchError((err) => {
+                  console.warn('Could not fetch task recitation result:', err);
+                  return of(null);
+                }),
+                finalize(() => {
+                  this.isLoadingResult = false;
+                })
+              ).subscribe((res) => {
+                if (res && (res.isSuccess ?? (res as any).success) && res.data) {
+                  this.taskResultData = res.data;
+                  if (res.data.recitationResult) {
+                    this.session!.recitationResult = res.data.recitationResult;
+                  }
+                  if (res.data.taskCompletedAt) {
+                    this.session!.completedAt = res.data.taskCompletedAt;
+                  }
+                  if (res.data.report || res.data.recitationResult?.report) {
+                    this.session!.report = res.data.report || res.data.recitationResult?.report;
+                  }
+                }
+              });
+            } else {
+              // Attempt to load as a historical completed session directly via getTaskResult (auto-detects type)
+              this.isLoadingResult = true;
+              const resolvedType = queryTaskType || 'NewMemorization';
+              this.planService.getTaskResult(sessionId, resolvedType).pipe(
+                catchError((err) => {
+                  console.warn('Could not fetch historical task recitation result:', err);
+                  return of(null);
+                }),
+                finalize(() => {
+                  this.isLoadingResult = false;
+                })
+              ).subscribe((res) => {
+                if (res && (res.isSuccess ?? (res as any).success) && res.data) {
+                  this.taskResultData = res.data;
+                  this.session = {
+                    sessionId: res.data.taskId || sessionId,
+                    orderIndex: 1,
+                    pages: res.data.pages || [],
+                    status: PlanItemStatus.Completed,
+                    completedAt: res.data.taskCompletedAt,
+                    recitationResult: res.data.recitationResult,
+                    report: res.data.report || res.data.recitationResult?.report || (res.data as any).latestReport
+                  };
+                } else {
+                  this.sessionNotFound = true;
+                  this.error = 'لم يتم العثور على جلسة الحفظ المحددة في هذه الخطة.';
+                  this.isLoading = false;
                 }
               });
             }
-            this.initAndFlatten(found.pages || []);
-          } else {
-            // Attempt to load as a historical completed session directly via getTaskResult
-            this.planService.getTaskResult(sessionId, 'NewMemorization').pipe(
-              catchError((err) => {
-                console.warn('Could not fetch historical task recitation result:', err);
-                return of(null);
-              })
-            ).subscribe((res) => {
-              if (res && (res.isSuccess ?? (res as any).success) && res.data) {
-                this.taskResultData = res.data;
-                this.session = {
-                  sessionId: res.data.taskId || sessionId,
-                  orderIndex: 1,
-                  pages: res.data.pages || [],
-                  status: PlanItemStatus.Completed,
-                  completedAt: res.data.taskCompletedAt,
-                  recitationResult: res.data.recitationResult,
-                  report: res.data.latestReport || res.data.reports?.[0]
-                };
-                this.initAndFlatten(this.session.pages || []);
-              } else {
-                this.sessionNotFound = true;
-                this.error = 'لم يتم العثور على جلسة الحفظ المحددة في هذه الخطة.';
-                this.isLoading = false;
-              }
-            });
           }
+          this.isLoading = false;
         } else {
           this.error = planRes.message || 'تعذر تحميل تفاصيل الخطة.';
           this.isLoading = false;
         }
       },
       error: (err) => {
-        console.error('Error loading session details:', err);
-        this.error = 'تعذر الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت وإعادة المحاولة.';
+        console.error('Failed to load plan data:', err);
+        this.error = 'تعذر تحميل تفاصيل الخطة. يرجى التحقق من اتصالك بالإنترنت.';
         this.isLoading = false;
       },
     });
@@ -606,9 +700,10 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
   }
 
   get isSessionCompleted(): boolean {
+    if (this.taskResultData) return true;
     if (!this.session) return false;
     const s = this.session.status;
-    return s === PlanItemStatus.Completed || (s as any) === 'Completed' || (s as any) === 2 || !!this.session.completedAt;
+    return s === PlanItemStatus.Completed || (s as any) === 'Completed' || (s as any) === 2 || !!this.session.completedAt || !!this.session.recitationResult;
   }
 
   get sessionStatusLabel(): string {

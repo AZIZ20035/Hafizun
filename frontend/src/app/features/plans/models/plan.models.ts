@@ -107,9 +107,7 @@ export interface TaskRecitationResultData {
   taskCompletedAt?: string;
   recitationResult?: RecitationResultDto;
   wordResults: RecitationWordResultDto[];
-  reports?: SessionReportDto[];
-  latestReport?: SessionReportDto;
-  allAttempts?: any[];
+  report?: SessionReportDto | null;
 }
 
 export interface PlanMemorizationSession {
@@ -210,7 +208,10 @@ export interface GetReviewTaskMistakesResponse {
 }
 
 export interface SessionHistoryDto {
-  id: string;
+  id?: string;
+  taskId?: string;
+  sessionId?: string;
+  planTaskId?: string;
   completedAt: string;
   surahAyahs: string;
   accuracyPercentage: number;

@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiService } from '@core/http/api.service';
-import { Observable } from 'rxjs';
+import { Observable, of } from 'rxjs';
+import { tap } from 'rxjs/operators';
 import { CreatePlanRequest, CreatePlanResponse } from '../models/plan-wizard.models';
 import { PlanSummary, GetPlanDetailsResponse, PagedPlansResponse, DeletePlanResponse, GetReviewTaskMistakesResponse, PaginatedSessionsResponse, TaskRecitationResultData } from '../models/plan.models';
 import { ApiResponse } from '@shared/models/api-response.model';
@@ -12,6 +13,7 @@ import { HttpParams } from '@angular/common/http';
 })
 export class PlanService {
   private readonly api = inject(ApiService);
+  private taskResultCache = new Map<string, ApiResponse<TaskRecitationResultData>>();
 
   createPlan(payload: CreatePlanRequest): Observable<ApiResponse<CreatePlanResponse>> {
     return this.api.post<ApiResponse<CreatePlanResponse>>('plans', payload);
@@ -91,12 +93,35 @@ export class PlanService {
     return this.api.get<ApiResponse<PaginatedSessionsResponse>>(`plans/${planId}/sessions`, params);
   }
 
-  getTaskResult(taskId: string, taskType?: string): Observable<ApiResponse<TaskRecitationResultData>> {
+  getTaskResult(taskId: string, taskType?: string, forceRefresh = false): Observable<ApiResponse<TaskRecitationResultData>> {
+    const cacheKey = `${taskId}_${taskType || ''}`;
+    if (!forceRefresh && this.taskResultCache.has(cacheKey)) {
+      return of(this.taskResultCache.get(cacheKey)!);
+    }
+
     let params = new HttpParams();
     if (taskType) {
       params = params.set('taskType', taskType);
     }
-    return this.api.get<ApiResponse<TaskRecitationResultData>>(`plans/tasks/${taskId}/result`, params);
+    return this.api.get<ApiResponse<TaskRecitationResultData>>(`plans/tasks/${taskId}/result`, params).pipe(
+      tap((res) => {
+        if (res && (res.isSuccess ?? (res as any).success) && res.data) {
+          this.taskResultCache.set(cacheKey, res);
+        }
+      })
+    );
+  }
+
+  clearTaskResultCache(taskId?: string): void {
+    if (taskId) {
+      for (const key of this.taskResultCache.keys()) {
+        if (key.startsWith(taskId)) {
+          this.taskResultCache.delete(key);
+        }
+      }
+    } else {
+      this.taskResultCache.clear();
+    }
   }
 }
 

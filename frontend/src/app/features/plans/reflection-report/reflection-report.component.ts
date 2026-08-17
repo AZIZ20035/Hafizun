@@ -210,7 +210,7 @@ export class ReflectionReportComponent implements OnInit, OnDestroy {
       if (id) {
         this.loadReport(id);
       } else {
-        this.error.set('معرّف الخطة غير متوفر.');
+        this.error.set('لم يتم العثور على معرّف الخطة.');
         this.isLoading.set(false);
       }
     });
@@ -242,13 +242,13 @@ export class ReflectionReportComponent implements OnInit, OnDestroy {
           };
           this.reportData.set(normalizedData);
         } else {
-          this.error.set(response.message || 'فشل في تحميل بيانات تقرير الانعكاس.');
+          this.error.set(response.message || 'تعذر تحميل بيانات تقرير الإنجاز والمتابعة.');
         }
         this.isLoading.set(false);
       },
       error: (err) => {
         console.error('Error fetching reflection report:', err);
-        this.error.set('حدث خطأ أثناء تحميل التقرير. يرجى التحقق من اتصال الشبكة.');
+        this.error.set('حدث خطأ أثناء تحميل التقرير، يرجى التحقق من اتصال الإنترنت.');
         this.isLoading.set(false);
       }
     });

@@ -1,8 +1,26 @@
-<!-- ═══════════════════════════════════════════════════════════════════════════
-     FULL-SCREEN REVIEW TASK WIZARD (100vw x 100vh)
-     Dual-Theme, Mobile-First, Islamic Design System
-     ═══════════════════════════════════════════════════════════════════════════ -->
+<!-- ─── COMPLETED REVIEW TASK VIEW ─── -->
+@if (task && plan && isTaskCompleted) {
+  <app-completed-session-view
+    [sessionType]="isFarReview ? 'far-review' : 'near-review'"
+    [title]="taskSurahsText"
+    [planName]="plan.planName || ''"
+    [planId]="planId || ''"
+    [orderIndex]="task.orderIndex || 1"
+    [pageNumbers]="task.pages || []"
+    [surahsText]="taskSurahsText"
+    [completedAt]="task.completedAt || null"
+    [recitationResult]="task.recitationResult || null"
+    [report]="task.report || null"
+    [historicalMistakesCount]="totalMistakesCount"
+    [mutashabihatPhrases]="flatPhrases"
+    [taskResultData]="taskResultData"
+    [isLoadingResult]="isLoadingResult"
+    (backToPlan)="goBack()"
+  ></app-completed-session-view>
+}
 
+<!-- ─── FULL-SCREEN REVIEW TASK WIZARD (100vw x 100vh) ─── -->
+@else {
 <div class="sp-shell font-cairo" [class.is-native-fullscreen]="isFullscreenMode" [attr.data-mode]="viewMode" dir="rtl">
 
   <!-- ─── LOADING STATE ─── -->
@@ -37,26 +55,6 @@
       </button>
     </div>
   </div>
-  }
-
-  <!-- ─── COMPLETED REVIEW TASK VIEW ─── -->
-  @else if (task && plan && isTaskCompleted) {
-    <app-completed-session-view
-      [sessionType]="isFarReview ? 'far-review' : 'near-review'"
-      [title]="taskSurahsText"
-      [planName]="plan.planName || ''"
-      [planId]="planId || ''"
-      [orderIndex]="task.orderIndex || 1"
-      [pageNumbers]="task.pages || []"
-      [surahsText]="taskSurahsText"
-      [completedAt]="task.completedAt || null"
-      [recitationResult]="task.recitationResult || null"
-      [report]="task.report || null"
-      [historicalMistakesCount]="totalMistakesCount"
-      [mutashabihatPhrases]="flatPhrases"
-      [taskResultData]="taskResultData"
-      (backToPlan)="goBack()"
-    ></app-completed-session-view>
   }
 
   <!-- ─── MAIN PREPARATION WIZARD CONTENT ─── -->
@@ -996,3 +994,4 @@
   }
 
 </div>
+}
