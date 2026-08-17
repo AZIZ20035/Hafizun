@@ -147,89 +147,68 @@ namespace Hafizun.Features.PlanManagement.Session.GetTaskResult
 				}
 			}
 
-			// ── 2. Fetch Plan Reflection Reports ──
-			var reports = await _appContext.Reports
-				.AsNoTracking()
-				.Where(r => r.PlanId == planId && !(r is GeneralReport))
-				.OrderByDescending(r => r.CreatedAt)
-				.Take(5)
-				.Select(r => new TaskReportDto
-				{
-					Id = r.Id,
-					PlanId = r.PlanId,
-					RecitationResultId = r.RecitationResultId,
-					Summary = r.Summary,
-					BestPracticeTimeRecommendation = r.BestPracticeTimeRecommendation,
-					FocusAreas = r.FocusAreas,
-					NextSessionAdvice = r.NextSessionAdvice,
-					CreatedAt = r.CreatedAt
-				})
-				.ToListAsync(cancellationToken);
-
-			// ── 3. Fetch Recitation Results & Word Results for this Task ──
-			var recitationResultsQuery = _appContext.RecitationResults
+			// ── 2. Fetch the latest Recitation Result for this Task directly in SQL ──
+			var recitationResultQuery = _appContext.RecitationResults
 				.AsNoTracking()
 				.Include(r => r.WordResults)
-				.Include(r => r.Report)
 				.Where(r => r.UserId == request.UserId);
 
 			if (isMemorization)
 			{
-				recitationResultsQuery = recitationResultsQuery.Where(r => r.PlanMemorizationSessionId == request.TaskId);
+				recitationResultQuery = recitationResultQuery.Where(r => r.PlanMemorizationSessionId == request.TaskId);
 			}
 			else
 			{
-				recitationResultsQuery = recitationResultsQuery.Where(r => r.PlanReviewTaskId == request.TaskId);
+				recitationResultQuery = recitationResultQuery.Where(r => r.PlanReviewTaskId == request.TaskId);
 			}
 
-			var recitationResults = await recitationResultsQuery
+			var latestRecitationResult = await recitationResultQuery
 				.OrderByDescending(r => r.CompletedAt)
-				.ToListAsync(cancellationToken);
+				.FirstOrDefaultAsync(cancellationToken);
 
 			TaskRecitationResultDto? latestResultDto = null;
 			var wordResultsDto = new List<TaskWordResultDto>();
-			var allAttemptsDto = new List<TaskRecitationResultDto>();
+			TaskReportDto? latestReportDto = null;
 
-			if (recitationResults.Count > 0)
+			if (latestRecitationResult != null)
 			{
-				foreach (var r in recitationResults)
-				{
-					var matchedReportDto = r.Report != null
-						? new TaskReportDto
-						{
-							Id = r.Report.Id,
-							PlanId = r.Report.PlanId,
-							RecitationResultId = r.Report.RecitationResultId,
-							Summary = r.Report.Summary,
-							BestPracticeTimeRecommendation = r.Report.BestPracticeTimeRecommendation,
-							FocusAreas = r.Report.FocusAreas,
-							NextSessionAdvice = r.Report.NextSessionAdvice,
-							CreatedAt = r.Report.CreatedAt
-						}
-						: reports.FirstOrDefault(rep => rep.RecitationResultId == r.Id || rep.Id == r.ReportId);
-
-					allAttemptsDto.Add(new TaskRecitationResultDto
+				// ── 3. Fetch the Report for this Recitation Result directly in SQL ──
+				latestReportDto = await _appContext.Reports
+					.AsNoTracking()
+					.Where(r => !(r is GeneralReport) &&
+						(r.RecitationResultId == latestRecitationResult.Id || r.Id == latestRecitationResult.ReportId))
+					.OrderByDescending(r => r.CreatedAt)
+					.Select(r => new TaskReportDto
 					{
 						Id = r.Id,
-						ReportId = r.ReportId ?? matchedReportDto?.Id,
-						AccuracyPercentage = r.AccuracyPercentage,
-						TotalWords = r.TotalWords,
-						CorrectWords = r.CorrectWords,
-						MistakeCount = r.MistakeCount,
-						DurationTicks = r.DurationTicks,
-						DurationSeconds = Math.Round(r.DurationTicks / 10_000_000.0, 1),
-						StartedAt = r.StartedAt,
-						CompletedAt = r.CompletedAt,
-						Report = matchedReportDto
-					});
-				}
+						PlanId = r.PlanId,
+						RecitationResultId = r.RecitationResultId,
+						Summary = r.Summary,
+						BestPracticeTimeRecommendation = r.BestPracticeTimeRecommendation,
+						FocusAreas = r.FocusAreas,
+						NextSessionAdvice = r.NextSessionAdvice,
+						CreatedAt = r.CreatedAt
+					})
+					.FirstOrDefaultAsync(cancellationToken);
 
-				var latestResult = recitationResults[0];
-				latestResultDto = allAttemptsDto[0];
-
-				if (latestResult.WordResults is { Count: > 0 })
+				latestResultDto = new TaskRecitationResultDto
 				{
-					var surahNumbers = latestResult.WordResults
+					Id = latestRecitationResult.Id,
+					ReportId = latestRecitationResult.ReportId ?? latestReportDto?.Id,
+					AccuracyPercentage = latestRecitationResult.AccuracyPercentage,
+					TotalWords = latestRecitationResult.TotalWords,
+					CorrectWords = latestRecitationResult.CorrectWords,
+					MistakeCount = latestRecitationResult.MistakeCount,
+					DurationTicks = latestRecitationResult.DurationTicks,
+					DurationSeconds = Math.Round(latestRecitationResult.DurationTicks / 10_000_000.0, 1),
+					StartedAt = latestRecitationResult.StartedAt,
+					CompletedAt = latestRecitationResult.CompletedAt,
+					Report = latestReportDto
+				};
+
+				if (latestRecitationResult.WordResults is { Count: > 0 })
+				{
+					var surahNumbers = latestRecitationResult.WordResults
 						.Select(w => w.SurahNumber)
 						.Distinct()
 						.ToList();
@@ -242,7 +221,7 @@ namespace Hafizun.Features.PlanManagement.Session.GetTaskResult
 							s => !string.IsNullOrWhiteSpace(s.NameArabic) ? s.NameArabic : s.Name,
 							cancellationToken);
 
-					wordResultsDto = latestResult.WordResults
+					wordResultsDto = latestRecitationResult.WordResults
 						.OrderBy(w => w.PageNumber)
 						.ThenBy(w => w.SurahNumber)
 						.ThenBy(w => w.AyahNumber)
@@ -283,8 +262,7 @@ namespace Hafizun.Features.PlanManagement.Session.GetTaskResult
 				TaskCompletedAt = taskCompletedAt,
 				RecitationResult = latestResultDto,
 				WordResults = wordResultsDto,
-				Reports = reports,
-				AllAttempts = allAttemptsDto
+				Report = latestReportDto
 			};
 
 			return RequestResult<GetTaskResultResponse>.Success(response, "تم جلب نتيجة وتفاصيل المهمة بنجاح.");

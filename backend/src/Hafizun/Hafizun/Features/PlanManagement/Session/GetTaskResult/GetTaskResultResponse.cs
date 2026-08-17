@@ -17,9 +17,8 @@ namespace Hafizun.Features.PlanManagement.Session.GetTaskResult
 
 		public TaskRecitationResultDto? RecitationResult { get; set; }
 		public List<TaskWordResultDto> WordResults { get; set; } = new();
-		public List<TaskReportDto> Reports { get; set; } = new();
-		public TaskReportDto? LatestReport => Reports.Count > 0 ? Reports[0] : null;
-		public List<TaskRecitationResultDto> AllAttempts { get; set; } = new();
+		public TaskReportDto? Report { get; set; }
+		public TaskReportDto? LatestReport => Report;
 	}
 
 	public class TaskRecitationResultDto
