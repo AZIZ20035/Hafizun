@@ -174,9 +174,9 @@ namespace Hafizun.Features.Recitation.Services
 						// Do NOT stop scoring, reset mushaf cursor, or clear locked caption.
 						// Word_stable events must keep being accepted after scroll.
 						if (string.Equals(evt.VadEvent, "speech_start", StringComparison.OrdinalIgnoreCase))
-							logger.LogInformation("Voice start: session={SessionId}", sessionId);
+							logger.LogDebug("Voice start: session={SessionId}", sessionId);
 						else if (string.Equals(evt.VadEvent, "speech_end", StringComparison.OrdinalIgnoreCase))
-							logger.LogInformation("Voice end: session={SessionId}", sessionId);
+							logger.LogDebug("Voice end: session={SessionId}", sessionId);
 						else if (string.Equals(evt.VadEvent, "scroll", StringComparison.OrdinalIgnoreCase)
 						         || string.Equals(evt.Reason, "context_scroll", StringComparison.OrdinalIgnoreCase))
 							logger.LogDebug(
@@ -233,7 +233,7 @@ namespace Hafizun.Features.Recitation.Services
 							    out var stableSpoken)
 						    && stableSpoken is not null)
 						{
-							logger.LogInformation(
+							logger.LogDebug(
 								"ASR stable catch-up: session={SessionId}, newWords={NewWords}, lockedWords={LockedWords}",
 								sessionId,
 								stableSpoken.Words.Count,
@@ -252,7 +252,7 @@ namespace Hafizun.Features.Recitation.Services
 						    && !isWordFinal
 						    && !isUtteranceDone)
 						{
-							logger.LogInformation(
+							logger.LogDebug(
 								"ASR word_stable not scored: session={SessionId}, incremental={Incremental}, utteranceComplete={UtteranceComplete}, reason={Reason}",
 								sessionId,
 								evt.Incremental,
@@ -318,7 +318,7 @@ namespace Hafizun.Features.Recitation.Services
 								    out var rejectReason) ||
 							    spoken is null)
 							{
-								logger.LogInformation(
+								logger.LogDebug(
 									"ASR word_stable rejected: session={SessionId}, reject={Reject}, prevWords={PrevWords}, stableWords={StableWords}, wordIndex={WordIndex}",
 									sessionId,
 									rejectReason ?? "unknown",
@@ -342,7 +342,7 @@ namespace Hafizun.Features.Recitation.Services
 								    current.LockedTranscript,
 								    out var tailSpoken) && tailSpoken is not null)
 							{
-								logger.LogInformation(
+								logger.LogDebug(
 									"ASR stop tail catch-up: session={SessionId}, newWords={NewWords}",
 									sessionId,
 									tailSpoken.Words.Count);
@@ -426,7 +426,7 @@ namespace Hafizun.Features.Recitation.Services
 				return;
 			}
 
-			logger.LogInformation(
+			logger.LogDebug(
 				"Locked word scored: session={SessionId} takeStart={TakeStart} cursorIn={CursorIn} cursorOut={CursorOut} evals={EvalCount}",
 				session.SessionId,
 				session.TakeStartCursor,
@@ -434,9 +434,6 @@ namespace Hafizun.Features.Recitation.Services
 				result.NewCursor,
 				result.Evaluations.Count);
 
-			// Diagnostic: every Missing is logged with expected forms + the locked line so a live
-			// session tells us whether a false-Missing came from the aligner (word present in
-			// stable_text but scored Missing) or from ASR (word never locked). Do not remove.
 			foreach (var miss in result.Evaluations)
 			{
 				if (miss.Status != WordStatus.Missing)
@@ -446,7 +443,7 @@ namespace Hafizun.Features.Recitation.Services
 					? session.ExpectedWords[miss.WordIndex]
 					: null;
 
-				logger.LogInformation(
+				logger.LogDebug(
 					"Missing word: session={SessionId} index={Index} uthmani={Uthmani} imlaei={Imlaei} norm={Norm} cursorIn={CursorIn} cursorOut={CursorOut} stable={Stable}",
 					session.SessionId,
 					miss.WordIndex,
@@ -505,7 +502,7 @@ namespace Hafizun.Features.Recitation.Services
 			    || grown is null)
 				return;
 
-			logger.LogInformation(
+			logger.LogDebug(
 				"ASR final stable catch-up: session={SessionId}, newWords={NewWords}, lockedWords={LockedWords}",
 				session.SessionId,
 				grown.Words.Count,

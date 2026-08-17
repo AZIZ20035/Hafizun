@@ -86,7 +86,7 @@ namespace Hafizun.Features.Recitation.Asr
 				if (_ws.State != WebSocketState.Open)
 					throw new InvalidOperationException("WebSocket closed before session_ready.");
 
-				_logger.LogInformation(
+				_logger.LogDebug(
 					"ASR handshake ok: session={AsrSessionId}, encoding={Encoding}, rate={SampleRate}",
 					SessionId,
 					_options.Encoding,
