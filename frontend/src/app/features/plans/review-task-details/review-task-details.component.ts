@@ -196,6 +196,9 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
     this.error = null;
     this.taskNotFound = false;
 
+    const queryTaskType = this.route.snapshot.queryParams['taskType'] as string | undefined;
+    const queryRecitationResultId = this.route.snapshot.queryParams['recitationResultId'] as string | undefined;
+
     forkJoin({
       planRes: this.planService.getPlanById(planId),
       metadata: this.quranMetadataService.getQuranMetadata().pipe(
@@ -211,9 +214,21 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
           this.plan = planRes.data;
           this.surahsMetadata = metadata?.surahs || [];
 
-          const found = (planRes.data.reviewTasks || []).find(
-            (t) => t.taskId === taskId || t.recitationResult?.id === taskId
+          let found = (planRes.data.reviewTasks || []).find(
+            (t) => t.taskId === taskId || 
+                   t.recitationResult?.id === taskId || 
+                   (t as any).recitationResultId === taskId ||
+                   (queryRecitationResultId && (t.recitationResult?.id === queryRecitationResultId || (t as any).recitationResultId === queryRecitationResultId))
           );
+
+          if (!found && (planRes.data.reviewTasks || []).length > 0) {
+            const completedRevs = (planRes.data.reviewTasks || []).filter(
+              (t) => t.status === PlanItemStatus.Completed || !!t.completedAt || !!t.recitationResult
+            );
+            if (completedRevs.length > 0) {
+              found = completedRevs[0];
+            }
+          }
 
           if (found) {
             const actualTaskId = found.taskId || taskId;
@@ -235,7 +250,7 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
 
             const isCompleted = found.status === PlanItemStatus.Completed || (found.status as any) === 'Completed' || (found.status as any) === 2 || !!found.completedAt || !!found.recitationResult;
             if (isCompleted) {
-              const taskType = found.reviewType === ReviewType.NearReview ? 'NearReview' : 'FarReview';
+              const taskType = queryTaskType || (found.reviewType === ReviewType.FarReview ? 'FarReview' : 'NearReview');
               this.isLoadingResult = true;
               this.planService.getTaskResult(actualTaskId, taskType).pipe(
                 catchError((err) => {
@@ -297,9 +312,21 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
               });
             }
           } else {
-            const foundMem = (planRes.data.memorizationSessions || []).find(
-              (s) => s.sessionId === taskId || s.recitationResult?.id === taskId
+            let foundMem = (planRes.data.memorizationSessions || []).find(
+              (s) => s.sessionId === taskId || 
+                     s.recitationResult?.id === taskId ||
+                     (s as any).recitationResultId === taskId ||
+                     (queryRecitationResultId && (s.recitationResult?.id === queryRecitationResultId || (s as any).recitationResultId === queryRecitationResultId))
             );
+
+            if (!foundMem && (planRes.data.memorizationSessions || []).length > 0) {
+              const completedMems = (planRes.data.memorizationSessions || []).filter(
+                (s) => s.status === PlanItemStatus.Completed || !!s.completedAt || !!s.recitationResult
+              );
+              if (completedMems.length > 0) {
+                foundMem = completedMems[0];
+              }
+            }
 
             if (foundMem) {
               const actualTaskId = foundMem.sessionId || taskId;
@@ -315,7 +342,7 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
               };
 
               this.isLoadingResult = true;
-              this.planService.getTaskResult(actualTaskId).pipe(
+              this.planService.getTaskResult(actualTaskId, 'NewMemorization').pipe(
                 catchError((err) => {
                   console.warn('Could not fetch task recitation result:', err);
                   return of(null);
@@ -340,7 +367,8 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
             } else {
               // Attempt to load as a historical completed review task directly via getTaskResult
               this.isLoadingResult = true;
-              this.planService.getTaskResult(taskId).pipe(
+              const resolvedType = queryTaskType || 'NearReview';
+              this.planService.getTaskResult(taskId, resolvedType).pipe(
                 catchError((err) => {
                   console.warn('Could not fetch historical review task recitation result:', err);
                   return of(null);

@@ -5,7 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ActivePlanService } from '@core/services/active-plan.service';
 import { PlanService } from '../services/plan.service';
-import { SessionHistoryDto, GetPlanDetailsResponse } from '../models/plan.models';
+import { SessionHistoryDto, GetPlanDetailsResponse, PlanItemStatus, ReviewType } from '../models/plan.models';
 
 export type SessionTypeFilter = 'all' | 'memorization' | 'review';
 export type SessionSortBy = 'newest' | 'oldest' | 'accuracy' | 'duration';
@@ -248,44 +248,119 @@ export class SessionsHistoryComponent implements OnInit, OnDestroy {
     const pId = this.planId();
     if (!pId || !session) return;
 
-    const raw = session as any;
-    let targetTaskId: string | null = raw.taskId || raw.TaskId || raw.sessionId || raw.SessionId || raw.planTaskId || raw.PlanTaskId || null;
-    let resolvedType: string = (raw.type || raw.Type || '').toLowerCase();
+    const navigateToTask = (plan: GetPlanDetailsResponse | null) => {
+      const raw = session as any;
+      let targetTaskId: string | null = raw.taskId || raw.TaskId || raw.planTaskId || raw.PlanTaskId || null;
+      let resolvedType: string = (raw.type || raw.Type || '').toLowerCase();
+      let queryTaskType: string = 'NewMemorization';
 
-    const plan = this.planDetails();
-    if (plan) {
-      // 1. Try finding in memorization sessions by sessionId, recitationResult.id, or timestamp
-      const memSession = (plan.memorizationSessions || []).find(
-        s => s.sessionId === raw.id || 
-             s.recitationResult?.id === raw.id ||
-             (raw.completedAt && s.completedAt && Math.abs(new Date(s.completedAt).getTime() - new Date(raw.completedAt).getTime()) < 60000)
-      );
-      if (memSession) {
-        targetTaskId = memSession.sessionId;
-        resolvedType = 'memorization';
-      }
+      if (plan) {
+        const memSessions = plan.memorizationSessions || [];
+        const revTasks = plan.reviewTasks || [];
 
-      // 2. Try finding in review tasks by taskId, recitationResult.id, or timestamp
-      if (!memSession) {
-        const revTask = (plan.reviewTasks || []).find(
-          t => t.taskId === raw.id || 
-               t.recitationResult?.id === raw.id ||
-               (raw.completedAt && t.completedAt && Math.abs(new Date(t.completedAt).getTime() - new Date(raw.completedAt).getTime()) < 60000)
-        );
-        if (revTask) {
-          targetTaskId = revTask.taskId;
+        const isReview = resolvedType.includes('review') || resolvedType.includes('مراجعة');
+
+        if (isReview) {
+          // 1. Match by exact recitationResult ID or taskId
+          let matchedRev = revTasks.find(
+            t => t.taskId === raw.id || 
+                 t.recitationResult?.id === raw.id ||
+                 (t as any).recitationResultId === raw.id
+          );
+
+          // 2. Match by surah names in surahAyahs (e.g. "الفاتحة", "البقرة")
+          if (!matchedRev && raw.surahAyahs) {
+            matchedRev = revTasks.find(t => {
+              if (t.pages && Array.isArray(t.pages)) {
+                return t.pages.some((p: any) => {
+                  const sName = p.surahName || p.nameArabic;
+                  return sName && raw.surahAyahs.includes(sName);
+                });
+              }
+              return false;
+            });
+          }
+
+          // 3. Match by completedAt timestamp
+          if (!matchedRev && raw.completedAt) {
+            const rawTime = new Date(raw.completedAt).getTime();
+            matchedRev = revTasks.find(t => 
+              t.completedAt && Math.abs(new Date(t.completedAt).getTime() - rawTime) < 86400000
+            );
+          }
+
+          // 4. Fallback to first completed review task or first review task
+          if (!matchedRev) {
+            matchedRev = revTasks.find(t => t.status === PlanItemStatus.Completed || !!t.completedAt || !!t.recitationResult) || revTasks[0];
+          }
+
+          if (matchedRev) {
+            targetTaskId = matchedRev.taskId;
+            queryTaskType = matchedRev.reviewType === ReviewType.FarReview ? 'FarReview' : 'NearReview';
+          } else {
+            queryTaskType = 'NearReview';
+          }
           resolvedType = 'review';
+        } else {
+          // Memorization session matching
+          let matchedMem = memSessions.find(
+            s => s.sessionId === raw.id || 
+                 s.recitationResult?.id === raw.id ||
+                 (s as any).recitationResultId === raw.id
+          );
+
+          if (!matchedMem && raw.completedAt) {
+            const rawTime = new Date(raw.completedAt).getTime();
+            matchedMem = memSessions.find(s => 
+              s.completedAt && Math.abs(new Date(s.completedAt).getTime() - rawTime) < 86400000
+            );
+          }
+
+          if (!matchedMem) {
+            matchedMem = memSessions.find(s => s.status === PlanItemStatus.Completed || !!s.completedAt || !!s.recitationResult) || memSessions[0];
+          }
+
+          if (matchedMem) {
+            targetTaskId = matchedMem.sessionId;
+          }
+          queryTaskType = 'NewMemorization';
+          resolvedType = 'memorization';
         }
       }
-    }
 
-    const finalTaskId = targetTaskId || raw.id || raw.Id;
-    if (!finalTaskId) return;
+      const finalTaskId = targetTaskId || raw.taskId || raw.sessionId || raw.id || raw.Id;
+      if (!finalTaskId) return;
 
-    if (resolvedType.includes('review') || resolvedType === 'مراجعة') {
-      this.router.navigate(['/app/plans', pId, 'review-tasks', finalTaskId]);
+      if (resolvedType.includes('review') || resolvedType === 'مراجعة') {
+        this.router.navigate(['/app/plans', pId, 'review-tasks', finalTaskId], {
+          queryParams: { taskType: queryTaskType, recitationResultId: raw.id }
+        });
+      } else {
+        this.router.navigate(['/app/plans', pId, 'sessions', finalTaskId], {
+          queryParams: { taskType: queryTaskType, recitationResultId: raw.id }
+        });
+      }
+    };
+
+    const currentPlan = this.planDetails();
+    if (currentPlan && (currentPlan.memorizationSessions?.length || currentPlan.reviewTasks?.length)) {
+      navigateToTask(currentPlan);
     } else {
-      this.router.navigate(['/app/plans', pId, 'sessions', finalTaskId]);
+      this.isLoading.set(true);
+      this.planService.getPlanById(pId).subscribe({
+        next: (res) => {
+          this.isLoading.set(false);
+          const planData = (res.isSuccess ?? res.success) ? res.data : null;
+          if (planData) {
+            this.planDetails.set(planData);
+          }
+          navigateToTask(planData);
+        },
+        error: () => {
+          this.isLoading.set(false);
+          navigateToTask(null);
+        }
+      });
     }
   }
 
