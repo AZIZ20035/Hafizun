@@ -434,6 +434,30 @@ namespace Hafizun.Features.Recitation.Services
 				result.NewCursor,
 				result.Evaluations.Count);
 
+			// Diagnostic: every Missing is logged with expected forms + the locked line so a live
+			// session tells us whether a false-Missing came from the aligner (word present in
+			// stable_text but scored Missing) or from ASR (word never locked). Do not remove.
+			foreach (var miss in result.Evaluations)
+			{
+				if (miss.Status != WordStatus.Missing)
+					continue;
+
+				var expected = miss.WordIndex >= 0 && miss.WordIndex < session.ExpectedWords.Count
+					? session.ExpectedWords[miss.WordIndex]
+					: null;
+
+				logger.LogInformation(
+					"Missing word: session={SessionId} index={Index} uthmani={Uthmani} imlaei={Imlaei} norm={Norm} cursorIn={CursorIn} cursorOut={CursorOut} stable={Stable}",
+					session.SessionId,
+					miss.WordIndex,
+					expected?.Text,
+					expected?.ImlaeiText,
+					expected?.NormalizedText,
+					session.Cursor,
+					result.NewCursor,
+					spoken.StableText);
+			}
+
 			foreach (var evaluation in result.Evaluations)
 			{
 				evaluation.Sequence = ++session.EvaluationSequence;

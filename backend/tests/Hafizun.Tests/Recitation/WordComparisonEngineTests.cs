@@ -185,6 +185,26 @@ public class WordComparisonEngineTests
 	}
 
 	[Fact]
+	public void Compare_WordOrderSwap_StrandedTokenHealsMissing()
+	{
+		// ASR locked two interior words out of order (crossing alignment). The DP inserts the
+		// early token as an Extra and Deletes its word (Missing), even though the token is in the
+		// line. Occupancy reclaim must flip that Missing back to Correct: a spoken token present
+		// in the aligned line is never Missing. The trailing anchor keeps the swapped word interior
+		// (a genuine Missing) rather than an unscored Hidden suffix.
+		var expected = CreateExpected("تبارك", "الذي", "بيده", "الملك");
+		var spoken = new[] { "تبارك", "بيده", "الذي", "الملك" };
+
+		var r = _engine.Compare(expected, 0, spoken);
+
+		r.Evaluations.Should().NotContain(e => e.Status == WordStatus.Missing);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 1 && e.Status == WordStatus.Correct);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 2 && e.Status == WordStatus.Correct);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 3 && e.Status == WordStatus.Correct);
+		r.NewCursor.Should().Be(4);
+	}
+
+	[Fact]
 	public void Compare_UnusedExpectedSuffix_StaysUnscored()
 	{
 		var expected = CreateExpected("تبارك", "الذي", "بيده", "الملك");

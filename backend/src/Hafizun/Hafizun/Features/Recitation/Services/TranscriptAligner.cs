@@ -108,6 +108,7 @@ namespace Hafizun.Features.Recitation.Services
 
 			var path = AlignPath(units, spoken);
 			evaluations.AddRange(Materialize(expectedWords, units, spoken, path, start));
+			ReclaimStrandedTokens(expectedWords, evaluations);
 			var collapsed = CollapseEvaluations(evaluations);
 			WordEvaluationMessageFactory.ApplyMessages(collapsed);
 			return new WordComparisonResult
@@ -739,6 +740,57 @@ namespace Hafizun.Features.Recitation.Services
 			}
 
 			return cursor;
+		}
+
+		/// <summary>
+		/// Hard occupancy rule: a spoken token is consumed at most once, and a mushaf word that
+		/// still Exact/Soft-matches an unused spoken token must never stay Missing. The DP can strand
+		/// a matching token as an Extra (insert) while Deleting its word when the ASR locked words out
+		/// of mushaf order (crossing alignment) — this reclaims that token so the word turns Correct.
+		/// Fires only when a Missing word and a matching leftover Extra coexist; true skips have no
+		/// matching Extra and are left Missing.
+		/// </summary>
+		private static void ReclaimStrandedTokens(
+			IReadOnlyList<SessionWord> expectedWords,
+			List<WordEvaluation> evals)
+		{
+			var missing = evals.Where(e => e.Status == WordStatus.Missing).ToList();
+			if (missing.Count == 0)
+				return;
+
+			var extras = evals
+				.Where(e => e.Status == WordStatus.Extra && !string.IsNullOrWhiteSpace(e.SpokenWord))
+				.ToList();
+			if (extras.Count == 0)
+				return;
+
+			var consumed = new List<WordEvaluation>();
+			foreach (var miss in missing)
+			{
+				if (miss.WordIndex < 0 || miss.WordIndex >= expectedWords.Count)
+					continue;
+
+				var word = expectedWords[miss.WordIndex];
+				foreach (var extra in extras)
+				{
+					if (consumed.Contains(extra))
+						continue;
+
+					var token = new SpokenToken(extra.SpokenWord, ArabicNormalizer.Normalize(extra.SpokenWord));
+					var kind = ClassifyWord(word, token);
+					if (kind is not (MatchKind.Exact or MatchKind.Soft))
+						continue;
+
+					miss.Status = WordStatus.Correct;
+					miss.SpokenWord = extra.SpokenWord;
+					miss.Notes = BuildNotes(ImlaeiOf(word), extra.SpokenWord, kind == MatchKind.Soft);
+					consumed.Add(extra);
+					break;
+				}
+			}
+
+			if (consumed.Count > 0)
+				evals.RemoveAll(consumed.Contains);
 		}
 
 		private static List<WordEvaluation> CollapseEvaluations(List<WordEvaluation> evaluations)
