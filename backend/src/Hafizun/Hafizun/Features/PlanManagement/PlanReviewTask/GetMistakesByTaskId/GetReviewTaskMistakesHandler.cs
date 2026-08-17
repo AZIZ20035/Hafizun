@@ -107,7 +107,12 @@ namespace Hafizun.Features.PlanManagement.PlanReviewTask.GetMistakesByTaskId
 					RecitationResultId         = w.RecitationResultId,
 					OccurredAt                 = w.RecitationResult.CompletedAt,
 					PlanMemorizationSessionId  = w.RecitationResult.PlanMemorizationSessionId,
-					PlanReviewTaskId           = w.RecitationResult.PlanReviewTaskId
+					PlanReviewTaskId           = w.RecitationResult.PlanReviewTaskId,
+					PlanId                     = w.RecitationResult.PlanMemorizationSessionId != null
+						? (Guid?)w.RecitationResult.MemorizationSession.PlanId
+						: (w.RecitationResult.PlanReviewTaskId != null 
+							? (Guid?)w.RecitationResult.ReviewTask.PlanId 
+							: null)
 				})
 				.ToListAsync(cancellationToken);
 
@@ -183,6 +188,7 @@ namespace Hafizun.Features.PlanManagement.PlanReviewTask.GetMistakesByTaskId
 									.Select(r =>
 									{
 										var (srcType, srcTypeAr) = ClassifySource(r);
+										var isCurrentPlan = r.PlanId.HasValue && r.PlanId.Value == reviewTask.PlanId;
 										return new MistakeOccurrenceDto
 										{
 											RecitationResultId  = r.RecitationResultId,
@@ -190,6 +196,8 @@ namespace Hafizun.Features.PlanManagement.PlanReviewTask.GetMistakesByTaskId
 											SourceTypeArabic    = srcTypeAr,
 											SourceSessionId     = r.PlanMemorizationSessionId,
 											SourceReviewTaskId  = r.PlanReviewTaskId,
+											PlanId              = r.PlanId,
+											IsCurrentPlan       = isCurrentPlan,
 											OccurredAt          = r.OccurredAt,
 											SpokenWord          = string.IsNullOrEmpty(r.SpokenWord)
 												? null
@@ -214,6 +222,7 @@ namespace Hafizun.Features.PlanManagement.PlanReviewTask.GetMistakesByTaskId
 			// TotalMistakes = total historical occurrence rows (not distinct word positions)
 			var response = new GetReviewTaskMistakesResponse
 			{
+				CurrentPlanId = reviewTask.PlanId,
 				TotalMistakes = mistakeRows.Count,
 				Pages         = pages
 			};
@@ -240,6 +249,7 @@ namespace Hafizun.Features.PlanManagement.PlanReviewTask.GetMistakesByTaskId
 			public DateTime   OccurredAt                 { get; init; }
 			public Guid?      PlanMemorizationSessionId  { get; init; }
 			public Guid?      PlanReviewTaskId           { get; init; }
+			public Guid?      PlanId                     { get; init; }
 		}
 	}
 }
