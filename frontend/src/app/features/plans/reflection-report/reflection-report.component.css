@@ -578,14 +578,6 @@
   font-weight: 800;
 }
 
-.advice-quote-mark {
-  font-size: 1.8rem;
-  line-height: 1;
-  color: var(--gold, #cfa83c);
-  opacity: 0.4;
-  margin-bottom: -0.5rem;
-}
-
 .bento-card-desc {
   font-size: 0.9rem;
   line-height: 1.8;
@@ -596,15 +588,6 @@
 
 :host-context([data-theme="dark"]) .bento-card-desc {
   color: #bbbbbb;
-}
-
-.advice-text {
-  font-weight: 800;
-  color: #12b76a !important;
-}
-
-:host-context([data-theme="dark"]) .advice-text {
-  color: #34d399 !important;
 }
 
 /* ─── 4. FULL-WIDTH FOCUS AREAS CARD ─── */

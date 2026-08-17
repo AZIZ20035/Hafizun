@@ -26,11 +26,11 @@
     <div class="error-icon-glow font-cairo">
       <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
     </div>
-    <h2 class="error-title font-cairo">تعذّر تحميل تقرير الانعكاس</h2>
+    <h2 class="error-title font-cairo">تعذّر تحميل تقرير التقييم والمتابعة</h2>
     <p class="error-desc font-cairo">{{ error() }}</p>
     <button type="button" class="rr-btn-gold font-cairo" (click)="retryLoad()">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
-      <span>إعادة المحاولة الان</span>
+      <span>إعادة المحاولة الآن</span>
     </button>
   </div>
 
@@ -55,8 +55,8 @@
         </div>
 
         <div class="rr-hero-title-group font-cairo">
-          <h1 class="rr-hero-title font-cairo">تقرير الانعكاس وتحليل الأداء الذكي</h1>
-          <p class="rr-hero-subtitle font-cairo">مقارنة شاملة لأداء الحفظ والمراجعة وتحليلات الذكاء الاصطناعي</p>
+          <h1 class="rr-hero-title font-cairo">لوحة التقدم والتقييم الذكي</h1>
+          <p class="rr-hero-subtitle font-cairo">تحليل شامل لمسار الحفظ والمراجعة وتوجيهات الذكاء الاصطناعي لتعزيز الإتقان</p>
         </div>
 
         <div class="rr-hero-actions font-cairo">
@@ -69,7 +69,7 @@
             type="button"
             class="rr-refresh-btn font-cairo"
             (click)="retryLoad()"
-            title="إعادة تحميل وتحديث البيانات"
+            title="تحديث بيانات التقرير"
           >
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
             <span>تحديث</span>
@@ -84,15 +84,14 @@
           </p>
         } @else {
           <p class="rr-hero-summary-text empty-summary-text font-cairo">
-            لا يوجد تقرير بعد. قم بإنجاز المزيد من الجلسات لتوليد تقارير وتحليلات الأداء.
+            لا يتوفر تقرير حالياً. أنجز المزيد من جلسات الحفظ والمراجعة لتوليد تقريرك الذكي.
           </p>
         }
       </div>
 
       <div class="rr-hero-footer font-cairo">
         <div class="rr-ai-tag font-cairo">
-          <span class="ai-sparkle font-cairo">✦</span>
-          <span>تحليل مدعوم بالذكاء الاصطناعي الفائق لحافظون</span>
+          <span>تحليل موجّه بالذكاء الاصطناعي لمنصة حافظين</span>
         </div>
       </div>
     </section>
@@ -100,13 +99,13 @@
     <!-- ─── 3. BENTO RECOMMENDATION GRID (3 CARDS) ─── -->
     <section class="rr-bento-grid font-cairo">
       
-      <!-- Bento Card 1: أفضل وقت للمراجعة -->
+      <!-- Bento Card 1: التوقيت الأنسب للمراجعة -->
       <div class="bento-card font-cairo">
         <div class="bento-card-header font-cairo">
           <div class="bento-icon-box gold-icon font-cairo">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
           </div>
-          <h3 class="bento-card-title font-cairo">أفضل وقت للمراجعة</h3>
+          <h3 class="bento-card-title font-cairo">التوقيت الأنسب للمراجعة</h3>
         </div>
 
         <div class="bento-card-body font-cairo">
@@ -116,19 +115,19 @@
             </p>
           } @else {
             <p class="bento-card-desc empty-card-text font-cairo">
-              لا تتوفر توصية زمنية كافية بعد. قم بإعادة التلاوة بانتظام لتحديد التوقيت الأنسب.
+              لا تتوفر بيانات كافية لتحديد التوقيت الأنسب حالياً. واصل جلساتك بانتظام لتوليد التوصيات.
             </p>
           }
         </div>
       </div>
 
-      <!-- Bento Card 2: نقاط القوة -->
+      <!-- Bento Card 2: مواطن القوة والإتقان -->
       <div class="bento-card font-cairo">
         <div class="bento-card-header font-cairo">
           <div class="bento-icon-box gold-icon font-cairo">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
           </div>
-          <h3 class="bento-card-title font-cairo">نقاط القوة</h3>
+          <h3 class="bento-card-title font-cairo">مواطن القوة والإتقان</h3>
         </div>
 
         <div class="bento-card-body font-cairo">
@@ -138,30 +137,29 @@
             </p>
           } @else {
             <p class="bento-card-desc empty-card-text font-cairo">
-              لا تتوفر بيانات نقاط القوة بعد.
+              واصل التسميع والمراجعة بانتظام لرصد مواطن الإتقان وتفوق الحفظ.
             </p>
           }
         </div>
       </div>
 
-      <!-- Bento Card 3: نصيحة للأسبوع القادم -->
+      <!-- Bento Card 3: إرشادات الأسبوع القادم -->
       <div class="bento-card font-cairo">
         <div class="bento-card-header font-cairo">
-          <div class="bento-icon-box success-icon font-cairo">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <div class="bento-icon-box gold-icon font-cairo">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-7 7c0 2.5 1.5 4.7 3.5 5.8V17a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1v-2.2c2-1.1 3.5-3.3 3.5-5.8a7 7 0 0 0-7-7z"/></svg>
           </div>
-          <h3 class="bento-card-title font-cairo">نصيحة للأسبوع القادم</h3>
+          <h3 class="bento-card-title font-cairo">إرشادات الأسبوع القادم</h3>
         </div>
 
         <div class="bento-card-body font-cairo">
           @if (reportData()?.weeklyReport?.nextWeekAdvice) {
-            <div class="advice-quote-mark font-cairo">✦</div>
-            <p class="bento-card-desc advice-text font-cairo">
+            <p class="bento-card-desc font-cairo">
               {{ reportData()?.weeklyReport?.nextWeekAdvice }}
             </p>
           } @else {
             <p class="bento-card-desc empty-card-text font-cairo">
-              استمر في متابعة وردك وجلساتك اليومية بانتظام.
+              احرص على الاستمرار في وردك اليومي وتثبيت ما تم حفظه بانتظام.
             </p>
           }
         </div>
@@ -181,15 +179,15 @@
           </div>
           <div class="focus-title-group font-cairo">
             <div class="focus-title-row font-cairo">
-              <h3 class="focus-card-title font-cairo">مواضع تحتاج إلى تركيز</h3>
-              <span class="focus-status-badge font-cairo">توصية أسبوعية ذكية</span>
+              <h3 class="focus-card-title font-cairo">مواضع العناية والتثبيت</h3>
+              <span class="focus-status-badge font-cairo">توصية ذكية للمراجعة</span>
             </div>
-            <p class="focus-card-subtitle font-cairo">الآيات والمقاطع التي يُنصح بتكثيف المراجعة والتثبيت حولها لتعزيز الإتقان</p>
+            <p class="focus-card-subtitle font-cairo">الآيات والمقاطع التي يُستحسن تكثيف تثبيتها ومراجعتها لبلوغ أعلى درجات الإتقان</p>
           </div>
         </div>
 
         <div class="focus-cta-btn font-cairo">
-          <span>استعراض المواضع بالتفصيل</span>
+          <span>عرض تفاصيل مواضع التركيز</span>
           <svg class="focus-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"/></svg>
         </div>
       </div>
@@ -197,7 +195,6 @@
       <div class="focus-card-body font-cairo">
         @if (reportData()?.weeklyReport?.focusAreas) {
           <div class="focus-content-box font-cairo">
-            <div class="focus-glow-indicator font-cairo">✦</div>
             <p class="focus-text font-cairo">
               {{ reportData()?.weeklyReport?.focusAreas }}
             </p>
@@ -205,7 +202,7 @@
         } @else {
           <div class="focus-empty-box font-cairo">
             <p class="empty-card-text font-cairo">
-              لا توجد مواضع تحتاج إلى تركيز خاص حالياً. استمر على وتيرة الحفظ والمراجعة المنتظمة!
+              لا توجد مواضع تستدعي تركيزاً استثنائياً حالياً. هنيئاً لك استقرار حفظك وواصل على هذا النهج!
             </p>
           </div>
         }
@@ -215,16 +212,16 @@
     <!-- ─── 4. DUAL INTERACTIVE ACCURACY CHARTS ─── -->
     <section class="rr-charts-grid font-cairo">
       
-      <!-- Chart 1: دقة جلسات التلاوة -->
+      <!-- Chart 1: دقة جلسات الحفظ الجديد -->
       <div class="chart-glass-card font-cairo">
         <div class="chart-card-header font-cairo">
           <div class="chart-title-group font-cairo">
-            <h3 class="chart-card-title font-cairo">دقة جلسات التلاوة وحفظ الجديد</h3>
-            <p class="chart-card-subtitle font-cairo">معدل دقة القراءة المسجلة في الجلسات الأخيرة</p>
+            <h3 class="chart-card-title font-cairo">معدل دقة جلسات الحفظ الجديد</h3>
+            <p class="chart-card-subtitle font-cairo">نسبة الإتقان والدقة المسجلة في جلسات الحفظ الأخيرة</p>
           </div>
           <div class="chart-legend-pill font-cairo">
             <span class="legend-dot gold-dot"></span>
-            <span>جلسات التلاوة</span>
+            <span>جلسات الحفظ الجديد</span>
           </div>
         </div>
 
@@ -300,28 +297,28 @@
               <div class="tooltip-date-header font-cairo">{{ getSessionTooltipDate(activeSessionHoverIndex()!) }}</div>
               <div class="tooltip-val-row font-cairo">
                 <span class="tooltip-dot gold-dot"></span>
-                <span>دقة التلاوة:</span>
+                <span>دقة الحفظ:</span>
                 <strong class="font-cairo">%{{ toArabicDigits(sessionPoints()[activeSessionHoverIndex()!].accuracy) }}</strong>
               </div>
             </div>
           </div>
         } @else {
           <div class="chart-empty-state font-cairo">
-            <p>لا تتوفر سجلات دقة تلاوة كافية لعرض الرسم البياني بعد.</p>
+            <p>لا تتوفر جلسات تسميع كافية لرسم منحنى الأداء بعد.</p>
           </div>
         }
       </div>
 
-      <!-- Chart 2: دقة جلسات المراجعة -->
+      <!-- Chart 2: دقة جلسات المراجعة والتثبيت -->
       <div class="chart-glass-card font-cairo">
         <div class="chart-card-header font-cairo">
           <div class="chart-title-group font-cairo">
-            <h3 class="chart-card-title font-cairo">دقة جلسات المراجعة والتثبيت</h3>
-            <p class="chart-card-subtitle font-cairo">معدل دقة القراءة المسجلة في جلسات المراجعة الأخيرة</p>
+            <h3 class="chart-card-title font-cairo">معدل دقة جلسات المراجعة والتثبيت</h3>
+            <p class="chart-card-subtitle font-cairo">نسبة الإتقان والدقة المسجلة في جلسات المراجعة القريبة والبعيدة</p>
           </div>
           <div class="chart-legend-pill font-cairo">
             <span class="legend-dot light-gold-dot"></span>
-            <span>جلسات المراجعة</span>
+            <span>جلسات المراجعة والتثبيت</span>
           </div>
         </div>
 
@@ -404,7 +401,7 @@
           </div>
         } @else {
           <div class="chart-empty-state font-cairo">
-            <p>لا تتوفر سجلات دقة مراجعة كافية لعرض الرسم البياني بعد.</p>
+            <p>لا تتوفر جلسات مراجعة كافية لرسم منحنى التثبيت بعد.</p>
           </div>
         }
       </div>
@@ -415,8 +412,8 @@
     @if (comparisonMetrics()) {
       <section class="rr-comparison-card font-cairo">
         <div class="comparison-card-header font-cairo">
-          <h3 class="comparison-title font-cairo">مقارنة الأداء بين التقرير الحالي والتقرير السابق</h3>
-          <p class="comparison-subtitle font-cairo">تحليل ملخّص للتغيّر في دقة القراءة بين التقريرين</p>
+          <h3 class="comparison-title font-cairo">مقارنة الأداء بين التقرير الحالي والسابق</h3>
+          <p class="comparison-subtitle font-cairo">ملخص التطور والتحسن في نسبة إتقان التلاوة</p>
         </div>
 
         <div class="comparison-metrics-list font-cairo">
@@ -424,8 +421,8 @@
           <!-- Metric Row 1: Accuracy Rate -->
           <div class="comp-metric-row font-cairo">
             <div class="comp-metric-info font-cairo">
-              <h4 class="metric-name font-cairo">معدل دقة التلاوة العام</h4>
-              <p class="metric-sub font-cairo">متوسط النسبة المئوية لإتقان الآيات</p>
+              <h4 class="metric-name font-cairo">متوسط دقة التسميع العام</h4>
+              <p class="metric-sub font-cairo">نسبة الإتقان الإجمالية عبر كافة الجلسات</p>
             </div>
 
             <div class="comp-metric-values font-cairo">
@@ -434,7 +431,7 @@
                 <span class="val-lbl font-cairo">التقرير الحالي</span>
               </div>
 
-              <span class="comp-vs font-cairo">مقابل</span>
+              <span class="comp-vs font-cairo">مقارنة بـ</span>
 
               <div class="val-box font-cairo">
                 <span class="val-num font-cairo">%{{ toArabicDigits(comparisonMetrics()?.previous?.accuracy || 0) }}</span>
@@ -455,7 +452,7 @@
     <!-- ─── 6. SESSIONS HISTORY CTA LINK FOOTER ─── -->
     <footer class="rr-history-footer font-cairo">
       <a [routerLink]="['/app/plans', planId(), 'sessions-history']" class="rr-history-btn font-cairo">
-        <span>استعراض سجل الجلسات الكامل والتفاصيل</span>
+        <span>عرض سجل الجلسات والتسميع السابق</span>
         <svg class="btn-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
       </a>
     </footer>

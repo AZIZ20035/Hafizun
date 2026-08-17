@@ -51,9 +51,9 @@ import { CommonModule } from '@angular/common';
           <!-- Background Subtle Glow -->
           <div class="absolute -top-10 -right-10 w-40 h-40 rounded-full bg-gold/15 blur-2xl pointer-events-none"></div>
 
-          <!-- Hafizun Brand Header -->
+          <!-- Hafizen Brand Header -->
           <div class="flex items-center justify-between border-b border-gold/20 pb-3 mb-4 text-xs font-semibold opacity-80">
-            <span class="text-gold tracking-widest font-black">حَافِظُون ✦ HAFIZUN</span>
+            <span class="text-gold tracking-widest font-black">حَافِظِينَ ✦ HAFIZEN</span>
             <span>{{ currentDateFormatted }}</span>
           </div>
 
@@ -188,8 +188,8 @@ export class ShareAchievementModalComponent {
   onNativeShare(): void {
     if (navigator.share) {
       navigator.share({
-        title: 'إنجاز تلاوة القرآن في حافظون',
-        text: `أتممت تلاوة سورة ${this.surahName} بدرجة دقة ${this.score}% في تطبيق حافظون!`,
+        title: 'إنجاز تلاوة القرآن في حافظين',
+        text: `أتممت تلاوة سورة ${this.surahName} بدرجة دقة ${this.score}% في تطبيق حافظين!`,
         url: window.location.href,
       }).catch(() => {});
     } else {
