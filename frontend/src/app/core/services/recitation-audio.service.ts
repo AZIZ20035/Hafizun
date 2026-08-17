@@ -42,7 +42,6 @@ export class RecitationAudioService {
 
   private animationFrameId: number | null = null;
   private workletRegistered = false;
-  private loggedSampleRate = false;
 
   constructor(private ngZone: NgZone) {}
 
@@ -78,14 +77,6 @@ export class RecitationAudioService {
       // Request 16 kHz; browsers often open at 44.1/48 kHz — we ALWAYS resample to 16 kHz.
       this.audioContext = new AudioCtx({ sampleRate: TARGET_SAMPLE_RATE });
       this.inputSampleRate = this.audioContext.sampleRate || TARGET_SAMPLE_RATE;
-      this.loggedSampleRate = false;
-
-      if (!this.loggedSampleRate) {
-        this.loggedSampleRate = true;
-        console.info(
-          `[RecitationAudio] AudioContext ${this.inputSampleRate} Hz → resample to ${TARGET_SAMPLE_RATE} Hz mono float32`,
-        );
-      }
 
       this.analyser = this.audioContext.createAnalyser();
       this.analyser.fftSize = 256;
@@ -102,8 +93,7 @@ export class RecitationAudioService {
       this.isRecordingSubject.next(true);
       this.startVolumeMonitoring();
       return true;
-    } catch (err) {
-      console.error('Failed to access microphone:', err);
+    } catch {
       this.stopRecording();
       return false;
     }

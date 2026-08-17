@@ -467,9 +467,7 @@ export class RecitationHubService {
           signalR.HttpTransportType.LongPolling,
       })
       .withAutomaticReconnect([0, 2000, 5000, 10000])
-      .configureLogging(
-        environment.production ? signalR.LogLevel.Warning : signalR.LogLevel.Information,
-      )
+      .configureLogging(signalR.LogLevel.Warning)
       .build();
 
     this.bindServerEvents(this.connection);
@@ -491,9 +489,8 @@ export class RecitationHubService {
       try {
         await this.connection.invoke('StartStreaming', this.streamingSessionId);
         this.canSendAudio = true;
-      } catch (err) {
+      } catch {
         this.canSendAudio = false;
-        console.error('[RecitationHub] StartStreaming after reconnect failed', err);
         this.ngZone.run(() => {
           this.asrErrorSubject.next('انقطع الاتصال. تعذر استئناف بث الصوت.');
         });
@@ -554,8 +551,8 @@ export class RecitationHubService {
       samples instanceof Float32Array ? samples : Float32Array.from(samples);
 
     if (!float32.length) return false;
-    if (float32.length > 32768) {
-      console.warn('[RecitationHub] dropping oversized Float32 chunk', float32.length);
+    // SignalR max receive is 256 KB; JSON number[] is ~10× the float bytes.
+    if (float32.length > 8000) {
       return false;
     }
 
@@ -563,18 +560,11 @@ export class RecitationHubService {
       // Plain number[] so ASP binds to float[] under JSON protocol
       const payload = Array.from(float32);
 
-      if (!environment.production) {
-        console.log(
-          `[RecitationHub] sending chunk ${payload.length} Float32Array → number[]`,
-        );
-      }
-
-      void this.connection.send('SendAudioChunk', payload).catch((err) => {
-        console.error('[RecitationHub] SendAudioChunk failed', err);
+      void this.connection.send('SendAudioChunk', payload).catch(() => {
+        /* non-blocking send — drop on failure */
       });
       return true;
-    } catch (err) {
-      console.error('[RecitationHub] SendAudioChunk failed', err);
+    } catch {
       return false;
     }
   }
@@ -594,8 +584,8 @@ export class RecitationHubService {
 
     try {
       await this.connection.invoke('StopStreaming');
-    } catch (err) {
-      console.warn('[RecitationHub] StopStreaming failed', err);
+    } catch {
+      /* pause stop is best-effort */
     }
   }
 
@@ -614,8 +604,8 @@ export class RecitationHubService {
 
     try {
       await this.connection.invoke('EndStreaming');
-    } catch (err) {
-      console.warn('[RecitationHub] EndStreaming failed', err);
+    } catch {
+      /* leave stop is best-effort */
     } finally {
       this.streamingSessionId = null;
     }
@@ -635,8 +625,8 @@ export class RecitationHubService {
 
     try {
       await conn.stop();
-    } catch (err) {
-      console.warn('[RecitationHub] disconnect failed', err);
+    } catch {
+      /* disconnect is best-effort */
     } finally {
       this.stateSubject.next('disconnected');
     }
@@ -657,18 +647,12 @@ export class RecitationHubService {
 
     connection.on('VadEvent', (payload: unknown) => {
       const v = normalizeVadEvent(payload);
-      if (!environment.production) {
-        console.log('VAD', v);
-      }
       this.pushDevLog('VadEvent', payload);
       this.ngZone.run(() => this.vadEventSubject.next(v));
     });
 
     connection.on('FinalTranscript', (payload: unknown) => {
       const f = normalizeFinalTranscript(payload);
-      if (!environment.production) {
-        console.log('FINAL', f);
-      }
       this.pushDevLog('FinalTranscript', payload);
       this.ngZone.run(() => {
         this.finalTranscriptSubject.next(f);
@@ -681,21 +665,12 @@ export class RecitationHubService {
 
     connection.on('UtteranceComplete', (payload: unknown) => {
       const f = normalizeFinalTranscript(payload);
-      if (!environment.production) {
-        console.log('UTTERANCE', f);
-      }
       this.pushDevLog('UtteranceComplete', payload);
       this.ngZone.run(() => this.utteranceCompleteSubject.next(f));
     });
 
     const onWordEvaluation = (payload: unknown) => {
       const evaluations = normalizeWordEvaluations(payload);
-      if (!environment.production) {
-        console.log('EVAL', evaluations);
-        if (!evaluations.length && payload != null) {
-          console.warn('[RecitationHub] WordEvaluationResult normalized to []', payload);
-        }
-      }
       this.pushDevLog('WordEvaluationResult', payload, evaluations);
       this.ngZone.run(() => this.wordEvaluationSubject.next(evaluations));
     };

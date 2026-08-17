@@ -110,10 +110,12 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
   isSpeaking = false;
   /** Backend VAD: speech_end — optional “ending” indicator */
   isEndingSpeech = false;
+  /** Extra (4) spoken token — caption chip only */
+  extraBadge: string | null = null;
 
-  /** What the HUD should show right now (live → frozen → last final). */
+  /** What the HUD should show right now (Partial live, else locked). */
   get captionDisplay(): string {
-    return (this.liveTail || this.lockedText || this.finalCaption || '').trim();
+    return (this.liveTail || this.lockedText || '').trim();
   }
 
   get hasLiveCaption(): boolean {
@@ -234,6 +236,12 @@ export class TarteelComponent implements OnInit, AfterViewInit, OnDestroy {
     this.subs.add(
       this.sessionService.isEndingSpeech$.subscribe((v) => {
         this.isEndingSpeech = v;
+      }),
+    );
+
+    this.subs.add(
+      this.sessionService.extraBadge$.subscribe((v) => {
+        this.extraBadge = v;
       }),
     );
 

@@ -1237,6 +1237,9 @@
   overflow-y: auto;
   text-align: center;
   -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .hud-transcript-text {
@@ -1277,6 +1280,24 @@
 
 :host-context([data-theme='dark']) .hud-placeholder {
   color: rgba(250, 249, 245, 0.5);
+}
+
+.hud-extra-chip {
+  display: inline-flex;
+  align-self: center;
+  margin-top: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-family: Cairo, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #aa7c11;
+  background: rgba(207, 168, 60, 0.16);
+  border: 1px solid rgba(207, 168, 60, 0.32);
+}
+
+:host-context([data-theme='dark']) .hud-extra-chip {
+  color: #f3e5ab;
 }
 
 .hud-voice-meter {
