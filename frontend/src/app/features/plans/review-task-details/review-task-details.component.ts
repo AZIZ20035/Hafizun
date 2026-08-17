@@ -2,7 +2,7 @@ import { Component, OnInit, OnDestroy, HostListener, inject } from '@angular/cor
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, finalize } from 'rxjs/operators';
 import { PlanService } from '../services/plan.service';
 import { QuranMetadataService } from '../services/quran-metadata.service';
 import { MutashabihatService } from '../services/mutashabihat.service';
@@ -49,16 +49,9 @@ export interface FlatMistake {
   word: ReviewTaskWordError;
 }
 
-export interface OccurrenceModalData {
-  surahNameArabic: string;
-  ayahNumber: number;
-  ayahTextArabic: string;
-  phraseTextArabic?: string;
-  pageNumber?: number;
-}
-
 export interface PageGroupedReview {
   pageNumber: number;
+  surahNumber?: number;
   surahNameArabic: string;
   isExpanded: boolean;
   phrases: {
@@ -69,6 +62,14 @@ export interface PageGroupedReview {
     flatIndex: number;
     mistake: FlatMistake;
   }[];
+}
+
+export interface OccurrenceModalData {
+  surahNameArabic: string;
+  ayahNumber: number;
+  ayahTextArabic: string;
+  phraseTextArabic?: string;
+  pageNumber?: number;
 }
 
 export type ReviewViewMode = 'summary' | 'mutashabihat' | 'mic-check';
@@ -99,6 +100,7 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
   surahsMetadata: SurahMetadata[] = [];
   totalMistakesCount = 0;
   taskResultData: TaskRecitationResultData | null = null;
+  isLoadingResult = false;
 
   isLoading = true;
   error: string | null = null;
@@ -196,12 +198,6 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
 
     forkJoin({
       planRes: this.planService.getPlanById(planId),
-      mistakesRes: this.planService.getReviewTaskMistakes(taskId).pipe(
-        catchError((err) => {
-          console.error('Failed to load review task mistakes:', err);
-          return of({ isSuccess: false, data: null, message: 'تعذر تحميل تفاصيل أخطاء المهمة.' });
-        })
-      ),
       metadata: this.quranMetadataService.getQuranMetadata().pipe(
         catchError((err) => {
           console.error('Failed to load Quran metadata:', err);
@@ -209,17 +205,18 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
         })
       ),
     }).subscribe({
-      next: ({ planRes, mistakesRes, metadata }) => {
+      next: ({ planRes, metadata }) => {
         const isSuccess = planRes.isSuccess ?? planRes.success;
         if (isSuccess && planRes.data) {
           this.plan = planRes.data;
           this.surahsMetadata = metadata?.surahs || [];
 
           const found = (planRes.data.reviewTasks || []).find(
-            (t) => t.taskId === taskId
+            (t) => t.taskId === taskId || t.recitationResult?.id === taskId
           );
 
           if (found) {
+            const actualTaskId = found.taskId || taskId;
             const flatPages: number[] = [];
             if (found.pages) {
               found.pages.forEach((p: any) => {
@@ -236,77 +233,143 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
               pages: flatPages,
             };
 
-            if (found.status === PlanItemStatus.Completed || this.isTaskCompleted) {
+            const isCompleted = found.status === PlanItemStatus.Completed || (found.status as any) === 'Completed' || (found.status as any) === 2 || !!found.completedAt || !!found.recitationResult;
+            if (isCompleted) {
               const taskType = found.reviewType === ReviewType.NearReview ? 'NearReview' : 'FarReview';
-              this.planService.getTaskResult(taskId, taskType).pipe(
+              this.isLoadingResult = true;
+              this.planService.getTaskResult(actualTaskId, taskType).pipe(
                 catchError((err) => {
                   console.warn('Could not fetch review task recitation result:', err);
                   return of(null);
+                }),
+                finalize(() => {
+                  this.isLoadingResult = false;
                 })
               ).subscribe((res) => {
                 if (res && (res.isSuccess ?? (res as any).success) && res.data) {
                   this.taskResultData = res.data;
+                  if (res.data.recitationResult) {
+                    this.task!.recitationResult = res.data.recitationResult;
+                  }
+                  if (res.data.taskCompletedAt) {
+                    this.task!.completedAt = res.data.taskCompletedAt;
+                  }
+                  if (res.data.report || res.data.recitationResult?.report) {
+                    this.task!.report = res.data.report || res.data.recitationResult?.report;
+                  }
                 }
               });
-            }
+            } else {
+              this.planService.getReviewTaskMistakes(taskId).pipe(
+                catchError((err) => {
+                  console.error('Failed to load review task mistakes:', err);
+                  return of({ isSuccess: false, data: null, message: 'تعذر تحميل تفاصيل أخطاء المهمة.' });
+                })
+              ).subscribe((mistakesRes) => {
+                const mistakesData: GetReviewTaskMistakesResponse | null = mistakesRes.isSuccess ? mistakesRes.data : null;
+                this.totalMistakesCount = mistakesData?.totalMistakes || 0;
 
-            const mistakesData: GetReviewTaskMistakesResponse | null = mistakesRes.isSuccess ? mistakesRes.data : null;
-            this.totalMistakesCount = mistakesData?.totalMistakes || 0;
-
-            // Flatten mistakes
-            const mistakesList: FlatMistake[] = [];
-            if (mistakesData && mistakesData.pages) {
-              mistakesData.pages.forEach((page) => {
-                if (page.ayahs) {
-                  page.ayahs.forEach((ayah) => {
-                    if (ayah.words) {
-                      ayah.words.forEach((word) => {
-                        mistakesList.push({
-                          pageNumber: page.pageNumber,
-                          surahNumber: ayah.surahNumber,
-                          surahNameArabic: ayah.surahNameArabic,
-                          ayahNumber: ayah.ayahNumber,
-                          word,
-                        });
+                // Flatten mistakes
+                const mistakesList: FlatMistake[] = [];
+                if (mistakesData && mistakesData.pages) {
+                  mistakesData.pages.forEach((page) => {
+                    if (page.ayahs) {
+                      page.ayahs.forEach((ayah) => {
+                        if (ayah.words) {
+                          ayah.words.forEach((word) => {
+                            mistakesList.push({
+                              pageNumber: page.pageNumber,
+                              surahNumber: ayah.surahNumber,
+                              surahNameArabic: ayah.surahNameArabic,
+                              ayahNumber: ayah.ayahNumber,
+                              word,
+                            });
+                          });
+                        }
                       });
                     }
                   });
                 }
+                this.flatMistakes = mistakesList;
+
+                // Fetch Mutashabihat for all task pages
+                this.loadMutashabihatAndBuildGroups(flatPages);
               });
             }
-            this.flatMistakes = mistakesList;
-
-            // Fetch Mutashabihat for all task pages
-            this.loadMutashabihatAndBuildGroups(flatPages);
           } else {
-            // Attempt to load as a historical completed review task directly via getTaskResult
-            this.planService.getTaskResult(taskId).pipe(
-              catchError((err) => {
-                console.warn('Could not fetch historical review task recitation result:', err);
-                return of(null);
-              })
-            ).subscribe((res) => {
-              if (res && (res.isSuccess ?? (res as any).success) && res.data) {
-                this.taskResultData = res.data;
-                const isFar = res.data.taskType === 'FarReview';
-                this.task = {
-                  taskId: res.data.taskId || taskId,
-                  orderIndex: 1,
-                  reviewType: isFar ? ReviewType.FarReview : ReviewType.NearReview,
-                  pages: res.data.pages || [],
-                  status: PlanItemStatus.Completed,
-                  completedAt: res.data.taskCompletedAt,
-                  recitationResult: res.data.recitationResult,
-                  report: res.data.latestReport || res.data.reports?.[0]
-                };
-                this.loadMutashabihatAndBuildGroups(this.task.pages || []);
-              } else {
-                this.taskNotFound = true;
-                this.error = 'لم يتم العثور على مهمة المراجعة المحددة في هذه الخطة.';
-                this.isLoading = false;
-              }
-            });
+            const foundMem = (planRes.data.memorizationSessions || []).find(
+              (s) => s.sessionId === taskId || s.recitationResult?.id === taskId
+            );
+
+            if (foundMem) {
+              const actualTaskId = foundMem.sessionId || taskId;
+              this.task = {
+                taskId: actualTaskId,
+                orderIndex: foundMem.orderIndex || 1,
+                reviewType: ReviewType.NearReview,
+                pages: foundMem.pages || [],
+                status: foundMem.status || PlanItemStatus.Completed,
+                completedAt: foundMem.completedAt,
+                recitationResult: foundMem.recitationResult,
+                report: foundMem.report
+              };
+
+              this.isLoadingResult = true;
+              this.planService.getTaskResult(actualTaskId).pipe(
+                catchError((err) => {
+                  console.warn('Could not fetch task recitation result:', err);
+                  return of(null);
+                }),
+                finalize(() => {
+                  this.isLoadingResult = false;
+                })
+              ).subscribe((res) => {
+                if (res && (res.isSuccess ?? (res as any).success) && res.data) {
+                  this.taskResultData = res.data;
+                  if (res.data.recitationResult) {
+                    this.task!.recitationResult = res.data.recitationResult;
+                  }
+                  if (res.data.taskCompletedAt) {
+                    this.task!.completedAt = res.data.taskCompletedAt;
+                  }
+                  if (res.data.report || res.data.recitationResult?.report) {
+                    this.task!.report = res.data.report || res.data.recitationResult?.report;
+                  }
+                }
+              });
+            } else {
+              // Attempt to load as a historical completed review task directly via getTaskResult
+              this.isLoadingResult = true;
+              this.planService.getTaskResult(taskId).pipe(
+                catchError((err) => {
+                  console.warn('Could not fetch historical review task recitation result:', err);
+                  return of(null);
+                }),
+                finalize(() => {
+                  this.isLoadingResult = false;
+                })
+              ).subscribe((res) => {
+                if (res && (res.isSuccess ?? (res as any).success) && res.data) {
+                  this.taskResultData = res.data;
+                  const isFar = res.data.taskType === 'FarReview';
+                  this.task = {
+                    taskId: res.data.taskId || taskId,
+                    orderIndex: 1,
+                    reviewType: isFar ? ReviewType.FarReview : ReviewType.NearReview,
+                    pages: res.data.pages || [],
+                    status: PlanItemStatus.Completed,
+                    completedAt: res.data.taskCompletedAt,
+                    recitationResult: res.data.recitationResult,
+                    report: res.data.report || res.data.recitationResult?.report || (res.data as any).latestReport
+                  };
+                } else {
+                  this.taskNotFound = true;
+                  this.error = 'لم يتم العثور على مهمة المراجعة المحددة في هذه الخطة.';
+                }
+              });
+            }
           }
+          this.isLoading = false;
         } else {
           this.error = planRes.message || 'تعذر تحميل تفاصيل الخطة.';
           this.isLoading = false;
@@ -824,6 +887,7 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
   }
 
   get computedStatus(): 'completed' | 'active' | 'locked' {
+    if (this.taskResultData) return 'completed';
     if (!this.task) return 'locked';
     const s = this.task.status;
     const now = new Date();
@@ -834,7 +898,8 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
       s === PlanItemStatus.Completed ||
       (s as any) === 'Completed' ||
       (s as any) === 2 ||
-      !!this.task.completedAt
+      !!this.task.completedAt ||
+      !!this.task.recitationResult
     ) {
       return 'completed';
     }

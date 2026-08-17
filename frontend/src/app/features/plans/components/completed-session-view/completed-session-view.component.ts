@@ -11,6 +11,8 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { of, forkJoin } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import {
   RecitationResultDto,
   RecitationWordResultDto,
@@ -20,6 +22,7 @@ import {
 } from '../../models/plan.models';
 import { ThemeService } from '@core/services/theme.service';
 import { QuranDataService } from '@core/services/quran-data.service';
+import { MutashabihatService } from '../../services/mutashabihat.service';
 
 export interface GroupedAyahWords {
   surahNumber: number;
@@ -45,6 +48,7 @@ export interface GroupedPageWords {
 export class CompletedSessionViewComponent implements OnInit {
   readonly themeService = inject(ThemeService);
   private readonly quranDataService = inject(QuranDataService);
+  private readonly mutashabihatService = inject(MutashabihatService);
 
   @Input() sessionType: 'memorization' | 'near-review' | 'far-review' = 'memorization';
   @Input() title = '';
@@ -59,11 +63,18 @@ export class CompletedSessionViewComponent implements OnInit {
   @Input() historicalMistakesCount = 0;
   @Input() mutashabihatPhrases: any[] = [];
   @Input() taskResultData: TaskRecitationResultData | null = null;
+  @Input() isLoadingResult = false;
 
   @Output() backToPlan = new EventEmitter<void>();
 
   // Active Tab
   activeTab: 'overview' | 'words' | 'comparison' | 'mutashabihat' = 'overview';
+
+  // Lazy Mutashabihat State
+  isLoadingMutashabihat = false;
+  internalMutashabihatList: any[] = [];
+  hasLoadedMutashabihat = false;
+  mutashabihatLoadError: string | null = null;
 
   // Selected word for inspection modal
   selectedWord: RecitationWordResultDto | null = null;
@@ -88,8 +99,8 @@ export class CompletedSessionViewComponent implements OnInit {
   get effectiveReport(): SessionReportDto | null {
     return (
       this.effectiveRecitationResult?.report ||
-      this.taskResultData?.latestReport ||
-      this.taskResultData?.reports?.[0] ||
+      this.taskResultData?.report ||
+      (this.taskResultData as any)?.latestReport ||
       this.report
     );
   }
@@ -144,6 +155,76 @@ export class CompletedSessionViewComponent implements OnInit {
     }
   }
 
+  // ─── Tab Navigation & Lazy Loading ──────────────────────────────────────────
+
+  selectTab(tab: 'overview' | 'words' | 'comparison' | 'mutashabihat'): void {
+    this.activeTab = tab;
+    if (tab === 'mutashabihat') {
+      this.ensureMutashabihatLoaded();
+    }
+  }
+
+  ensureMutashabihatLoaded(): void {
+    if (this.hasLoadedMutashabihat || (this.mutashabihatPhrases && this.mutashabihatPhrases.length > 0) || this.isLoadingMutashabihat) {
+      return;
+    }
+    const pages = this.effectivePages;
+    if (!pages || pages.length === 0) return;
+
+    this.isLoadingMutashabihat = true;
+    this.mutashabihatLoadError = null;
+
+    const requests = pages.map((pageNum) =>
+      this.mutashabihatService.getPageMutashabihat(pageNum).pipe(
+        catchError((err) => {
+          console.warn(`Failed to fetch mutashabihat for page ${pageNum}:`, err);
+          return of(null);
+        })
+      )
+    );
+
+    forkJoin(requests).subscribe({
+      next: (responses) => {
+        const allFlat: any[] = [];
+        pages.forEach((pageNum, idx) => {
+          const res = responses[idx];
+          const isSuccess = res && ((res as any).isSuccess ?? (res as any).success);
+          const data = isSuccess ? (res as any).data : null;
+          if (data && data.ayahs) {
+            for (const ayah of data.ayahs) {
+              if (ayah.phrases && ayah.phrases.length > 0) {
+                for (const phrase of ayah.phrases) {
+                  allFlat.push({
+                    phrase,
+                    surahNameArabic: ayah.surahNameArabic,
+                    surahNumber: ayah.surahNumber,
+                    ayahNumber: ayah.ayahNumber,
+                    ayahTextArabic: ayah.ayahTextArabic,
+                    pageNumber: pageNum,
+                  });
+                }
+              }
+            }
+          }
+        });
+        this.internalMutashabihatList = allFlat;
+        this.hasLoadedMutashabihat = true;
+        this.isLoadingMutashabihat = false;
+      },
+      error: () => {
+        this.isLoadingMutashabihat = false;
+        this.mutashabihatLoadError = 'تعذر تحميل بيانات المتشابهات اللفظية.';
+      }
+    });
+  }
+
+  get allMutashabihat(): any[] {
+    if (this.mutashabihatPhrases && this.mutashabihatPhrases.length > 0) {
+      return this.mutashabihatPhrases;
+    }
+    return this.internalMutashabihatList;
+  }
+
   // ─── Computed Metrics ────────────────────────────────────────────────────────
 
   get isReviewSession(): boolean {
@@ -156,15 +237,16 @@ export class CompletedSessionViewComponent implements OnInit {
     return 'جلسة حفظ جديد';
   }
 
-  get accuracyPercentage(): number {
+  get accuracyPercentage(): number | null {
     if (this.effectiveRecitationResult?.accuracyPercentage !== undefined && this.effectiveRecitationResult?.accuracyPercentage !== null) {
       return Math.round(this.effectiveRecitationResult.accuracyPercentage);
     }
-    return 100;
+    return null;
   }
 
-  get masteryRating(): { label: string; tagClass: string; desc: string } {
+  get masteryRating(): { label: string; tagClass: string; desc: string } | null {
     const acc = this.accuracyPercentage;
+    if (acc === null) return null;
     if (acc >= 95) {
       return {
         label: 'ممتاز ومتقن',
@@ -194,12 +276,19 @@ export class CompletedSessionViewComponent implements OnInit {
   }
 
   get hasRecitationData(): boolean {
-    return !!this.effectiveRecitationResult && ((this.effectiveRecitationResult.totalWords || 0) > 0 || this.effectiveWords.length > 0);
+    return !!this.effectiveRecitationResult && (
+      (this.effectiveRecitationResult.totalWords || 0) > 0 ||
+      this.effectiveWords.length > 0 ||
+      this.effectiveRecitationResult.accuracyPercentage !== undefined
+    );
   }
 
-  get formattedDuration(): string {
-    const sec = Math.round(this.effectiveRecitationResult?.durationSeconds || 0);
-    if (sec <= 0) return 'مكتملة بنجاح';
+  get formattedDuration(): string | null {
+    if (this.effectiveRecitationResult?.durationSeconds === undefined || this.effectiveRecitationResult?.durationSeconds === null) {
+      return null;
+    }
+    const sec = Math.round(this.effectiveRecitationResult.durationSeconds);
+    if (sec <= 0) return 'أقل من ثانية';
     if (sec < 60) {
       return `${this.toArabicDigits(sec)} ثانية`;
     }
@@ -245,8 +334,8 @@ export class CompletedSessionViewComponent implements OnInit {
     return Math.max(0, this.beforeMistakes - this.afterMistakes);
   }
 
-  get improvementPercentage(): number {
-    if (this.beforeMistakes === 0) return 100;
+  get improvementPercentage(): number | null {
+    if (this.beforeMistakes === 0) return null;
     const rate = Math.round((this.fixedMistakesCount / this.beforeMistakes) * 100);
     return Math.min(100, Math.max(0, rate));
   }
@@ -311,14 +400,45 @@ export class CompletedSessionViewComponent implements OnInit {
 
   // ─── Filtered Mutashabihat ──────────────────────────────────────────────────
 
+  getPhraseText(item: any): string {
+    if (!item) return '';
+    if (typeof item === 'string') return item;
+    if (item.phrase) {
+      if (typeof item.phrase === 'string') return item.phrase;
+      if (item.phrase.phraseTextArabic) return item.phrase.phraseTextArabic;
+      if (item.phrase.phrase?.phraseTextArabic) return item.phrase.phrase.phraseTextArabic;
+      if (item.phrase.sourcePhraseTextArabic) return item.phrase.sourcePhraseTextArabic;
+    }
+    if (item.phraseTextArabic) return item.phraseTextArabic;
+    if (item.ayahTextArabic) return item.ayahTextArabic;
+    if (item.text) return item.text;
+    return '';
+  }
+
+  getSimilarOccurrences(item: any): any[] {
+    if (!item) return [];
+    if (item.phrase?.similarOccurrences && Array.isArray(item.phrase.similarOccurrences)) {
+      return item.phrase.similarOccurrences;
+    }
+    if (item.phrase?.phrase?.similarOccurrences && Array.isArray(item.phrase.phrase.similarOccurrences)) {
+      return item.phrase.phrase.similarOccurrences;
+    }
+    if (item.similarOccurrences && Array.isArray(item.similarOccurrences)) {
+      return item.similarOccurrences;
+    }
+    return [];
+  }
+
   get filteredMutashabihat(): any[] {
-    if (!this.mutashabihatPhrases || !this.mutashabihatPhrases.length) return [];
+    const list = this.allMutashabihat;
+    if (!list || !list.length) return [];
     const q = this.mutashabihatSearch.trim().toLowerCase();
-    if (!q) return this.mutashabihatPhrases;
-    return this.mutashabihatPhrases.filter(item => {
-      const phrase = (item.phrase || item.text || '').toLowerCase();
-      const surahs = (item.surahNames || '').toLowerCase();
-      return phrase.includes(q) || surahs.includes(q);
+    if (!q) return list;
+    return list.filter(item => {
+      const phrase = this.getPhraseText(item).toLowerCase();
+      const surahs = (item.surahNameArabic || item.surahNames || item.surahName || '').toLowerCase();
+      const ayah = (item.ayahTextArabic || '').toLowerCase();
+      return phrase.includes(q) || surahs.includes(q) || ayah.includes(q);
     });
   }
 

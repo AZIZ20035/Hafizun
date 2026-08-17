@@ -34,7 +34,7 @@
             type="button"
             class="csv-nav-tab font-cairo"
             [class.active]="activeTab === 'overview'"
-            (click)="activeTab = 'overview'"
+            (click)="selectTab('overview')"
           >
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
               <rect x="3" y="3" width="7" height="7"></rect>
@@ -49,7 +49,7 @@
             type="button"
             class="csv-nav-tab font-cairo"
             [class.active]="activeTab === 'words'"
-            (click)="activeTab = 'words'"
+            (click)="selectTab('words')"
           >
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
               <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
@@ -66,7 +66,7 @@
               type="button"
               class="csv-nav-tab font-cairo"
               [class.active]="activeTab === 'comparison'"
-              (click)="activeTab = 'comparison'"
+              (click)="selectTab('comparison')"
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                 <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
@@ -79,21 +79,21 @@
             </button>
           }
 
-          @if (mutashabihatPhrases && mutashabihatPhrases.length > 0) {
-            <button
-              type="button"
-              class="csv-nav-tab font-cairo"
-              [class.active]="activeTab === 'mutashabihat'"
-              (click)="activeTab = 'mutashabihat'"
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <circle cx="11" cy="11" r="8"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-              </svg>
-              <span>المتشابهات اللفظية</span>
-              <span class="csv-tab-badge font-cairo">{{ toArabicDigits(mutashabihatPhrases.length) }}</span>
-            </button>
-          }
+          <button
+            type="button"
+            class="csv-nav-tab font-cairo"
+            [class.active]="activeTab === 'mutashabihat'"
+            (click)="selectTab('mutashabihat')"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <span>المتشابهات اللفظية</span>
+            @if (allMutashabihat.length > 0) {
+              <span class="csv-tab-badge font-cairo">{{ toArabicDigits(allMutashabihat.length) }}</span>
+            }
+          </button>
         </nav>
       </div>
 
@@ -143,161 +143,185 @@
         </div>
 
         <!-- Bento Grid: Performance & Accuracy Metrics -->
-        <div class="csv-bento-grid font-cairo">
-
-          <!-- Card 1: Accuracy & Mastery -->
-          <div class="csv-card card-mastery font-cairo">
-            <div class="card-ambient-blob blob-gold" aria-hidden="true"></div>
-            <div class="card-head-row font-cairo">
-              <span class="card-label font-cairo">نسبة الإتقان والدقة</span>
-              <span class="rating-tag font-cairo" [ngClass]="masteryRating.tagClass">{{ masteryRating.label }}</span>
+        @if (isLoadingResult) {
+          <div class="csv-bento-grid font-cairo">
+            <!-- Loading Skeletons for Cards -->
+            <div class="csv-card card-skeleton font-cairo">
+              <div class="skeleton-shimmer"></div>
+              <div class="skeleton-line-title"></div>
+              <div class="skeleton-circle-box"></div>
+              <div class="skeleton-line-sub"></div>
             </div>
-
-            <div class="mastery-score-display font-cairo">
-              <div class="radial-ring-container font-cairo">
-                <svg class="radial-ring-svg" viewBox="0 0 100 100">
-                  <circle class="ring-bg" cx="50" cy="50" r="42"></circle>
-                  <circle
-                    class="ring-progress"
-                    cx="50"
-                    cy="50"
-                    r="42"
-                    [style.strokeDasharray]="264"
-                    [style.strokeDashoffset]="264 - (264 * accuracyPercentage) / 100"
-                  ></circle>
-                </svg>
-                <div class="ring-content font-cairo">
-                  <span class="ring-num font-cairo">٪{{ toArabicDigits(accuracyPercentage) }}</span>
-                </div>
-              </div>
-
-              <div class="mastery-score-info font-cairo">
-                <p class="mastery-desc font-cairo">{{ masteryRating.desc }}</p>
-                <div class="mastery-mini-stats font-cairo">
-                  @if (hasRecitationData) {
-                    <span>{{ toArabicDigits(correctWordsCount) }} كلمة صحيحة</span>
-                    <span class="dot-sep">•</span>
-                    <span [class.text-warn]="mistakesCount > 0">{{ toArabicDigits(mistakesCount) }} أخطاء وملاحظات</span>
-                  } @else {
-                    <span>جلسة مكتملة وموثقة في الخطة</span>
-                  }
-                </div>
-              </div>
+            <div class="csv-card card-skeleton font-cairo">
+              <div class="skeleton-shimmer"></div>
+              <div class="skeleton-line-title"></div>
+              <div class="skeleton-line-big"></div>
+              <div class="skeleton-line-sub"></div>
+            </div>
+            <div class="csv-card card-skeleton font-cairo">
+              <div class="skeleton-shimmer"></div>
+              <div class="skeleton-line-title"></div>
+              <div class="skeleton-bar-line"></div>
+              <div class="skeleton-line-sub"></div>
             </div>
           </div>
+        } @else {
+          <div class="csv-bento-grid font-cairo">
 
-          <!-- Card 2: Actual Recitation Duration -->
-          <div class="csv-card card-duration font-cairo">
-            <div class="card-head-row font-cairo">
-              <span class="card-label font-cairo">وقت التلاوة الفعلي</span>
-              <div class="card-icon-tag tag-duration font-cairo">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <polyline points="12 6 12 12 16 14"></polyline>
-                </svg>
-              </div>
-            </div>
-
-            <div class="duration-body font-cairo">
-              <div class="duration-value font-cairo">{{ formattedDuration }}</div>
-              <p class="duration-caption font-cairo">
-                @if (effectiveRecitationResult?.durationSeconds) {
-                  تم تسجيل وحساب وقت التلاوة الصافي مع تقييم النطق المباشر عبر الذكاء الاصطناعي.
-                } @else {
-                  تم توثيق إنجاز جلسة التسميع بنجاح في سجل الخطة.
+            <!-- Card 1: Accuracy & Mastery -->
+            <div class="csv-card card-mastery font-cairo">
+              <div class="card-ambient-blob blob-gold" aria-hidden="true"></div>
+              <div class="card-head-row font-cairo">
+                <span class="card-label font-cairo">نسبة الإتقان والدقة</span>
+                @if (masteryRating) {
+                  <span class="rating-tag font-cairo" [ngClass]="masteryRating.tagClass">{{ masteryRating.label }}</span>
                 }
-              </p>
+              </div>
+
+              <div class="mastery-score-display font-cairo">
+                @if (accuracyPercentage !== null) {
+                  <div class="radial-ring-container font-cairo">
+                    <svg class="radial-ring-svg" viewBox="0 0 100 100">
+                      <circle class="ring-bg" cx="50" cy="50" r="42"></circle>
+                      <circle
+                        class="ring-progress"
+                        cx="50"
+                        cy="50"
+                        r="42"
+                        [style.strokeDasharray]="264"
+                        [style.strokeDashoffset]="264 - (264 * accuracyPercentage) / 100"
+                      ></circle>
+                    </svg>
+                    <div class="ring-content font-cairo">
+                      <span class="ring-num font-cairo">٪{{ toArabicDigits(accuracyPercentage) }}</span>
+                    </div>
+                  </div>
+
+                  <div class="mastery-score-info font-cairo">
+                    <p class="mastery-desc font-cairo">{{ masteryRating?.desc }}</p>
+                    <div class="mastery-mini-stats font-cairo">
+                      @if (hasRecitationData) {
+                        <span>{{ toArabicDigits(correctWordsCount) }} كلمة صحيحة</span>
+                        <span class="dot-sep">•</span>
+                        <span [class.text-warn]="mistakesCount > 0">{{ toArabicDigits(mistakesCount) }} أخطاء وملاحظات</span>
+                      }
+                    </div>
+                  </div>
+                } @else {
+                  <div class="mastery-unrecorded-state font-cairo">
+                    <span class="unrecorded-dash font-cairo">—</span>
+                    <p class="unrecorded-desc font-cairo">لم يتم تسجيل نسبة دقة صوتية رقمية لهذه الجلسة.</p>
+                  </div>
+                }
+              </div>
             </div>
-          </div>
 
-          <!-- Card 3: Word Breakdown -->
-          <div class="csv-card card-words-breakdown font-cairo">
-            <div class="card-head-row font-cairo">
-              <span class="card-label font-cairo">إحصائيات الكلمات</span>
-              <span class="words-total-badge font-cairo">
-                {{ hasRecitationData ? toArabicDigits(totalWordsCount) + ' كلمة' : 'حفظ معتمد' }}
-              </span>
-            </div>
-
-            @if (hasRecitationData) {
-              <div class="words-bar-container font-cairo">
-                <div class="stacked-bar font-cairo">
-                  <div
-                    class="bar-correct"
-                    [style.width.%]="totalWordsCount > 0 ? (correctWordsCount / totalWordsCount) * 100 : 100"
-                    [title]="'صحيحة: ' + correctWordsCount"
-                  ></div>
-                  <div
-                    class="bar-wrong"
-                    [style.width.%]="totalWordsCount > 0 ? (wrongWordsCount / totalWordsCount) * 100 : 0"
-                    [title]="'أخطاء نطق: ' + wrongWordsCount"
-                  ></div>
-                  <div
-                    class="bar-missing"
-                    [style.width.%]="totalWordsCount > 0 ? (missingWordsCount / totalWordsCount) * 100 : 0"
-                    [title]="'كلمات متخطاة: ' + missingWordsCount"
-                  ></div>
-                </div>
-
-                <div class="words-legend-grid font-cairo">
-                  <div class="legend-item font-cairo">
-                    <span class="legend-dot dot-correct"></span>
-                    <span class="legend-label">صحيحة:</span>
-                    <span class="legend-val font-cairo">{{ toArabicDigits(correctWordsCount) }}</span>
-                  </div>
-                  <div class="legend-item font-cairo">
-                    <span class="legend-dot dot-wrong"></span>
-                    <span class="legend-label">أخطاء لفظ:</span>
-                    <span class="legend-val font-cairo">{{ toArabicDigits(wrongWordsCount) }}</span>
-                  </div>
-                  <div class="legend-item font-cairo">
-                    <span class="legend-dot dot-missing"></span>
-                    <span class="legend-label">متخطّاة:</span>
-                    <span class="legend-val font-cairo">{{ toArabicDigits(missingWordsCount) }}</span>
-                  </div>
+            <!-- Card 2: Actual Recitation Duration -->
+            <div class="csv-card card-duration font-cairo">
+              <div class="card-head-row font-cairo">
+                <span class="card-label font-cairo">وقت التلاوة الفعلي</span>
+                <div class="card-icon-tag tag-duration font-cairo">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                  </svg>
                 </div>
               </div>
-            } @else {
-              <div class="words-fallback-info font-cairo">
-                <p class="words-fallback-text font-cairo">
-                  تم استيفاء وتسميع كامل صفحات هذا الورد ({{ pageRangeLabel }}) بمستوى إتقان معتمد.
-                </p>
-                <div class="words-fallback-meta font-cairo">
-                  <span class="fallback-pill font-cairo">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-                      <polyline points="20 6 9 17 4 12"></polyline>
-                    </svg>
-                    <span>صفحات مكتملة</span>
+
+              <div class="duration-body font-cairo">
+                @if (formattedDuration !== null) {
+                  <div class="duration-value font-cairo">{{ formattedDuration }}</div>
+                  <p class="duration-caption font-cairo">تم حساب وقت التلاوة الفعلي وتقييم النطق عبر الذكاء الاصطناعي.</p>
+                } @else {
+                  <div class="duration-value unrecorded font-cairo">—</div>
+                  <p class="duration-caption font-cairo">لم يتم تسجيل المدة الزمنية لهذه التلاوة.</p>
+                }
+              </div>
+            </div>
+
+            <!-- Card 3: Word Breakdown -->
+            <div class="csv-card card-words-breakdown font-cairo">
+              <div class="card-head-row font-cairo">
+                <span class="card-label font-cairo">إحصائيات الكلمات</span>
+                @if (hasRecitationData) {
+                  <span class="words-total-badge font-cairo">
+                    {{ toArabicDigits(totalWordsCount) }} كلمة
                   </span>
+                }
+              </div>
+
+              @if (hasRecitationData) {
+                <div class="words-bar-container font-cairo">
+                  <div class="stacked-bar font-cairo">
+                    <div
+                      class="bar-correct"
+                      [style.width.%]="totalWordsCount > 0 ? (correctWordsCount / totalWordsCount) * 100 : 100"
+                      [title]="'صحيحة: ' + correctWordsCount"
+                    ></div>
+                    <div
+                      class="bar-wrong"
+                      [style.width.%]="totalWordsCount > 0 ? (wrongWordsCount / totalWordsCount) * 100 : 0"
+                      [title]="'أخطاء نطق: ' + wrongWordsCount"
+                    ></div>
+                    <div
+                      class="bar-missing"
+                      [style.width.%]="totalWordsCount > 0 ? (missingWordsCount / totalWordsCount) * 100 : 0"
+                      [title]="'كلمات متخطاة: ' + missingWordsCount"
+                    ></div>
+                  </div>
+
+                  <div class="words-legend-grid font-cairo">
+                    <div class="legend-item font-cairo">
+                      <span class="legend-dot dot-correct"></span>
+                      <span class="legend-label">صحيحة:</span>
+                      <span class="legend-val font-cairo">{{ toArabicDigits(correctWordsCount) }}</span>
+                    </div>
+                    <div class="legend-item font-cairo">
+                      <span class="legend-dot dot-wrong"></span>
+                      <span class="legend-label">أخطاء لفظ:</span>
+                      <span class="legend-val font-cairo">{{ toArabicDigits(wrongWordsCount) }}</span>
+                    </div>
+                    <div class="legend-item font-cairo">
+                      <span class="legend-dot dot-missing"></span>
+                      <span class="legend-label">متخطّاة:</span>
+                      <span class="legend-val font-cairo">{{ toArabicDigits(missingWordsCount) }}</span>
+                    </div>
+                  </div>
+                </div>
+              } @else {
+                <div class="words-fallback-info font-cairo">
+                  <p class="words-fallback-text font-cairo">
+                    لا تتوفر إحصائيات تفصيلية للكلمات أو الأخطاء الصوتية لهذه الجلسة.
+                  </p>
+                </div>
+              }
+            </div>
+
+            <!-- Card 4 (Conditional for Review): Remediation Rate -->
+            @if (isReviewSession && beforeMistakes > 0 && hasRecitationData && improvementPercentage !== null) {
+              <div class="csv-card card-improvement font-cairo">
+                <div class="card-head-row font-cairo">
+                  <span class="card-label font-cairo">تثبيت ومعالجة الأخطاء</span>
+                  <span class="improvement-badge font-cairo">٪{{ toArabicDigits(improvementPercentage) }} تحسن</span>
+                </div>
+                <div class="improvement-body font-cairo">
+                  <div class="improvement-stat font-cairo">
+                    <span class="stat-big font-cairo">{{ toArabicDigits(fixedMistakesCount) }}</span>
+                    <span class="stat-sub font-cairo">خطأ تم تجاوزه وتثبيته بنجاح من أصل {{ toArabicDigits(beforeMistakes) }} سابقة</span>
+                  </div>
+                  <button type="button" class="view-comparison-link font-cairo" (click)="selectTab('comparison')">
+                    <span>استعراض مقارنة الأخطاء بالتفصيل</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                      <line x1="19" y1="12" x2="5" y2="12"></line>
+                      <polyline points="12 19 5 12 12 5"></polyline>
+                    </svg>
+                  </button>
                 </div>
               </div>
             }
+
           </div>
-
-          <!-- Card 4 (Conditional for Review): Remediation Rate -->
-          @if (isReviewSession || beforeMistakes > 0) {
-            <div class="csv-card card-improvement font-cairo">
-              <div class="card-head-row font-cairo">
-                <span class="card-label font-cairo">تثبيت ومعالجة الأخطاء</span>
-                <span class="improvement-badge font-cairo">٪{{ toArabicDigits(improvementPercentage) }} تحسن</span>
-              </div>
-              <div class="improvement-body font-cairo">
-                <div class="improvement-stat font-cairo">
-                  <span class="stat-big font-cairo">{{ toArabicDigits(fixedMistakesCount) }}</span>
-                  <span class="stat-sub font-cairo">خطأ تم تجاوزه وتثبيته بنجاح من أصل {{ toArabicDigits(beforeMistakes) }} سابقة</span>
-                </div>
-                <button type="button" class="view-comparison-link font-cairo" (click)="activeTab = 'comparison'">
-                  <span>استعراض مقارنة الأخطاء بالتفصيل</span>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <line x1="19" y1="12" x2="5" y2="12"></line>
-                    <polyline points="12 19 5 12 12 5"></polyline>
-                  </svg>
-                </button>
-              </div>
-            </div>
-          }
-
-        </div>
+        }
 
         <!-- ─────────────────────────────────────────────────────────────────────
              AI PEDAGOGICAL COACH REPORT (تقرير المساعد الذكي)
@@ -590,8 +614,22 @@
           </div>
         </div>
 
-        <!-- Mutashabihat Cards Grid -->
-        @if (filteredMutashabihat.length > 0) {
+        <!-- Mutashabihat State Handling -->
+        @if (isLoadingMutashabihat) {
+          <div class="csv-empty-state font-cairo">
+            <div class="csv-spinner mb-3"></div>
+            <h3 class="empty-title font-cairo">جاري تحميل مواضع المتشابهات اللفظية...</h3>
+            <p class="empty-desc font-cairo">يتم استخراج الآيات والمواضع المشابهة من صفحات هذا الورد.</p>
+          </div>
+        } @else if (mutashabihatLoadError) {
+          <div class="csv-empty-state font-cairo">
+            <h3 class="empty-title font-cairo">تعذر تحميل المتشابهات</h3>
+            <p class="empty-desc font-cairo">{{ mutashabihatLoadError }}</p>
+            <button type="button" class="csv-back-btn font-cairo mt-3" (click)="hasLoadedMutashabihat = false; ensureMutashabihatLoaded()">
+              إعادة المحاولة
+            </button>
+          </div>
+        } @else if (filteredMutashabihat.length > 0) {
           <div class="mutashabihat-cards-grid font-cairo">
             @for (item of filteredMutashabihat; track $index) {
               <div class="mut-item-card font-cairo">
@@ -600,12 +638,36 @@
                     <span class="mut-star">✦</span>
                     <span>موضع متشابه</span>
                   </div>
-                  <span class="mut-surah-meta font-cairo font-quran">{{ item.surahNames || item.surahName || surahsText }}</span>
+                  <span class="mut-surah-meta font-cairo font-quran">
+                    {{ item.surahNameArabic || item.surahNames || item.surahName || surahsText }}
+                    @if (item.ayahNumber) {
+                      : آية {{ toArabicDigits(item.ayahNumber) }}
+                    }
+                  </span>
                 </div>
 
                 <div class="mut-phrase-text font-quran" dir="rtl">
-                  {{ item.phrase || item.text || item.ayahText }}
+                  "{{ getPhraseText(item) }}"
                 </div>
+
+                @if (item.ayahTextArabic && item.ayahTextArabic !== getPhraseText(item)) {
+                  <div class="mut-full-ayah font-quran text-xs opacity-75 mt-1">
+                    {{ item.ayahTextArabic }}
+                  </div>
+                }
+
+                @if (getSimilarOccurrences(item).length > 0) {
+                  <div class="mut-similar-section font-cairo mt-3 pt-2.5 border-t border-gold/15">
+                    <span class="similar-title font-cairo text-xs font-bold text-gold">المواضع المشابهة ({{ toArabicDigits(getSimilarOccurrences(item).length) }}):</span>
+                    <div class="similar-tags-list mt-1.5 flex flex-wrap gap-1.5">
+                      @for (sim of getSimilarOccurrences(item); track $index) {
+                        <span class="similar-chip font-cairo text-xs px-2 py-0.5 rounded-full bg-gold/10 text-gold-light border border-gold/20">
+                          سورة {{ sim.surahNameArabic }} (آية {{ toArabicDigits(sim.ayahNumber) }})
+                        </span>
+                      }
+                    </div>
+                  </div>
+                }
 
                 @if (item.difference || item.notes) {
                   <div class="mut-difference-box font-cairo">
@@ -624,8 +686,12 @@
                 <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
               </svg>
             </div>
-            <h3 class="empty-title font-cairo">لا توجد نتائج مطابقة للبحث</h3>
-            <p class="empty-desc font-cairo">جرّب كتابة كلمة أو جزء من الآية للبحث في مواضع المتشابهات.</p>
+            <h3 class="empty-title font-cairo">
+              {{ mutashabihatSearch ? 'لا توجد نتائج مطابقة للبحث' : 'لا توجد مواضع متشابهات مسجلة في هذا الورد' }}
+            </h3>
+            <p class="empty-desc font-cairo">
+              {{ mutashabihatSearch ? 'جرّب كتابة كلمة أو جزء من الآية للبحث في مواضع المتشابهات.' : 'صفحات هذا الورد لا تحتوي على مواضع تشابه لفظي مسجلة في قاعدة البيانات.' }}
+            </p>
           </div>
         }
 

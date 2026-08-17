@@ -5,7 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ActivePlanService } from '@core/services/active-plan.service';
 import { PlanService } from '../services/plan.service';
-import { SessionHistoryDto } from '../models/plan.models';
+import { SessionHistoryDto, GetPlanDetailsResponse } from '../models/plan.models';
 
 export type SessionTypeFilter = 'all' | 'memorization' | 'review';
 export type SessionSortBy = 'newest' | 'oldest' | 'accuracy' | 'duration';
@@ -26,6 +26,7 @@ export class SessionsHistoryComponent implements OnInit, OnDestroy {
 
   planId = signal<string | null>(null);
   planName = signal<string | null>(null);
+  planDetails = signal<GetPlanDetailsResponse | null>(null);
 
   // Pagination & List state
   sessions = signal<SessionHistoryDto[]>([]);
@@ -145,8 +146,11 @@ export class SessionsHistoryComponent implements OnInit, OnDestroy {
     this.planService.getPlanById(planId).subscribe({
       next: (res) => {
         const isSuccess = res.isSuccess ?? res.success;
-        if (isSuccess && res.data?.planName) {
-          this.planName.set(res.data.planName);
+        if (isSuccess && res.data) {
+          this.planDetails.set(res.data);
+          if (res.data.planName) {
+            this.planName.set(res.data.planName);
+          }
         }
       },
       error: () => {
@@ -242,12 +246,46 @@ export class SessionsHistoryComponent implements OnInit, OnDestroy {
 
   openSessionReport(session: SessionHistoryDto): void {
     const pId = this.planId();
-    if (!pId || !session?.id) return;
-    const type = (session.type || '').toLowerCase();
-    if (type.includes('review') || type === 'مراجعة') {
-      this.router.navigate(['/app/plans', pId, 'review-tasks', session.id]);
+    if (!pId || !session) return;
+
+    const raw = session as any;
+    let targetTaskId: string | null = raw.taskId || raw.TaskId || raw.sessionId || raw.SessionId || raw.planTaskId || raw.PlanTaskId || null;
+    let resolvedType: string = (raw.type || raw.Type || '').toLowerCase();
+
+    const plan = this.planDetails();
+    if (plan) {
+      // 1. Try finding in memorization sessions by sessionId, recitationResult.id, or timestamp
+      const memSession = (plan.memorizationSessions || []).find(
+        s => s.sessionId === raw.id || 
+             s.recitationResult?.id === raw.id ||
+             (raw.completedAt && s.completedAt && Math.abs(new Date(s.completedAt).getTime() - new Date(raw.completedAt).getTime()) < 60000)
+      );
+      if (memSession) {
+        targetTaskId = memSession.sessionId;
+        resolvedType = 'memorization';
+      }
+
+      // 2. Try finding in review tasks by taskId, recitationResult.id, or timestamp
+      if (!memSession) {
+        const revTask = (plan.reviewTasks || []).find(
+          t => t.taskId === raw.id || 
+               t.recitationResult?.id === raw.id ||
+               (raw.completedAt && t.completedAt && Math.abs(new Date(t.completedAt).getTime() - new Date(raw.completedAt).getTime()) < 60000)
+        );
+        if (revTask) {
+          targetTaskId = revTask.taskId;
+          resolvedType = 'review';
+        }
+      }
+    }
+
+    const finalTaskId = targetTaskId || raw.id || raw.Id;
+    if (!finalTaskId) return;
+
+    if (resolvedType.includes('review') || resolvedType === 'مراجعة') {
+      this.router.navigate(['/app/plans', pId, 'review-tasks', finalTaskId]);
     } else {
-      this.router.navigate(['/app/plans', pId, 'sessions', session.id]);
+      this.router.navigate(['/app/plans', pId, 'sessions', finalTaskId]);
     }
   }
 
