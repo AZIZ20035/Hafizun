@@ -69,29 +69,35 @@
 
 /* Hero Avatar Ring */
 .hero-avatar-ring {
-  width: 7.5rem;
-  height: 7.5rem;
-  border-radius: 2.25rem;
+  width: 7rem;
+  height: 7rem;
+  border-radius: 2rem;
   padding: 4px;
   background: linear-gradient(135deg, #ffd700, #cfa83c, #aa7c11);
-  box-shadow: 0 10px 30px rgba(207, 168, 60, 0.45);
+  box-shadow: 0 8px 24px rgba(207, 168, 60, 0.35);
   transition: transform 0.3s ease, box-shadow 0.3s ease;
+  overflow: hidden;
+  isolation: isolate;
+  transform: translateZ(0);
 }
 
 .hero-avatar-ring:hover {
-  transform: scale(1.04);
-  box-shadow: 0 14px 35px rgba(207, 168, 60, 0.55);
+  transform: scale(1.03) translateZ(0);
+  box-shadow: 0 10px 28px rgba(207, 168, 60, 0.45);
 }
 
 .hero-avatar-inner {
   width: 100%;
   height: 100%;
-  border-radius: 2rem;
-  background: var(--kiswah);
+  border-radius: 1.75rem;
+  background: var(--kiswah, #0d0d0d);
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  isolation: isolate;
+  transform: translateZ(0);
+  -webkit-mask-image: -webkit-radial-gradient(white, black);
 }
 
 .profile-avatar-img {

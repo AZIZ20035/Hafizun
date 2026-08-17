@@ -73,6 +73,11 @@ export interface LiveSessionEndSummaryDto {
   totalWords: number;
   correctWords: number;
   mistakeCount: number;
+  isMemorizationSession?: boolean;
+  planId?: string | null;
+  recitationResultId?: string | null;
+  reportId?: string | null;
+  pages?: number[];
   aiCoachComments: AiCoachCommentDto[];
   wordsNeedingAttention: WordAttentionItemDto[];
 }
@@ -115,13 +120,27 @@ export class RecitationApiService {
     return res.data;
   }
 
-  async endSession(sessionId: string, aborted: boolean = false): Promise<LiveSessionEndSummaryDto | null> {
+  async endSession(
+    sessionId: string,
+    aborted: boolean = false,
+    durationSeconds?: number,
+  ): Promise<LiveSessionEndSummaryDto | null> {
     if (!sessionId) return null;
 
     try {
+      let url = `recitation/session/end/${sessionId}?aborted=${aborted}`;
+      if (durationSeconds !== undefined && durationSeconds > 0) {
+        url += `&durationSeconds=${Math.round(durationSeconds)}`;
+      }
+
       const res = await firstValueFrom(
-        this.api.delete<ApiResponse<LiveSessionEndSummaryDto>>(`recitation/session/end/${sessionId}?aborted=${aborted}`),
-      );
+        this.api.post<ApiResponse<LiveSessionEndSummaryDto>>(url, {}),
+      ).catch((postErr) => {
+        if (postErr instanceof HttpErrorResponse && postErr.status === 405) {
+          return firstValueFrom(this.api.delete<ApiResponse<LiveSessionEndSummaryDto>>(url));
+        }
+        throw postErr;
+      });
       
       const ok = res?.success ?? res?.isSuccess;
       if (ok && res?.data) {
@@ -136,13 +155,27 @@ export class RecitationApiService {
     }
   }
 
-  async endLiveTaskSession(sessionId: string, aborted: boolean = false): Promise<LiveSessionEndSummaryDto | null> {
+  async endLiveTaskSession(
+    sessionId: string,
+    aborted: boolean = false,
+    durationSeconds?: number,
+  ): Promise<LiveSessionEndSummaryDto | null> {
     if (!sessionId) return null;
 
     try {
+      let url = `live-recitation/session/end/${sessionId}?aborted=${aborted}`;
+      if (durationSeconds !== undefined && durationSeconds > 0) {
+        url += `&durationSeconds=${Math.round(durationSeconds)}`;
+      }
+
       const res = await firstValueFrom(
-        this.api.delete<ApiResponse<LiveSessionEndSummaryDto>>(`live-recitation/session/end/${sessionId}?aborted=${aborted}`),
-      );
+        this.api.post<ApiResponse<LiveSessionEndSummaryDto>>(url, {}),
+      ).catch((postErr) => {
+        if (postErr instanceof HttpErrorResponse && postErr.status === 405) {
+          return firstValueFrom(this.api.delete<ApiResponse<LiveSessionEndSummaryDto>>(url));
+        }
+        throw postErr;
+      });
       
       const ok = res?.success ?? res?.isSuccess;
       if (ok && res?.data) {

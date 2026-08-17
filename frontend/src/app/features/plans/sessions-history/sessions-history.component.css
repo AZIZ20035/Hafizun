@@ -1148,3 +1148,51 @@
     right: -1rem;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   CLICKABLE REPORT ACTION CTA
+   ═══════════════════════════════════════════════════════════════════════════ */
+.clickable-card {
+  cursor: pointer;
+  outline: none;
+}
+
+.clickable-card:hover {
+  border-color: var(--gold);
+}
+
+.clickable-card:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.card-report-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+  padding: 0.7rem 1rem;
+  background: var(--gold-bg);
+  color: var(--gold);
+  border: 1px solid rgba(207, 168, 60, 0.22);
+  border-radius: 0.85rem;
+  font-weight: 700;
+  font-size: 0.82rem;
+  transition: all 0.25s ease;
+}
+
+.clickable-card:hover .card-report-action {
+  background: linear-gradient(135deg, rgba(207, 168, 60, 0.22) 0%, rgba(207, 168, 60, 0.12) 100%);
+  border-color: rgba(207, 168, 60, 0.45);
+  box-shadow: 0 4px 12px rgba(207, 168, 60, 0.15);
+  transform: translateY(-1px);
+}
+
+.clickable-card:hover .card-report-action svg {
+  transform: translateX(-4px);
+}
+
+.card-report-action svg {
+  transition: transform 0.25s ease;
+}

@@ -1,7 +1,7 @@
 import { Component, OnInit, OnDestroy, inject, signal, computed, ElementRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ActivePlanService } from '@core/services/active-plan.service';
 import { PlanService } from '../services/plan.service';
@@ -20,6 +20,7 @@ export type ViewMode = 'grid' | 'timeline';
 })
 export class SessionsHistoryComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly activePlanService = inject(ActivePlanService);
   private readonly planService = inject(PlanService);
 
@@ -237,6 +238,17 @@ export class SessionsHistoryComponent implements OnInit, OnDestroy {
     this.searchQuery.set('');
     this.selectedTypeFilter.set('all');
     this.sortBy.set('newest');
+  }
+
+  openSessionReport(session: SessionHistoryDto): void {
+    const pId = this.planId();
+    if (!pId || !session?.id) return;
+    const type = (session.type || '').toLowerCase();
+    if (type.includes('review') || type === 'مراجعة') {
+      this.router.navigate(['/app/plans', pId, 'review-tasks', session.id]);
+    } else {
+      this.router.navigate(['/app/plans', pId, 'sessions', session.id]);
+    }
   }
 
   private setupIntersectionObserver(): void {

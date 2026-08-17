@@ -27,6 +27,8 @@ export interface MappedSession {
   expireDateLabel?: string;
   availableDateLabel?: string;
   isFirstAttemptWindow?: boolean;
+  result?: number;
+  accuracyPercentage?: number;
 }
 
 export interface DaySlot {
@@ -92,15 +94,6 @@ export class PlanDetailsComponent implements OnInit, OnChanges {
   isDeleteModalOpen = false;
   isDeleting = false;
   deleteError: string | null = null;
-
-  // Temporary mockup data for fields not yet ready in the backend
-  readonly tempFields = {
-    masteryPercentage: 96,
-    masteryLabel: 'ممتاز',
-    averageErrorsPerSession: 1.2,
-    averageErrorsLabel: 'تحسن مستمر',
-    timelineItemMastery: 98
-  };
 
 
 
@@ -331,6 +324,8 @@ export class PlanDetailsComponent implements OnInit, OnChanges {
     }
   }
 
+  currentWeekIndex = 0;
+
   selectWeek(index: number): void {
     if (index >= 0 && index < this.mappedWeeks.length) {
       this.selectedWeekIndex = index;
@@ -354,6 +349,40 @@ export class PlanDetailsComponent implements OnInit, OnChanges {
     if (this.selectedWeekIndex < this.mappedWeeks.length - 1) {
       this.selectedWeekIndex++;
     }
+  }
+
+  goToCurrentWeek(): void {
+    if (this.currentWeekIndex >= 0 && this.currentWeekIndex < this.mappedWeeks.length) {
+      this.selectedWeekIndex = this.currentWeekIndex;
+    }
+  }
+
+  get visibleWeekTabs(): { week: MappedWeek; index: number }[] {
+    if (this.mappedWeeks.length <= 6) {
+      return this.mappedWeeks.map((w, idx) => ({ week: w, index: idx }));
+    }
+    const total = this.mappedWeeks.length;
+    const current = this.selectedWeekIndex;
+    let start = Math.max(0, current - 2);
+    let end = Math.min(total - 1, current + 2);
+
+    if (end - start < 4) {
+      if (start === 0) {
+        end = Math.min(total - 1, start + 4);
+      } else if (end === total - 1) {
+        start = Math.max(0, end - 4);
+      }
+    }
+
+    const result: { week: MappedWeek; index: number }[] = [];
+    for (let i = start; i <= end; i++) {
+      result.push({ week: this.mappedWeeks[i], index: i });
+    }
+    return result;
+  }
+
+  getShortWeekLabel(weekNum: number): string {
+    return `أسبوع ${this.toArabicDigits(weekNum)}`;
   }
 
   get selectedWeek(): MappedWeek | null {
@@ -460,7 +489,8 @@ export class PlanDetailsComponent implements OnInit, OnChanges {
 
     this.mappedWeeks = weeks;
     const activeIndex = weeks.findIndex(w => w.isCurrentWeek);
-    this.selectedWeekIndex = activeIndex !== -1 ? activeIndex : 0;
+    this.currentWeekIndex = activeIndex !== -1 ? activeIndex : 0;
+    this.selectedWeekIndex = this.currentWeekIndex;
   }
 
   getArabicWeekLabel(weekNum: number): string {
@@ -516,6 +546,8 @@ export class PlanDetailsComponent implements OnInit, OnChanges {
         this.getSessionDate(planData.createdAt, planData.memorizationSessionDays, index - 1)
       ) : undefined;
       
+      const accuracy = s.recitationResult?.accuracyPercentage ?? s.accuracyPercentage ?? (s as any).result ?? (s as any).accuracyScore;
+
       return {
         sessionId: s.sessionId,
         orderIndex: s.orderIndex,
@@ -531,9 +563,20 @@ export class PlanDetailsComponent implements OnInit, OnChanges {
         isRetryWindow: gating.isRetryWindow,
         expireDateLabel: gating.expireDateLabel,
         availableDateLabel: gating.availableDateLabel,
-        isFirstAttemptWindow: s.isFirstAttemptWindow
+        isFirstAttemptWindow: s.isFirstAttemptWindow,
+        result: accuracy,
+        accuracyPercentage: accuracy
       };
     });
+  }
+
+  getSessionMasteryText(session?: MappedSession): string {
+    if (!session) return '';
+    const acc = session.accuracyPercentage ?? session.result;
+    if (acc !== undefined && acc !== null && !isNaN(Number(acc)) && Number(acc) > 0) {
+      return `الإتقان: ٪${this.toArabicDigits(Math.round(Number(acc)))}`;
+    }
+    return 'جلسة مكتملة';
   }
 
   // View helpers & derivations

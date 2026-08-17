@@ -10,7 +10,8 @@ import { QuranMetadataService } from '../plans/services/quran-metadata.service';
 import { SurahMetadata } from '../plans/models/plan-wizard.models';
 import { ToastService } from '../../core/services/toast.service';
 import { TodayTask, ReviewFilter } from './models/today.models';
-import { PlanMemorizationSession, PlanReviewTask, GetPlanDetailsResponse } from '../plans/models/plan.models';
+import { PlanMemorizationSession, PlanReviewTask, GetPlanDetailsResponse, PlanStatus, PlanItemStatus, ReviewType } from '../plans/models/plan.models';
+import { toEgyptDateString, formatEgyptShortDate } from '../plans/utils/egypt-date.util';
 
 // Import presentational child components
 import { DailyGoalBannerComponent } from './components/daily-goal-banner/daily-goal-banner.component';
@@ -279,8 +280,25 @@ export class TodayComponent implements OnInit {
         }
 
         const rawSessions: PlanMemorizationSession[] = planData?.memorizationSessions || [];
+        
+        // Use planData.reviewTasks as primary source (matches PlanDetailsComponent), fallback to reviewRes
+        const planReviewTasks: PlanReviewTask[] = planData?.reviewTasks || [];
         const reviewDataContainer = reviewRes?.data;
-        const rawReviewItems: PlanReviewTask[] = reviewDataContainer?.items || reviewDataContainer || [];
+        const pagedReviewItems: PlanReviewTask[] = reviewDataContainer?.items || (Array.isArray(reviewDataContainer) ? reviewDataContainer : []);
+
+        const sourceReviewItems = planReviewTasks.length > 0 ? planReviewTasks : pagedReviewItems;
+        
+        // Deduplicate review tasks by taskId / orderIndex
+        const seenReviewKeys = new Set<string>();
+        const rawReviewItems: PlanReviewTask[] = [];
+        for (const rt of sourceReviewItems) {
+          if (!rt) continue;
+          const key = rt.taskId || `order-${rt.orderIndex}-${rt.reviewType}`;
+          if (!seenReviewKeys.has(key)) {
+            seenReviewKeys.add(key);
+            rawReviewItems.push(rt);
+          }
+        }
 
         if (rawSessions.length > 0 || rawReviewItems.length > 0) {
           this.processRawTasks(planData, rawSessions, rawReviewItems);
@@ -301,28 +319,74 @@ export class TodayComponent implements OnInit {
   private processRawTasks(planData: GetPlanDetailsResponse | undefined, sessions: PlanMemorizationSession[], reviewItems: PlanReviewTask[]) {
     const allSurahs = this.quranDataService.getAllSurahs();
     const now = new Date();
-    const todayStr = this.toDateOnlyString(now);
+    const todayEgyptStr = toEgyptDateString(now);
+    const nowUtc = now.getTime();
+
+    const isPlanClosed = (planData?.status as any) === PlanStatus.Closed || 
+                         (planData?.status as any) === 4 || 
+                         (planData?.status as any) === 'Closed';
 
     // =========================================================================
-    // 1. MEMORIZATION SESSIONS (Strict Backend Status: Available = 1, Completed Today = 2)
+    // 1. MEMORIZATION SESSIONS (Backend Egypt DateTime Rules)
     // =========================================================================
     const memorizationTasks: TodayTask[] = [];
 
-    // Filter only sessions that the backend marked Available (1) or Completed Today
+    // Filter only sessions that belong to Today:
+    // - Completed today in Egypt date
+    // - Available today (when not closed, matching ExpireAt Egypt day on initial attempt, or within [AvailableAt, ExpireAt] on retry window)
     const activeOrCompletedSessions = sessions.filter(sess => {
-      const isComp = sess.status === 2 || (sess.status as any) === 'Completed' || sess.completedAt != null;
-      const isCompToday = isComp && sess.completedAt && this.toDateOnlyString(new Date(sess.completedAt)) === todayStr;
-      const isAvail = sess.status === 1 || (sess.status as any) === 'Available';
-      return isAvail || isCompToday;
+      const isComp = sess.status === PlanItemStatus.Completed || 
+                     (sess.status as any) === 'Completed' || 
+                     (sess.status as any) === 2 || 
+                     sess.completedAt != null;
+
+      if (isComp) {
+        return !!(sess.completedAt && toEgyptDateString(sess.completedAt) === todayEgyptStr);
+      }
+
+      if (isPlanClosed) return false;
+
+      const isAvail = sess.status === PlanItemStatus.Available || 
+                      (sess.status as any) === 'Available' || 
+                      (sess.status as any) === 1;
+      if (!isAvail) return false;
+
+      const isFirstAttempt = sess.isFirstAttemptWindow !== false;
+      const expireEgyptStr = sess.expireAt ? toEgyptDateString(sess.expireAt) : null;
+      const availableEgyptStr = sess.availableAt ? toEgyptDateString(sess.availableAt) : null;
+      const expireUtc = sess.expireAt ? new Date(sess.expireAt).getTime() : null;
+      const availableUtc = sess.availableAt ? new Date(sess.availableAt).getTime() : null;
+
+      if (isFirstAttempt) {
+        // Initial attempt: recitation can only start on the ExpireAt Egypt local day
+        if (expireEgyptStr && todayEgyptStr) {
+          return todayEgyptStr === expireEgyptStr && (!expireUtc || nowUtc <= expireUtc);
+        }
+        return true;
+      } else {
+        // Retry/recovery window (isFirstAttempt == false):
+        // Allowed whenever AvailableAt <= now <= ExpireAt in Egypt timezone
+        if (expireUtc && nowUtc > expireUtc) return false;
+        if (availableUtc && nowUtc < availableUtc) return false;
+        if (todayEgyptStr && availableEgyptStr && expireEgyptStr) {
+          return todayEgyptStr >= availableEgyptStr && todayEgyptStr <= expireEgyptStr;
+        }
+        return true;
+      }
     });
 
     activeOrCompletedSessions.forEach((sess, idx) => {
-      const isComp = sess.status === 2 || (sess.status as any) === 'Completed' || sess.completedAt != null;
+      const isComp = sess.status === PlanItemStatus.Completed || 
+                     (sess.status as any) === 'Completed' || 
+                     (sess.status as any) === 2 || 
+                     sess.completedAt != null;
       const pages = sess.pages || [];
       const firstPage = pages[0] || 1;
       
       let matchedSurah = this.surahsMetadata.find(s => firstPage >= s.startPage && firstPage <= s.endPage);
-      let surahName = matchedSurah ? matchedSurah.nameArabic : 'سورة';
+      let surahName = matchedSurah 
+        ? (matchedSurah.nameArabic.startsWith('سورة') ? matchedSurah.nameArabic : `سورة ${matchedSurah.nameArabic}`)
+        : 'سورة الفاتحة';
       let surahId = matchedSurah ? matchedSurah.id : 1;
 
       if (!matchedSurah) {
@@ -337,7 +401,7 @@ export class TodayComponent implements OnInit {
         : (pages.length === 1 ? `صفحة ${this.toArabicNumerals(pages[0])}` : '');
 
       memorizationTasks.push({
-        id: sess.sessionId || `session-${idx}`,
+        id: sess.sessionId || `session-${sess.orderIndex ?? idx}`,
         type: 'memorization',
         reviewType: 'memorization',
         orderIndex: sess.orderIndex ?? (idx + 1),
@@ -347,7 +411,9 @@ export class TodayComponent implements OnInit {
         pages,
         pagesDisplay,
         status: isComp ? 'completed' : 'available',
-        completedAt: sess.completedAt,
+        availableAt: sess.availableAt || undefined,
+        expireAt: sess.expireAt || undefined,
+        completedAt: sess.completedAt || undefined,
         estimatedMinutes: Math.max(3, pages.length * 4),
         sessionId: sess.sessionId,
         rawItem: sess
@@ -359,30 +425,89 @@ export class TodayComponent implements OnInit {
     // =========================================================================
     const reviewTasks: TodayTask[] = [];
 
-    // Filter only review items that the backend marked Available (1) or Completed Today
+    // Filter review items that are Active/Available or Completed Today (consistent with PlanDetailsComponent)
     const activeOrCompletedReviews = reviewItems.filter(rev => {
       const isComp = rev.completedAt != null || String(rev.status) === '2' || String(rev.status).toLowerCase() === 'completed';
-      const isCompToday = isComp && rev.completedAt && this.toDateOnlyString(new Date(rev.completedAt)) === todayStr;
-      const isAvail = !isComp && (String(rev.status) === '1' || String(rev.status).toLowerCase() === 'available');
-      return isAvail || isCompToday;
+      if (isComp) {
+        return !!(rev.completedAt && toEgyptDateString(rev.completedAt) === todayEgyptStr);
+      }
+
+      if (isPlanClosed) return false;
+
+      const availableDate = rev.availableAt ? new Date(rev.availableAt) : null;
+      const expireDate = rev.expireAt ? new Date(rev.expireAt) : null;
+
+      // Date gating matching PlanDetailsComponent:
+      if (availableDate || expireDate) {
+        let isAvailable = true;
+        if (availableDate && now < availableDate) {
+          isAvailable = false;
+        }
+        if (expireDate && now > expireDate) {
+          isAvailable = false;
+        }
+        return isAvailable;
+      }
+
+      // Status fallback if no date bounds provided
+      const isAvail = (rev.status === PlanItemStatus.Available || String(rev.status) === '1' || String(rev.status).toLowerCase() === 'available');
+      return isAvail;
     });
 
     activeOrCompletedReviews.forEach(rev => {
       const isCompleted = rev.completedAt !== null || String(rev.status).toLowerCase() === 'completed' || String(rev.status) === '2';
-      const isNear = rev.reviewType === 0 || String(rev.reviewType) === 'NearReview';
-      const firstPageGroup = rev.pages?.[0];
-      const surahName = firstPageGroup?.surahName || (isNear ? 'النساء' : 'البقرة');
-      const pageNumbers: number[] = firstPageGroup?.pageNumbers || [];
+      const typeVal = rev.reviewType;
+      const isNear = typeVal === ReviewType.NearReview || 
+                     (typeVal as any) === 0 || 
+                     String(typeVal || '').toLowerCase().includes('near');
 
-      let matchedSurah = allSurahs.find(s => s.nameArabic === surahName);
+      // Extract flat list of page numbers
+      const flatPages: number[] = [];
+      if (rev.pages && rev.pages.length > 0) {
+        rev.pages.forEach((p: any) => {
+          if (typeof p === 'number') {
+            flatPages.push(p);
+          } else if (p && p.pageNumbers) {
+            flatPages.push(...p.pageNumbers);
+          }
+        });
+      }
+
+      let surahNames = '';
+      if (rev.pages && rev.pages.length > 0) {
+        surahNames = rev.pages
+          .map((p: any) => typeof p === 'number' ? '' : p.surahName)
+          .filter((name: string) => !!name)
+          .join(' • ');
+      }
+
+      const startPage = flatPages.length > 0 ? Math.min(...flatPages) : 0;
+      const endPage = flatPages.length > 0 ? Math.max(...flatPages) : 0;
+
+      if (!surahNames && this.surahsMetadata.length > 0 && startPage > 0 && endPage > 0) {
+        const overlapping = this.surahsMetadata.filter(s => s.startPage <= endPage && s.endPage >= startPage);
+        if (overlapping.length > 0) {
+          surahNames = overlapping.map(s => s.nameArabic || s.name).join(' • ');
+        }
+      }
+
+      if (!surahNames) {
+        surahNames = startPage > 0 ? `الصفحات ${this.toArabicNumerals(startPage)} - ${this.toArabicNumerals(endPage)}` : (isNear ? 'مراجعة قريبة' : 'مراجعة بعيدة');
+      } else {
+        if (!surahNames.startsWith('سورة') && !surahNames.startsWith('جزء') && !surahNames.startsWith('الصفحات')) {
+          surahNames = `سورة ${surahNames}`;
+        }
+      }
+
+      let matchedSurah = allSurahs.find(s => s.nameArabic === surahNames);
       if (!matchedSurah) {
-        matchedSurah = allSurahs.find(s => surahName.includes(s.nameArabic) || s.nameArabic.includes(surahName));
+        matchedSurah = allSurahs.find(s => surahNames.includes(s.nameArabic) || s.nameArabic.includes(surahNames));
       }
       const surahId = matchedSurah ? matchedSurah.id : 1;
 
-      const pagesDisplay = pageNumbers.length > 1
-        ? `الصفحات ${this.toArabicNumerals(pageNumbers[0])} - ${this.toArabicNumerals(pageNumbers[pageNumbers.length - 1])}`
-        : (pageNumbers.length === 1 ? `صفحة ${this.toArabicNumerals(pageNumbers[0])}` : '');
+      const pagesDisplay = flatPages.length > 1
+        ? `الصفحات ${this.toArabicNumerals(flatPages[0])} - ${this.toArabicNumerals(flatPages[flatPages.length - 1])}`
+        : (flatPages.length === 1 ? `صفحة ${this.toArabicNumerals(flatPages[0])}` : '');
 
       const resObj = rev.result as any;
       const accuracyScore = typeof resObj === 'object' && resObj !== null 
@@ -390,28 +515,47 @@ export class TodayComponent implements OnInit {
         : (typeof resObj === 'number' ? resObj : undefined);
 
       reviewTasks.push({
-        id: rev.taskId || `task-${rev.orderIndex}`,
+        id: rev.taskId || `task-${rev.orderIndex}-${isNear ? 'near' : 'far'}`,
         type: 'review',
         reviewType: isNear ? 'near' : 'far',
         orderIndex: rev.orderIndex ?? 1,
         title: isNear ? 'مراجعة قريبة' : 'مراجعة بعيدة',
-        surahName,
+        surahName: surahNames,
         surahId,
-        pages: pageNumbers,
+        pages: flatPages,
         pagesDisplay,
         status: isCompleted ? 'completed' : 'available',
         availableAt: rev.availableAt,
         expireAt: rev.expireAt,
         completedAt: rev.completedAt,
-        estimatedMinutes: Math.max(3, pageNumbers.length * 2),
+        estimatedMinutes: Math.max(3, flatPages.length * 2),
         accuracyScore,
         taskId: rev.taskId,
         rawItem: rev
       });
     });
 
-    // Merge tasks directly provided by the backend:
-    this.allTasks = [...memorizationTasks, ...reviewTasks].sort((a, b) => {
+    // Deduplicate tasks by logical identity (type + reviewType + pages)
+    const sortedRawTasks = [...memorizationTasks, ...reviewTasks].sort((a, b) => {
+      if (a.status === 'completed' && b.status !== 'completed') return -1;
+      if (a.status !== 'completed' && b.status === 'completed') return 1;
+      if (a.status === 'available' && b.status !== 'available') return -1;
+      if (a.status !== 'available' && b.status === 'available') return 1;
+      return a.orderIndex - b.orderIndex;
+    });
+
+    const seenTaskKeys = new Set<string>();
+    const combinedTasks: TodayTask[] = [];
+
+    for (const t of sortedRawTasks) {
+      const logicalKey = `${t.type}_${t.reviewType}_${t.pagesDisplay || t.pages.join(',')}`;
+      if (!seenTaskKeys.has(logicalKey)) {
+        seenTaskKeys.add(logicalKey);
+        combinedTasks.push(t);
+      }
+    }
+
+    this.allTasks = combinedTasks.sort((a, b) => {
       if (a.status === 'available' && b.status !== 'available') return -1;
       if (a.status !== 'available' && b.status === 'available') return 1;
       return a.orderIndex - b.orderIndex;
@@ -421,7 +565,7 @@ export class TodayComponent implements OnInit {
   }
 
   private toDateOnlyString(d: Date): string {
-    return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    return toEgyptDateString(d) || `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
   }
 
   applyFilterAndMetrics() {

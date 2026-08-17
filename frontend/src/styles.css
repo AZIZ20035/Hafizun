@@ -154,7 +154,7 @@ textarea {
   --text-muted: rgba(26, 26, 26, 0.5);
   --border: rgba(207, 168, 60, 0.15);
   --border-strong: rgba(207, 168, 60, 0.22);
-  --pattern-opacity: 0.65;
+  --pattern-opacity: 0.05;
   --kiswah: #0d0d0d;
   --charcoal: #1a1a1a;
   --marble: #faf9f5;

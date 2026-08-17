@@ -56,15 +56,19 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         url.includes('/google/') ||
         url.includes('/logout');
 
-      // Recitation & Quran endpoints handle downtime/errors locally — never bounce to /not-found or /maintenance
-      const isRecitationUrl =
+      // Endpoints that handle errors locally — never bounce to /not-found or /maintenance
+      const isLocalErrorUrl =
         url.includes('/recitation') ||
         url.includes('/live-recitation') ||
         url.includes('/quran/') ||
-        url.includes('/mutashabihat/');
+        url.includes('/mutashabihat/') ||
+        url.includes('/plans/tasks/') ||
+        url.includes('/result') ||
+        url.includes('/mistakes') ||
+        url.includes('/reflection-report');
 
       // ─── Technical & Server Errors: Global Navigation ────────────
-      if (!isAuthUrl && !isRecitationUrl) {
+      if (!isAuthUrl && !isLocalErrorUrl) {
         if (status === 500 || errorCode === ErrorCode.InternalServerError) {
           console.error('Server error:', error.message);
           router.navigate(['/server-error']);
@@ -81,8 +85,8 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         }
       }
 
-      // Auth endpoints handle their own validation & credentials errors locally
-      if (isAuthUrl || isRecitationUrl) {
+      // Auth & local endpoints handle their own validation & credentials errors locally
+      if (isAuthUrl || isLocalErrorUrl) {
         return throwError(() => error);
       }
 
