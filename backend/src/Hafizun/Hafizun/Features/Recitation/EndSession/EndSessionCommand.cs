@@ -7,5 +7,6 @@ namespace Hafizun.Features.Recitation.EndSession
 	{
 		public string SessionId { get; set; } = string.Empty;
 		public bool IsAborted { get; set; }
+		public double? DurationSeconds { get; set; }
 	}
 }

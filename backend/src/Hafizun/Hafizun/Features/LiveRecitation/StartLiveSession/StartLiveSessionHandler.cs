@@ -184,35 +184,25 @@ namespace Hafizun.Features.LiveRecitation.StartLiveSession
 				}
 
 				bool isAvailable = false;
-				if (reviewTask.ReviewType == ReviewType.FarReview)
-				{
-					if (reviewTask.Status == PlanItemStatus.Available)
-					{
-						isAvailable = true;
-					}
-					else if (reviewTask.Status == PlanItemStatus.Locked)
-					{
-						var nowEgypt = egyptDateTime.NowEgyptDate();
-						bool isAfterOrOnAvailable = !reviewTask.AvailableAt.HasValue ||
-						                            nowEgypt >= egyptDateTime.ToEgyptDate(reviewTask.AvailableAt.Value);
-						bool isBeforeOrOnExpire = !reviewTask.ExpireAt.HasValue ||
-						                          nowEgypt <= egyptDateTime.ToEgyptDate(reviewTask.ExpireAt.Value);
+                if (reviewTask.Status == PlanItemStatus.Available)
+                {
+                    isAvailable = true;
+                }
+                else if (reviewTask.Status == PlanItemStatus.Locked)
+                {
+                    var nowEgypt = egyptDateTime.NowEgyptDate();
+                    bool isAfterOrOnAvailable = !reviewTask.AvailableAt.HasValue ||
+                                                nowEgypt >= egyptDateTime.ToEgyptDate(reviewTask.AvailableAt.Value);
+                    bool isBeforeOrOnExpire = !reviewTask.ExpireAt.HasValue ||
+                                              nowEgypt <= egyptDateTime.ToEgyptDate(reviewTask.ExpireAt.Value);
 
-						if (isAfterOrOnAvailable && isBeforeOrOnExpire)
-						{
-							isAvailable = true;
-						}
-					}
-				}
-				else // NearReview
-				{
-					if (reviewTask.Status == PlanItemStatus.Available)
-					{
-						isAvailable = true;
-					}
-				}
+                    if (isAfterOrOnAvailable && isBeforeOrOnExpire)
+                    {
+                        isAvailable = true;
+                    }
+                }
 
-				if (!isAvailable)
+                if (!isAvailable)
 				{
 					return RequestResult<StartLiveSessionResponse>.Failure(
 						default,

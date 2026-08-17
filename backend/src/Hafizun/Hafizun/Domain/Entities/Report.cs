@@ -8,6 +8,8 @@ namespace Hafizun.Domain.Entities
 
         public Guid PlanId { get; set; }
 
+        public Guid? RecitationResultId { get; set; }
+
         public string Summary { get; set; } = string.Empty;
 
         public string? BestPracticeTimeRecommendation { get; set; } = string.Empty;
@@ -19,5 +21,6 @@ namespace Hafizun.Domain.Entities
         public DateTime CreatedAt { get; set; }
 
         public Plan Plan { get; set; } = null!;
+        public RecitationResult? RecitationResult { get; set; }
     }
 }

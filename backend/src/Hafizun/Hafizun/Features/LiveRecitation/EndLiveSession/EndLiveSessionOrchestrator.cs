@@ -185,29 +185,100 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 						response.AiCoachComments = aiComments;
 					}
 
-					// Persist AI reflection report in Report entity for live session plan
+					// Persist or Update AI reflection report in Report entity for live session plan
 					try
 					{
 						if (response.PlanId.HasValue)
 						{
-							var report = new Report
+							RecitationResult? currentRecResult = null;
+							if (response.RecitationResultId.HasValue)
 							{
-								Id = Guid.NewGuid(),
-								PlanId = response.PlanId.Value,
-								Summary = reflection.Summary ?? string.Empty,
-								BestPracticeTimeRecommendation = reflection.BestPracticeTimeRecommendation ?? string.Empty,
-								FocusAreas = reflection.FocusAreas ?? string.Empty,
-								NextSessionAdvice = reflection.NextSessionAdvice ?? string.Empty,
-								CreatedAt = DateTime.UtcNow
-							};
+								currentRecResult = await _context.RecitationResults
+									.FirstOrDefaultAsync(r => r.Id == response.RecitationResultId.Value, cancellationToken);
+							}
 
-							_context.Reports.Add(report);
-							await _context.SaveChangesAsync(cancellationToken);
+							Report? existingReport = null;
+
+							if (currentRecResult != null)
+							{
+								if (currentRecResult.PlanMemorizationSessionId.HasValue)
+								{
+									var prevResultIds = await _context.RecitationResults
+										.Where(r => r.PlanMemorizationSessionId == currentRecResult.PlanMemorizationSessionId && r.Id != currentRecResult.Id)
+										.Select(r => r.Id)
+										.ToListAsync(cancellationToken);
+
+									if (prevResultIds.Count > 0)
+									{
+										existingReport = await _context.Reports
+											.FirstOrDefaultAsync(r => r.RecitationResultId.HasValue && prevResultIds.Contains(r.RecitationResultId.Value), cancellationToken);
+									}
+								}
+								else if (currentRecResult.PlanReviewTaskId.HasValue)
+								{
+									var prevResultIds = await _context.RecitationResults
+										.Where(r => r.PlanReviewTaskId == currentRecResult.PlanReviewTaskId && r.Id != currentRecResult.Id)
+										.Select(r => r.Id)
+										.ToListAsync(cancellationToken);
+
+									if (prevResultIds.Count > 0)
+									{
+										existingReport = await _context.Reports
+											.FirstOrDefaultAsync(r => r.RecitationResultId.HasValue && prevResultIds.Contains(r.RecitationResultId.Value), cancellationToken);
+									}
+								}
+							}
+
+							if (existingReport != null)
+							{
+								// User re-recited: Update existing report with latest reflection
+								existingReport.Summary = reflection.Summary ?? string.Empty;
+								existingReport.BestPracticeTimeRecommendation = reflection.BestPracticeTimeRecommendation ?? string.Empty;
+								existingReport.FocusAreas = reflection.FocusAreas ?? string.Empty;
+								existingReport.NextSessionAdvice = reflection.NextSessionAdvice ?? string.Empty;
+								existingReport.CreatedAt = DateTime.UtcNow;
+								existingReport.RecitationResultId = response.RecitationResultId;
+
+								if (currentRecResult != null)
+								{
+									currentRecResult.ReportId = existingReport.Id;
+								}
+
+								await _context.SaveChangesAsync(cancellationToken);
+								response.ReportId = existingReport.Id;
+								_logger.LogInformation("Updated existing Report {ReportId} for re-recited session.", existingReport.Id);
+							}
+							else
+							{
+								// First time: Save a new report
+								var report = new Report
+								{
+									Id = Guid.NewGuid(),
+									PlanId = response.PlanId.Value,
+									RecitationResultId = response.RecitationResultId,
+									Summary = reflection.Summary ?? string.Empty,
+									BestPracticeTimeRecommendation = reflection.BestPracticeTimeRecommendation ?? string.Empty,
+									FocusAreas = reflection.FocusAreas ?? string.Empty,
+									NextSessionAdvice = reflection.NextSessionAdvice ?? string.Empty,
+									CreatedAt = DateTime.UtcNow
+								};
+
+								_context.Reports.Add(report);
+
+								if (currentRecResult != null)
+								{
+									currentRecResult.ReportId = report.Id;
+								}
+
+								await _context.SaveChangesAsync(cancellationToken);
+								response.ReportId = report.Id;
+								_logger.LogInformation("Saved new Report {ReportId} for first-time session recitation.", report.Id);
+							}
 						}
 					}
 					catch (Exception exReport)
 					{
-						_logger.LogWarning(exReport, "Failed to save AI reflection report to Report entity.");
+						_logger.LogWarning(exReport, "Failed to save or update AI reflection report in Report entity.");
 					}
 				}
 			}

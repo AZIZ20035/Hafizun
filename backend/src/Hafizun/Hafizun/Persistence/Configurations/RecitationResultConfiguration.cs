@@ -36,6 +36,11 @@ namespace Hafizun.Persistence.Configurations
 				.HasForeignKey(r => r.PlanReviewTaskId)
 				.OnDelete(DeleteBehavior.SetNull);
 
+			builder.HasOne(r => r.Report)
+				.WithMany()
+				.HasForeignKey(r => r.ReportId)
+				.OnDelete(DeleteBehavior.SetNull);
+
 			builder.HasOne(r => r.User)
 				.WithMany()
 				.HasForeignKey(r => r.UserId)
