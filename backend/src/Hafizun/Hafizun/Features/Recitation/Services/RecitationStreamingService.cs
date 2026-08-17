@@ -371,6 +371,7 @@ namespace Hafizun.Features.Recitation.Services
 						if (current is not null)
 						{
 							current.LockedTranscript = string.Empty;
+							current.TakeStartCursor = null;
 							current.SpokenWordsEvaluatedInUtterance = 0;
 							current.LastAsrWordIndexInUtterance = -1;
 							await sessionStore.UpdateAsync(current);
@@ -406,6 +407,9 @@ namespace Hafizun.Features.Recitation.Services
 				spoken.WordIndex);
 
 			var previousLockedLine = session.LockedTranscript;
+			if (string.IsNullOrWhiteSpace(previousLockedLine))
+				session.TakeStartCursor = session.Cursor;
+
 			session.LockedTranscript = spoken.StableText;
 
 			var result = comparisonEngine.OnLockedWord(
@@ -413,7 +417,8 @@ namespace Hafizun.Features.Recitation.Services
 				session.Cursor,
 				spoken,
 				session.WordStatuses,
-				previousLockedLine);
+				previousLockedLine,
+				session.TakeStartCursor);
 
 			if (result.Evaluations.Count == 0)
 			{
@@ -421,11 +426,26 @@ namespace Hafizun.Features.Recitation.Services
 				return;
 			}
 
+			logger.LogInformation(
+				"Locked word scored: session={SessionId} takeStart={TakeStart} cursorIn={CursorIn} cursorOut={CursorOut} evals={EvalCount}",
+				session.SessionId,
+				session.TakeStartCursor,
+				session.Cursor,
+				result.NewCursor,
+				result.Evaluations.Count);
+
 			foreach (var evaluation in result.Evaluations)
 			{
+				evaluation.Sequence = ++session.EvaluationSequence;
+
+				// Extra is spoken-only (insert / re-say / beyond end). Do not overwrite
+				// a mushaf word's Correct/Wrong/Missing in the session map — FE still
+				// receives Extra on WordEvaluationResult.
+				if (evaluation.Status == WordStatus.Extra)
+					continue;
+
 				session.WordStatuses[evaluation.WordIndex] = evaluation.Status;
 				session.SpokenWords[evaluation.WordIndex] = evaluation.SpokenWord;
-				evaluation.Sequence = ++session.EvaluationSequence;
 			}
 
 			session.Cursor = result.NewCursor;
@@ -487,6 +507,7 @@ namespace Hafizun.Features.Recitation.Services
 
 			// Reset live caption state for the next take (manual_stop only reaches here).
 			session.LockedTranscript = string.Empty;
+			session.TakeStartCursor = null;
 			session.SpokenWordsEvaluatedInUtterance = 0;
 			session.LastAsrWordIndexInUtterance = -1;
 			await sessionStore.UpdateAsync(session);
