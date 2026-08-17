@@ -19,6 +19,7 @@ import {
   ReviewTaskAyahErrors,
   ReviewTaskWordError,
   GetReviewTaskMistakesResponse,
+  TaskRecitationResultData,
 } from '../models/plan.models';
 import { SurahMetadata } from '../models/plan-wizard.models';
 import {
@@ -96,6 +97,7 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
   task: PlanReviewTask | null = null;
   surahsMetadata: SurahMetadata[] = [];
   totalMistakesCount = 0;
+  taskResultData: TaskRecitationResultData | null = null;
 
   isLoading = true;
   error: string | null = null;
@@ -230,6 +232,20 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
               pages: flatPages,
             };
 
+            if (found.status === PlanItemStatus.Completed || this.isTaskCompleted) {
+              const taskType = found.reviewType === ReviewType.NearReview ? 'NearReview' : 'FarReview';
+              this.planService.getTaskResult(taskId, taskType).pipe(
+                catchError((err) => {
+                  console.warn('Could not fetch review task recitation result:', err);
+                  return of(null);
+                })
+              ).subscribe((res) => {
+                if (res && (res.isSuccess ?? (res as any).success) && res.data) {
+                  this.taskResultData = res.data;
+                }
+              });
+            }
+
             const mistakesData: GetReviewTaskMistakesResponse | null = mistakesRes.isSuccess ? mistakesRes.data : null;
             this.totalMistakesCount = mistakesData?.totalMistakes || 0;
 
@@ -259,9 +275,33 @@ export class ReviewTaskDetailsComponent implements OnInit, OnDestroy {
             // Fetch Mutashabihat for all task pages
             this.loadMutashabihatAndBuildGroups(flatPages);
           } else {
-            this.taskNotFound = true;
-            this.error = 'لم يتم العثور على مهمة المراجعة المحددة في هذه الخطة.';
-            this.isLoading = false;
+            // Attempt to load as a historical completed review task directly via getTaskResult
+            this.planService.getTaskResult(taskId).pipe(
+              catchError((err) => {
+                console.warn('Could not fetch historical review task recitation result:', err);
+                return of(null);
+              })
+            ).subscribe((res) => {
+              if (res && (res.isSuccess ?? (res as any).success) && res.data) {
+                this.taskResultData = res.data;
+                const isFar = res.data.taskType === 'FarReview';
+                this.task = {
+                  taskId: res.data.taskId || taskId,
+                  orderIndex: 1,
+                  reviewType: isFar ? ReviewType.FarReview : ReviewType.NearReview,
+                  pages: res.data.pages || [],
+                  status: PlanItemStatus.Completed,
+                  completedAt: res.data.taskCompletedAt,
+                  recitationResult: res.data.recitationResult,
+                  report: res.data.latestReport || res.data.reports?.[0]
+                };
+                this.loadMutashabihatAndBuildGroups(this.task.pages || []);
+              } else {
+                this.taskNotFound = true;
+                this.error = 'لم يتم العثور على مهمة المراجعة المحددة في هذه الخطة.';
+                this.isLoading = false;
+              }
+            });
           }
         } else {
           this.error = planRes.message || 'تعذر تحميل تفاصيل الخطة.';

@@ -257,6 +257,12 @@ export class TodayComponent implements OnInit {
           return of(null);
         })
       ),
+      reviewRes: this.planService.getReviewTasks(planId, 1, 50).pipe(
+        catchError(err => {
+          console.warn('Error fetching review tasks:', err);
+          return of(null);
+        })
+      ),
       metadataRes: this.quranMetadataService.getQuranMetadata().pipe(
         catchError(err => {
           console.warn('Error fetching Quran metadata:', err);
@@ -264,7 +270,7 @@ export class TodayComponent implements OnInit {
         })
       )
     }).subscribe({
-      next: ({ planRes, metadataRes }) => {
+      next: ({ planRes, reviewRes, metadataRes }) => {
         this.loading = false;
         this.surahsMetadata = metadataRes?.surahs || [];
 
@@ -274,7 +280,13 @@ export class TodayComponent implements OnInit {
         }
 
         const rawSessions: PlanMemorizationSession[] = planData?.memorizationSessions || [];
-        const sourceReviewItems: PlanReviewTask[] = planData?.reviewTasks || [];
+        
+        // Use planData.reviewTasks as primary source (matches PlanDetailsComponent), fallback to reviewRes
+        const planReviewTasks: PlanReviewTask[] = planData?.reviewTasks || [];
+        const reviewDataContainer = reviewRes?.data;
+        const pagedReviewItems: PlanReviewTask[] = reviewDataContainer?.items || (Array.isArray(reviewDataContainer) ? reviewDataContainer : []);
+
+        const sourceReviewItems = planReviewTasks.length > 0 ? planReviewTasks : pagedReviewItems;
         
         // Deduplicate review tasks by taskId / orderIndex
         const seenReviewKeys = new Set<string>();

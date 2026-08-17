@@ -73,6 +73,11 @@ export interface LiveSessionEndSummaryDto {
   totalWords: number;
   correctWords: number;
   mistakeCount: number;
+  isMemorizationSession?: boolean;
+  planId?: string | null;
+  recitationResultId?: string | null;
+  reportId?: string | null;
+  pages?: number[];
   aiCoachComments: AiCoachCommentDto[];
   wordsNeedingAttention: WordAttentionItemDto[];
 }
@@ -129,8 +134,13 @@ export class RecitationApiService {
       }
 
       const res = await firstValueFrom(
-        this.api.delete<ApiResponse<LiveSessionEndSummaryDto>>(url),
-      );
+        this.api.post<ApiResponse<LiveSessionEndSummaryDto>>(url, {}),
+      ).catch((postErr) => {
+        if (postErr instanceof HttpErrorResponse && postErr.status === 405) {
+          return firstValueFrom(this.api.delete<ApiResponse<LiveSessionEndSummaryDto>>(url));
+        }
+        throw postErr;
+      });
       
       const ok = res?.success ?? res?.isSuccess;
       if (ok && res?.data) {
@@ -159,8 +169,13 @@ export class RecitationApiService {
       }
 
       const res = await firstValueFrom(
-        this.api.delete<ApiResponse<LiveSessionEndSummaryDto>>(url),
-      );
+        this.api.post<ApiResponse<LiveSessionEndSummaryDto>>(url, {}),
+      ).catch((postErr) => {
+        if (postErr instanceof HttpErrorResponse && postErr.status === 405) {
+          return firstValueFrom(this.api.delete<ApiResponse<LiveSessionEndSummaryDto>>(url));
+        }
+        throw postErr;
+      });
       
       const ok = res?.success ?? res?.isSuccess;
       if (ok && res?.data) {

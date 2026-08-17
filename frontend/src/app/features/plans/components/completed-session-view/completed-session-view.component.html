@@ -1,12 +1,12 @@
 <div class="csv-container font-cairo animate-fade-in" dir="rtl">
 
   <!-- ═══════════════════════════════════════════════════════════════════════════
-       TOP BAR & NAVIGATION TABS
+       SUB-HEADER BAR & NAVIGATION TABS
        ═══════════════════════════════════════════════════════════════════════════ -->
   <header class="csv-header font-cairo">
     <div class="csv-header-inner font-cairo">
 
-      <!-- Right: Brand / Identity -->
+      <!-- Right: Back Button & Session Title Breadcrumb -->
       <div class="csv-header-right font-cairo">
         <button type="button" class="csv-back-btn font-cairo" (click)="backToPlan.emit()" title="العودة للخطة">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -27,8 +27,8 @@
         </div>
       </div>
 
-      <!-- Center: Sub-view Navigation Tabs -->
-      <div class="csv-header-center font-cairo">
+      <!-- Left / Center: Sub-view Navigation Tabs -->
+      <div class="csv-header-tabs-wrap font-cairo">
         <nav class="csv-nav-tabs font-cairo" aria-label="أقسام تقرير الجلسة">
           <button
             type="button"
@@ -97,63 +97,6 @@
         </nav>
       </div>
 
-      <!-- Left: Theme Toggle, Fullscreen, Close -->
-      <div class="csv-header-left font-cairo">
-        <button
-          type="button"
-          class="csv-icon-btn font-cairo"
-          (click)="themeService.toggleTheme()"
-          [title]="themeService.theme() === 'dark' ? 'التحويل للوضع الفاتح' : 'التحويل للوضع الداكن'"
-        >
-          @if (themeService.theme() === 'dark') {
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="5"></circle>
-              <line x1="12" y1="1" x2="12" y2="3"></line>
-              <line x1="12" y1="21" x2="12" y2="23"></line>
-              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-              <line x1="1" y1="12" x2="3" y2="12"></line>
-              <line x1="21" y1="12" x2="23" y2="12"></line>
-              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-            </svg>
-          } @else {
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-            </svg>
-          }
-        </button>
-
-        <button
-          type="button"
-          class="csv-icon-btn font-cairo"
-          (click)="toggleFullscreen()"
-          [title]="isFullscreen ? 'إلغاء ملء الشاشة' : 'ملء الشاشة'"
-        >
-          @if (isFullscreen) {
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>
-            </svg>
-          } @else {
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
-            </svg>
-          }
-        </button>
-
-        <button
-          type="button"
-          class="csv-icon-btn btn-close-stage font-cairo"
-          (click)="backToPlan.emit()"
-          title="إغلاق والعودة"
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
-      </div>
-
     </div>
   </header>
 
@@ -193,7 +136,7 @@
               </div>
               <h1 class="hero-surah-title font-quran">{{ surahsText || title }}</h1>
               <p class="hero-sub-desc font-cairo">
-                الخطة: <strong>{{ planName }}</strong> • النطاق: <strong>{{ pageRangeLabel }}</strong>
+                الخطة: <strong>{{ effectivePlanName }}</strong> • النطاق: <strong>{{ pageRangeLabel }}</strong>
               </p>
             </div>
           </div>
@@ -231,9 +174,13 @@
               <div class="mastery-score-info font-cairo">
                 <p class="mastery-desc font-cairo">{{ masteryRating.desc }}</p>
                 <div class="mastery-mini-stats font-cairo">
-                  <span>{{ toArabicDigits(correctWordsCount) }} كلمة صحيحة</span>
-                  <span class="dot-sep">•</span>
-                  <span [class.text-warn]="mistakesCount > 0">{{ toArabicDigits(mistakesCount) }} أخطاء وملاحظات</span>
+                  @if (hasRecitationData) {
+                    <span>{{ toArabicDigits(correctWordsCount) }} كلمة صحيحة</span>
+                    <span class="dot-sep">•</span>
+                    <span [class.text-warn]="mistakesCount > 0">{{ toArabicDigits(mistakesCount) }} أخطاء وملاحظات</span>
+                  } @else {
+                    <span>جلسة مكتملة وموثقة في الخطة</span>
+                  }
                 </div>
               </div>
             </div>
@@ -254,7 +201,11 @@
             <div class="duration-body font-cairo">
               <div class="duration-value font-cairo">{{ formattedDuration }}</div>
               <p class="duration-caption font-cairo">
-                تم تسجيل وحساب وقت التلاوة الصافي مع تقييم النطق المباشر عبر الذكاء الاصطناعي.
+                @if (effectiveRecitationResult?.durationSeconds) {
+                  تم تسجيل وحساب وقت التلاوة الصافي مع تقييم النطق المباشر عبر الذكاء الاصطناعي.
+                } @else {
+                  تم توثيق إنجاز جلسة التسميع بنجاح في سجل الخطة.
+                }
               </p>
             </div>
           </div>
@@ -263,46 +214,64 @@
           <div class="csv-card card-words-breakdown font-cairo">
             <div class="card-head-row font-cairo">
               <span class="card-label font-cairo">إحصائيات الكلمات</span>
-              <span class="words-total-badge font-cairo">{{ toArabicDigits(totalWordsCount) }} كلمة</span>
+              <span class="words-total-badge font-cairo">
+                {{ hasRecitationData ? toArabicDigits(totalWordsCount) + ' كلمة' : 'حفظ معتمد' }}
+              </span>
             </div>
 
-            <div class="words-bar-container font-cairo">
-              <div class="stacked-bar font-cairo">
-                <div
-                  class="bar-correct"
-                  [style.width.%]="totalWordsCount > 0 ? (correctWordsCount / totalWordsCount) * 100 : 100"
-                  [title]="'صحيحة: ' + correctWordsCount"
-                ></div>
-                <div
-                  class="bar-wrong"
-                  [style.width.%]="totalWordsCount > 0 ? (wrongWordsCount / totalWordsCount) * 100 : 0"
-                  [title]="'أخطاء نطق: ' + wrongWordsCount"
-                ></div>
-                <div
-                  class="bar-missing"
-                  [style.width.%]="totalWordsCount > 0 ? (missingWordsCount / totalWordsCount) * 100 : 0"
-                  [title]="'كلمات متخطاة: ' + missingWordsCount"
-                ></div>
-              </div>
+            @if (hasRecitationData) {
+              <div class="words-bar-container font-cairo">
+                <div class="stacked-bar font-cairo">
+                  <div
+                    class="bar-correct"
+                    [style.width.%]="totalWordsCount > 0 ? (correctWordsCount / totalWordsCount) * 100 : 100"
+                    [title]="'صحيحة: ' + correctWordsCount"
+                  ></div>
+                  <div
+                    class="bar-wrong"
+                    [style.width.%]="totalWordsCount > 0 ? (wrongWordsCount / totalWordsCount) * 100 : 0"
+                    [title]="'أخطاء نطق: ' + wrongWordsCount"
+                  ></div>
+                  <div
+                    class="bar-missing"
+                    [style.width.%]="totalWordsCount > 0 ? (missingWordsCount / totalWordsCount) * 100 : 0"
+                    [title]="'كلمات متخطاة: ' + missingWordsCount"
+                  ></div>
+                </div>
 
-              <div class="words-legend-grid font-cairo">
-                <div class="legend-item font-cairo">
-                  <span class="legend-dot dot-correct"></span>
-                  <span class="legend-label">صحيحة:</span>
-                  <span class="legend-val font-cairo">{{ toArabicDigits(correctWordsCount) }}</span>
-                </div>
-                <div class="legend-item font-cairo">
-                  <span class="legend-dot dot-wrong"></span>
-                  <span class="legend-label">أخطاء لفظ:</span>
-                  <span class="legend-val font-cairo">{{ toArabicDigits(wrongWordsCount) }}</span>
-                </div>
-                <div class="legend-item font-cairo">
-                  <span class="legend-dot dot-missing"></span>
-                  <span class="legend-label">متخطّاة:</span>
-                  <span class="legend-val font-cairo">{{ toArabicDigits(missingWordsCount) }}</span>
+                <div class="words-legend-grid font-cairo">
+                  <div class="legend-item font-cairo">
+                    <span class="legend-dot dot-correct"></span>
+                    <span class="legend-label">صحيحة:</span>
+                    <span class="legend-val font-cairo">{{ toArabicDigits(correctWordsCount) }}</span>
+                  </div>
+                  <div class="legend-item font-cairo">
+                    <span class="legend-dot dot-wrong"></span>
+                    <span class="legend-label">أخطاء لفظ:</span>
+                    <span class="legend-val font-cairo">{{ toArabicDigits(wrongWordsCount) }}</span>
+                  </div>
+                  <div class="legend-item font-cairo">
+                    <span class="legend-dot dot-missing"></span>
+                    <span class="legend-label">متخطّاة:</span>
+                    <span class="legend-val font-cairo">{{ toArabicDigits(missingWordsCount) }}</span>
+                  </div>
                 </div>
               </div>
-            </div>
+            } @else {
+              <div class="words-fallback-info font-cairo">
+                <p class="words-fallback-text font-cairo">
+                  تم استيفاء وتسميع كامل صفحات هذا الورد ({{ pageRangeLabel }}) بمستوى إتقان معتمد.
+                </p>
+                <div class="words-fallback-meta font-cairo">
+                  <span class="fallback-pill font-cairo">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    <span>صفحات مكتملة</span>
+                  </span>
+                </div>
+              </div>
+            }
           </div>
 
           <!-- Card 4 (Conditional for Review): Remediation Rate -->
@@ -352,7 +321,7 @@
             <div class="ai-summary-quote font-cairo">
               <span class="quote-mark">“</span>
               <p class="quote-text font-cairo">
-                {{ report?.summary || 'تم إنجاز جلسة التسميع بنجاح بمستوى إتقان متميز. حافظ على الورد اليومي وتكرار الآيات لترسيخ الحفظ في الذاكرة طويلة المدى.' }}
+                {{ effectiveReport?.summary || 'تم إنجاز جلسة التسميع بنجاح بمستوى إتقان متميز. حافظ على الورد اليومي وتكرار الآيات لترسيخ الحفظ في الذاكرة طويلة المدى.' }}
               </p>
             </div>
           </div>
@@ -366,14 +335,14 @@
                 <div class="insight-icon font-cairo">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                     <circle cx="12" cy="12" r="10"></circle>
-                    <circle cx="12" cy="12" r="6"></circle>
-                    <circle cx="12" cy="12" r="2"></circle>
+                    <circle cx="12" cy="6"></circle>
+                    <circle cx="12" cy="2"></circle>
                   </svg>
                 </div>
                 <h3 class="insight-title font-cairo">مواضع التركيز والتثبيت</h3>
               </div>
               <p class="insight-content font-cairo">
-                {{ report?.focusAreas || 'التركيز على ضبط نهايات الآيات المتشابهة وحركات التشكيل في السور المشمولة بالورد.' }}
+                {{ effectiveReport?.focusAreas || 'التركيز على ضبط نهايات الآيات المتشابهة وحركات التشكيل في السور المشمولة بالورد.' }}
               </p>
             </div>
 
@@ -388,7 +357,7 @@
                 <h3 class="insight-title font-cairo">توصية الجلسة القادمة</h3>
               </div>
               <p class="insight-content font-cairo">
-                {{ report?.nextSessionAdvice || 'مراجعة الصفحات المقررة لليوم التالي مع الاستماع للتلاوة المرتلة مرة واحدة قبل البدء.' }}
+                {{ effectiveReport?.nextSessionAdvice || 'مراجعة الصفحات المقررة لليوم التالي مع الاستماع للتلاوة المرتلة مرة واحدة قبل البدء.' }}
               </p>
             </div>
 
@@ -404,7 +373,7 @@
                 <h3 class="insight-title font-cairo">الوقت الأنسب للتسميع</h3>
               </div>
               <p class="insight-content font-cairo">
-                {{ report?.bestPracticeTimeRecommendation || 'أفضل الأوقات لتثبيت هذا الوِرد هو بعد صلاة الفجر أو في بداية اليوم لصفاء الذهن.' }}
+                {{ effectiveReport?.bestPracticeTimeRecommendation || 'أفضل الأوقات لتثبيت هذا الوِرد هو بعد صلاة الفجر أو في بداية اليوم لصفاء الذهن.' }}
               </p>
             </div>
 
@@ -459,43 +428,11 @@
     @else if (activeTab === 'words') {
       <div class="csv-tab-pane animate-fade-in font-cairo">
 
-        <!-- Filter & Info Bar -->
+        <!-- Header Info Bar -->
         <div class="csv-words-control-bar font-cairo">
           <div class="words-control-title font-cairo">
             <h2 class="section-title font-cairo">سجل التلاوة برسم المصحف الشريف</h2>
             <p class="section-subtitle font-cairo">اضغط على أي كلمة لعرض مطابقتها واللفظ المنطوق وملاحظات التجويد والتشكيل</p>
-          </div>
-
-          <div class="words-filter-segmented font-cairo">
-            <button
-              type="button"
-              class="filter-tab-btn font-cairo"
-              [class.active]="wordsFilter === 'all'"
-              (click)="wordsFilter = 'all'"
-            >
-              <span>جميع الكلمات</span>
-              <span class="filter-badge font-cairo">{{ toArabicDigits(totalWordsCount) }}</span>
-            </button>
-
-            <button
-              type="button"
-              class="filter-tab-btn font-cairo"
-              [class.active]="wordsFilter === 'mistakes'"
-              (click)="wordsFilter = 'mistakes'"
-            >
-              <span>الأخطاء والتنبيهات</span>
-              <span class="filter-badge badge-error font-cairo">{{ toArabicDigits(mistakesCount) }}</span>
-            </button>
-
-            <button
-              type="button"
-              class="filter-tab-btn font-cairo"
-              [class.active]="wordsFilter === 'correct'"
-              (click)="wordsFilter = 'correct'"
-            >
-              <span>الكلمات الصحيحة</span>
-              <span class="filter-badge badge-success font-cairo">{{ toArabicDigits(correctWordsCount) }}</span>
-            </button>
           </div>
         </div>
 
@@ -544,11 +481,8 @@
                 <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
               </svg>
             </div>
-            <h3 class="empty-title font-cairo">لا توجد كلمات مطابقة لهذا الفلتر</h3>
-            <p class="empty-desc font-cairo">يمكنك التحويل إلى "جميع الكلمات" لمشاهدة النص الكامل للتلاوة.</p>
-            <button type="button" class="sp-btn-gold font-cairo" (click)="wordsFilter = 'all'">
-              <span>عرض جميع الكلمات</span>
-            </button>
+            <h3 class="empty-title font-cairo">لا توجد كلمات مسجلة</h3>
+            <p class="empty-desc font-cairo">لم يتم تسجيل كلمات في هذه الجلسة حتى الآن.</p>
           </div>
         }
 
@@ -714,6 +648,9 @@
               {{ getWordStatusLabel(selectedWord.status).label }}
             </span>
             <span class="modal-location font-cairo">
+              @if (selectedWord.surahName) {
+                <span>{{ selectedWord.surahName }} • </span>
+              }
               صفحة {{ toArabicDigits(selectedWord.pageNumber) }} • آية {{ toArabicDigits(selectedWord.ayahNumber) }}
             </span>
           </div>
@@ -745,7 +682,7 @@
           <div class="modal-explanation-box font-cairo">
             <h4 class="exp-title font-cairo">توجيه التلاوة والتصحيح</h4>
             <p class="exp-text font-cairo">
-              {{ getWordStatusLabel(selectedWord.status).desc }}
+              {{ selectedWord.reason || getWordStatusLabel(selectedWord.status).desc }}
             </p>
           </div>
         </div>

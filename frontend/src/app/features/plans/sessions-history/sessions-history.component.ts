@@ -244,7 +244,7 @@ export class SessionsHistoryComponent implements OnInit, OnDestroy {
     const pId = this.planId();
     if (!pId || !session?.id) return;
     const type = (session.type || '').toLowerCase();
-    if (type === 'review') {
+    if (type.includes('review') || type === 'مراجعة') {
       this.router.navigate(['/app/plans', pId, 'review-tasks', session.id]);
     } else {
       this.router.navigate(['/app/plans', pId, 'sessions', session.id]);

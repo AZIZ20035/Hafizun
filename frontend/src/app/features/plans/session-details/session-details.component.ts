@@ -16,6 +16,7 @@ import {
   PlanMemorizationSession,
   PlanItemStatus,
   PlanStatus,
+  TaskRecitationResultData,
 } from '../models/plan.models';
 import { SurahMetadata } from '../models/plan-wizard.models';
 import { CompletedSessionViewComponent } from '../components/completed-session-view/completed-session-view.component';
@@ -88,6 +89,7 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
   plan: GetPlanDetailsResponse | null = null;
   session: PlanMemorizationSession | null = null;
   surahsMetadata: SurahMetadata[] = [];
+  taskResultData: TaskRecitationResultData | null = null;
 
   // Inside view mode: 'summary' (Session Details) | 'mutashabihat' | 'mic-check'
   viewMode: SessionViewMode = 'summary';
@@ -213,11 +215,45 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
 
           if (found) {
             this.session = found;
+            if (found.status === PlanItemStatus.Completed || this.isSessionCompleted) {
+              this.planService.getTaskResult(sessionId, 'NewMemorization').pipe(
+                catchError((err) => {
+                  console.warn('Could not fetch task recitation result:', err);
+                  return of(null);
+                })
+              ).subscribe((res) => {
+                if (res && (res.isSuccess ?? (res as any).success) && res.data) {
+                  this.taskResultData = res.data;
+                }
+              });
+            }
             this.initAndFlatten(found.pages || []);
           } else {
-            this.sessionNotFound = true;
-            this.error = 'لم يتم العثور على جلسة الحفظ المحددة في هذه الخطة.';
-            this.isLoading = false;
+            // Attempt to load as a historical completed session directly via getTaskResult
+            this.planService.getTaskResult(sessionId, 'NewMemorization').pipe(
+              catchError((err) => {
+                console.warn('Could not fetch historical task recitation result:', err);
+                return of(null);
+              })
+            ).subscribe((res) => {
+              if (res && (res.isSuccess ?? (res as any).success) && res.data) {
+                this.taskResultData = res.data;
+                this.session = {
+                  sessionId: res.data.taskId || sessionId,
+                  orderIndex: 1,
+                  pages: res.data.pages || [],
+                  status: PlanItemStatus.Completed,
+                  completedAt: res.data.taskCompletedAt,
+                  recitationResult: res.data.recitationResult,
+                  report: res.data.latestReport || res.data.reports?.[0]
+                };
+                this.initAndFlatten(this.session.pages || []);
+              } else {
+                this.sessionNotFound = true;
+                this.error = 'لم يتم العثور على جلسة الحفظ المحددة في هذه الخطة.';
+                this.isLoading = false;
+              }
+            });
           }
         } else {
           this.error = planRes.message || 'تعذر تحميل تفاصيل الخطة.';

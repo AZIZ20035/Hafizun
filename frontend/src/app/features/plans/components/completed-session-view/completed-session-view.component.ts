@@ -15,6 +15,7 @@ import {
   RecitationResultDto,
   RecitationWordResultDto,
   SessionReportDto,
+  TaskRecitationResultData,
   ReviewType
 } from '../../models/plan.models';
 import { ThemeService } from '@core/services/theme.service';
@@ -57,14 +58,12 @@ export class CompletedSessionViewComponent implements OnInit {
   @Input() report: SessionReportDto | null = null;
   @Input() historicalMistakesCount = 0;
   @Input() mutashabihatPhrases: any[] = [];
+  @Input() taskResultData: TaskRecitationResultData | null = null;
 
   @Output() backToPlan = new EventEmitter<void>();
 
   // Active Tab
   activeTab: 'overview' | 'words' | 'comparison' | 'mutashabihat' = 'overview';
-
-  // Words stream filter
-  wordsFilter: 'all' | 'mistakes' | 'correct' = 'all';
 
   // Selected word for inspection modal
   selectedWord: RecitationWordResultDto | null = null;
@@ -73,6 +72,46 @@ export class CompletedSessionViewComponent implements OnInit {
   mutashabihatSearch = '';
 
   isFullscreen = false;
+
+  // ─── Effective Unified Getters ───────────────────────────────────────────────
+
+  get effectiveRecitationResult(): RecitationResultDto | null {
+    if (this.taskResultData?.recitationResult) {
+      return {
+        ...this.taskResultData.recitationResult,
+        wordResults: this.taskResultData.wordResults || this.taskResultData.recitationResult.wordResults || []
+      };
+    }
+    return this.recitationResult;
+  }
+
+  get effectiveReport(): SessionReportDto | null {
+    return (
+      this.effectiveRecitationResult?.report ||
+      this.taskResultData?.latestReport ||
+      this.taskResultData?.reports?.[0] ||
+      this.report
+    );
+  }
+
+  get effectivePages(): number[] {
+    if (this.taskResultData?.pages && this.taskResultData.pages.length > 0) {
+      return this.taskResultData.pages;
+    }
+    return this.pageNumbers;
+  }
+
+  get effectiveCompletedAt(): string | null {
+    return this.taskResultData?.taskCompletedAt || this.completedAt;
+  }
+
+  get effectivePlanName(): string {
+    return this.taskResultData?.planTitle || this.planName;
+  }
+
+  get effectiveWords(): RecitationWordResultDto[] {
+    return this.taskResultData?.wordResults || this.recitationResult?.wordResults || [];
+  }
 
   ngOnInit(): void {
     if (typeof document !== 'undefined') {
@@ -118,8 +157,8 @@ export class CompletedSessionViewComponent implements OnInit {
   }
 
   get accuracyPercentage(): number {
-    if (this.recitationResult?.accuracyPercentage !== undefined && this.recitationResult?.accuracyPercentage !== null) {
-      return Math.round(this.recitationResult.accuracyPercentage);
+    if (this.effectiveRecitationResult?.accuracyPercentage !== undefined && this.effectiveRecitationResult?.accuracyPercentage !== null) {
+      return Math.round(this.effectiveRecitationResult.accuracyPercentage);
     }
     return 100;
   }
@@ -154,34 +193,42 @@ export class CompletedSessionViewComponent implements OnInit {
     };
   }
 
+  get hasRecitationData(): boolean {
+    return !!this.effectiveRecitationResult && ((this.effectiveRecitationResult.totalWords || 0) > 0 || this.effectiveWords.length > 0);
+  }
+
   get formattedDuration(): string {
-    const sec = this.recitationResult?.durationSeconds || 0;
+    const sec = Math.round(this.effectiveRecitationResult?.durationSeconds || 0);
+    if (sec <= 0) return 'مكتملة بنجاح';
+    if (sec < 60) {
+      return `${this.toArabicDigits(sec)} ثانية`;
+    }
     const m = Math.floor(sec / 60);
     const s = sec % 60;
-    if (m > 0) {
-      return `${this.toArabicDigits(m)}:${s.toString().padStart(2, '0').replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[+d])} دقيقة`;
+    if (s === 0) {
+      return `${this.toArabicDigits(m)} دقيقة`;
     }
-    return `${this.toArabicDigits(s)} ثانية`;
+    return `${this.toArabicDigits(m)} دقيقة و ${this.toArabicDigits(s)} ثانية`;
   }
 
   get totalWordsCount(): number {
-    return this.recitationResult?.totalWords || this.recitationResult?.wordResults?.length || 0;
+    return this.effectiveRecitationResult?.totalWords || this.effectiveWords.length || 0;
   }
 
   get correctWordsCount(): number {
-    return this.recitationResult?.correctWords || (this.recitationResult?.wordResults || []).filter(w => w.status === 1).length;
+    return this.effectiveRecitationResult?.correctWords || this.effectiveWords.filter(w => w.status === 1).length;
   }
 
   get mistakesCount(): number {
-    return this.recitationResult?.mistakeCount || (this.recitationResult?.wordResults || []).filter(w => w.status === 2 || w.status === 3).length;
+    return this.effectiveRecitationResult?.mistakeCount || this.effectiveWords.filter(w => w.status === 2 || w.status === 3 || w.status === 4).length;
   }
 
   get wrongWordsCount(): number {
-    return (this.recitationResult?.wordResults || []).filter(w => w.status === 2).length;
+    return this.effectiveWords.filter(w => w.status === 2).length;
   }
 
   get missingWordsCount(): number {
-    return (this.recitationResult?.wordResults || []).filter(w => w.status === 3).length;
+    return this.effectiveWords.filter(w => w.status === 3).length;
   }
 
   // ─── Before vs After Comparison (Review Tasks) ──────────────────────────────
@@ -207,19 +254,12 @@ export class CompletedSessionViewComponent implements OnInit {
   // ─── Grouped Words Stream for Mushaf Layout ──────────────────────────────────
 
   get groupedPageWords(): GroupedPageWords[] {
-    const rawWords = this.recitationResult?.wordResults || [];
+    const rawWords = this.effectiveWords;
     if (!rawWords.length) return [];
-
-    let filtered = rawWords;
-    if (this.wordsFilter === 'mistakes') {
-      filtered = rawWords.filter(w => w.status === 2 || w.status === 3 || w.status === 4);
-    } else if (this.wordsFilter === 'correct') {
-      filtered = rawWords.filter(w => w.status === 1);
-    }
 
     const pagesMap = new Map<number, Map<number, RecitationWordResultDto[]>>();
 
-    for (const w of filtered) {
+    for (const w of rawWords) {
       const page = w.pageNumber || 1;
       const ayah = w.ayahNumber || 1;
 
@@ -240,8 +280,9 @@ export class CompletedSessionViewComponent implements OnInit {
 
       ayahsMap.forEach((words, ayahNumber) => {
         const surahNum = words[0]?.surahNumber || 1;
+        const surahNameFromBackend = words[0]?.surahName;
         const surah = this.quranDataService.getSurahById(surahNum);
-        const surahNameArabic = surah?.nameArabic || `سورة ${surahNum}`;
+        const surahNameArabic = surahNameFromBackend || surah?.nameArabic || `سورة ${surahNum}`;
         const hasMistakes = words.some(w => w.status === 2 || w.status === 3 || w.status === 4);
 
         // Sort words by wordNumber
@@ -315,8 +356,9 @@ export class CompletedSessionViewComponent implements OnInit {
   }
 
   get formattedCompletedDate(): string {
-    if (!this.completedAt) return 'اليوم';
-    const d = new Date(this.completedAt);
+    const rawDate = this.effectiveCompletedAt;
+    if (!rawDate) return 'اليوم';
+    const d = new Date(rawDate);
     if (isNaN(d.getTime())) return 'مكتملة';
     try {
       return new Intl.DateTimeFormat('ar-EG', {
@@ -335,9 +377,10 @@ export class CompletedSessionViewComponent implements OnInit {
   }
 
   get pageRangeLabel(): string {
-    if (!this.pageNumbers || this.pageNumbers.length === 0) return '';
-    const min = Math.min(...this.pageNumbers);
-    const max = Math.max(...this.pageNumbers);
+    const pages = this.effectivePages;
+    if (!pages || pages.length === 0) return '';
+    const min = Math.min(...pages);
+    const max = Math.max(...pages);
     if (min === max) return `صفحة ${this.toArabicDigits(min)}`;
     return `من صفحة ${this.toArabicDigits(min)} إلى ${this.toArabicDigits(max)}`;
   }

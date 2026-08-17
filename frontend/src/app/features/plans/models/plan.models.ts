@@ -58,37 +58,58 @@ export enum ReviewType {
 }
 
 export interface RecitationWordResultDto {
+  id?: string;
   globalIndex: number;
   pageNumber: number;
   surahNumber: number;
+  surahName?: string;
   ayahNumber: number;
   wordNumber: number;
   expectedWord: string;
   spokenWord: string;
   status: number; // 0: Hidden, 1: Correct, 2: Wrong, 3: Missing, 4: Extra
+  reason?: string;
 }
 
 export interface SessionReportDto {
-  id: string;
+  id?: string;
+  planId?: string;
+  recitationResultId?: string;
   summary: string;
-  bestPracticeTimeRecommendation: string | null;
-  focusAreas: string | null;
-  nextSessionAdvice: string | null;
-  createdAt: string;
+  bestPracticeTimeRecommendation?: string | null;
+  focusAreas?: string | null;
+  nextSessionAdvice?: string | null;
+  createdAt?: string;
 }
 
 export interface RecitationResultDto {
-  id: string;
+  id?: string;
+  reportId?: string;
   accuracyPercentage: number;
   totalWords: number;
   correctWords: number;
   mistakeCount: number;
-  durationTicks: number;
-  durationSeconds: number;
-  startedAt: string;
-  completedAt: string;
-  wordResults: RecitationWordResultDto[];
+  durationTicks?: number;
+  durationSeconds?: number;
+  startedAt?: string;
+  completedAt?: string;
+  wordResults?: RecitationWordResultDto[];
   report?: SessionReportDto | null;
+}
+
+export interface TaskRecitationResultData {
+  taskId: string;
+  taskType?: 'NewMemorization' | 'NearReview' | 'FarReview' | string;
+  planId: string;
+  planTitle?: string;
+  pages: number[];
+  taskStatus: number;
+  taskCompletedAt?: string;
+  recitationResult?: RecitationResultDto;
+  wordResults: RecitationWordResultDto[];
+  reports?: SessionReportDto[];
+  latestReport?: SessionReportDto;
+  allAttempts?: any[];
 }
 
 export interface PlanMemorizationSession {

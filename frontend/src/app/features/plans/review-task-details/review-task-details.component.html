@@ -54,6 +54,7 @@
       [report]="task.report || null"
       [historicalMistakesCount]="totalMistakesCount"
       [mutashabihatPhrases]="flatPhrases"
+      [taskResultData]="taskResultData"
       (backToPlan)="goBack()"
     ></app-completed-session-view>
   }
@@ -324,8 +325,8 @@
             <div class="cta-text-group font-cairo">
               <span class="cta-main-title font-cairo">تم إنجاز هذه المهمة بنجاح</span>
               <span class="cta-sub-title font-cairo">
-                @if (task?.result !== undefined && task?.result !== null && task!.result! > 0) {
-                  تم تسجيل التسميع بنسبة إتقان ٪{{ toArabicDigits(task!.result!) }}
+                @if (task.result !== undefined && task.result !== null && task.result > 0) {
+                  تم تسجيل التسميع بنسبة إتقان ٪{{ toArabicDigits(task.result) }}
                 } @else {
                   تمت مراجعة وتسميع هذه المهمة بنجاح
                 }
