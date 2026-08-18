@@ -95,7 +95,7 @@ namespace Hafizun.Features.PlanManagement.Session.Queries
                 .Take(pageSize)
                 .Select(r => new
                 {
-                    r.Id,
+                    r.PlanReviewTaskId,
                     r.CompletedAt,
                     r.AccuracyPercentage,
                     r.DurationTicks,
@@ -192,7 +192,7 @@ namespace Hafizun.Features.PlanManagement.Session.Queries
 
                 items.Add(new SessionHistoryDto
                 {
-                    Id = result.Id,
+                    Id = (System.Guid)result.PlanReviewTaskId,
                     CompletedAt = result.CompletedAt,
                     SurahAyahs = surahAyahsText,
                     AccuracyPercentage = result.AccuracyPercentage,

@@ -20,6 +20,8 @@ namespace Hafizun.Features.Common.WeeklyReflection
 		public int? StartAyah { get; init; }
 		public int? EndAyah { get; init; }
 		public int? LastReadAyah { get; init; }
+		public string? LastReadSurahName { get; init; }
+		public List<SessionSurahTarget> TargetRanges { get; init; } = [];
 		public string RevisionTime { get; init; } = string.Empty;
 		public string BestPracticeTime { get; init; } = string.Empty;
 		public List<SessionDetailEntry> SessionDetails { get; init; } = [];
@@ -39,5 +41,13 @@ namespace Hafizun.Features.Common.WeeklyReflection
 		public DateTime TimeOfDay { get; init; }
 		public double Accuracy { get; init; }
 		public string Type { get; set; }
+	}
+
+	public class SessionSurahTarget
+	{
+		public int SurahNumber { get; init; }
+		public string SurahName { get; init; } = string.Empty;
+		public int StartAyah { get; init; }
+		public int EndAyah { get; init; }
 	}
 }
