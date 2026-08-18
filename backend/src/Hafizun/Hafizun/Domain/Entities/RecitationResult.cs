@@ -14,6 +14,7 @@ namespace Hafizun.Domain.Entities
 		// Polymorphic link — exactly one will be set
 		public Guid? PlanMemorizationSessionId { get; set; }
 		public Guid? PlanReviewTaskId { get; set; }
+		public Guid? ReportId { get; set; }
 
 		public double AccuracyPercentage { get; set; }
 		public int TotalWords { get; set; }
@@ -27,6 +28,7 @@ namespace Hafizun.Domain.Entities
 		// Navigation
 		public PlanMemorizationSession? MemorizationSession { get; set; }
 		public PlanReviewTask? ReviewTask { get; set; }
+		public Report? Report { get; set; }
 		public AppUser User { get; set; } = null!;
 		public ICollection<RecitationWordResult> WordResults { get; set; } = new List<RecitationWordResult>();
 	}

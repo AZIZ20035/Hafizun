@@ -13,10 +13,16 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 			app.MapDelete(ApiRoutes.LiveRecitation.EndSession, async (
 				string sessionId,
 				[Microsoft.AspNetCore.Mvc.FromQuery] bool aborted,
+				[Microsoft.AspNetCore.Mvc.FromQuery] double? durationSeconds,
 				EndLiveSessionOrchestrator orchestrator,
 				FluentValidation.IValidator<EndLiveSessionCommand> validator) =>
 			{
-				var command = new EndLiveSessionCommand { SessionId = sessionId, IsAborted = aborted };
+				var command = new EndLiveSessionCommand
+				{
+					SessionId = sessionId,
+					IsAborted = aborted,
+					DurationSeconds = durationSeconds
+				};
 
 				var validationResult = await validator.ValidateAsync(command);
 				if (!validationResult.IsValid)

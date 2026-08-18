@@ -17,6 +17,9 @@ namespace Hafizun.Features.Common.WeeklyReflection
 		public double Accuracy { get; init; }
 		public double PreviousAccuracy { get; init; }
 		public int SessionsCount { get; init; }
+		public int? StartAyah { get; init; }
+		public int? EndAyah { get; init; }
+		public int? LastReadAyah { get; init; }
 		public string RevisionTime { get; init; } = string.Empty;
 		public string BestPracticeTime { get; init; } = string.Empty;
 		public List<SessionDetailEntry> SessionDetails { get; init; } = [];
@@ -35,5 +38,6 @@ namespace Hafizun.Features.Common.WeeklyReflection
 	{
 		public DateTime TimeOfDay { get; init; }
 		public double Accuracy { get; init; }
+		public string Type { get; set; }
 	}
 }

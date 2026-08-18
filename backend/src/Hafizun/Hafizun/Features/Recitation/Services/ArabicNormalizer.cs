@@ -214,17 +214,22 @@ namespace Hafizun.Features.Recitation.Services
 			if (string.IsNullOrWhiteSpace(text))
 				return false;
 
-			// Check raw characters first for Quran structural markers that survive normalization.
 			var hasContent = false;
 			foreach (var ch in text)
 			{
-				if (char.IsWhiteSpace(ch) || IsStrippableMark(ch) || ch == '\u0640')
+				if (char.IsWhiteSpace(ch) || ch == '\u0640')
 					continue;
 
-				hasContent = true;
+				if (IsDigit(ch) || IsQuranStructuralMarker(ch))
+				{
+					hasContent = true;
+					continue;
+				}
 
-				if (!IsDigit(ch) && !IsQuranStructuralMarker(ch))
-					return false;
+				if (IsStrippableMark(ch))
+					continue;
+
+				return false;
 			}
 
 			return hasContent;

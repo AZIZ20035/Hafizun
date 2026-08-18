@@ -21,6 +21,11 @@ namespace Hafizun.Persistence.Configurations
                    .WithMany(p => p.Reports)
                    .HasForeignKey(r => r.PlanId)
                    .OnDelete(DeleteBehavior.Cascade);
+
+            builder.HasOne(r => r.RecitationResult)
+                   .WithMany()
+                   .HasForeignKey(r => r.RecitationResultId)
+                   .OnDelete(DeleteBehavior.SetNull);
         }
     }
 }

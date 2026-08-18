@@ -163,7 +163,7 @@ namespace Hafizun.Features.LiveRecitation.StartLiveSession
 				var reviewTask = await appContext.PlanReviewTasks
 					.Include(t => t.Plan)
 					.FirstOrDefaultAsync(
-						t => t.Id == command.TaskId && t.Plan.UserId == userId,
+						t => t.Id == command.TaskId && t.Plan.UserId == userId && !t.IsDeleted,
 						cancellationToken);
 
 				if (reviewTask is null)
@@ -174,7 +174,35 @@ namespace Hafizun.Features.LiveRecitation.StartLiveSession
 						ErrorCode.NotFound);
 				}
 
-				if (reviewTask.Status != PlanItemStatus.Available)
+				// Closed plan: review tasks cannot be started
+				if (reviewTask.Plan.Status == PlanStatus.Closed)
+				{
+					return RequestResult<StartLiveSessionResponse>.Failure(
+						default,
+						"لا يمكن بدء جلسة في خطة مغلقة.",
+						ErrorCode.BadRequest);
+				}
+
+				bool isAvailable = false;
+                if (reviewTask.Status == PlanItemStatus.Available)
+                {
+                    isAvailable = true;
+                }
+                else if (reviewTask.Status == PlanItemStatus.Locked)
+                {
+                    var nowEgypt = egyptDateTime.NowEgyptDate();
+                    bool isAfterOrOnAvailable = !reviewTask.AvailableAt.HasValue ||
+                                                nowEgypt >= egyptDateTime.ToEgyptDate(reviewTask.AvailableAt.Value);
+                    bool isBeforeOrOnExpire = !reviewTask.ExpireAt.HasValue ||
+                                              nowEgypt <= egyptDateTime.ToEgyptDate(reviewTask.ExpireAt.Value);
+
+                    if (isAfterOrOnAvailable && isBeforeOrOnExpire)
+                    {
+                        isAvailable = true;
+                    }
+                }
+
+                if (!isAvailable)
 				{
 					return RequestResult<StartLiveSessionResponse>.Failure(
 						default,

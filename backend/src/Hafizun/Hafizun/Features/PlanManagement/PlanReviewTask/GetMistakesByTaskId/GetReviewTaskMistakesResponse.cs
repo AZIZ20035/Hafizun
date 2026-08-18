@@ -15,6 +15,11 @@ namespace Hafizun.Features.PlanManagement.PlanReviewTask.GetMistakesByTaskId
 	public class GetReviewTaskMistakesResponse
 	{
 		/// <summary>
+		/// The ID of the plan that the requested review task belongs to.
+		/// </summary>
+		public Guid CurrentPlanId { get; init; }
+
+		/// <summary>
 		/// Total number of historical mistake occurrences across all pages of the task.
 		/// A single word can appear multiple times (once per session that made that mistake).
 		/// </summary>
@@ -114,6 +119,16 @@ namespace Hafizun.Features.PlanManagement.PlanReviewTask.GetMistakesByTaskId
 		/// a previous review cycle.
 		/// </summary>
 		public Guid? SourceReviewTaskId { get; init; }
+
+		/// <summary>
+		/// The ID of the plan in which this mistake occurred.
+		/// </summary>
+		public Guid? PlanId { get; init; }
+
+		/// <summary>
+		/// True if this mistake occurred in the current plan of the requested review task.
+		/// </summary>
+		public bool IsCurrentPlan { get; init; }
 
 		/// <summary>UTC timestamp when this recitation result was completed.</summary>
 		public DateTime OccurredAt { get; init; }
