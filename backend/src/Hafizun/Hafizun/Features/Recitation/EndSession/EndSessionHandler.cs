@@ -184,7 +184,7 @@ namespace Hafizun.Features.Recitation.EndSession
 				.Where(w => session.WordStatuses.TryGetValue(w.GlobalIndex, out var s) && s != WordStatus.Hidden)
 				.LastOrDefault();
 			int? lastReadAyah = lastReadWord?.AyahNumber;
-
+			int? lastReadSurahId = lastReadWord?.SurahNumber;
 			var surahEntity = surahId > 0
 				? await quranContext.Surahs.AsNoTracking().FirstOrDefaultAsync(s => s.Id == surahId, cancellationToken)
 				: null;
