@@ -98,5 +98,9 @@ EDGE CASES (tests)
   Later take + gap-repair: uses persisted TakeStartCursor (no prefix rewind)
   Al-Fatiha live path: correct, skip, insert, stop take, gap-repair
   Al-Mulk 3 Uthmani vs undiacritized ASR: zero false Missing
+  Muqatta'at surah ayah-1: ASR merge split (e.g. المذلك → الم + ذلك)
+    Spoken aliases: letter names (ألف لام ميم), concatenations, ال+name (اللام for الٓمٓ)
+    Applies to surahs 2,3,7,10-15,19,20,26-32,36,38,40-46,50,68
+    Surah 42: sequential حم + عسق; inactive when session starts ayah 2+
 
 ================================================================================
