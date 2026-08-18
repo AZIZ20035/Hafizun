@@ -69,7 +69,7 @@ namespace Hafizun.Features.Recitation.Services
 
 			// First lock of this take: score the whole locked line from the live cursor.
 			if (prevTokens.Count == 0)
-				return HoldCursor(TranscriptAligner.Align(expectedWords, cursorIn, tokens), cursorIn);
+				return HoldCursor(AlignWithMuqattaat(expectedWords, cursorIn, tokens), cursorIn);
 
 			if (IsMonotonicAppend(prevTokens, tokens))
 			{
@@ -77,13 +77,13 @@ namespace Hafizun.Features.Recitation.Services
 				if (tail.Count == 0)
 					return Empty(cursorIn);
 
-				return HoldCursor(TranscriptAligner.Align(expectedWords, cursorIn, tail), cursorIn);
+				return HoldCursor(AlignWithMuqattaat(expectedWords, cursorIn, tail), cursorIn);
 			}
 
 			// Gap-repair / prefix rewrite: realign this take from the persisted take
 			// start. Do not rescore from mushaf 0 (that shifts later takes).
 			var start = ResolveTakeStart(expectedWords, cursorIn, prevTokens, takeStartCursor);
-			var full = TranscriptAligner.Align(expectedWords, start, tokens);
+			var full = AlignWithMuqattaat(expectedWords, start, tokens);
 			return ToDelta(full, cursorIn, priorStatuses);
 		}
 
@@ -202,7 +202,7 @@ namespace Hafizun.Features.Recitation.Services
 				};
 			}
 
-			return TranscriptAligner.Align(
+			return AlignWithMuqattaat(
 				expectedWords,
 				cursor,
 				[spokenWord.Trim()]);
@@ -216,7 +216,19 @@ namespace Hafizun.Features.Recitation.Services
 		{
 			ArgumentNullException.ThrowIfNull(expectedWords);
 			ArgumentNullException.ThrowIfNull(spokenWords);
-			return TranscriptAligner.Align(expectedWords, cursor, spokenWords);
+			return AlignWithMuqattaat(expectedWords, cursor, spokenWords);
+		}
+
+		private static WordComparisonResult AlignWithMuqattaat(
+			IReadOnlyList<SessionWord> expectedWords,
+			int alignStartIndex,
+			IReadOnlyList<string> spokenTokens)
+		{
+			var processed = MuqattaatSpokenPreprocessor.Preprocess(
+				expectedWords,
+				alignStartIndex,
+				spokenTokens);
+			return TranscriptAligner.Align(expectedWords, alignStartIndex, processed);
 		}
 
 		public static List<string> ExtractRecitableSubWords(string? text)

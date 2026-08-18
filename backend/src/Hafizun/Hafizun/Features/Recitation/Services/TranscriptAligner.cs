@@ -439,15 +439,24 @@ namespace Hafizun.Features.Recitation.Services
 					continue;
 
 				var imlaei = ImlaeiOf(w);
-				var subs = WordComparisonEngine.ExtractRecitableSubWords(imlaei);
+				IReadOnlyList<string> subs = WordComparisonEngine.ExtractRecitableSubWords(imlaei);
 				if (subs.Count == 0)
 					subs = [imlaei];
+
+				var isMuqattaat = MuqattaatRegistry.IsMuqattaatWord(expectedWords, i);
+				if (isMuqattaat)
+				{
+					var names = MuqattaatRegistry.PrimaryLetterNames(ExpectedNorm(w));
+					if (names is { Count: > 1 })
+						subs = names;
+				}
 
 				units.Add(new ExpectedUnit(
 					i,
 					imlaei,
 					ExpectedNorm(w),
-					subs));
+					subs,
+					isMuqattaat));
 			}
 
 			return units;
@@ -455,17 +464,19 @@ namespace Hafizun.Features.Recitation.Services
 
 		private static MatchKind Classify(ExpectedUnit unit, SpokenToken spoken)
 		{
-			if (unit.Subs.Count > 1)
-				return ClassifyRaw(unit.Imlaei, unit.Norm, spoken);
-
 			var kind = ClassifyRaw(unit.Imlaei, unit.Norm, spoken);
 			if (kind != MatchKind.None)
 				return kind;
 
+			if (unit.IsMuqattaat && MuqattaatRegistry.SpokenMatches(unit.Norm, spoken.Norm))
+				return MatchKind.Soft;
+
 			if (unit.Subs.Count == 1)
 			{
 				var subNorm = ArabicNormalizer.Normalize(unit.Subs[0]);
-				return ClassifyRaw(unit.Subs[0], subNorm, spoken);
+				kind = ClassifyRaw(unit.Subs[0], subNorm, spoken);
+				if (kind != MatchKind.None)
+					return kind;
 			}
 
 			return MatchKind.None;
@@ -631,14 +642,16 @@ namespace Hafizun.Features.Recitation.Services
 		{
 			var imlaei = ImlaeiOf(word);
 			var norm = ExpectedNorm(word);
-			var subs = WordComparisonEngine.ExtractRecitableSubWords(imlaei);
-			if (subs.Count > 1)
-				return ClassifyRaw(imlaei, norm, spoken);
-
 			var kind = ClassifyRaw(imlaei, norm, spoken);
 			if (kind != MatchKind.None)
 				return kind;
 
+			if (word.AyahNumber == 1
+			    && MuqattaatRegistry.IsMuqattaatSurah(word.SurahNumber)
+			    && MuqattaatRegistry.SpokenMatches(norm, spoken.Norm))
+				return MatchKind.Soft;
+
+			var subs = WordComparisonEngine.ExtractRecitableSubWords(imlaei);
 			if (subs.Count == 1)
 			{
 				var subNorm = ArabicNormalizer.Normalize(subs[0]);
@@ -936,7 +949,8 @@ namespace Hafizun.Features.Recitation.Services
 			int ExpectedIndex,
 			string Imlaei,
 			string Norm,
-			IReadOnlyList<string> Subs);
+			IReadOnlyList<string> Subs,
+			bool IsMuqattaat = false);
 
 		private readonly record struct Op(
 			OpKind Kind,
