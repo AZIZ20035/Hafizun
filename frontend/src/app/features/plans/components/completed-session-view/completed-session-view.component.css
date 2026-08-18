@@ -1453,14 +1453,19 @@
   gap: 0.35rem;
 }
 
-.box-before {
+.box-red {
   background: rgba(229, 62, 62, 0.08);
   border: 1px solid rgba(229, 62, 62, 0.25);
 }
 
-.box-after {
+.box-green {
   background: rgba(18, 183, 106, 0.08);
   border: 1px solid rgba(18, 183, 106, 0.25);
+}
+
+.box-neutral {
+  background: rgba(207, 168, 60, 0.08);
+  border: 1px solid rgba(207, 168, 60, 0.25);
 }
 
 .box-label {
@@ -1468,8 +1473,9 @@
   font-weight: 800;
 }
 
-.box-before .box-label { color: #e53e3e; }
-.box-after .box-label { color: #12b76a; }
+.box-red .box-label { color: #e53e3e; }
+.box-green .box-label { color: #12b76a; }
+.box-neutral .box-label { color: #cfa83c; }
 
 .box-val {
   font-size: 2.75rem;
@@ -1477,8 +1483,9 @@
   line-height: 1;
 }
 
-.box-before .box-val { color: #e53e3e; }
-.box-after .box-val { color: #12b76a; }
+.box-red .box-val { color: #e53e3e; }
+.box-green .box-val { color: #12b76a; }
+.box-neutral .box-val { color: #cfa83c; }
 
 .box-caption {
   font-size: 0.775rem;
@@ -1518,35 +1525,83 @@
   color: #ffd700;
 }
 
+/* ─── Remediation Card: Success (Improved) ──────────────────────────────────── */
 .remediation-summary-card {
   display: flex;
   align-items: flex-start;
   gap: 1rem;
   padding: 1.5rem;
   border-radius: 1rem;
+}
+
+.rem-card-success {
   background: rgba(18, 183, 106, 0.1);
   border: 1px solid rgba(18, 183, 106, 0.3);
 }
 
-:host-context([data-theme="dark"]) .remediation-summary-card {
+:host-context([data-theme="dark"]) .rem-card-success {
   background: rgba(18, 183, 106, 0.12);
   border-color: rgba(18, 183, 106, 0.35);
 }
 
+/* ─── Remediation Card: Danger (Regressed) ──────────────────────────────────── */
+.rem-card-danger {
+  background: rgba(229, 62, 62, 0.1);
+  border: 1px solid rgba(229, 62, 62, 0.3);
+}
+
+:host-context([data-theme="dark"]) .rem-card-danger {
+  background: rgba(229, 62, 62, 0.12);
+  border-color: rgba(229, 62, 62, 0.35);
+}
+
+/* ─── Remediation Card: Neutral (Equal) ─────────────────────────────────────── */
+.rem-card-neutral {
+  background: rgba(207, 168, 60, 0.1);
+  border: 1px solid rgba(207, 168, 60, 0.3);
+}
+
+:host-context([data-theme="dark"]) .rem-card-neutral {
+  background: rgba(207, 168, 60, 0.12);
+  border-color: rgba(207, 168, 60, 0.35);
+}
+
+/* ─── Remediation Icon Variants ─────────────────────────────────────────────── */
 .rem-icon-tag {
   width: 46px;
   height: 46px;
   border-radius: 0.75rem;
-  background: rgba(18, 183, 106, 0.22);
-  color: #12b76a;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 
-:host-context([data-theme="dark"]) .rem-icon-tag {
+.rem-icon-success {
+  background: rgba(18, 183, 106, 0.22);
+  color: #12b76a;
+}
+
+:host-context([data-theme="dark"]) .rem-icon-success {
   color: #34d399;
+}
+
+.rem-icon-danger {
+  background: rgba(229, 62, 62, 0.22);
+  color: #e53e3e;
+}
+
+:host-context([data-theme="dark"]) .rem-icon-danger {
+  color: #fc8181;
+}
+
+.rem-icon-neutral {
+  background: rgba(207, 168, 60, 0.22);
+  color: #cfa83c;
+}
+
+:host-context([data-theme="dark"]) .rem-icon-neutral {
+  color: #ffd700;
 }
 
 .rem-text {
@@ -1567,22 +1622,28 @@
 .rem-title {
   font-size: 1.15rem;
   font-weight: 800;
-  color: #12b76a;
   margin: 0;
 }
 
-:host-context([data-theme="dark"]) .rem-title {
-  color: #34d399;
-}
+.rem-title-success { color: #12b76a; }
+:host-context([data-theme="dark"]) .rem-title-success { color: #34d399; }
+
+.rem-title-danger { color: #e53e3e; }
+:host-context([data-theme="dark"]) .rem-title-danger { color: #fc8181; }
+
+.rem-title-neutral { color: #cfa83c; }
+:host-context([data-theme="dark"]) .rem-title-neutral { color: #ffd700; }
 
 .rem-percent-pill {
   padding: 0.2rem 0.65rem;
   border-radius: 9999px;
-  background: #12b76a;
   color: #ffffff;
   font-size: 0.75rem;
   font-weight: 800;
 }
+
+.rem-pill-success { background: #12b76a; }
+.rem-pill-danger { background: #e53e3e; }
 
 .rem-desc {
   font-size: 0.85rem;

@@ -532,7 +532,12 @@
           <div class="comp-trio-grid font-cairo">
 
             <!-- Before (Historical Mistakes) -->
-            <div class="comp-box box-before font-cairo">
+            <div class="comp-box font-cairo"
+                 [ngClass]="{
+                   'box-red': comparisonStatus === 'improved',
+                   'box-green': comparisonStatus === 'regressed',
+                   'box-neutral': comparisonStatus === 'equal'
+                 }">
               <span class="box-label font-cairo">قبل الجلسة (أخطاء سابقة)</span>
               <div class="box-val font-cairo">{{ toArabicDigits(beforeMistakes) }}</div>
               <p class="box-caption font-cairo">مواضع أخطاء تراكمية مسجلة سابقاً في هذه الصفحات</p>
@@ -550,7 +555,12 @@
             </div>
 
             <!-- After (Current Session Mistakes) -->
-            <div class="comp-box box-after font-cairo">
+            <div class="comp-box font-cairo"
+                 [ngClass]="{
+                   'box-green': comparisonStatus === 'improved',
+                   'box-red': comparisonStatus === 'regressed',
+                   'box-neutral': comparisonStatus === 'equal'
+                 }">
               <span class="box-label font-cairo">أثناء هذه الجلسة</span>
               <div class="box-val font-cairo">{{ toArabicDigits(afterMistakes) }}</div>
               <p class="box-caption font-cairo">أخطاء وملاحظات مرصودة في هذا التسميع</p>
@@ -559,20 +569,51 @@
           </div>
 
           <!-- Big Remediation Score Card -->
-          <div class="remediation-summary-card font-cairo">
-            <div class="rem-icon-tag font-cairo">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                <polyline points="22 4 12 14.01 9 11.01"></polyline>
-              </svg>
+          <div class="remediation-summary-card font-cairo"
+               [ngClass]="{
+                 'rem-card-success': comparisonStatus === 'improved',
+                 'rem-card-danger': comparisonStatus === 'regressed',
+                 'rem-card-neutral': comparisonStatus === 'equal'
+               }">
+            <div class="rem-icon-tag font-cairo"
+                 [ngClass]="{
+                   'rem-icon-success': comparisonStatus === 'improved',
+                   'rem-icon-danger': comparisonStatus === 'regressed',
+                   'rem-icon-neutral': comparisonStatus === 'equal'
+                 }">
+              @if (comparisonStatus === 'improved') {
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+              } @else if (comparisonStatus === 'regressed') {
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="8" x2="12" y2="12"></line>
+                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+              } @else {
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+              }
             </div>
             <div class="rem-text font-cairo">
               <div class="rem-header-row font-cairo">
-                <h3 class="rem-title font-cairo">تم تثبيت {{ toArabicDigits(fixedMistakesCount) }} موضع بنجاح</h3>
-                <span class="rem-percent-pill font-cairo">نسبة التحسن: ٪{{ toArabicDigits(improvementPercentage) }}</span>
+                <h3 class="rem-title font-cairo"
+                    [ngClass]="{
+                      'rem-title-success': comparisonStatus === 'improved',
+                      'rem-title-danger': comparisonStatus === 'regressed',
+                      'rem-title-neutral': comparisonStatus === 'equal'
+                    }">{{ remediationTitle }}</h3>
+                @if (comparisonStatus === 'improved' && improvementPercentage !== null) {
+                  <span class="rem-percent-pill rem-pill-success font-cairo">نسبة التحسن: ٪{{ toArabicDigits(improvementPercentage) }}</span>
+                } @else if (comparisonStatus === 'regressed' && regressionPercentage !== null) {
+                  <span class="rem-percent-pill rem-pill-danger font-cairo">نسبة الزيادة: ٪{{ toArabicDigits(regressionPercentage) }}</span>
+                }
               </div>
               <p class="rem-desc font-cairo">
-                أظهرت تلاوتك في هذه الجلسة ثباتاً ممتازاً وتجاوزاً لمعظم المواضع الصعبة السابقة. استمر على هذا النهج لضمان بقاء الحفظ راسخاً.
+                {{ remediationDescription }}
               </p>
             </div>
           </div>
