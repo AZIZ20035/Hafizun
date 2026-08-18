@@ -227,7 +227,6 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 
 			var surahRanges = session.ExpectedWords
 				.GroupBy(w => w.SurahNumber)
-				.OrderBy(g => g.Key)
 				.Select(g => new SurahRangeDto
 				{
 					SurahNumber = g.Key,
@@ -242,6 +241,16 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 			string topSurahName = surahRanges.FirstOrDefault()?.SurahName ?? string.Empty;
 			int topStartAyah = surahRanges.FirstOrDefault()?.StartAyah ?? 0;
 			int topEndAyah = surahRanges.LastOrDefault()?.EndAyah ?? 0;
+
+			var lastReadWord = session.ExpectedWords
+				.Where(w => session.WordStatuses.TryGetValue(w.GlobalIndex, out var s) && s != WordStatus.Hidden)
+				.LastOrDefault();
+
+			int? lastReadAyah = lastReadWord?.AyahNumber;
+			int? lastReadSurahId = lastReadWord?.SurahNumber;
+			string? lastReadSurahName = lastReadSurahId.HasValue && surahMap.TryGetValue(lastReadSurahId.Value, out var lName)
+				? lName
+				: (lastReadSurahId.HasValue ? $"سورة {lastReadSurahId.Value}" : null);
 
 			// ── Persist RecitationResult ──
 			var recitationResult = new RecitationResult
@@ -315,6 +324,9 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 					SurahName = topSurahName,
 					StartAyah = topStartAyah,
 					EndAyah = topEndAyah,
+					LastReadAyah = lastReadAyah,
+					LastReadSurahName = lastReadSurahName,
+					LastReadSurahId = lastReadSurahId,
 					IsMultiSurah = isMultiSurah,
 					SurahRanges = surahRanges,
 					AccuracyPercentage = accuracy,

@@ -130,6 +130,17 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 					Accuracy = response.AccuracyPercentage,
 					PreviousAccuracy = previousAccuracy,
 					SessionsCount = sessionsCount,
+					StartAyah = response.StartAyah,
+					EndAyah = response.EndAyah,
+					LastReadAyah = response.LastReadAyah,
+					LastReadSurahName = response.LastReadSurahName,
+					TargetRanges = response.SurahRanges.Select(r => new SessionSurahTarget
+					{
+						SurahNumber = r.SurahNumber,
+						SurahName = r.SurahName,
+						StartAyah = r.StartAyah,
+						EndAyah = r.EndAyah
+					}).ToList(),
 					SessionSurahs = response.SurahRanges.Select(r => r.SurahName).Distinct().ToList(),
 					UserMistakes = response.WordsNeedingAttention.Select(w => new UserMistakeEntry
 					{

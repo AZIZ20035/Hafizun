@@ -7,6 +7,9 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 		public string SurahName { get; set; } = string.Empty;
 		public int StartAyah { get; set; }
 		public int EndAyah { get; set; }
+		public int? LastReadAyah { get; set; }
+		public string? LastReadSurahName { get; set; }
+		public int? LastReadSurahId { get; set; }
 
 		public bool IsMultiSurah { get; set; }
 		public List<SurahRangeDto> SurahRanges { get; set; } = new();

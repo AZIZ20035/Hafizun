@@ -180,6 +180,13 @@ namespace Hafizun.Features.Recitation.EndSession
 			int startAyah = session.ExpectedWords.Count > 0 ? session.ExpectedWords.Min(w => w.AyahNumber) : 0;
 			int endAyah = session.ExpectedWords.Count > 0 ? session.ExpectedWords.Max(w => w.AyahNumber) : 0;
 
+			var lastReadWord = session.ExpectedWords
+				.Where(w => session.WordStatuses.TryGetValue(w.GlobalIndex, out var s) && s != WordStatus.Hidden)
+				.LastOrDefault();
+
+			int? lastReadAyah = lastReadWord?.AyahNumber;
+			int? lastReadSurahId = lastReadWord?.SurahNumber;
+
 			var surahEntity = surahId > 0
 				? await quranContext.Surahs.AsNoTracking().FirstOrDefaultAsync(s => s.Id == surahId, cancellationToken)
 				: null;
@@ -187,6 +194,8 @@ namespace Hafizun.Features.Recitation.EndSession
 			string surahName = surahEntity is not null
 				? (!string.IsNullOrWhiteSpace(surahEntity.NameArabic) ? surahEntity.NameArabic : surahEntity.Name)
 				: $"سورة {surahId}";
+
+			string? lastReadSurahName = lastReadWord != null ? surahName : null;
 
 			return RequestResult<EndSessionResponse>.Success(
 				new EndSessionResponse
@@ -196,6 +205,9 @@ namespace Hafizun.Features.Recitation.EndSession
 					SurahName = surahName,
 					StartAyah = startAyah,
 					EndAyah = endAyah,
+					LastReadAyah = lastReadAyah,
+					LastReadSurahName = lastReadSurahName,
+					LastReadSurahId = lastReadSurahId,
 					AccuracyPercentage = accuracy,
 					DurationSeconds = Math.Round(duration.TotalSeconds, 1),
 					TotalWords = totalWords,
