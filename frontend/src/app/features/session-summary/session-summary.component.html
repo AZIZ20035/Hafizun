@@ -1,171 +1,312 @@
-<!-- Canvas Confetti Effect on Entry -->
-<app-confetti-canvas [score]="summaryData.accuracyPercentage"></app-confetti-canvas>
+<!-- Canvas Confetti Celebration Effect -->
+<app-confetti-canvas *ngIf="summaryData" [score]="summaryData.accuracyPercentage"></app-confetti-canvas>
 
-<div class="summary-page-container w-full pt-6 sm:pt-8 pb-24 md:pb-12 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto space-y-6 sm:space-y-8 relative z-10 select-none">
+<div *ngIf="summaryData" class="summary-master-layout select-none font-cairo" dir="rtl">
+  
+  <!-- Ambient Backdrop Glow Blobs -->
+  <div class="ambient-glow glow-top-gold" aria-hidden="true"></div>
+  <div class="ambient-glow glow-bottom-gold" aria-hidden="true"></div>
 
-  <!-- Page Title Header (Clear Spacing Below Dashboard Topbar) -->
-  <header class="page-header relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gold/20">
-    <div class="flex items-center gap-3.5">
-      <div class="w-11 h-11 rounded-2xl bg-gold/15 text-gold flex items-center justify-center border border-gold/30 shrink-0 shadow-sm">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-          <polyline points="22 4 12 14.01 9 11.01"/>
-        </svg>
-      </div>
-      <div class="flex flex-col gap-1">
-        <div class="flex items-center gap-2 flex-wrap">
-          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            {{ summaryData.isLiveTask ? 'نتيجة التسميع المباشر' : 'نتيجة جلسة الترتيل' }}
+  <div class="summary-container-fluid">
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         1. COMPACT LUXURY HEADER BAR
+         ═══════════════════════════════════════════════════════════════════════ -->
+    <header class="summary-top-header">
+      <div class="header-left-side">
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <div class="header-brand-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+              <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+          </div>
+
+          <h1 class="header-title">
+            {{ summaryData.isLiveTask ? 'نتيجة التسميع المباشر' : 'ملخص جلسة التلاوة المباركة' }}
           </h1>
-          <span
-            class="px-2.5 py-0.5 rounded-full text-xs font-bold border transition-colors shadow-2xs"
-            [ngClass]="summaryData.isLiveTask ? 'bg-gold/15 text-gold border-gold/30' : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'"
-          >
-            {{ summaryData.sessionTypeLabel }}
-          </span>
         </div>
-        <p class="text-xs sm:text-sm opacity-70 font-semibold">
-          <ng-container *ngIf="summaryData.surahDisplayLabel; else singleSurahText">
-            {{ summaryData.surahDisplayLabel }} · {{ summaryData.dateFormatted }}
-          </ng-container>
-          <ng-template #singleSurahText>
-            {{ summaryData.surahName.startsWith('سورة') ? summaryData.surahName : ('سورة ' + summaryData.surahName) }} · {{ summaryData.dateFormatted }}
-          </ng-template>
-        </p>
       </div>
+
+      <div class="header-right-side">
+        <div class="date-badge">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+            <line x1="16" y1="2" x2="16" y2="6"/>
+            <line x1="8" y1="2" x2="8" y2="6"/>
+            <line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+          <span>{{ summaryData.dateFormatted }}</span>
+        </div>
+
+        <button
+          type="button"
+          (click)="openShare()"
+          class="share-btn"
+          title="مشاركة الإنجاز"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+          </svg>
+          <span>مشاركة الإنجاز</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         2. MAIN TWO-COLUMN MASTER BENTO WORKING DECK
+         ═══════════════════════════════════════════════════════════════════════ -->
+    <div class="summary-deck-grid flex-1 min-h-0">
+
+      <!-- ─── COLUMN 1: HERO SCORE CIRCLE & PERFORMANCE STATS (36% Width) ─── -->
+      <section class="score-stats-column">
+        
+        <div class="accuracy-circle-card">
+          <div class="accuracy-pattern" aria-hidden="true"></div>
+          <div class="accuracy-pattern-wash" aria-hidden="true"></div>
+          <div class="accuracy-frame" aria-hidden="true"></div>
+
+          <header class="accuracy-identity">
+            <div class="accuracy-identity-copy">
+              <h3 class="accuracy-surah font-quran">{{ accuracySurahName }}</h3>
+              <p class="accuracy-ayahs" *ngIf="accuracyAyahRange">{{ accuracyAyahRange }}</p>
+            </div>
+            <span
+              class="accuracy-type"
+              [class.is-live]="summaryData.isLiveTask"
+            >
+              {{ summaryData.sessionTypeLabel }}
+            </span>
+          </header>
+
+          <div
+            class="accuracy-seal"
+            role="img"
+            [attr.aria-label]="'نسبة الإتقان ' + toArabicNumerals(summaryData.accuracyPercentage) + ' بالمائة'"
+          >
+            <div class="accuracy-seal-stage">
+              <div class="accuracy-seal-core" aria-hidden="true"></div>
+              <svg viewBox="0 0 200 200" aria-hidden="true">
+              <defs>
+                <linearGradient id="goldScoreGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#ffd700" />
+                  <stop offset="55%" stop-color="#cfa83c" />
+                  <stop offset="100%" stop-color="#aa7c11" />
+                </linearGradient>
+                <linearGradient id="bronzeScoreGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#e0c36a" />
+                  <stop offset="100%" stop-color="#8a6a12" />
+                </linearGradient>
+                <filter id="goldRingGlow" x="-40%" y="-40%" width="180%" height="180%">
+                  <feGaussianBlur stdDeviation="2.4" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+              </defs>
+
+              <circle class="gauge-track-ring" cx="100" cy="100" r="76" fill="none" stroke-width="10" />
+              <circle
+                cx="100"
+                cy="100"
+                r="76"
+                class="gauge-progress-ring"
+                transform="rotate(-90 100 100)"
+                fill="none"
+                stroke-width="10"
+                stroke-linecap="round"
+                filter="url(#goldRingGlow)"
+                [attr.stroke]="gaugeStroke"
+                [attr.stroke-dasharray]="circumference"
+                [attr.stroke-dashoffset]="dashOffset"
+              />
+            </svg>
+
+            <div class="accuracy-gauge-center">
+              <div class="score-value-row">
+                <span class="score-main-value">{{ toArabicNumerals(summaryData.accuracyPercentage) }}</span>
+                <span class="score-unit">٪</span>
+              </div>
+              <span class="score-main-caption">نسبة الإتقان</span>
+            </div>
+            </div>
+          </div>
+
+          <footer class="accuracy-verdict">
+            <span class="accuracy-verdict-mark" aria-hidden="true">✦</span>
+            <p class="accuracy-verdict-title">{{ scoreVerdict.text }}</p>
+            <p class="accuracy-verdict-copy">{{ scoreVerdict.subtext }}</p>
+          </footer>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 shrink-0">
+          
+          <div class="quick-metric-tile p-2 rounded-2xl border flex flex-col justify-between">
+            <span class="text-[10px] font-bold opacity-70">الكلمات</span>
+            <div class="my-0.5">
+              <span class="text-sm sm:text-base font-black">
+                {{ toArabicNumerals(summaryData.correctWordsCount) }}
+              </span>
+              <span class="text-[10px] opacity-70">/ {{ toArabicNumerals(summaryData.totalWordsCount) }}</span>
+            </div>
+            <div class="w-full bg-black/10 dark:bg-white/10 h-1 rounded-full overflow-hidden">
+              <div
+                class="h-full rounded-full transition-all duration-700 bg-gradient-to-l from-gold to-emerald-500"
+                [style.width.%]="wordAccuracyPercentage"
+              ></div>
+            </div>
+          </div>
+
+          <div class="quick-metric-tile p-2 rounded-2xl border flex flex-col justify-between">
+            <span class="text-[10px] font-bold opacity-70">مدة التلاوة</span>
+            <div class="my-0.5">
+              <span class="text-sm sm:text-base font-black">
+                {{ formatDuration(summaryData.durationSeconds) }}
+              </span>
+            </div>
+            <span class="text-[9px] font-semibold opacity-60">تلاوة نشطة</span>
+          </div>
+
+          <div class="quick-metric-tile p-2 rounded-2xl border flex flex-col justify-between">
+            <span class="text-[10px] font-bold opacity-70">الملاحظات</span>
+            <div class="my-0.5">
+              <span
+                class="text-sm sm:text-base font-black"
+                [ngClass]="summaryData.mistakeCount === 0 ? 'text-emerald-500' : 'text-amber-500'"
+              >
+                {{ summaryData.mistakeCount === 0 ? '٠' : toArabicNumerals(summaryData.mistakeCount) }}
+              </span>
+              <span class="text-[9px] font-bold opacity-75 mr-0.5">
+                {{ summaryData.mistakeCount === 0 ? 'ملاحظة' : 'للتصحيح' }}
+              </span>
+            </div>
+            <span class="text-[9px] font-semibold opacity-60">
+              {{ summaryData.mistakeCount === 0 ? 'تلاوة سليمة' : 'تنبيه تجويد' }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Tactical Command Actions Hub -->
+        <div class="action-buttons-box">
+          
+          <!-- Primary CTA Button -->
+          <ng-container *ngIf="summaryData.isLiveTask; else freeRecitationActions">
+            <button
+              type="button"
+              (click)="goToToday()"
+              class="btn-primary-gold"
+            >
+              <svg width="15" height="15" class="rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+              </svg>
+              <span>متابعة المهام اليومية</span>
+            </button>
+          </ng-container>
+
+          <ng-template #freeRecitationActions>
+            <button
+              type="button"
+              (click)="goToNewSession()"
+              class="btn-primary-gold"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+              <span>بدء تلاوة جديدة</span>
+            </button>
+          </ng-template>
+
+          <!-- Secondary Action Row -->
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              (click)="retrySession()"
+              class="btn-outline-gold"
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+              </svg>
+              <span>إعادة التلاوة</span>
+            </button>
+
+            <button
+              type="button"
+              (click)="goToProgress()"
+              class="btn-outline-gold"
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+              </svg>
+              <span>سجل الجلسات</span>
+            </button>
+          </div>
+        </div>
+
+      </section>
+
+      <section class="coach-intelligence-column" aria-labelledby="coach-heading">
+        <div class="coach-card-glow" aria-hidden="true"></div>
+
+        <header class="coach-panel-head">
+          <div class="coach-panel-title-wrap">
+            <span class="coach-panel-mark" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 2a8 8 0 0 0-8 8c0 5.25 7 13 8 13s8-7.75 8-13a8 8 0 0 0-8-8z"/>
+                <circle cx="12" cy="10" r="3"/>
+              </svg>
+            </span>
+            <div>
+              <h2 id="coach-heading" class="coach-panel-title">تحليل وتوجيهات</h2>
+              <p class="coach-panel-sub">اقرأ الملاحظات بالتفصيل ثم طبّقها في الجلسة التالية</p>
+            </div>
+          </div>
+        </header>
+
+        <div class="coach-notes-scroll">
+          <p *ngIf="aiComments.length === 0" class="coach-empty">لا توجد ملاحظات لهذه الجلسة بعد.</p>
+
+          <article *ngIf="primaryComment as comment" class="note-card note-card--lead">
+            <header class="note-card-head">
+              <span class="note-kicker">التقييم العام</span>
+              <h3 class="note-title">{{ comment.title }}</h3>
+            </header>
+            <p class="note-body">{{ comment.text }}</p>
+          </article>
+
+          <div class="note-pair" *ngIf="extraComments.length > 0">
+            <article *ngFor="let comment of extraComments" class="note-card">
+              <header class="note-card-head">
+                <span class="note-kicker">{{ kindLabel(comment.kind) }}</span>
+                <h3 class="note-title">{{ comment.title }}</h3>
+              </header>
+              <p class="note-body">{{ comment.text }}</p>
+            </article>
+          </div>
+
+          <section *ngIf="attentionWords.length > 0" class="words-panel" aria-labelledby="words-heading">
+            <h3 id="words-heading" class="words-heading">كلمات تحتاج انتباهاً</h3>
+            <ul class="words-grid">
+              <li *ngFor="let item of attentionWords" class="word-chip">
+                <span class="word-quran">{{ item.expectedWord }}</span>
+                <span class="word-ayah">آية {{ toArabicNumerals(item.ayahNumber) }}</span>
+                <span class="word-reason">{{ item.reason }}</span>
+                <span *ngIf="item.spokenWord" class="word-spoken">المنطوق: {{ item.spokenWord }}</span>
+              </li>
+            </ul>
+          </section>
+        </div>
+      </section>
+
     </div>
 
-    <!-- Quick Action Share Button -->
-    <button
-      type="button"
-      (click)="openShare()"
-      class="btn-icon-gold self-start sm:self-auto h-11 px-4 rounded-2xl flex items-center justify-center gap-2 border border-gold/30 text-gold hover:bg-gold/20 transition-all duration-300 shadow-sm cursor-pointer text-xs font-bold"
-      title="مشاركة الإنجاز"
-    >
-      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
-        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
-      </svg>
-      <span>مشاركة الإنجاز</span>
-    </button>
-  </header>
-
-  <!-- 1. Accuracy Gauge Hero Section -->
-  <app-accuracy-hero
-    [score]="summaryData.accuracyPercentage"
-    [surahName]="summaryData.surahName"
-    [startAyah]="summaryData.startAyah"
-    [endAyah]="summaryData.endAyah"
-    [surahDisplayLabel]="summaryData.surahDisplayLabel"
-    [isMultiSurah]="summaryData.isMultiSurah"
-  ></app-accuracy-hero>
-
-  <!-- 2. Quick Stats Grid (3 Columns) -->
-  <app-quick-stats-grid
-    [ayahsCount]="summaryData.ayahsCount"
-    [surahName]="summaryData.surahName"
-    [durationSeconds]="summaryData.durationSeconds"
-    [correctWords]="summaryData.correctWordsCount"
-    [totalWords]="summaryData.totalWordsCount"
-    [mistakeCount]="summaryData.mistakeCount"
-  ></app-quick-stats-grid>
-
-  <!-- 3. AI Coach Notes -->
-  <section class="p-5 sm:p-7 rounded-3xl border coach-section-wrapper backdrop-blur-md">
-    <app-ai-coach-notes
-      [comments]="aiComments"
-      [attentionWords]="attentionWords"
-    ></app-ai-coach-notes>
-  </section>
-
-  <!-- 4. Footer Primary Action Buttons Bar -->
-  <footer class="flex flex-col sm:flex-row items-center justify-between gap-3 p-4 rounded-2xl border backdrop-blur-xl shadow-lg footer-actions-bar">
-    <div class="flex items-center gap-3 w-full sm:w-auto flex-wrap sm:flex-nowrap">
-      
-      <!-- Live Task Actions (Plan Task Recitation) -->
-      <ng-container *ngIf="summaryData.isLiveTask; else tarteelActions">
-        <!-- Primary Gold Action: Return to Daily Tasks -->
-        <button
-          type="button"
-          (click)="goToToday()"
-          class="btn-gold-primary flex-1 sm:flex-initial h-12 px-6 rounded-xl font-bold flex items-center justify-center gap-2 text-sm shadow-md transition-transform active:scale-95 cursor-pointer"
-        >
-          <svg class="w-4 h-4 rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
-          </svg>
-          <span>متابعة المهام اليومية</span>
-        </button>
-
-        <!-- Secondary Action: View Progress Report -->
-        <button
-          type="button"
-          (click)="goToProgress()"
-          class="btn-secondary-surface flex-1 sm:flex-initial h-12 px-5 rounded-xl font-bold flex items-center justify-center gap-2 text-sm border transition-transform active:scale-95 cursor-pointer"
-        >
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
-          </svg>
-          <span>عرض تقرير الإنجاز</span>
-        </button>
-      </ng-container>
-
-      <!-- Tarteel Actions (Free/Standard Recitation) -->
-      <ng-template #tarteelActions>
-        <!-- Primary Gold Action: Start New Recitation Setup -->
-        <button
-          type="button"
-          (click)="goToNewSession()"
-          class="btn-gold-primary flex-1 sm:flex-initial h-12 px-6 rounded-xl font-bold flex items-center justify-center gap-2 text-sm shadow-md transition-transform active:scale-95 cursor-pointer"
-        >
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-          </svg>
-          <span>تلاوة جديدة</span>
-        </button>
-
-        <!-- Secondary Action: Retry Recitation -->
-        <button
-          type="button"
-          (click)="retrySession()"
-          class="btn-secondary-surface flex-1 sm:flex-initial h-12 px-5 rounded-xl font-bold flex items-center justify-center gap-2 text-sm border transition-transform active:scale-95 cursor-pointer"
-        >
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
-          </svg>
-          <span>إعادة التلاوة</span>
-        </button>
-
-        <!-- Tertiary Action: View Progress Report -->
-        <button
-          type="button"
-          (click)="goToProgress()"
-          class="btn-secondary-surface hidden md:flex h-12 px-5 rounded-xl font-bold items-center justify-center gap-2 text-sm border transition-transform active:scale-95 cursor-pointer"
-        >
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
-          </svg>
-          <span>تقرير التقدم</span>
-        </button>
-      </ng-template>
-    </div>
-
-    <!-- Share Achievement Button -->
-    <button
-      type="button"
-      (click)="openShare()"
-      class="btn-ghost-gold w-full sm:w-auto h-12 px-5 rounded-xl font-bold flex items-center justify-center gap-2 text-sm transition-colors cursor-pointer"
-    >
-      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
-        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
-      </svg>
-      <span>مشاركة الإنجاز</span>
-    </button>
-  </footer>
+  </div>
 </div>
 
 <!-- Share Achievement Modal -->
 <app-share-achievement-modal
+  *ngIf="summaryData"
   [isOpen]="showShareModal"
   [score]="summaryData.accuracyPercentage"
   [surahName]="summaryData.surahName"

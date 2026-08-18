@@ -11,10 +11,10 @@
 
 .rr-wrapper {
   width: 100%;
-  min-height: 100vh;
-  padding: 2.25rem 2.5rem;
+  min-height: 100%;
+  padding: 0;
   box-sizing: border-box;
-  background-color: var(--bg-app, #faf9f5);
+  background-color: transparent;
   color: var(--text-primary, #1a1a1a);
   font-family: 'Cairo', system-ui, sans-serif;
   position: relative;
@@ -22,17 +22,13 @@
 }
 
 :host-context([data-theme="dark"]) .rr-wrapper {
-  background-color: #0d0d0d;
+  background-color: transparent;
   color: #faf9f5;
 }
 
 /* Ambient Stage Lighting Glow Blobs */
 .ambient-glow {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(90px);
-  pointer-events: none;
-  z-index: 1;
+  display: none;
 }
 
 .glow-top-gold {

@@ -6,34 +6,58 @@
   <header class="csv-header font-cairo">
     <div class="csv-header-inner font-cairo">
 
-      <!-- Right: Back Button & Session Title Breadcrumb -->
-      <div class="csv-header-right font-cairo">
-        <button type="button" class="csv-back-btn font-cairo" (click)="backToPlan.emit()" title="العودة للخطة">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="19" y1="12" x2="5" y2="12"></line>
-            <polyline points="12 19 5 12 12 5"></polyline>
-          </svg>
-          <span class="desktop-only">العودة للخطة</span>
-        </button>
-
-        <div class="csv-header-divider desktop-only"></div>
-
-        <div class="csv-identity font-cairo">
-          <div class="csv-type-badge font-cairo">
-            <span class="csv-star">✦</span>
+      <div class="csv-masthead font-cairo">
+        <div class="csv-kicker font-cairo">
+          <span class="csv-type-badge font-cairo">
+            <span class="csv-star" aria-hidden="true">✦</span>
             <span>{{ sessionTypeLabel }}</span>
-          </div>
-          <span class="csv-surah-title font-quran">{{ surahsText || title }}</span>
+          </span>
+          <span class="csv-status-chip font-cairo">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span>مكتملة</span>
+          </span>
+
+          <button type="button" class="csv-back-btn font-cairo" (click)="backToPlan.emit()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            <span>العودة للخطة</span>
+          </button>
+        </div>
+
+        <h1 class="csv-surah-title font-quran">{{ surahsText || title }}</h1>
+
+        <div class="csv-meta-row font-cairo">
+          @if (formattedCompletedDate) {
+            <div class="csv-meta-item">
+              <span class="csv-meta-label">تاريخ الإكمال</span>
+              <span class="csv-meta-value">{{ formattedCompletedDate }}</span>
+            </div>
+          }
+          @if (pageRangeLabel) {
+            <div class="csv-meta-item">
+              <span class="csv-meta-label">نطاق الصفحات</span>
+              <span class="csv-meta-value">{{ pageRangeLabel }}</span>
+            </div>
+          }
+          @if (effectivePlanName) {
+            <div class="csv-meta-item">
+              <span class="csv-meta-label">الخطة</span>
+              <span class="csv-meta-value">{{ effectivePlanName }}</span>
+            </div>
+          }
         </div>
       </div>
 
-      <!-- Left / Center: Sub-view Navigation Tabs -->
-      <div class="csv-header-tabs-wrap font-cairo">
-        <nav class="csv-nav-tabs font-cairo" aria-label="أقسام تقرير الجلسة">
+      <nav class="csv-nav-tabs font-cairo" aria-label="أقسام تقرير الجلسة">
           <button
             type="button"
             class="csv-nav-tab font-cairo"
             [class.active]="activeTab === 'overview'"
+            [attr.aria-current]="activeTab === 'overview' ? 'page' : null"
             (click)="selectTab('overview')"
           >
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -49,6 +73,7 @@
             type="button"
             class="csv-nav-tab font-cairo"
             [class.active]="activeTab === 'words'"
+            [attr.aria-current]="activeTab === 'words' ? 'page' : null"
             (click)="selectTab('words')"
           >
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -66,6 +91,7 @@
               type="button"
               class="csv-nav-tab font-cairo"
               [class.active]="activeTab === 'comparison'"
+              [attr.aria-current]="activeTab === 'comparison' ? 'page' : null"
               (click)="selectTab('comparison')"
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -83,6 +109,7 @@
             type="button"
             class="csv-nav-tab font-cairo"
             [class.active]="activeTab === 'mutashabihat'"
+            [attr.aria-current]="activeTab === 'mutashabihat' ? 'page' : null"
             (click)="selectTab('mutashabihat')"
           >
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -95,7 +122,6 @@
             }
           </button>
         </nav>
-      </div>
 
     </div>
   </header>
@@ -110,37 +136,6 @@
          ───────────────────────────────────────────────────────────────────────── -->
     @if (activeTab === 'overview') {
       <div class="csv-tab-pane animate-fade-in font-cairo">
-
-        <!-- Top Hero Title & Meta Ribbon -->
-        <div class="csv-hero-banner font-cairo">
-          <div class="hero-ambient-glow" aria-hidden="true"></div>
-
-          <div class="hero-crest-row font-cairo">
-            <span class="crest-star">✦</span>
-            <span class="crest-line"></span>
-            <span class="crest-title font-quran">سجل الجلسة المكتملة</span>
-            <span class="crest-line"></span>
-            <span class="crest-star">✦</span>
-          </div>
-
-          <div class="hero-main-header font-cairo">
-            <div class="hero-title-group font-cairo">
-              <div class="hero-badge-row font-cairo">
-                <span class="hero-status-tag status-tag-completed font-cairo">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-                    <polyline points="20 6 9 17 4 12"></polyline>
-                  </svg>
-                  <span>مكتملة بنجاح</span>
-                </span>
-                <span class="hero-date-txt font-cairo">{{ formattedCompletedDate }}</span>
-              </div>
-              <h1 class="hero-surah-title font-quran">{{ surahsText || title }}</h1>
-              <p class="hero-sub-desc font-cairo">
-                الخطة: <strong>{{ effectivePlanName }}</strong> • النطاق: <strong>{{ pageRangeLabel }}</strong>
-              </p>
-            </div>
-          </div>
-        </div>
 
         <!-- Bento Grid: Performance & Accuracy Metrics -->
         @if (isLoadingResult) {

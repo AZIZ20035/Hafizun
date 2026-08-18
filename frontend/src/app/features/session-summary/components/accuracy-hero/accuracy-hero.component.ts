@@ -6,160 +6,198 @@ import { CommonModule } from '@angular/common';
   standalone: true,
   imports: [CommonModule],
   template: `
-    <section class="accuracy-hero-card flex flex-col items-center justify-center text-center relative overflow-hidden p-6 sm:p-8 rounded-3xl">
-      <!-- Ambient Backlight Blur Blob -->
-      <div
-        class="ambient-glow absolute pointer-events-none rounded-full blur-3xl opacity-20 -z-0"
-        [ngClass]="{
-          'glow-emerald': score >= 90,
-          'glow-gold': score >= 70 && score < 90,
-          'glow-orange': score < 70
-        }"
-      ></div>
+    <article class="score-card">
+      <div class="ambient" aria-hidden="true"></div>
 
-      <!-- Main Gauge Wrapper -->
-      <div class="relative z-10 flex flex-col items-center">
-        <!-- Badge Tier -->
-        <div
-          class="tier-badge inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold mb-5 tracking-wide shadow-sm"
-          [ngClass]="{
-            'badge-emerald': score >= 90,
-            'badge-gold': score >= 70 && score < 90,
-            'badge-orange': score < 70
-          }"
-        >
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-          </svg>
-          <span>{{ badgeLabel }}</span>
+      <div class="gauge" [attr.aria-label]="'نسبة الدقة ' + toArabicNumerals(score) + ' بالمائة'">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="track" cx="60" cy="60" r="50" fill="none" stroke-width="8" />
+          <circle
+            class="fill"
+            cx="60"
+            cy="60"
+            r="50"
+            fill="none"
+            stroke-width="8"
+            stroke-linecap="round"
+            [attr.stroke-dasharray]="circumference"
+            [attr.stroke-dashoffset]="dashOffset"
+          />
+        </svg>
+        <div class="gauge-center">
+          <span class="score-num">{{ toArabicNumerals(score) }}</span>
+          <span class="score-unit">٪</span>
         </div>
-
-        <!-- Animated Progress Circle -->
-        <div class="gauge-container relative w-44 h-44 sm:w-52 sm:h-52 flex items-center justify-center my-2">
-          <svg class="w-full h-full transform -rotate-90" viewBox="0 0 120 120">
-            <!-- Background Track Circle -->
-            <circle
-              cx="60"
-              cy="60"
-              r="52"
-              class="track-circle"
-              stroke-width="10"
-              fill="transparent"
-            />
-            <!-- Animated Score Fill Ring -->
-            <circle
-              cx="60"
-              cy="60"
-              r="52"
-              class="progress-ring transition-all duration-1000 ease-out"
-              [attr.stroke-dasharray]="circumference"
-              [attr.stroke-dashoffset]="dashOffset"
-              stroke-width="10"
-              stroke-linecap="round"
-              fill="transparent"
-              [ngClass]="{
-                'stroke-emerald': score >= 90,
-                'stroke-gold': score >= 70 && score < 90,
-                'stroke-orange': score < 70
-              }"
-            />
-          </svg>
-
-          <!-- Central Score & Percentage Display -->
-          <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-            <span class="score-number font-extrabold text-4xl sm:text-5xl tracking-tight">
-              {{ toArabicNumerals(score) }}٪
-            </span>
-            <span class="score-label text-xs sm:text-sm font-semibold opacity-75 mt-1">
-              نسبة الدقة
-            </span>
-          </div>
-        </div>
-
-        <!-- Headline Message -->
-        <h1 class="headline-text text-xl sm:text-2xl font-bold mt-4 max-w-md leading-relaxed">
-          {{ headlineMessage }}
-        </h1>
-        <p class="subhead-text text-sm opacity-80 mt-1 max-w-md">
-          <ng-container *ngIf="isMultiSurah && surahDisplayLabel; else singleSurahLabel">
-            {{ surahDisplayLabel }}
-          </ng-container>
-          <ng-template #singleSurahLabel>
-            سورة {{ surahName }} · الآيات {{ toArabicNumerals(startAyah) }} إلى {{ toArabicNumerals(endAyah) }}
-          </ng-template>
-        </p>
       </div>
-    </section>
+
+      <div class="score-copy">
+        <span class="tier">{{ badgeLabel }}</span>
+        <p class="caption">نسبة الدقة</p>
+        <p class="headline">{{ headlineMessage }}</p>
+      </div>
+    </article>
   `,
   styles: [
     `
       :host {
         display: block;
-        width: 100%;
+        height: 100%;
+        min-height: 0;
       }
 
-      .accuracy-hero-card {
-        background: var(--hero-card-bg, rgba(255, 255, 255, 0.75));
-        border: 1px solid var(--hero-card-border, rgba(207, 168, 60, 0.25));
-        backdrop-filter: blur(16px);
+      .score-card {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 1.1rem;
+        height: 100%;
+        min-height: 0;
+        padding: 1rem 1.15rem;
+        border-radius: 1.25rem;
+        overflow: hidden;
+        border: 1px solid rgba(207, 168, 60, 0.28);
+        backdrop-filter: blur(18px);
       }
 
-      :host-context([data-theme="dark"]) .accuracy-hero-card {
-        background: rgba(13, 13, 13, 0.85);
-        border-color: rgba(207, 168, 60, 0.2);
+      :host-context([data-theme='light']) .score-card {
+        background: linear-gradient(160deg, rgba(250, 249, 245, 0.94) 0%, rgba(243, 229, 171, 0.22) 100%);
       }
 
-      :host-context([data-theme="light"]) .accuracy-hero-card {
-        background: rgba(250, 249, 245, 0.85);
-        border-color: rgba(207, 168, 60, 0.3);
+      :host-context([data-theme='dark']) .score-card {
+        background: linear-gradient(160deg, rgba(13, 13, 13, 0.88) 0%, rgba(26, 26, 26, 0.92) 100%);
+        border-color: rgba(207, 168, 60, 0.22);
       }
 
-      .ambient-glow {
-        width: 260px;
-        height: 260px;
+      .ambient {
+        position: absolute;
+        width: 180px;
+        height: 180px;
+        inset-inline-start: -20px;
         top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-      }
-      .glow-emerald { background: radial-gradient(circle, #10b981 0%, transparent 70%); }
-      .glow-gold { background: radial-gradient(circle, #cfa83c 0%, transparent 70%); }
-      .glow-orange { background: radial-gradient(circle, #f97316 0%, transparent 70%); }
-
-      .track-circle {
-        stroke: var(--gauge-track, rgba(207, 168, 60, 0.15));
+        transform: translateY(-50%);
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(207, 168, 60, 0.28) 0%, transparent 70%);
+        filter: blur(18px);
+        pointer-events: none;
       }
 
-      .stroke-emerald { stroke: #10b981; }
-      .stroke-gold { stroke: #cfa83c; }
-      .stroke-orange { stroke: #f97316; }
+      .gauge {
+        position: relative;
+        width: clamp(6.4rem, 9vw, 8.4rem);
+        height: clamp(6.4rem, 9vw, 8.4rem);
+        flex-shrink: 0;
+        z-index: 1;
+      }
 
-      .badge-emerald {
-        background: rgba(16, 185, 129, 0.15);
-        color: #10b981;
-        border: 1px solid rgba(16, 185, 129, 0.3);
+      .gauge svg {
+        width: 100%;
+        height: 100%;
+        transform: rotate(-90deg);
       }
-      .badge-gold {
-        background: rgba(207, 168, 60, 0.15);
-        color: #cfa83c;
-        border: 1px solid rgba(207, 168, 60, 0.35);
+
+      .track {
+        stroke: rgba(207, 168, 60, 0.16);
       }
-      .badge-orange {
-        background: rgba(249, 115, 22, 0.15);
-        color: #f97316;
-        border: 1px solid rgba(249, 115, 22, 0.3);
+
+      .fill {
+        stroke: #cfa83c;
+        transition: stroke-dashoffset 1s ease-out;
+      }
+
+      .gauge-center {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.05rem;
+      }
+
+      .score-num {
+        font-size: clamp(1.55rem, 2.4vw, 2.05rem);
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1;
+      }
+
+      .score-unit {
+        font-size: 0.95rem;
+        font-weight: 800;
+        color: #aa7c11;
+        margin-top: 0.15rem;
+      }
+
+      :host-context([data-theme='dark']) .score-unit {
+        color: #f3e5ab;
+      }
+
+      .score-copy {
+        position: relative;
+        z-index: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.28rem;
+      }
+
+      .tier {
+        align-self: flex-start;
+        padding: 0.22rem 0.65rem;
+        border-radius: 999px;
+        font-size: 0.68rem;
+        font-weight: 800;
+        background: rgba(207, 168, 60, 0.16);
+        color: #aa7c11;
+        border: 1px solid rgba(207, 168, 60, 0.32);
+      }
+
+      :host-context([data-theme='dark']) .tier {
+        color: #f3e5ab;
+      }
+
+      .caption {
+        margin: 0;
+        font-size: 0.72rem;
+        font-weight: 700;
+        opacity: 0.58;
+      }
+
+      .headline {
+        margin: 0;
+        font-size: clamp(0.92rem, 1.25vw, 1.12rem);
+        font-weight: 800;
+        line-height: 1.45;
+        max-width: 16rem;
+      }
+
+      @media (max-width: 720px) {
+        .score-card {
+          padding: 0.85rem 1rem;
+          gap: 0.85rem;
+        }
+
+        .headline {
+          max-width: none;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .fill {
+          transition: none;
+        }
       }
     `,
   ],
 })
 export class AccuracyHeroComponent implements OnInit, OnChanges {
-  @Input() score = 94;
-  @Input() surahName = 'الملك';
+  @Input() score = 0;
+  @Input() surahName = '';
   @Input() startAyah = 1;
-  @Input() endAyah = 30;
+  @Input() endAyah = 1;
   @Input() surahDisplayLabel?: string;
   @Input() isMultiSurah?: boolean = false;
 
-  readonly circumference = 2 * Math.PI * 52; // ~326.72
+  readonly circumference = 2 * Math.PI * 50;
   dashOffset = this.circumference;
 
   ngOnInit(): void {
@@ -173,20 +211,20 @@ export class AccuracyHeroComponent implements OnInit, OnChanges {
   }
 
   private updateGauge(): void {
-    const clampedScore = Math.min(100, Math.max(0, this.score));
-    this.dashOffset = this.circumference - (this.circumference * clampedScore) / 100;
+    const clamped = Math.min(100, Math.max(0, this.score || 0));
+    this.dashOffset = this.circumference - (this.circumference * clamped) / 100;
   }
 
   get badgeLabel(): string {
-    if (this.score >= 90) return 'أداء ممتاز ✦';
-    if (this.score >= 70) return 'أداء جيد جداً ✦';
-    return 'جلسة تلاوة ومثابرة';
+    if (this.score >= 90) return 'أداء ممتاز';
+    if (this.score >= 70) return 'أداء جيد';
+    return 'يحتاج مراجعة';
   }
 
   get headlineMessage(): string {
-    if (this.score >= 90) return 'ما شاء الله! تلاوة متقنة ورائعة';
-    if (this.score >= 70) return 'أحسنت، استمر على هذا الأداء!';
-    return 'كل تلاوة تُقرّبك — المهم الاستمرار والتحسين';
+    if (this.score >= 90) return 'تلاوة متقنة وثابتة المخارج.';
+    if (this.score >= 70) return 'أداء مبشر — واصل الضبط بتمهّل.';
+    return 'كل محاولة تقرّبك. راجع الكلمات المظللة.';
   }
 
   toArabicNumerals(num: number): string {

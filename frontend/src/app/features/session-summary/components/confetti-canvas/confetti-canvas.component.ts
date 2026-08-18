@@ -38,6 +38,10 @@ interface Particle {
       :host {
         display: block;
         pointer-events: none;
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        overflow: hidden;
       }
     `,
   ],

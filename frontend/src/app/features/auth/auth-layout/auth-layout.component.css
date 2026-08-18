@@ -10,6 +10,54 @@
   overflow-x: clip;
 }
 
+/* Gold geometric pattern — override the global invert that turns lines black */
+.auth-page .bg-islamic-pattern {
+  background-image: none;
+  background-color: #cfa83c;
+  -webkit-mask-image: url('/assets/images/islamic-geometric-pattern.png');
+  mask-image: url('/assets/images/islamic-geometric-pattern.png');
+  -webkit-mask-size: 480px 480px;
+  mask-size: 480px 480px;
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+  -webkit-mask-position: center top;
+  mask-position: center top;
+  filter: none;
+  mix-blend-mode: multiply;
+  opacity: 0.22;
+  animation: pan-islamic-mask 80s linear infinite;
+}
+
+@media (min-width: 768px) {
+  .auth-page .bg-islamic-pattern {
+    -webkit-mask-size: 560px 560px;
+    mask-size: 560px 560px;
+    opacity: 0.2;
+  }
+}
+
+.auth-page[data-theme="dark"] .bg-islamic-pattern {
+  background-color: #ffd700;
+  mix-blend-mode: lighten;
+  opacity: 0.12 !important;
+  background-image: none !important;
+  -webkit-mask-image: url('/assets/images/islamic-geometric-pattern.png') !important;
+  mask-image: url('/assets/images/islamic-geometric-pattern.png') !important;
+  filter: none !important;
+  animation: pan-islamic-mask 80s linear infinite !important;
+}
+
+.auth-page[data-theme="dark"] .mesh-bg::after {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-page .bg-islamic-pattern,
+  .auth-page[data-theme="dark"] .bg-islamic-pattern {
+    animation: none;
+  }
+}
+
 @media (min-width: 1024px) {
   .auth-page {
     height: 100vh;
