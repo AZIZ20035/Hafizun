@@ -19,6 +19,12 @@ export class TaskCardComponent {
     }
   }
 
+  onActionClick() {
+    if (this.task && this.task.status === 'available') {
+      this.start.emit(this.task);
+    }
+  }
+
   toArabicNumerals(num: number): string {
     const arabicDigits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
     return num.toString().split('').map(digit => {

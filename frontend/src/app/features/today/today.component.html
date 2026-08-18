@@ -1,113 +1,100 @@
-<div class="today-page max-w-5xl mx-auto px-4 py-6 md:py-10 relative select-none min-h-screen">
-  <!-- Ambient Backdrop Lighting Blobs -->
-  <div class="ambient-glow-1 absolute right-5 top-5 w-[550px] h-[550px] rounded-full blur-[140px] pointer-events-none"></div>
-  <div class="ambient-glow-2 absolute left-5 top-1/2 w-[480px] h-[480px] rounded-full blur-[130px] pointer-events-none"></div>
-  <div class="ambient-glow-3 absolute right-1/4 bottom-10 w-[500px] h-[500px] rounded-full blur-[150px] pointer-events-none"></div>
+<div class="today-master-layout w-full max-w-full relative select-none font-cairo min-h-full" dir="rtl">
+  
+  <!-- Ambient Backdrop Stage Lighting -->
+  <div class="ambient-glow glow-top-gold" aria-hidden="true"></div>
+  <div class="ambient-glow glow-bottom-gold" aria-hidden="true"></div>
 
-  <!-- Top Header & Greeting -->
-  <header class="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4 relative z-20">
-    <div class="flex flex-col gap-1">
-      <div class="flex items-center gap-2.5 flex-wrap">
-        <span class="greeting-badge px-4 py-1.5 rounded-full text-xs font-black border shadow-md flex items-center gap-2">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <circle cx="12" cy="12" r="5"/>
-            <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
-          </svg>
-          <span>{{ greetingText }}</span>
-        </span>
-        <span class="date-badge px-3.5 py-1.5 rounded-full text-xs font-bold border flex items-center gap-1">
-          <span class="gold-text">✦</span> {{ currentHijriDateText }}
-        </span>
-      </div>
-      <h1 class="text-3xl md:text-4xl font-black gold-gradient-text tracking-tight mt-1 leading-normal pb-0.5">
-        وِرد اليوم
-      </h1>
-      <p class="text-xs md:text-sm font-bold theme-text-secondary leading-relaxed pt-1 flex items-center gap-1.5">
-        <span>الخطة الحالية:</span> <span class="gold-text font-black text-sm md:text-base">{{ planName }}</span>
-      </p>
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       1. SLIM & COMPACT TOP BAR (Plan Name + View Switcher - No Clutter / No Title)
+       ═══════════════════════════════════════════════════════════════════════ -->
+  <header class="today-slim-header px-4 py-2.5 rounded-2xl border mb-4 relative z-20 backdrop-blur-xl flex items-center justify-between gap-3">
+    <!-- Right: Active Plan Badge -->
+    <div class="flex items-center gap-2 min-w-0">
+      <span class="w-2 h-2 rounded-full bg-gold animate-pulse"></span>
+      <span class="text-xs font-bold opacity-75">الخطة الحالية:</span>
+      <span class="text-xs sm:text-sm font-black text-gold truncate">{{ planName }}</span>
     </div>
 
-    <!-- View Mode Switcher -->
-    <div class="flex items-center gap-3 self-start md:self-auto flex-wrap">
-      <div class="view-switcher-pill p-1 rounded-2xl border flex items-center gap-1 shadow-md">
-        <button 
-          (click)="setViewMode('bento')"
-          class="view-switch-btn px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all min-h-[40px]"
-          [ngClass]="viewMode === 'bento' ? 'active-view-btn shadow-md' : 'inactive-view-btn'"
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <rect x="3" y="3" width="7" height="7"/>
-            <rect x="14" y="3" width="7" height="7"/>
-            <rect x="14" y="14" width="7" height="7"/>
-            <rect x="3" y="14" width="7" height="7"/>
-          </svg>
-          <span>عرض البطاقات</span>
-        </button>
+    <!-- Left: Compact View Switcher -->
+    <div class="view-switch-slim p-0.5 rounded-xl border flex items-center gap-1 shrink-0">
+      <button 
+        type="button"
+        (click)="setViewMode('bento')"
+        class="switch-btn-slim px-3 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer min-h-[32px]"
+        [ngClass]="viewMode === 'bento' ? 'active-switch-slim' : 'inactive-switch-slim'"
+      >
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="7" height="7"/>
+          <rect x="14" y="3" width="7" height="7"/>
+          <rect x="14" y="14" width="7" height="7"/>
+          <rect x="3" y="14" width="7" height="7"/>
+        </svg>
+        <span>عرض البطاقات</span>
+      </button>
 
-        <button 
-          (click)="setViewMode('snake')"
-          class="view-switch-btn px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all min-h-[40px]"
-          [ngClass]="viewMode === 'snake' ? 'active-view-btn shadow-md' : 'inactive-view-btn'"
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-          </svg>
-          <span>مسار الإنجاز</span>
-        </button>
-      </div>
+      <button 
+        type="button"
+        (click)="setViewMode('snake')"
+        class="switch-btn-slim px-3 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer min-h-[32px]"
+        [ngClass]="viewMode === 'snake' ? 'active-switch-slim' : 'inactive-switch-slim'"
+      >
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+        </svg>
+        <span>مسار الإنجاز</span>
+      </button>
     </div>
   </header>
 
   <!-- Loading State -->
-  <div *ngIf="loading" class="flex flex-col items-center justify-center py-36 gap-5 z-20 relative">
-    <div class="spinner-ring w-16 h-16 rounded-full border-4 border-gold/20 border-t-gold animate-spin shadow-2xl"></div>
-    <span class="text-sm font-black theme-text-secondary tracking-wide">جاري تحميل أوراد اليوم...</span>
+  <div *ngIf="loading" class="flex flex-col items-center justify-center py-28 gap-4 z-20 relative">
+    <div class="w-12 h-12 rounded-full border-3 border-gold/20 border-t-gold animate-spin"></div>
+    <span class="text-xs sm:text-sm font-bold opacity-75">جاري تحميل أوراد اليوم...</span>
   </div>
 
   <!-- Main Content Layout -->
-  <div *ngIf="!loading" class="main-content flex flex-col gap-6 z-20 relative">
+  <div *ngIf="!loading" class="main-body flex flex-col gap-4 z-20 relative">
 
     <!-- ========================================================================= -->
-    <!-- ENCOURAGING REST STATE: NO TASKS TODAY -->
+    <!-- REST DAY / NO TASKS TODAY -->
     <!-- ========================================================================= -->
-    <div *ngIf="hasNoTasksToday" class="no-tasks-card p-8 md:p-14 rounded-[36px] border text-center flex flex-col items-center justify-center gap-6 relative overflow-hidden shadow-2xl">
-      <div class="watermark-glow absolute -right-10 -bottom-10 w-80 h-80 rounded-full blur-3xl opacity-20 pointer-events-none"></div>
-
-      <div class="w-20 h-20 rounded-3xl bg-gold/15 border border-gold/30 text-gold flex items-center justify-center shadow-xl mb-1">
-        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <div *ngIf="hasNoTasksToday" class="rest-day-card p-8 sm:p-12 rounded-3xl border text-center flex flex-col items-center justify-center gap-4 relative overflow-hidden backdrop-blur-xl">
+      <div class="w-14 h-14 rounded-2xl bg-gold/15 border border-gold/30 text-gold flex items-center justify-center shadow-sm">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
         </svg>
       </div>
 
-      <div class="flex flex-col gap-3 max-w-xl">
-        <span class="text-xs font-black px-4 py-1.5 rounded-full border gold-text bg-gold/10 self-center">
+      <div class="flex flex-col gap-1.5 max-w-lg">
+        <span class="text-xs font-black text-gold px-3 py-0.5 rounded-full border border-gold/30 bg-gold/10 self-center">
           يوم مبارك ✦ لا توجد أوراد مقررة لليوم
         </span>
-        <h2 class="text-2xl md:text-3xl font-black font-quran gold-gradient-text mt-1">
+        <h2 class="text-lg sm:text-xl font-black text-primary mt-1">
           "وَلَقَدْ يَسَّرْنَا الْقُرْآنَ لِلذِّكْرِ فَهَلْ مِنْ مُدَّكِرٍ"
         </h2>
-        <p class="text-xs md:text-sm font-bold theme-text-secondary leading-relaxed">
-          ما شاء الله تبارك الله! لا توجد مهام حفظ أو مراجعة مقررة لليوم في خطتك المباركة. يمكنك استثمار وقتك في التلاوة الحرة والتدبر ومراجعة ما سبق تثبيته.
+        <p class="text-xs sm:text-sm font-semibold opacity-75 leading-relaxed">
+          لا توجد مهام حفظ أو مراجعة مجدولة لليوم في خطتك. يمكنك استثمار وقتك في التلاوة والتدبر.
         </p>
       </div>
 
-      <div class="flex flex-wrap items-center justify-center gap-3.5 mt-2">
+      <div class="flex flex-wrap items-center justify-center gap-3 mt-1">
         <a 
           routerLink="/app/session-setup" 
-          class="cta-primary-btn px-6 py-3.5 rounded-2xl flex items-center gap-2.5 text-xs md:text-sm font-black transition-all duration-300 shadow-lg min-h-[48px]"
+          class="btn-gold px-5 py-2.5 rounded-xl flex items-center gap-2 text-xs font-black shadow-sm cursor-pointer"
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
             <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
           </svg>
           <span>بدء تلاوة حرة</span>
         </a>
+
         <a 
           [routerLink]="['/app/plans', planId]" 
-          class="cta-secondary-btn px-6 py-3.5 rounded-2xl flex items-center gap-2 text-xs md:text-sm font-black border transition-all duration-300 min-h-[48px]"
+          class="btn-outline px-5 py-2.5 rounded-xl flex items-center gap-2 text-xs font-black border cursor-pointer"
         >
           <span>استعراض مسار الخطة</span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
             <polyline points="15 18 9 12 15 6"/>
           </svg>
         </a>
@@ -118,16 +105,16 @@
     <app-celebration-card *ngIf="allCompleted && !hasNoTasksToday"></app-celebration-card>
 
     <!-- ========================================================================= -->
-    <!-- MAIN DASHBOARD CONTENT WHEN TASKS EXIST -->
+    <!-- ACTIVE TASKS DASHBOARD -->
     <!-- ========================================================================= -->
     <ng-container *ngIf="!allCompleted && !hasNoTasksToday">
 
       <!-- ========================================================================= -->
-      <!-- OPTION 1: THE SERPENTINE SNAKE STAGE WITH DRAGGABLE FLOATING PROGRESS CARD -->
+      <!-- VIEW 1: SNAKE JOURNEY PATH -->
       <!-- ========================================================================= -->
       <section *ngIf="viewMode === 'snake'" class="snake-journey-stage relative py-2 px-2 md:px-6 animate-fade-in overflow-visible">
         
-        <!-- Draggable Floating Progress Panel (Stays with user while scrolling) -->
+        <!-- Draggable Floating Progress Panel -->
         <aside 
           class="today-floating-progress"
           dir="rtl"
@@ -136,123 +123,65 @@
           [ngStyle]="dragPosition ? { 'left.px': dragPosition.x, 'top.px': dragPosition.y, 'right': 'auto', 'transform': 'none' } : {}"
         >
           <div class="floating-progress__card shadow-2xl backdrop-blur-xl">
-            <!-- Drag Handle / Header -->
             <header 
               class="floating-progress__header cursor-grab active:cursor-grabbing select-none"
               (mousedown)="onDragMouseDown($event)"
               (touchstart)="onDragTouchStart($event)"
             >
-              <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-xl bg-gold/15 border border-gold/30 flex items-center justify-center text-gold shadow-sm flex-shrink-0">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <div class="flex items-center gap-2">
+                <div class="w-7 h-7 rounded-lg bg-gold/15 border border-gold/30 flex items-center justify-center text-gold shadow-xs shrink-0">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                     <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
                   </svg>
                 </div>
                 <div class="flex flex-col">
-                  <h4 class="text-xs font-black theme-text">إنجاز اليوم</h4>
-                  <span class="text-[10px] font-bold gold-text" *ngIf="isCollapsed">{{ toArabicNumerals(overallCompleted) }}/{{ toArabicNumerals(overallTotal) }} أوراد</span>
+                  <h4 class="text-xs font-black">إنجاز اليوم</h4>
+                  <span class="text-[10px] font-bold text-gold" *ngIf="isCollapsed">{{ toArabicNumerals(overallCompleted) }}/{{ toArabicNumerals(overallTotal) }}</span>
                 </div>
               </div>
 
               <div class="flex items-center gap-2">
-                <!-- Drag grip dots -->
-                <div class="drag-grip-dots flex items-center gap-0.5 opacity-60">
-                  <span class="w-1 h-1 rounded-full bg-gold/80"></span>
-                  <span class="w-1 h-1 rounded-full bg-gold/80"></span>
-                  <span class="w-1 h-1 rounded-full bg-gold/80"></span>
-                </div>
-
-                <!-- Collapse toggle -->
                 <button 
                   type="button" 
-                  class="collapse-toggle-btn p-1.5 rounded-lg border text-xs font-bold transition-all hover:bg-gold/15"
+                  class="p-1 rounded-lg border text-xs font-bold transition-all hover:bg-gold/15"
                   (click)="toggleCollapse()"
                   [attr.aria-label]="isCollapsed ? 'توسيع' : 'طي'"
                 >
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" [class.rotate-180]="isCollapsed">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" [class.rotate-180]="isCollapsed">
                     <polyline points="18 15 12 9 6 15"/>
                   </svg>
                 </button>
               </div>
             </header>
 
-            <!-- Body when expanded -->
-            <div *ngIf="!isCollapsed" class="floating-progress__body p-4 pt-3 flex items-center justify-between gap-4 border-t border-gold/15">
-              <div class="flex flex-col gap-1">
-                <span class="text-xs font-black theme-text tracking-tight">
-                  أنجزت {{ toArabicNumerals(overallCompleted) }} من {{ toArabicNumerals(overallTotal) }} أوراد
+            <div *ngIf="!isCollapsed" class="p-3 flex items-center justify-between gap-3 border-t border-gold/15">
+              <div class="flex flex-col gap-0.5">
+                <span class="text-xs font-black">
+                  أنجزت {{ toArabicNumerals(overallCompleted) }} من {{ toArabicNumerals(overallTotal) }}
                 </span>
-                <span class="text-[10px] font-bold theme-text-secondary">
-                  {{ allCompleted ? 'اكتملت جميع الأوراد بنجاح ✦' : 'تبقى ' + toArabicNumerals(overallTotal - overallCompleted) + ' من الأوراد' }}
+                <span class="text-[10px] opacity-70">
+                  {{ allCompleted ? 'اكتملت جميع الأوراد بنجاح' : 'تبقى ' + toArabicNumerals(overallTotal - overallCompleted) }}
                 </span>
               </div>
 
-              <!-- Dial progress ring -->
-              <div class="relative w-14 h-14 flex-shrink-0 flex items-center justify-center">
-                <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
-                  <circle cx="50" cy="50" r="38" stroke="currentColor" stroke-width="8" fill="none" class="outer-track-ring" />
-                  <circle 
-                    cx="50" 
-                    cy="50" 
-                    r="38" 
-                    stroke="url(#snakeDialGradMini)" 
-                    stroke-width="8" 
-                    stroke-dasharray="238.76" 
-                    [style.stroke-dashoffset]="238.76 - (238.76 * overallProgressPercentage / 100)" 
-                    stroke-linecap="round" 
-                    fill="none" 
-                    class="outer-glow-ring transition-all duration-700" 
-                  />
-                  <defs>
-                    <linearGradient id="snakeDialGradMini" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stop-color="#ffd700" />
-                      <stop offset="100%" stop-color="#cfa83c" />
-                    </linearGradient>
-                  </defs>
-                </svg>
-                <div class="absolute inset-0 flex items-center justify-center text-center">
-                  <span class="text-[11px] font-black gold-text">{{ toArabicNumerals(overallProgressPercentage) }}٪</span>
-                </div>
-              </div>
+              <span class="text-sm font-black text-gold">
+                {{ toArabicNumerals(overallProgressPercentage) }}٪
+              </span>
             </div>
           </div>
         </aside>
 
-        <!-- Multi-Layer Dynamic SVG Spline Path & Travelling Light Orb -->
+        <!-- Dynamic Spline Path -->
         <div class="snake-svg-canvas absolute inset-0 w-full h-full pointer-events-none overflow-visible">
           <svg class="w-full h-full" preserveAspectRatio="none" [attr.viewBox]="'0 0 800 ' + snakeViewBoxHeight">
             <defs>
               <linearGradient id="snakeCoreGradient" x1="0%" y1="0%" x2="0%" y2="100%">
                 <stop offset="0%" stop-color="#ffd700" stop-opacity="0.9" />
                 <stop offset="35%" stop-color="#cfa83c" stop-opacity="0.85" />
-                <stop offset="70%" stop-color="#38bdf8" stop-opacity="0.85" />
                 <stop offset="100%" stop-color="#10b981" stop-opacity="0.9" />
               </linearGradient>
-
-              <radialGradient id="orbGlowGrad" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
-                <stop offset="40%" stop-color="#ffd700" stop-opacity="0.8" />
-                <stop offset="100%" stop-color="#cfa83c" stop-opacity="0" />
-              </radialGradient>
-
-              <filter id="glowFilter" x="-30%" y="-30%" width="160%" height="160%">
-                <feGaussianBlur stdDeviation="8" result="blur" />
-                <feComposite in="SourceGraphic" in2="blur" operator="over" />
-              </filter>
             </defs>
 
-            <!-- Outer Ambient Glow Spline Path -->
-            <path 
-              [attr.d]="snakePathD" 
-              fill="none" 
-              stroke="url(#snakeCoreGradient)" 
-              stroke-width="14" 
-              stroke-linecap="round"
-              opacity="0.22"
-              filter="url(#glowFilter)"
-            />
-
-            <!-- Core Animated Gold Spline Path -->
             <path 
               [attr.d]="snakePathD" 
               fill="none" 
@@ -260,317 +189,227 @@
               stroke-width="5" 
               stroke-linecap="round"
               stroke-dasharray="10 8" 
-              class="snake-spine-path"
-              filter="url(#glowFilter)"
             />
-
-            <!-- Dynamic Travelling Light Particle Orb -->
-            <circle r="10" fill="url(#orbGlowGrad)" filter="url(#glowFilter)">
-              <animateMotion 
-                [attr.path]="snakePathD" 
-                dur="7s" 
-                repeatCount="indefinite" 
-                rotate="auto" 
-              />
-            </circle>
           </svg>
         </div>
 
         <!-- Snake Nodes Sequence Container -->
         <div class="snake-nodes-container flex flex-col relative z-10">
-          
           <div 
             *ngFor="let node of journeyGraphNodes; let i = index" 
             class="snake-node-row w-full relative flex items-center justify-center h-[140px]"
           >
-
-            <!-- A. START NODE (Head: X = 50% Center, Label to the Right) -->
+            <!-- A. START NODE -->
             <div *ngIf="node.nodeType === 'start'" class="w-full relative h-full flex items-center justify-center">
-              <!-- Star Circle Badge sitting 100% on the line at X = 50% -->
-              <div class="start-badge-circle w-13 h-13 md:w-14 md:h-14 rounded-full border-2 border-gold/50 flex items-center justify-center shadow-xl transition-all duration-300 hover:scale-110 absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="text-gold">
+              <div class="w-12 h-12 rounded-full border-2 border-gold/50 flex items-center justify-center shadow-md bg-gold/15 text-gold absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                   <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
                 </svg>
               </div>
-
-              <!-- Start Label Pill anchored beside the star circle at the right -->
-              <span class="text-xs font-black gold-text px-3.5 py-1.5 rounded-full border border-gold/40 bg-gold/10 shadow-sm backdrop-blur-md whitespace-nowrap absolute left-[calc(50%+36px)] top-1/2 -translate-y-1/2 z-20">
+              <span class="text-xs font-bold text-gold px-3 py-1 rounded-full border border-gold/30 bg-gold/10 whitespace-nowrap absolute left-[calc(50%+32px)] top-1/2 -translate-y-1/2 z-20">
                 ✦ نقطة الانطلاق
               </span>
             </div>
 
-            <!-- B. MILESTONE GOAL NODE (Tail: X = 50% Center, Label to the Left) -->
+            <!-- B. MILESTONE NODE -->
             <div *ngIf="node.nodeType === 'milestone'" class="w-full relative h-full flex items-center justify-center">
-              <!-- Trophy Circle Badge sitting 100% on the line at X = 50% -->
               <div 
-                class="milestone-badge-circle w-13 h-13 md:w-14 md:h-14 rounded-full border-2 flex items-center justify-center shadow-xl transition-all duration-500 hover:scale-110 absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30"
-                [ngClass]="allCompleted ? 'bg-gradient-to-br from-gold via-amber-500 to-yellow-300 text-slate-950 border-gold shadow-gold/50' : 'milestone-locked-bg border-gold/40 text-gold'"
+                class="w-12 h-12 rounded-full border-2 flex items-center justify-center shadow-md absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30"
+                [ngClass]="allCompleted ? 'bg-gold text-slate-950 border-gold' : 'border-gold/40 text-gold bg-gold/10'"
               >
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
-                  <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
-                  <path d="M4 22h16"/>
-                  <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
-                  <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
-                  <path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/>
                 </svg>
               </div>
-
-              <!-- Milestone Label Pill anchored beside the trophy circle at the left -->
-              <span class="text-xs font-black px-3.5 py-1.5 rounded-full border gold-text border-gold/40 bg-gold/10 shadow-sm backdrop-blur-md whitespace-nowrap absolute right-[calc(50%+36px)] top-1/2 -translate-y-1/2 z-20">
+              <span class="text-xs font-bold px-3 py-1 rounded-full border text-gold border-gold/30 bg-gold/10 whitespace-nowrap absolute right-[calc(50%+32px)] top-1/2 -translate-y-1/2 z-20">
                 {{ node.statusLabel }}
               </span>
             </div>
 
-            <!-- C. RIGHT ALIGNED TASK NODE (Node Circle ON THE LINE at 58.75%, Details Card to the RIGHT) -->
-            <div 
-              *ngIf="node.task && node.alignment === 'right'" 
-              class="w-full relative h-full flex items-center justify-center"
-            >
-              <!-- Node Circuit Circle Sitting 100% ON THE LINE at X = 58.75% (470/800) -->
+            <!-- C. RIGHT ALIGNED TASK NODE -->
+            <div *ngIf="node.task && node.alignment === 'right'" class="w-full relative h-full flex items-center justify-center">
               <div 
-                class="compact-node-circuit w-13 h-13 md:w-14 md:h-14 rounded-full border-2 flex items-center justify-center font-black text-xs md:text-sm absolute left-[58.75%] top-1/2 -translate-x-1/2 -translate-y-1/2 z-30 shadow-xl transition-all duration-300 hover:scale-110"
+                class="w-12 h-12 rounded-full border-2 flex items-center justify-center font-bold text-xs absolute left-[58.75%] top-1/2 -translate-x-1/2 -translate-y-1/2 z-30 shadow-md"
                 [ngClass]="{
-                  'bg-gold border-amber-200 text-slate-950 shadow-gold/40 active-circuit-pulse': node.status === 'active',
-                  'bg-emerald-500 border-emerald-200 text-white shadow-emerald-500/30': node.status === 'completed',
-                  'circuit-upcoming-bg border-gold/30 theme-text-secondary': node.status === 'upcoming'
+                  'bg-gold text-slate-950 border-amber-200': node.status === 'active',
+                  'bg-emerald-500 text-white border-emerald-200': node.status === 'completed',
+                  'bg-gold/10 border-gold/30 text-gold': node.status === 'upcoming'
                 }"
               >
-                <div *ngIf="node.status === 'active'" class="absolute -inset-1.5 rounded-full border-2 border-gold animate-ping opacity-60"></div>
                 <span *ngIf="node.status !== 'completed'">{{ toArabicNumerals(node.stepNumber) }}</span>
-                <svg *ngIf="node.status === 'completed'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                <svg *ngIf="node.status === 'completed'" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
                   <polyline points="20 6 9 17 4 12"/>
                 </svg>
               </div>
 
-              <!-- Details Card anchored at the RIGHT side of the node circle -->
-              <div 
-                class="compact-side-details-pill p-3.5 px-4 md:px-5 rounded-2xl border flex items-center justify-between gap-3 shadow-xl backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 whitespace-nowrap absolute left-[calc(58.75%+36px)] top-1/2 -translate-y-1/2 z-20 max-w-[320px] md:max-w-[380px]"
-                [ngClass]="{
-                  'active-pill-border': node.status === 'active',
-                  'completed-pill-border': node.status === 'completed',
-                  'upcoming-pill-border opacity-90': node.status === 'upcoming'
-                }"
-              >
-                <div class="flex flex-col gap-0.5 min-w-0">
-                  <div class="flex items-center gap-2">
-                    <span 
-                      class="text-[10px] font-black px-2.5 py-0.5 rounded-full border flex items-center gap-1"
-                      [ngClass]="{
-                        'bg-gold/15 text-gold border-gold/30': node.nodeType === 'memorization',
-                        'bg-sky-500/15 text-sky-500 border-sky-500/30': node.nodeType === 'near',
-                        'bg-indigo-500/15 text-indigo-400 border-indigo-500/30': node.nodeType === 'far'
-                      }"
-                    >
-                      <span>{{ node.title }}</span>
-                    </span>
-                    <span class="text-[10px] font-bold theme-text-muted">{{ node.pagesDisplay }}</span>
-                  </div>
-
-                  <h3 class="text-base md:text-lg font-black font-quran gold-gradient-text tracking-tight truncate mt-0.5">
-                    {{ node.surahName }}
-                  </h3>
+              <div class="p-3 px-4 rounded-2xl border flex items-center justify-between gap-3 shadow-md backdrop-blur-md absolute left-[calc(58.75%+32px)] top-1/2 -translate-y-1/2 z-20 max-w-[320px] bg-card">
+                <div class="flex flex-col min-w-0">
+                  <span class="text-[10px] font-bold text-gold">{{ node.title }} · {{ node.pagesDisplay }}</span>
+                  <h3 class="text-sm font-black truncate mt-0.5">{{ node.surahName }}</h3>
                 </div>
 
-                <div class="flex items-center gap-2 flex-shrink-0">
-                  <span *ngIf="node.status === 'completed'" class="text-xs font-black text-emerald-500 flex items-center gap-1">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-                      <polyline points="20 6 9 17 4 12"/>
-                    </svg>
-                    <span>مكتمل</span>
-                  </span>
-
-                  <button 
-                    (click)="openTaskModal(node.task)"
-                    class="node-info-btn p-2 rounded-xl border text-xs font-bold transition-transform hover:scale-105 min-h-[40px] min-w-[40px] flex items-center justify-center shadow-sm"
-                    title="التفاصيل"
-                  >
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <circle cx="12" cy="12" r="10"/>
-                      <line x1="12" y1="16" x2="12" y2="12"/>
-                      <line x1="12" y1="8" x2="12.01" y2="8"/>
-                    </svg>
-                  </button>
-
+                <div class="flex items-center gap-2 shrink-0">
                   <button 
                     *ngIf="node.status === 'active'"
                     (click)="startTask(node.task)"
-                    class="shimmer-gold-btn px-3.5 py-2 rounded-xl flex items-center gap-1.5 text-xs font-black transition-all shadow-lg min-h-[40px]"
+                    class="btn-gold px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer shadow-sm"
                   >
-                    <span>ابدأ</span>
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                      <polyline points="15 18 9 12 15 6"/>
-                    </svg>
+                    ابدأ
                   </button>
                 </div>
               </div>
             </div>
 
-            <!-- D. LEFT ALIGNED TASK NODE (Node Circle ON THE LINE at 41.25%, Details Card to the LEFT) -->
-            <div 
-              *ngIf="node.task && node.alignment === 'left'" 
-              class="w-full relative h-full flex items-center justify-center"
-            >
-              <!-- Details Card anchored at the LEFT side of the node circle -->
-              <div 
-                class="compact-side-details-pill p-3.5 px-4 md:px-5 rounded-2xl border flex items-center justify-between gap-3 shadow-xl backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 whitespace-nowrap absolute right-[calc(58.75%+36px)] top-1/2 -translate-y-1/2 z-20 max-w-[320px] md:max-w-[380px]"
-                [ngClass]="{
-                  'active-pill-border': node.status === 'active',
-                  'completed-pill-border': node.status === 'completed',
-                  'upcoming-pill-border opacity-90': node.status === 'upcoming'
-                }"
-              >
-                <div class="flex flex-col gap-0.5 min-w-0">
-                  <div class="flex items-center gap-2">
-                    <span 
-                      class="text-[10px] font-black px-2.5 py-0.5 rounded-full border flex items-center gap-1"
-                      [ngClass]="{
-                        'bg-gold/15 text-gold border-gold/30': node.nodeType === 'memorization',
-                        'bg-sky-500/15 text-sky-500 border-sky-500/30': node.nodeType === 'near',
-                        'bg-indigo-500/15 text-indigo-400 border-indigo-500/30': node.nodeType === 'far'
-                      }"
-                    >
-                      <span>{{ node.title }}</span>
-                    </span>
-                    <span class="text-[10px] font-bold theme-text-muted">{{ node.pagesDisplay }}</span>
-                  </div>
-
-                  <h3 class="text-base md:text-lg font-black font-quran gold-gradient-text tracking-tight truncate mt-0.5">
-                    {{ node.surahName }}
-                  </h3>
+            <!-- D. LEFT ALIGNED TASK NODE -->
+            <div *ngIf="node.task && node.alignment === 'left'" class="w-full relative h-full flex items-center justify-center">
+              <div class="p-3 px-4 rounded-2xl border flex items-center justify-between gap-3 shadow-md backdrop-blur-md absolute right-[calc(58.75%+32px)] top-1/2 -translate-y-1/2 z-20 max-w-[320px] bg-card">
+                <div class="flex flex-col min-w-0">
+                  <span class="text-[10px] font-bold text-gold">{{ node.title }} · {{ node.pagesDisplay }}</span>
+                  <h3 class="text-sm font-black truncate mt-0.5">{{ node.surahName }}</h3>
                 </div>
 
-                <div class="flex items-center gap-2 flex-shrink-0">
-                  <span *ngIf="node.status === 'completed'" class="text-xs font-black text-emerald-500 flex items-center gap-1">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-                      <polyline points="20 6 9 17 4 12"/>
-                    </svg>
-                    <span>مكتمل</span>
-                  </span>
-
-                  <button 
-                    (click)="openTaskModal(node.task)"
-                    class="node-info-btn p-2 rounded-xl border text-xs font-bold transition-transform hover:scale-105 min-h-[40px] min-w-[40px] flex items-center justify-center shadow-sm"
-                    title="التفاصيل"
-                  >
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <circle cx="12" cy="12" r="10"/>
-                      <line x1="12" y1="16" x2="12" y2="12"/>
-                      <line x1="12" y1="8" x2="12.01" y2="8"/>
-                    </svg>
-                  </button>
-
+                <div class="flex items-center gap-2 shrink-0">
                   <button 
                     *ngIf="node.status === 'active'"
                     (click)="startTask(node.task)"
-                    class="shimmer-gold-btn px-3.5 py-2 rounded-xl flex items-center gap-1.5 text-xs font-black transition-all shadow-lg min-h-[40px]"
+                    class="btn-gold px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer shadow-sm"
                   >
-                    <span>ابدأ</span>
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                      <polyline points="15 18 9 12 15 6"/>
-                    </svg>
+                    ابدأ
                   </button>
                 </div>
               </div>
 
-              <!-- Node Circuit Circle Sitting 100% ON THE LINE at X = 41.25% (330/800) -->
               <div 
-                class="compact-node-circuit w-13 h-13 md:w-14 md:h-14 rounded-full border-2 flex items-center justify-center font-black text-xs md:text-sm absolute left-[41.25%] top-1/2 -translate-x-1/2 -translate-y-1/2 z-30 shadow-xl transition-all duration-300 hover:scale-110"
+                class="w-12 h-12 rounded-full border-2 flex items-center justify-center font-bold text-xs absolute left-[41.25%] top-1/2 -translate-x-1/2 -translate-y-1/2 z-30 shadow-md"
                 [ngClass]="{
-                  'bg-gold border-amber-200 text-slate-950 shadow-gold/40 active-circuit-pulse': node.status === 'active',
-                  'bg-emerald-500 border-emerald-200 text-white shadow-emerald-500/30': node.status === 'completed',
-                  'circuit-upcoming-bg border-gold/30 theme-text-secondary': node.status === 'upcoming'
+                  'bg-gold text-slate-950 border-amber-200': node.status === 'active',
+                  'bg-emerald-500 text-white border-emerald-200': node.status === 'completed',
+                  'bg-gold/10 border-gold/30 text-gold': node.status === 'upcoming'
                 }"
               >
-                <div *ngIf="node.status === 'active'" class="absolute -inset-1.5 rounded-full border-2 border-gold animate-ping opacity-60"></div>
                 <span *ngIf="node.status !== 'completed'">{{ toArabicNumerals(node.stepNumber) }}</span>
-                <svg *ngIf="node.status === 'completed'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                <svg *ngIf="node.status === 'completed'" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
                   <polyline points="20 6 9 17 4 12"/>
                 </svg>
               </div>
             </div>
 
           </div>
-
         </div>
 
       </section>
 
       <!-- ========================================================================= -->
-      <!-- OPTION 2: NORMAL BENTO GRID VIEW (WHEN viewMode === 'bento') -->
+      <!-- VIEW 2: FULL-WIDTH EXECUTIVE BENTO DECK -->
       <!-- ========================================================================= -->
-      <section *ngIf="viewMode === 'bento'" class="bento-grid-view flex flex-col gap-6 animate-fade-in">
+      <section *ngIf="viewMode === 'bento'" class="bento-grid-view flex flex-col gap-4 animate-fade-in">
         
-        <!-- Classic Top Progress & Segmented Filters Card -->
-        <section class="snake-header-card p-5 md:p-6 rounded-[32px] border relative overflow-hidden shadow-2xl flex flex-col md:flex-row items-center justify-between gap-6">
-          <div class="flex items-center gap-4">
-            <div class="relative w-20 h-20 flex-shrink-0 flex items-center justify-center">
+        <!-- ─── 2. MASTER 3-COLUMN GOAL & PROGRESS DECK (100% Real Backend Data) ─── -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 items-stretch">
+          
+          <!-- Card 1: Overall Today Progress -->
+          <div class="bento-tile p-4 sm:p-5 rounded-2xl border flex items-center gap-3.5 backdrop-blur-xl shadow-xs relative overflow-hidden">
+            <!-- Progress Circle -->
+            <div class="relative w-14 h-14 shrink-0 flex items-center justify-center">
               <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
-                <circle cx="50" cy="50" r="40" stroke="currentColor" stroke-width="7" fill="none" class="outer-track-ring" />
+                <circle cx="50" cy="50" r="40" stroke="rgba(207, 168, 60, 0.18)" stroke-width="8" fill="none" />
                 <circle 
                   cx="50" 
                   cy="50" 
                   r="40" 
-                  stroke="url(#snakeDialGradBento)" 
-                  stroke-width="7" 
+                  stroke="currentColor" 
+                  stroke-width="8" 
                   stroke-dasharray="251.32" 
                   [style.stroke-dashoffset]="251.32 - (251.32 * overallProgressPercentage / 100)" 
                   stroke-linecap="round" 
                   fill="none" 
-                  class="outer-glow-ring transition-all duration-700" 
+                  class="text-gold transition-all duration-700" 
                 />
-                <defs>
-                  <linearGradient id="snakeDialGradBento" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stop-color="#ffd700" />
-                    <stop offset="60%" stop-color="#cfa83c" />
-                    <stop offset="100%" stop-color="#f3e5ab" />
-                  </linearGradient>
-                </defs>
               </svg>
               <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-                <span class="text-sm font-black gold-text">{{ toArabicNumerals(overallProgressPercentage) }}٪</span>
+                <span class="text-xs sm:text-sm font-black text-gold leading-none">{{ toArabicNumerals(overallProgressPercentage) }}٪</span>
               </div>
             </div>
 
-            <div class="flex flex-col gap-1">
-              <div class="flex items-center gap-2">
-                <span class="card-title-tag text-[11px] font-black px-3 py-0.5 rounded-full border uppercase tracking-wider">
-                  إنجاز اليوم
-                </span>
-                <span class="pulse-live-badge text-[10px] font-black px-2.5 py-0.5 rounded-full border flex items-center gap-1">
-                  <span class="w-1.5 h-1.5 rounded-full bg-gold animate-ping"></span>
-                  <span>عرض البطاقات ⊞</span>
-                </span>
-              </div>
-              <h3 class="text-lg md:text-xl font-black theme-text tracking-tight">
-                أنجزت {{ toArabicNumerals(overallCompleted) }} من {{ toArabicNumerals(overallTotal) }} {{ overallTotal === 1 ? 'وِرد' : (overallTotal === 2 ? 'وِردين' : (overallTotal <= 10 ? 'أوراد' : 'ورداً')) }}
+            <div class="flex flex-col gap-0.5 min-w-0 flex-1">
+              <span class="text-[10px] font-bold opacity-70">إجمالي إنجاز اليوم</span>
+              <h3 class="text-sm sm:text-base font-black tracking-tight leading-tight">
+                أنجزت {{ toArabicNumerals(overallCompleted) }} من {{ toArabicNumerals(overallTotal) }} أوراد
               </h3>
-              <p class="text-xs font-bold theme-text-secondary">
-                استعرض أورادك اليومية وتابع تقدّمك خطوة بخطوة
-              </p>
+              <div class="w-full bg-black/10 dark:bg-white/10 h-1.5 rounded-full overflow-hidden mt-1">
+                <div 
+                  class="h-full rounded-full transition-all duration-700 bg-gold"
+                  [style.width.%]="overallProgressPercentage"
+                ></div>
+              </div>
             </div>
           </div>
 
-          <!-- Filter Segmented Tabs Component -->
-          <app-segmented-filters
-            [selectedFilter]="selectedFilter"
-            [allCount]="countAll"
-            [memorizationCount]="countMemorization"
-            [nearCount]="countNear"
-            [farCount]="countFar"
-            (filterChange)="onFilterChanged($event)">
-          </app-segmented-filters>
-        </section>
+          <!-- Card 2: Memorization Breakdown -->
+          <div class="bento-tile p-4 sm:p-5 rounded-2xl border flex items-center justify-between gap-3 backdrop-blur-xl shadow-xs">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-gold/15 border border-gold/30 text-gold flex items-center justify-center shrink-0 font-black">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>
+                </svg>
+              </div>
+              <div class="flex flex-col min-w-0">
+                <span class="text-xs font-black truncate">ورد الحفظ الجديد</span>
+                <span class="text-[10px] opacity-70">جلسات اليوم المقررة</span>
+              </div>
+            </div>
 
-        <!-- Up Next Spotlight Component -->
+            <div class="flex flex-col items-end shrink-0">
+              <span class="text-sm sm:text-base font-black text-gold">
+                {{ toArabicNumerals(memorizationCompleted) }} / {{ toArabicNumerals(memorizationTotal) }}
+              </span>
+              <span class="text-[9px] font-bold opacity-60">جلسات مكتملة</span>
+            </div>
+          </div>
+
+          <!-- Card 3: Review Breakdown -->
+          <div class="bento-tile p-4 sm:p-5 rounded-2xl border flex items-center justify-between gap-3 backdrop-blur-xl shadow-xs">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-gold/15 border border-gold/30 text-gold flex items-center justify-center shrink-0 font-black">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                </svg>
+              </div>
+              <div class="flex flex-col min-w-0">
+                <span class="text-xs font-black truncate">ورد المراجعة (قريبة وبعيدة)</span>
+                <span class="text-[10px] opacity-70">مهام المراجعة لليوم</span>
+              </div>
+            </div>
+
+            <div class="flex flex-col items-end shrink-0">
+              <span class="text-sm sm:text-base font-black text-gold">
+                {{ toArabicNumerals(reviewCompleted) }} / {{ toArabicNumerals(reviewTotal) }}
+              </span>
+              <span class="text-[9px] font-bold opacity-60">مهام مكتملة</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- ─── 3. UP NEXT SPOTLIGHT CARD ─── -->
         <app-up-next-spotlight
           *ngIf="upNextTask"
           [task]="upNextTask"
           (start)="startTask($event)">
         </app-up-next-spotlight>
 
-        <!-- Tasks Cards Bento Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- ─── 4. SEGMENTED FILTER TABS ─── -->
+        <app-segmented-filters
+          [selectedFilter]="selectedFilter"
+          [allCount]="countAll"
+          [memorizationCount]="countMemorization"
+          [nearCount]="countNear"
+          [farCount]="countFar"
+          (filterChange)="onFilterChanged($event)">
+        </app-segmented-filters>
+
+        <!-- ─── 5. FULL-WIDTH RESPONSIVE BENTO TASK CARDS GRID ─── -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
           <app-task-card
             *ngFor="let task of filteredTasks"
             [task]="task"
@@ -587,12 +426,14 @@
   <!-- ========================================================================= -->
   <!-- TASK DETAILS MODAL / BOTTOM SHEET OVERLAY -->
   <!-- ========================================================================= -->
-  <div *ngIf="isModalOpen && selectedTaskForModal" class="modal-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/65 backdrop-blur-md animate-fade-in">
-    <div class="modal-container w-full max-w-lg rounded-t-[36px] sm:rounded-[36px] p-6 md:p-8 border relative shadow-2xl flex flex-col gap-5 animate-slide-up">
+  <div *ngIf="isModalOpen && selectedTaskForModal" class="modal-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-fade-in">
+    <div class="modal-card w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-6 border relative shadow-2xl flex flex-col gap-4 animate-slide-up bg-card">
+      
       <!-- Close Button -->
       <button 
+        type="button"
         (click)="closeTaskModal()" 
-        class="modal-close-btn absolute top-5 left-5 p-2 rounded-full border transition-transform hover:scale-110 min-h-[44px] min-w-[44px] flex items-center justify-center"
+        class="absolute top-4 left-4 p-2 rounded-full border transition-transform hover:scale-105 min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
           <line x1="18" y1="6" x2="6" y2="18"/>
@@ -600,55 +441,57 @@
         </svg>
       </button>
 
-      <div class="flex items-center gap-3.5">
-        <div class="w-14 h-14 rounded-2xl bg-gold/15 border border-gold/30 text-gold flex items-center justify-center shadow-lg">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gold/15 border border-gold/30 text-gold flex items-center justify-center shadow-sm shrink-0">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
             <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
           </svg>
         </div>
-        <div class="flex flex-col">
-          <span class="text-xs font-black gold-text">تفاصيل الوِرد اليومي</span>
-          <h3 class="text-2xl font-black font-quran gold-gradient-text">{{ selectedTaskForModal.surahName }}</h3>
+        <div class="flex flex-col min-w-0">
+          <span class="text-xs font-bold text-gold">تفاصيل الوِرد المقرّر</span>
+          <h3 class="text-lg font-black text-primary truncate">{{ selectedTaskForModal.surahName }}</h3>
         </div>
       </div>
 
-      <div class="modal-details-grid grid grid-cols-3 gap-3.5 p-4 rounded-2xl border">
+      <div class="grid grid-cols-3 gap-3 p-3.5 rounded-2xl border bg-gold/5 border-gold/20">
         <div class="flex flex-col gap-0.5">
-          <span class="text-[11px] font-bold theme-text-muted">نوع الوِرد</span>
-          <span class="text-xs font-black theme-text">
-            {{ selectedTaskForModal.type === 'memorization' ? 'ورد حفظ جديد' : (selectedTaskForModal.reviewType === 'near' ? 'مراجعة قريبة' : 'مراجعة بعيدة') }}
+          <span class="text-[10px] font-bold opacity-60">نوع الوِرد</span>
+          <span class="text-xs font-black">
+            {{ selectedTaskForModal.type === 'memorization' ? 'حفظ جديد' : (selectedTaskForModal.reviewType === 'near' ? 'مراجعة قريبة' : 'مراجعة بعيدة') }}
           </span>
         </div>
 
         <div class="flex flex-col gap-0.5">
-          <span class="text-[11px] font-bold theme-text-muted">النطاق المقرّر</span>
-          <span class="text-xs font-black theme-text">{{ selectedTaskForModal.pagesDisplay }}</span>
+          <span class="text-[10px] font-bold opacity-60">النطاق المقرّر</span>
+          <span class="text-xs font-black">{{ selectedTaskForModal.pagesDisplay }}</span>
         </div>
 
         <div class="flex flex-col gap-0.5">
-          <span class="text-[11px] font-bold theme-text-muted">حالة الوِرد</span>
-          <span class="text-xs font-black theme-text">
+          <span class="text-[10px] font-bold opacity-60">حالة الوِرد</span>
+          <span class="text-xs font-black">
             {{ selectedTaskForModal.status === 'completed' ? 'مكتمل بنجاح' : 'جاهز للتسميع' }}
           </span>
         </div>
       </div>
 
-      <div class="flex items-center justify-end gap-3 mt-2">
+      <div class="flex items-center justify-end gap-3 mt-1">
         <button 
+          type="button"
           (click)="closeTaskModal()" 
-          class="cta-secondary-btn px-5 py-3 rounded-2xl text-xs font-black border transition-all min-h-[48px]"
+          class="btn-outline px-5 py-2.5 rounded-xl text-xs font-black border min-h-[44px] cursor-pointer"
         >
           إغلاق
         </button>
 
         <button 
           *ngIf="selectedTaskForModal.status === 'available'"
+          type="button"
           (click)="startTaskFromModal()" 
-          class="shimmer-gold-btn px-6 py-3 rounded-2xl flex items-center gap-2 text-xs font-black transition-all shadow-xl min-h-[48px]"
+          class="btn-gold px-6 py-2.5 rounded-xl flex items-center gap-2 text-xs font-black shadow-md min-h-[44px] cursor-pointer"
         >
           <span>بدء التسميع الآن</span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <svg width="14" height="14" class="rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
             <polyline points="15 18 9 12 15 6"/>
           </svg>
         </button>

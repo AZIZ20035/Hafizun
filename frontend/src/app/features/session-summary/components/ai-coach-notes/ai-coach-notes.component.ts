@@ -7,191 +7,297 @@ import { AiCoachComment, WordAttentionItem } from '../../models/session-summary.
   standalone: true,
   imports: [CommonModule],
   template: `
-    <div class="space-y-6 w-full">
-      <!-- Section Header -->
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-gold/15 text-gold flex items-center justify-center border border-gold/30">
-            <svg width="20" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <div class="coach-board">
+      <header class="coach-head">
+        <div class="coach-title-wrap">
+          <span class="coach-mark" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
               <path d="M12 2a8 8 0 0 0-8 8c0 5.25 7 13 8 13s8-7.75 8-13a8 8 0 0 0-8-8z"/>
               <circle cx="12" cy="10" r="3"/>
             </svg>
-          </div>
+          </span>
           <div>
-            <h2 class="text-base sm:text-lg font-bold tracking-tight">ملاحظات المدرب الذكي</h2>
-            <p class="text-xs opacity-70">توصيات مخصصة لتطوير مهارات التجويد والنطق</p>
+            <h2 id="coach-heading" class="coach-title">ملاحظات المدرب</h2>
+            <p class="coach-sub">توصيات لتجويد هذه الجلسة</p>
           </div>
         </div>
-        <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-gold/10 text-gold border border-gold/25">
-          الذكاء الاصطناعي ✦
-        </span>
-      </div>
+        <span class="coach-count">{{ toArabicNumerals(comments.length) }}</span>
+      </header>
 
-      <!-- Personalized AI Comments Cards Grid -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-        <div
-          *ngFor="let comment of comments"
-          class="coach-card p-4 sm:p-5 rounded-2xl border backdrop-blur-md relative overflow-hidden transition-all duration-300"
-          [ngClass]="{
-            'border-emerald/30': comment.kind === 'praise',
-            'border-gold/30': comment.kind === 'rule',
-            'border-amber/30': comment.kind === 'improvement'
-          }"
-        >
-          <div class="flex items-start gap-3">
-            <div
-              class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5"
-              [ngClass]="{
-                'bg-emerald-500/15 text-emerald-500': comment.kind === 'praise',
-                'bg-gold/15 text-gold': comment.kind === 'rule',
-                'bg-amber-500/15 text-amber-500': comment.kind === 'improvement'
-              }"
-            >
-              <svg *ngIf="comment.kind === 'praise'" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/>
-              </svg>
-              <svg *ngIf="comment.kind === 'rule'" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
-              </svg>
-              <svg *ngIf="comment.kind === 'improvement'" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-              </svg>
-            </div>
-            <div class="flex flex-col text-right">
-              <span class="text-xs font-bold opacity-80 mb-0.5">{{ comment.title }}</span>
-              <p class="text-xs sm:text-sm font-medium leading-relaxed opacity-95">
-                {{ comment.text }}
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Words Needing Attention Section -->
-      <div *ngIf="attentionWords.length > 0" class="mt-6 space-y-3">
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-bold opacity-90">
-            كلمات تحتاج انتباهاً للتجويد والنطق
-          </h3>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          <div
-            *ngFor="let item of attentionWords"
-            class="word-attention-card p-3.5 rounded-2xl border text-right transition-all duration-300 flex flex-col justify-between gap-1.5"
+      <div class="coach-scroll">
+        <div class="notes" *ngIf="comments.length; else emptyNotes">
+          <article
+            *ngFor="let comment of comments"
+            class="note"
+            [attr.data-kind]="comment.kind"
           >
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-quran text-lg font-bold text-gold">
-                {{ item.expectedWord }}
-              </span>
-              <span class="text-[10px] opacity-60 font-mono px-2 py-0.5 rounded-md bg-gold/10 border border-gold/20">
-                آية {{ toArabicNumerals(item.ayahNumber) }}
-              </span>
+            <div class="note-top">
+              <span class="note-kind">{{ kindLabel(comment.kind) }}</span>
             </div>
-            <span class="text-xs font-medium text-amber-600 dark:text-amber-400">
-              {{ item.reason }}
-            </span>
-            <span *ngIf="item.spokenWord" class="text-[11px] opacity-60">
-              المنطوق: "{{ item.spokenWord }}"
-            </span>
-          </div>
+            <h3 class="note-title">{{ comment.title }}</h3>
+            <p class="note-text">{{ comment.text }}</p>
+          </article>
         </div>
+
+        <ng-template #emptyNotes>
+          <p class="empty">لا توجد ملاحظات لهذه الجلسة.</p>
+        </ng-template>
+
+        <section class="words" *ngIf="attentionWords.length > 0" aria-labelledby="words-heading">
+          <h3 id="words-heading" class="words-title">كلمات تحتاج انتباهاً</h3>
+          <div class="word-list">
+            <article *ngFor="let item of attentionWords" class="word-chip">
+              <div class="word-row">
+                <span class="word-quran">{{ item.expectedWord }}</span>
+                <span class="word-ayah">آية {{ toArabicNumerals(item.ayahNumber) }}</span>
+              </div>
+              <p class="word-reason">{{ item.reason }}</p>
+            </article>
+          </div>
+        </section>
       </div>
     </div>
   `,
   styles: [
     `
       :host {
-        display: block;
+        display: flex;
+        flex-direction: column;
         width: 100%;
+        height: 100%;
+        min-height: 0;
       }
 
-      .coach-card {
-        background: var(--coach-card-bg, rgba(255, 255, 255, 0.7));
-        backdrop-filter: blur(12px);
+      .coach-board {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 0;
+        border-radius: 1.25rem;
+        border: 1px solid rgba(207, 168, 60, 0.26);
+        overflow: hidden;
+        backdrop-filter: blur(18px);
       }
 
-      :host-context([data-theme="dark"]) .coach-card {
-        background: rgba(26, 26, 26, 0.75);
+      :host-context([data-theme='light']) .coach-board {
+        background: rgba(250, 249, 245, 0.86);
       }
 
-      :host-context([data-theme="light"]) .coach-card {
-        background: rgba(250, 249, 245, 0.85);
+      :host-context([data-theme='dark']) .coach-board {
+        background: rgba(13, 13, 13, 0.78);
+        border-color: rgba(207, 168, 60, 0.2);
       }
 
-      .word-attention-card {
-        background: var(--word-card-bg, rgba(255, 255, 255, 0.6));
-        border-color: var(--word-card-border, rgba(207, 168, 60, 0.2));
-        min-height: 52px;
+      .coach-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.85rem 1.05rem 0.7rem;
+        border-bottom: 1px solid rgba(207, 168, 60, 0.16);
+        flex-shrink: 0;
       }
 
-      .word-attention-card:hover {
-        border-color: rgba(207, 168, 60, 0.45);
-        background: rgba(207, 168, 60, 0.08);
+      .coach-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        min-width: 0;
       }
 
-      :host-context([data-theme="dark"]) .word-attention-card {
-        background: rgba(26, 26, 26, 0.7);
-        border-color: rgba(207, 168, 60, 0.25);
+      .coach-mark {
+        width: 2.1rem;
+        height: 2.1rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 0.7rem;
+        background: rgba(207, 168, 60, 0.14);
+        color: #aa7c11;
+        border: 1px solid rgba(207, 168, 60, 0.28);
+        flex-shrink: 0;
       }
 
-      :host-context([data-theme="light"]) .word-attention-card {
-        background: rgba(250, 249, 245, 0.8);
-        border-color: rgba(207, 168, 60, 0.3);
+      :host-context([data-theme='dark']) .coach-mark {
+        color: #f3e5ab;
       }
 
-      .text-gold { color: #cfa83c; }
+      .coach-title {
+        margin: 0;
+        font-size: 0.98rem;
+        font-weight: 800;
+        line-height: 1.3;
+      }
+
+      .coach-sub {
+        margin: 0.1rem 0 0;
+        font-size: 0.7rem;
+        font-weight: 600;
+        opacity: 0.55;
+      }
+
+      .coach-count {
+        min-width: 1.85rem;
+        height: 1.85rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 800;
+        background: rgba(207, 168, 60, 0.16);
+        color: #aa7c11;
+        border: 1px solid rgba(207, 168, 60, 0.3);
+      }
+
+      :host-context([data-theme='dark']) .coach-count {
+        color: #f3e5ab;
+      }
+
+      .coach-scroll {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 0.85rem 1.05rem 1rem;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(207, 168, 60, 0.45) transparent;
+      }
+
+      .notes {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.55rem;
+      }
+
+      @media (min-width: 1280px) {
+        .notes {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+
+      .note {
+        padding: 0.75rem 0.85rem;
+        border-radius: 0.95rem;
+        border: 1px solid rgba(207, 168, 60, 0.18);
+        background: rgba(207, 168, 60, 0.05);
+      }
+
+      :host-context([data-theme='dark']) .note {
+        background: rgba(26, 26, 26, 0.55);
+        border-color: rgba(207, 168, 60, 0.16);
+      }
+
+      .note-kind {
+        display: inline-block;
+        font-size: 0.62rem;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        color: #aa7c11;
+      }
+
+      :host-context([data-theme='dark']) .note-kind {
+        color: #f3e5ab;
+      }
+
+      .note-title {
+        margin: 0.2rem 0 0.25rem;
+        font-size: 0.86rem;
+        font-weight: 800;
+        line-height: 1.35;
+      }
+
+      .note-text {
+        margin: 0;
+        font-size: 0.78rem;
+        font-weight: 600;
+        line-height: 1.65;
+        opacity: 0.82;
+      }
+
+      .empty {
+        margin: 0.5rem 0;
+        font-size: 0.85rem;
+        font-weight: 600;
+        opacity: 0.6;
+      }
+
+      .words {
+        margin-top: 0.95rem;
+        padding-top: 0.75rem;
+        border-top: 1px solid rgba(207, 168, 60, 0.16);
+      }
+
+      .words-title {
+        margin: 0 0 0.55rem;
+        font-size: 0.78rem;
+        font-weight: 800;
+      }
+
+      .word-list {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.45rem;
+      }
+
+      @media (min-width: 1100px) {
+        .word-list {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+
+      .word-chip {
+        padding: 0.55rem 0.7rem;
+        border-radius: 0.85rem;
+        border: 1px solid rgba(207, 168, 60, 0.2);
+        background: transparent;
+      }
+
+      .word-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+
+      .word-quran {
+        font-family: 'Amiri', serif;
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: #aa7c11;
+        line-height: 1.4;
+      }
+
+      :host-context([data-theme='dark']) .word-quran {
+        color: #f3e5ab;
+      }
+
+      .word-ayah {
+        font-size: 0.62rem;
+        font-weight: 700;
+        opacity: 0.55;
+        flex-shrink: 0;
+      }
+
+      .word-reason {
+        margin: 0.2rem 0 0;
+        font-size: 0.72rem;
+        font-weight: 600;
+        line-height: 1.5;
+        opacity: 0.72;
+      }
     `,
   ],
 })
 export class AiCoachNotesComponent {
-  @Input() comments: AiCoachComment[] = [
-    {
-      id: '1',
-      kind: 'praise',
-      title: 'إتقان سورة الملك',
-      text: 'ممتاز في سلاسة التلاوة ورتم الصوت المتزن في الآيات الأولى من السورة.',
-    },
-    {
-      id: '2',
-      kind: 'improvement',
-      title: 'مخرج حرف الضاد والتفخيم',
-      text: 'انتبه لاستطالة حرف الضاد وعدم خلطه بالظاء في الكلمات المظللة أدناه.',
-    },
-    {
-      id: '3',
-      kind: 'rule',
-      title: 'تنبيه تجويدي',
-      text: 'حافظ على إعطاء الغنة حقها بمقدار حركتين عند النون والميم المشددتين.',
-    },
-  ];
+  @Input() comments: AiCoachComment[] = [];
+  @Input() attentionWords: WordAttentionItem[] = [];
 
-  @Input() attentionWords: WordAttentionItem[] = [
-    {
-      wordIndex: 12,
-      surahId: 67,
-      ayahNumber: 3,
-      expectedWord: 'تَفَاوُتٍ',
-      spokenWord: 'تفاوتن',
-      reason: 'عدم إظهار التنوين بالكسر بدقة',
-    },
-    {
-      wordIndex: 28,
-      surahId: 67,
-      ayahNumber: 4,
-      expectedWord: 'خَاسِئًا',
-      spokenWord: 'خاسين',
-      reason: 'انتبه لمخرج الهمزة المكسورة وتنوين الفتح',
-    },
-    {
-      wordIndex: 45,
-      surahId: 67,
-      ayahNumber: 7,
-      expectedWord: 'شَهِيقًا',
-      spokenWord: 'شهيقن',
-      reason: 'ترقيق الهاء وتفخيم القاف في مد العوض',
-    },
-  ];
+  kindLabel(kind: AiCoachComment['kind']): string {
+    if (kind === 'praise') return 'إشادة';
+    if (kind === 'rule') return 'حكم تجويدي';
+    return 'للتحسين';
+  }
 
   toArabicNumerals(num: number): string {
     const arabicDigits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];

@@ -42,16 +42,16 @@
   --skeleton-glow: #e9e5da;
   
   width: 100%;
-  min-height: 100vh;
-  padding: 1.5rem;
+  min-height: 100%;
+  padding: 0;
   box-sizing: border-box;
-  background-color: var(--bg-app);
+  background-color: transparent;
   color: var(--text-primary);
   font-family: 'Cairo', system-ui, sans-serif;
   position: relative;
   overflow-x: hidden;
   direction: rtl;
-  transition: background-color 0.3s ease, color 0.3s ease;
+  transition: color 0.3s ease;
 }
 
 /* Dark Theme Overrides (Kiswah Theme) */
@@ -91,11 +91,7 @@
 
 /* Ambient Stage Lighting Glow Blobs */
 .ambient-glow {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(100px);
-  pointer-events: none;
-  z-index: 1;
+  display: none;
 }
 
 .glow-top-gold {

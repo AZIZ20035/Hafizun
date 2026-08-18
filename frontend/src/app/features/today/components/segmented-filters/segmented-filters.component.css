@@ -1,71 +1,65 @@
 :host {
   display: block;
+  width: 100%;
 }
 
-/* Light Theme Styling */
-:host-context([data-theme="light"]) .segmented-wrapper {
-  background: rgba(255, 255, 255, 0.9);
-  border-color: rgba(207, 168, 60, 0.28);
-  backdrop-filter: blur(16px);
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.02);
+.filter-strip {
+  background: var(--bg-card, rgba(255, 255, 255, 0.9));
+  border: 1px solid rgba(207, 168, 60, 0.25);
+  font-family: 'Cairo', system-ui, sans-serif;
+  backdrop-filter: blur(14px);
 }
 
-:host-context([data-theme="light"]) .filter-tab {
+:host-context([data-theme="dark"]) .filter-strip {
+  background: var(--bg-card, rgba(20, 20, 20, 0.9));
+  border-color: rgba(207, 168, 60, 0.25);
+}
+
+.filter-tab {
   color: #555555;
   background: transparent;
-}
-
-:host-context([data-theme="light"]) .filter-tab:hover:not(.active) {
-  color: #1a1a1a;
-  background: rgba(207, 168, 60, 0.1);
-}
-
-:host-context([data-theme="light"]) .filter-tab.active {
-  background: linear-gradient(135deg, #cfa83c 0%, #aa7c11 100%);
-  color: #ffffff;
-  box-shadow: 0 4px 16px rgba(207, 168, 60, 0.4);
-}
-
-:host-context([data-theme="light"]) .count-badge {
-  background: rgba(26, 26, 26, 0.08);
-  color: #666666;
-}
-
-:host-context([data-theme="light"]) .count-badge.badge-active {
-  background: rgba(255, 255, 255, 0.25);
-  color: #ffffff;
-}
-
-/* Dark Theme Styling - Glowing Metallic Tabs */
-:host-context([data-theme="dark"]) .segmented-wrapper {
-  background: rgba(20, 20, 24, 0.85);
-  border-color: rgba(207, 168, 60, 0.32);
-  backdrop-filter: blur(20px);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+  border: none;
 }
 
 :host-context([data-theme="dark"]) .filter-tab {
-  color: #a0a0a0;
-  background: transparent;
+  color: #cccccc;
+}
+
+.filter-tab:hover:not(.active) {
+  background: rgba(207, 168, 60, 0.08);
+  color: #aa7c11;
 }
 
 :host-context([data-theme="dark"]) .filter-tab:hover:not(.active) {
   color: #ffd700;
-  background: rgba(207, 168, 60, 0.15);
+}
+
+.filter-tab.active {
+  background: linear-gradient(135deg, #cfa83c 0%, #aa7c11 100%);
+  color: #ffffff;
+  box-shadow: 0 2px 10px rgba(207, 168, 60, 0.35);
 }
 
 :host-context([data-theme="dark"]) .filter-tab.active {
-  background: linear-gradient(135deg, #ffd700 0%, #cfa83c 60%, #aa7c11 100%);
+  background: linear-gradient(135deg, #ffd700 0%, #cfa83c 100%);
   color: #0d0d0d;
-  box-shadow: 0 6px 22px rgba(255, 215, 0, 0.5);
 }
 
-:host-context([data-theme="dark"]) .count-badge {
+.count-pill {
+  background: rgba(26, 26, 26, 0.06);
+  color: inherit;
+}
+
+:host-context([data-theme="dark"]) .count-pill {
   background: rgba(255, 255, 255, 0.1);
-  color: #aaaaaa;
 }
 
-:host-context([data-theme="dark"]) .count-badge.badge-active {
-  background: rgba(13, 13, 13, 0.35);
+.count-pill.count-active {
+  background: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+}
+
+:host-context([data-theme="dark"]) .count-pill.count-active {
+  background: rgba(0, 0, 0, 0.25);
   color: #0d0d0d;
 }
