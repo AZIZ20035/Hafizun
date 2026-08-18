@@ -8,12 +8,15 @@ namespace Hafizun.Features.Recitation.Services
 	{
 		/// <summary>
 		/// Primary API: score from the full locked ASR line (<see cref="LockedSpokenWord.StableText"/>).
+		/// Live callers must pass <paramref name="takeStartCursor"/> (session field set on the first lock of the take).
 		/// </summary>
 		WordComparisonResult OnLockedWord(
 			IReadOnlyList<SessionWord> expectedWords,
 			int cursor,
 			LockedSpokenWord spoken,
-			IReadOnlyDictionary<int, WordStatus>? priorStatuses = null);
+			IReadOnlyDictionary<int, WordStatus>? priorStatuses = null,
+			string? previousLockedLine = null,
+			int? takeStartCursor = null);
 
 		/// <summary>Score one ASR-locked word string (tests / thin wrappers).</summary>
 		WordComparisonResult CompareNextWord(
@@ -37,7 +40,7 @@ namespace Hafizun.Features.Recitation.Services
 	}
 
 	/// <summary>
-	/// Mushaf comparison for Python word_stable events via cumulative locked-transcript alignment.
+	/// Mushaf comparison for locked ASR transcripts via occupancy-constrained semi-global alignment.
 	/// </summary>
 	public sealed class WordComparisonEngine : IWordComparisonEngine
 	{
@@ -45,21 +48,142 @@ namespace Hafizun.Features.Recitation.Services
 			IReadOnlyList<SessionWord> expectedWords,
 			int cursor,
 			LockedSpokenWord spoken,
-			IReadOnlyDictionary<int, WordStatus>? priorStatuses = null)
+			IReadOnlyDictionary<int, WordStatus>? priorStatuses = null,
+			string? previousLockedLine = null,
+			int? takeStartCursor = null)
 		{
 			ArgumentNullException.ThrowIfNull(spoken);
 
+			var cursorIn = Math.Max(0, cursor);
 			var line = !string.IsNullOrWhiteSpace(spoken.StableText)
 				? spoken.StableText
 				: string.Join(" ", spoken.Words ?? []);
 
-			var tokens = LockedTranscriptAligner.Tokenize(line);
-			return LockedTranscriptAligner.AlignCumulativeDelta(
-				expectedWords,
-				cursor,
-				tokens,
-				priorStatuses);
+			var tokens = TranscriptAligner.Tokenize(line);
+			if (tokens.Count == 0)
+				return Empty(cursorIn);
+
+			var prevTokens = TranscriptAligner.Tokenize(previousLockedLine);
+			if (SameTokens(prevTokens, tokens))
+				return Empty(cursorIn);
+
+			// First lock of this take: score the whole locked line from the live cursor.
+			if (prevTokens.Count == 0)
+				return HoldCursor(TranscriptAligner.Align(expectedWords, cursorIn, tokens), cursorIn);
+
+			if (IsMonotonicAppend(prevTokens, tokens))
+			{
+				var tail = tokens.Skip(prevTokens.Count).ToList();
+				if (tail.Count == 0)
+					return Empty(cursorIn);
+
+				return HoldCursor(TranscriptAligner.Align(expectedWords, cursorIn, tail), cursorIn);
+			}
+
+			// Gap-repair / prefix rewrite: realign this take from the persisted take
+			// start. Do not rescore from mushaf 0 (that shifts later takes).
+			var start = ResolveTakeStart(expectedWords, cursorIn, prevTokens, takeStartCursor);
+			var full = TranscriptAligner.Align(expectedWords, start, tokens);
+			return ToDelta(full, cursorIn, priorStatuses);
 		}
+
+		private static bool SameTokens(IReadOnlyList<string> a, IReadOnlyList<string> b)
+		{
+			if (a.Count == 0 || a.Count != b.Count)
+				return false;
+
+			for (var i = 0; i < a.Count; i++)
+			{
+				if (!string.Equals(a[i], b[i], StringComparison.Ordinal))
+					return false;
+			}
+
+			return true;
+		}
+
+		private static bool IsMonotonicAppend(
+			IReadOnlyList<string> previous,
+			IReadOnlyList<string> current)
+		{
+			if (previous.Count == 0 || current.Count < previous.Count)
+				return false;
+
+			for (var i = 0; i < previous.Count; i++)
+			{
+				if (!string.Equals(previous[i], current[i], StringComparison.Ordinal))
+					return false;
+			}
+
+			return true;
+		}
+
+		private static int ResolveTakeStart(
+			IReadOnlyList<SessionWord> expectedWords,
+			int cursor,
+			IReadOnlyList<string> previousTokens,
+			int? takeStartCursor)
+		{
+			if (takeStartCursor is int stored
+			    && stored >= 0
+			    && stored <= cursor)
+				return stored;
+
+			var start = cursor;
+			var recitables = 0;
+			while (start > 0 && recitables < previousTokens.Count)
+			{
+				start--;
+				if (!IsMarkerWord(expectedWords[start]))
+					recitables++;
+			}
+
+			return start;
+		}
+
+		private static bool IsMarkerWord(SessionWord word) =>
+			!string.IsNullOrWhiteSpace(word.Text)
+			&& (ArabicNormalizer.IsNonRecitableMarker(word.Text)
+			    || ArabicNormalizer.IsNonRecitableMarker(word.ImlaeiText));
+
+		private static WordComparisonResult ToDelta(
+			WordComparisonResult full,
+			int cursorIn,
+			IReadOnlyDictionary<int, WordStatus>? priorStatuses)
+		{
+			var delta = full.Evaluations
+				.Where(e =>
+				{
+					if (priorStatuses is not null
+					    && priorStatuses.TryGetValue(e.WordIndex, out var prev)
+					    && prev == e.Status)
+						return false;
+
+					return true;
+				})
+				.OrderBy(e => e.WordIndex)
+				.ThenBy(e => e.Status == WordStatus.Extra ? 0 : 1)
+				.ToList();
+
+			return new WordComparisonResult
+			{
+				Evaluations = delta,
+				NewCursor = Math.Max(cursorIn, full.NewCursor)
+			};
+		}
+
+		private static WordComparisonResult HoldCursor(WordComparisonResult result, int cursorIn) =>
+			new()
+			{
+				Evaluations = result.Evaluations,
+				NewCursor = Math.Max(cursorIn, result.NewCursor)
+			};
+
+		private static WordComparisonResult Empty(int cursorIn) =>
+			new()
+			{
+				Evaluations = [],
+				NewCursor = cursorIn
+			};
 
 		public WordComparisonResult CompareNextWord(
 			IReadOnlyList<SessionWord> expectedWords,
@@ -78,7 +202,7 @@ namespace Hafizun.Features.Recitation.Services
 				};
 			}
 
-			return LockedTranscriptAligner.Align(
+			return TranscriptAligner.Align(
 				expectedWords,
 				cursor,
 				[spokenWord.Trim()]);
@@ -92,7 +216,7 @@ namespace Hafizun.Features.Recitation.Services
 		{
 			ArgumentNullException.ThrowIfNull(expectedWords);
 			ArgumentNullException.ThrowIfNull(spokenWords);
-			return LockedTranscriptAligner.Align(expectedWords, cursor, spokenWords);
+			return TranscriptAligner.Align(expectedWords, cursor, spokenWords);
 		}
 
 		public static List<string> ExtractRecitableSubWords(string? text)
@@ -108,25 +232,5 @@ namespace Hafizun.Features.Recitation.Services
 			var parts = cleaned.Split([' ', '\u00A0', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
 			return parts.Where(p => !ArabicNormalizer.IsNonRecitableMarker(p)).ToList();
 		}
-
-		/// <summary>
-		/// True when SpokenWords for the cursor word is an in-progress compound partial
-		/// (fewer tokens than Imla'i sub-words). Used by streaming sync.
-		/// </summary>
-		public static bool IsIncompleteCompoundPartial(SessionWord word, string? spoken)
-		{
-			if (string.IsNullOrWhiteSpace(spoken))
-				return false;
-
-			var imlaei = !string.IsNullOrWhiteSpace(word.ImlaeiText) ? word.ImlaeiText : word.Text;
-			var subs = ExtractRecitableSubWords(imlaei);
-			if (subs.Count <= 1)
-				return false;
-
-			return CountSpokenSubTokens(spoken) < subs.Count;
-		}
-
-		private static int CountSpokenSubTokens(string spoken) =>
-			spoken.Split([' ', '\u00A0', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries).Length;
 	}
 }

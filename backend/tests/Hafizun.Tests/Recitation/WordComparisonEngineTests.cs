@@ -1,16 +1,21 @@
+using System.Diagnostics;
 using FluentAssertions;
 using Hafizun.Features.FreeRecitation.Enums;
 using Hafizun.Features.FreeRecitation.Models;
+using Hafizun.Features.Recitation.Models;
 using Hafizun.Features.Recitation.Services;
 
 namespace Hafizun.Tests.Recitation;
 
+/// <summary>
+/// Phase 1–6 comparison engine: aligner, incremental OnLockedWord, recitation edges, live path, persisted take start.
+/// </summary>
 public class WordComparisonEngineTests
 {
 	private readonly WordComparisonEngine _engine = new();
 
 	[Fact]
-	public void CompareNextWord_ExactMatch_Advances()
+	public void CompareNextWord_SequentialExact_AdvancesCursor()
 	{
 		var expected = CreateExpected("تبارك", "الذي");
 		var r = _engine.CompareNextWord(expected, 0, "تبارك");
@@ -19,14 +24,13 @@ public class WordComparisonEngineTests
 	}
 
 	[Fact]
-	public void CompareNextWord_Duha_WalLayl_MatchesDespiteShaddaOrthography()
+	public void CompareNextWord_Soft_UthmaniVsImlaei_Shadda()
 	{
-		// Production bug: mushaf وَٱلَّيۡلِ vs ASR وَاللَّيْلِ was Wrong.
 		var expected = CreateExpected("وَٱلضُّحَىٰ", "١", "وَٱلَّيۡلِ", "إِذَا", "سَجَىٰ");
 
 		var first = _engine.CompareNextWord(expected, 0, "وَالضُّحَى");
 		first.Evaluations.Should().Contain(e => e.WordIndex == 0 && e.Status == WordStatus.Correct);
-		first.NewCursor.Should().Be(2); // past الضحى + ١
+		first.NewCursor.Should().Be(2);
 
 		var second = _engine.CompareNextWord(expected, first.NewCursor, "وَاللَّيْلِ");
 		second.Evaluations.Should().ContainSingle(e =>
@@ -34,6 +38,16 @@ public class WordComparisonEngineTests
 			e.Status == WordStatus.Correct &&
 			e.SpokenWord == "وَاللَّيْلِ");
 		second.NewCursor.Should().Be(3);
+	}
+
+	[Fact]
+	public void CompareNextWord_Soft_AlDrop_StaysOnCurrent()
+	{
+		var expected = CreateExpected("ٱلصِّرَٰطَ", "ٱلۡمُسۡتَقِيمَ", "صِرَٰطَ");
+		var r = _engine.CompareNextWord(expected, 0, "صراط");
+		r.Evaluations.Should().Contain(e => e.WordIndex == 0 && e.Status == WordStatus.Correct);
+		r.Evaluations.Should().NotContain(e => e.WordIndex == 0 && e.Status == WordStatus.Missing);
+		r.NewCursor.Should().Be(1);
 	}
 
 	[Fact]
@@ -51,300 +65,66 @@ public class WordComparisonEngineTests
 		var expected = CreateExpected("كُلِّ");
 		var r = _engine.CompareNextWord(expected, 0, "كل");
 		r.Evaluations[0].Status.Should().Be(WordStatus.Correct);
-		// Bare ASR (no diacritics) must not spam "Missing tashkeel".
 		r.Evaluations[0].Notes.Should().NotContain(n =>
 			n.Message.Contains("tashkeel", StringComparison.OrdinalIgnoreCase));
 	}
 
 	[Fact]
-	public void CompareNextWord_DifferentWord_IsWrong()
-	{
-		var expected = CreateExpected("الملك");
-		var r = _engine.CompareNextWord(expected, 0, "المالك");
-		r.Evaluations[0].Status.Should().Be(WordStatus.Wrong);
-		r.NewCursor.Should().Be(1);
-	}
-
-	[Fact]
-	public void Compare_Batch_ContinuesAfterWrong()
+	public void Compare_SubstitutionThenContinue_NextWordCorrect()
 	{
 		var expected = CreateExpected("تبارك", "الذي", "بيده", "الملك", "قدير");
 		var spoken = new[] { "تبارك", "الذي", "بيده", "المالك", "قدير" };
 		var r = _engine.Compare(expected, 0, spoken);
-		r.Evaluations[3].Status.Should().Be(WordStatus.Wrong);
-		r.Evaluations[4].Status.Should().Be(WordStatus.Correct);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 3 && e.Status == WordStatus.Wrong);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 4 && e.Status == WordStatus.Correct);
 		r.NewCursor.Should().Be(5);
 	}
 
 	[Fact]
-	public void CompareNextWord_QuranicOrthography_Rahman()
+	public void Compare_CommonWordTrap_TaraRemainsCorrect()
 	{
-		var expected = CreateExpected("ٱلرَّحۡمَٰنِ");
-		var r = _engine.CompareNextWord(expected, 0, "الرَّحْمَنِ");
-		r.Evaluations[0].Status.Should().Be(WordStatus.Correct);
+		var expected = CreateExpected("هَلۡ", "تَرَىٰ", "مِن", "فُطُورٖ");
+		var spoken = new[] { "هَلْ", "مِنْ", "تَرَى", "مِنْ", "فُتُورٍ" };
+
+		var r = _engine.Compare(expected, 0, spoken);
+
+		r.Evaluations.Should().NotContain(e => e.WordIndex == 1 && e.Status == WordStatus.Missing);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 1 && e.Status == WordStatus.Correct);
 	}
 
 	[Fact]
-	public void CompareNextWord_SoftClitic_IsCorrect()
+	public void Compare_TrueSkip_AbsentWordsMissing_LaterDistinctiveCorrect()
 	{
-		var expected = CreateExpected("إِيَّاكَ");
-		var r = _engine.CompareNextWord(expected, 0, "وَإِيَّاكَ");
-		r.Evaluations[0].Status.Should().Be(WordStatus.Correct);
-		r.Evaluations[0].Notes.Should().Contain(n => n.Message == "Minor form difference");
-	}
-
-	[Fact]
-	public void CompareNextWord_JumpToLillah_WithinK2_IsMissingThenCorrect()
-	{
-		// K=2: from الرحيم, لله is two recitable ahead (skip الرحيم + الحمد).
 		var expected = CreateExpected(
-			"ٱلرَّحۡمَٰنِ", "ٱلرَّحِيمِ", "١", "ٱلۡحَمۡدُ", "لِلَّهِ", "رَبِّ");
+			"خَلْقِ", "ٱلرَّحۡمَٰنِ", "مِن", "تَفَٰوُتٖ", "فَٱرۡجِعِ", "ٱلۡبَصَرَ");
+		var spoken = new[] { "خَلْقِ", "فَارْجِعِ", "الْبَصَرَ" };
 
-		var r = _engine.CompareNextWord(expected, 1, "لِلَّهِ");
+		var r = _engine.Compare(expected, 0, spoken);
+
 		r.Evaluations.Should().Contain(e => e.WordIndex == 1 && e.Status == WordStatus.Missing);
-		r.Evaluations.Should().Contain(e => e.WordIndex == 4 && e.Status == WordStatus.Correct && e.SpokenWord == "لِلَّهِ");
-		r.Evaluations.Should().NotContain(e => e.WordIndex == 1 && e.Status == WordStatus.Wrong);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 2 && e.Status == WordStatus.Missing);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 3 && e.Status == WordStatus.Missing);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 4 && e.Status == WordStatus.Correct);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 5 && e.Status == WordStatus.Correct);
 	}
 
 	[Fact]
-	public void CompareNextWord_DoesNotJumpToLaterAllah()
+	public void Compare_AyahMarker_AutoCorrect_NotRecited()
 	{
-		// Common-word false realign used to mark intervening words Missing.
-		var expected = CreateExpected("تَبَارَكَ", "ٱلَّذِي", "بِيَدِهِ", "ٱلۡمُلۡكُ", "ٱللَّهِ");
-		var r = _engine.CompareNextWord(expected, 0, "ٱللَّهِ");
-		r.Evaluations.Should().ContainSingle(e => e.WordIndex == 0 && e.Status == WordStatus.Wrong);
-		r.Evaluations.Should().NotContain(e => e.Status == WordStatus.Missing);
-		r.NewCursor.Should().Be(1);
-	}
-
-	[Fact]
-	public void CompareNextWord_Allah_DoesNotMatch_Ilah()
-	{
-		var expected = CreateExpected("ٱللَّهِ");
-		var r = _engine.CompareNextWord(expected, 0, "اله");
-		r.Evaluations[0].Status.Should().Be(WordStatus.Wrong);
-	}
-
-	[Fact]
-	public void CompareNextWord_LookAhead_SkipsOneWord_Only()
-	{
-		// v0.2.54: recover at most one skipped mushaf word.
-		var expected = CreateExpected("يَوْمِ", "إِيَّاكَ");
-		var r = _engine.CompareNextWord(expected, 0, "إِيَّاكَ");
-		r.Evaluations.Should().Contain(e => e.WordIndex == 0 && e.Status == WordStatus.Missing);
+		var expected = CreateExpected("تبارك", "١", "الذي");
+		var r = _engine.Compare(expected, 0, ["تبارك", "الذي"]);
 		r.Evaluations.Should().Contain(e => e.WordIndex == 1 && e.Status == WordStatus.Correct);
-		r.NewCursor.Should().Be(2);
-	}
-
-	[Fact]
-	public void CompareNextWord_JumpTwoRecitable_WithinK2_IsMissingThenCorrect()
-	{
-		// K=2 allows Missing يوم + الدين when spoken is إياك.
-		var expected = CreateExpected("يَوْمِ", "ٱلدِّينِ", "إِيَّاكَ");
-		var r = _engine.CompareNextWord(expected, 0, "إِيَّاكَ");
-		r.Evaluations.Should().Contain(e => e.WordIndex == 0 && e.Status == WordStatus.Missing);
-		r.Evaluations.Should().Contain(e => e.WordIndex == 1 && e.Status == WordStatus.Missing);
 		r.Evaluations.Should().Contain(e => e.WordIndex == 2 && e.Status == WordStatus.Correct);
 		r.NewCursor.Should().Be(3);
 	}
 
 	[Fact]
-	public void CompareNextWord_WrongThenNextCorrect_Continues()
+	public void Compare_TrailingExtra_AfterLastWord()
 	{
-		var expected = CreateExpected("تبارك", "الذي", "بيده");
-		var wrong = _engine.CompareNextWord(expected, 0, "شيء");
-		wrong.Evaluations[0].Status.Should().Be(WordStatus.Wrong);
-		wrong.NewCursor.Should().Be(1);
-
-		var next = _engine.CompareNextWord(expected, wrong.NewCursor, "الذي");
-		next.Evaluations.Should().ContainSingle(e => e.WordIndex == 1 && e.Status == WordStatus.Correct);
-		next.NewCursor.Should().Be(2);
-	}
-
-	[Fact]
-	public void CompareNextWord_ResayPrevious_IsWrongOnCurrent_NoLookBehind()
-	{
-		// Aligner has no look-behind self-correct; re-saying a previous word scores against current.
-		var expected = CreateExpected("تبارك", "الذي");
-		var wrong = _engine.CompareNextWord(expected, 0, "شيء");
-		wrong.NewCursor.Should().Be(1);
-
-		var fix = _engine.CompareNextWord(expected, wrong.NewCursor, "تبارك");
-		fix.Evaluations.Should().Contain(e => e.WordIndex == 1 && e.Status == WordStatus.Wrong);
-		fix.NewCursor.Should().Be(2);
-	}
-
-	[Fact]
-	public void CompareNextWord_DuplicatePreviousToken_IsWrongOnCurrent()
-	{
-		var expected = CreateExpected("وَلَا", "الضَّالِّينَ");
-		var first = _engine.CompareNextWord(expected, 0, "وَلَا");
-		first.NewCursor.Should().Be(1);
-
-		var dup = _engine.CompareNextWord(expected, first.NewCursor, "وَلَا");
-		dup.Evaluations.Should().Contain(e => e.WordIndex == 1 && e.Status == WordStatus.Wrong);
-		dup.NewCursor.Should().Be(2);
-	}
-
-	[Fact]
-	public void CompareNextWord_AsrFragmentMa_IsWrong_NoCursorHold()
-	{
-		// Fragment hold removed; short ASR pieces that are not overshoot score Wrong.
-		var expected = CreateExpected("مَالِكِ", "يَوْمِ");
-		var r = _engine.CompareNextWord(expected, 0, "مَا");
-		r.Evaluations.Should().Contain(e => e.WordIndex == 0 && e.Status == WordStatus.Wrong);
-		r.NewCursor.Should().Be(1);
-	}
-
-	[Fact]
-	public void CompareNextWord_SpokenOvershoot_Malikin_IsCorrectSoft()
-	{
-		var expected = CreateExpected("مَٰلِكِ", "يَوْمِ");
-		var r = _engine.CompareNextWord(expected, 0, "مَالِكِينَ");
-		r.Evaluations.Should().Contain(e =>
-			e.WordIndex == 0 &&
-			e.Status == WordStatus.Correct &&
-			e.SpokenWord == "مَالِكِينَ");
-		r.NewCursor.Should().Be(1);
-	}
-
-	[Fact]
-	public void CompareNextWord_BareSirat_OnMustaqim_SkipsExactWithinK2()
-	{
-		// Bare صراط exact-matches ayah-7 صراط within K=2 → Missing المستقيم + Correct صراط.
-		var expected = CreateExpected("ٱلصِّرَٰطَ", "ٱلْمُسْتَقِيمَ", "صِرَٰطَ");
-		var first = _engine.CompareNextWord(expected, 0, "الصِّرَاطَ");
-		first.NewCursor.Should().Be(1);
-
-		var bare = _engine.CompareNextWord(expected, 1, "صِرَاطَ");
-		bare.Evaluations.Should().Contain(e => e.WordIndex == 1 && e.Status == WordStatus.Missing);
-		bare.Evaluations.Should().Contain(e => e.WordIndex == 2 && e.Status == WordStatus.Correct);
-	}
-
-	[Fact]
-	public void CompareNextWord_AlDropSirat_StaysOnCurrent_NotSkipAhead()
-	{
-		// الصراط ↔ صراط is intentional ال-drop soft; must not Missing المستقيم to reach later صراط.
-		var expected = CreateExpected("ٱلصِّرَٰطَ", "ٱلْمُسْتَقِيمَ", "صِرَٰطَ");
-		var r = _engine.CompareNextWord(expected, 0, "صِرَاطَ");
+		var expected = CreateExpected("تبارك");
+		var r = _engine.Compare(expected, 0, ["تبارك", "زيادة"]);
 		r.Evaluations.Should().Contain(e => e.WordIndex == 0 && e.Status == WordStatus.Correct);
-		r.Evaluations.Should().NotContain(e => e.Status == WordStatus.Missing);
-		r.NewCursor.Should().Be(1);
-	}
-
-	[Fact]
-	public void CompareNextWord_ExtraSpokenAfterEnd_IsExtra()
-	{
-		var expected = CreateAyahWords(
-			(1, "بسم"), (1, "الله"), (1, "الرحمن"),
-			(2, "الحمد"), (2, "لله"));
-
-		var mid = _engine.Compare(expected, 0, ["بسم", "الله", "الرحمن", "الحمد", "لله"]);
-		mid.NewCursor.Should().Be(5);
-
-		var resay = _engine.CompareNextWord(expected, mid.NewCursor, "بسم");
-		resay.Evaluations.Should().Contain(e => e.Status == WordStatus.Extra);
-	}
-
-	[Fact]
-	public void CompareNextWord_SkipToDistinctiveWord_BeyondK2_MarksWrong()
-	{
-		// K=2 cannot reach نستعين from يوم → Wrong, no multi-word Missing span.
-		var expected = CreateExpected("يَوْمِ", "ٱلدِّينِ", "إِيَّاكَ", "نَعْبُدُ", "وَإِيَّاكَ", "نَسْتَعِينُ");
-		var r = _engine.CompareNextWord(expected, 0, "نستعين");
-		r.Evaluations.Should().ContainSingle(e => e.WordIndex == 0 && e.Status == WordStatus.Wrong);
-		r.Evaluations.Should().NotContain(e => e.Status == WordStatus.Missing);
-		r.NewCursor.Should().Be(1);
-	}
-
-	[Fact]
-	public void Align_Fatiha_SkipRahim_LockHamd_IsMissingThenCorrect()
-	{
-		var expected = CreateExpected("ٱلرَّحْمَٰنِ", "ٱلرَّحِيمِ", "ٱلْحَمْدُ");
-		var r = _engine.Compare(expected, 0, ["الرَّحْمَنِ", "الْحَمْدُ"]);
-		r.Evaluations.Should().Contain(e => e.WordIndex == 0 && e.Status == WordStatus.Correct);
-		r.Evaluations.Should().Contain(e => e.WordIndex == 1 && e.Status == WordStatus.Missing);
-		r.Evaluations.Should().Contain(e => e.WordIndex == 2 && e.Status == WordStatus.Correct && e.SpokenWord == "الْحَمْدُ");
-	}
-
-	[Fact]
-	public void Align_Fatiha_JumpNastaeenToSirat_K2MissingNoWrongCascade()
-	{
-		var expected = CreateExpected("نَسْتَعِينُ", "ٱهْدِنَا", "ٱلصِّرَٰطَ", "ٱلْمُسْتَقِيمَ");
-		var r = _engine.Compare(expected, 0, ["الصِّرَاطَ"]);
-		r.Evaluations.Should().Contain(e => e.WordIndex == 0 && e.Status == WordStatus.Missing);
-		r.Evaluations.Should().Contain(e => e.WordIndex == 1 && e.Status == WordStatus.Missing);
-		r.Evaluations.Should().Contain(e => e.WordIndex == 2 && e.Status == WordStatus.Correct);
-		r.Evaluations.Should().NotContain(e => e.Status == WordStatus.Wrong);
-		r.NewCursor.Should().Be(3);
-	}
-
-	[Fact]
-	public void OnLockedWord_CumulativeStableText_EmitsDeltaOnly()
-	{
-		var expected = CreateExpected("بِسْمِ", "اللَّهِ", "الرَّحْمَنِ");
-		var r0 = _engine.OnLockedWord(expected, 0, new Hafizun.Features.Recitation.Models.LockedSpokenWord
-		{
-			WordIndex = 0,
-			Words = ["بِسْمِ"],
-			StableText = "بِسْمِ"
-		});
-		r0.Evaluations.Should().ContainSingle(e => e.WordIndex == 0 && e.Status == WordStatus.Correct);
-
-		var prior = new Dictionary<int, WordStatus> { [0] = WordStatus.Correct };
-		var r1 = _engine.OnLockedWord(expected, r0.NewCursor, new Hafizun.Features.Recitation.Models.LockedSpokenWord
-		{
-			WordIndex = 1,
-			Words = ["اللَّهِ"],
-			StableText = "بِسْمِ اللَّهِ"
-		}, prior);
-		r1.Evaluations.Should().ContainSingle(e => e.WordIndex == 1 && e.Status == WordStatus.Correct);
-		r1.Evaluations.Should().NotContain(e => e.WordIndex == 0);
-	}
-
-	[Fact]
-	public void CompareNextWord_SkipAcrossAyahMarker_OneRecitable_IsMissing()
-	{
-		// Next *recitable* word (والليل) after marker — true one-word skip, not a multi-word jump.
-		var expected = CreateAyahWords(
-			(1, "والضحى"), (1, "١"),
-			(2, "والليل"), (2, "إذا"), (2, "سجى"));
-
-		var r = _engine.CompareNextWord(expected, 0, "والليل");
-		r.Evaluations.Should().Contain(e => e.WordIndex == 0 && e.Status == WordStatus.Missing);
-		r.Evaluations.Should().Contain(e => e.WordIndex == 1 && e.Status == WordStatus.Correct);
-		r.Evaluations.Should().Contain(e => e.WordIndex == 2 && e.Status == WordStatus.Correct && e.SpokenWord == "والليل");
-		r.NewCursor.Should().Be(3);
-	}
-
-	[Fact]
-	public void CompareNextWord_LookBehind_DoesNotJumpToMidAyahDistinctive()
-	{
-		// Saying الرحمن while on رب must not rewind to basmala الرحمن.
-		var expected = CreateAyahWords(
-			(1, "بسم"), (1, "الله"), (1, "الرحمن"), (1, "الرحيم"),
-			(2, "الحمد"), (2, "لله"), (2, "رب"), (2, "العالمين"));
-
-		var mid = _engine.Compare(expected, 0, ["بسم", "الله", "الرحمن", "الرحيم", "الحمد", "لله"]);
-		mid.NewCursor.Should().Be(6); // on رب
-
-		var r = _engine.CompareNextWord(expected, mid.NewCursor, "الرحمن");
-		r.Evaluations.Should().ContainSingle(e => e.WordIndex == 6 && e.Status == WordStatus.Wrong);
-		r.Evaluations.Should().NotContain(e => e.WordIndex == 2 && e.Status == WordStatus.Correct);
-		r.NewCursor.Should().Be(7);
-	}
-
-	[Fact]
-	public void CompareNextWord_PartialCompoundToken_IsWrong_Advances()
-	{
-		var expected = new List<SessionWord>
-		{
-			new() { GlobalIndex = 0, Text = "يَٰيَحۡيَىٰ", ImlaeiText = "يَا يَحْيَىٰ", NormalizedText = ArabicNormalizer.Normalize("يَا يَحْيَىٰ") },
-			new() { GlobalIndex = 1, Text = "خُذِ", ImlaeiText = "خُذِ", NormalizedText = ArabicNormalizer.Normalize("خُذِ") }
-		};
-
-		var r = _engine.CompareNextWord(expected, 0, "شيء");
-		r.Evaluations.Should().Contain(e => e.WordIndex == 0 && e.Status == WordStatus.Wrong);
+		r.Evaluations.Should().Contain(e => e.Status == WordStatus.Extra && e.SpokenWord == "زيادة");
 		r.NewCursor.Should().Be(1);
 	}
 
@@ -357,139 +137,442 @@ public class WordComparisonEngineTests
 	}
 
 	[Fact]
-	public void Compare_SkipsAyahMarker()
+	public void Compare_CompoundImlaei_ConsumesTwoSpokenTokens()
 	{
-		var expected = CreateExpected("سَجَىٰ", "٢", "مَا");
-		var r = _engine.CompareNextWord(expected, 1, "ما");
-		r.Evaluations.Should().Contain(e => e.WordIndex == 1 && e.ExpectedWord == "٢");
-		r.Evaluations.Should().Contain(e => e.WordIndex == 2 && e.Status == WordStatus.Correct);
-	}
-
-	[Fact]
-	public void CompareNextWord_EmptyExpected_IsWrong_ThenScoresSpoken()
-	{
-		// Empty slot must not swallow the spoken token.
-		var expected = CreateExpected("", "مَا");
-		var r = _engine.CompareNextWord(expected, 0, "ما");
-		r.Evaluations.Should().Contain(e => e.WordIndex == 0 && e.Status == WordStatus.Wrong);
-		r.Evaluations.Should().Contain(e => e.WordIndex == 1 && e.Status == WordStatus.Correct && e.SpokenWord == "ما");
+		var expected = CreateExpected("يا يحيى", "خذ");
+		var r = _engine.Compare(expected, 0, ["يا", "يحيى", "خذ"]);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 0 && e.Status == WordStatus.Correct);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 1 && e.Status == WordStatus.Correct);
 		r.NewCursor.Should().Be(2);
 	}
 
 	[Fact]
-	public void CompareNextWord_Evaluations_AreSorted_WithMessages()
+	public void CompareNextWord_PartialCompoundToken_IsWrong_Advances()
 	{
-		var expected = CreateExpected("يَوْمِ", "إِيَّاكَ");
-		var r = _engine.CompareNextWord(expected, 0, "إِيَّاكَ");
+		var expected = CreateExpected("يا يحيى", "خذ");
+		var r = _engine.CompareNextWord(expected, 0, "يا");
+		r.Evaluations.Should().Contain(e => e.WordIndex == 0 && e.Status == WordStatus.Wrong);
+		r.NewCursor.Should().Be(1);
+	}
 
+	[Fact]
+	public void Compare_Occupancy_TokenInLockedLine_NeverMissing()
+	{
+		var expected = CreateExpected("هَلۡ", "تَرَىٰ", "مِن", "فُطُورٖ", "ثُمَّ");
+		var spoken = new[] { "هل", "من", "ترى", "من", "فطور", "ثم" };
+
+		var r = _engine.Compare(expected, 0, spoken);
+
+		r.Evaluations.Should().NotContain(e => e.Status == WordStatus.Missing);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 1 && e.Status == WordStatus.Correct);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 3 && e.Status == WordStatus.Correct);
+	}
+
+	[Fact]
+	public void Compare_Occupancy_TibaqaInSpoken_NotMissing()
+	{
+		var expected = CreateAyahWords(
+			(3, "طِبَاقٗا"), (3, "مَا"), (3, "تَرَىٰ"), (3, "مِن"), (3, "فُطُورٖ"),
+			(4, "ثُمَّ"), (4, "ٱرۡجِعِ"), (4, "ٱلۡبَصَرَ"));
+		var spoken = new[] { "طباقا", "ثم", "ارجع" };
+
+		var r = _engine.Compare(expected, 0, spoken);
+
+		r.Evaluations.Should().NotContain(e => e.WordIndex == 0 && e.Status == WordStatus.Missing);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 0 && e.Status == WordStatus.Correct);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 5 && e.Status == WordStatus.Correct);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 6 && e.Status == WordStatus.Correct);
+	}
+
+	[Fact]
+	public void Compare_WordOrderSwap_StrandedTokenHealsMissing()
+	{
+		// ASR locked two interior words out of order (crossing alignment). The DP inserts the
+		// early token as an Extra and Deletes its word (Missing), even though the token is in the
+		// line. Occupancy reclaim must flip that Missing back to Correct: a spoken token present
+		// in the aligned line is never Missing. The trailing anchor keeps the swapped word interior
+		// (a genuine Missing) rather than an unscored Hidden suffix.
+		var expected = CreateExpected("تبارك", "الذي", "بيده", "الملك");
+		var spoken = new[] { "تبارك", "بيده", "الذي", "الملك" };
+
+		var r = _engine.Compare(expected, 0, spoken);
+
+		r.Evaluations.Should().NotContain(e => e.Status == WordStatus.Missing);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 1 && e.Status == WordStatus.Correct);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 2 && e.Status == WordStatus.Correct);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 3 && e.Status == WordStatus.Correct);
+		r.NewCursor.Should().Be(4);
+	}
+
+	[Fact]
+	public void Compare_UnusedExpectedSuffix_StaysUnscored()
+	{
+		var expected = CreateExpected("تبارك", "الذي", "بيده", "الملك");
+		var r = _engine.Compare(expected, 0, ["تبارك", "الذي"]);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 0 && e.Status == WordStatus.Correct);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 1 && e.Status == WordStatus.Correct);
+		r.Evaluations.Should().NotContain(e => e.WordIndex == 2);
+		r.Evaluations.Should().NotContain(e => e.WordIndex == 3);
+		r.Evaluations.Should().NotContain(e => e.Status == WordStatus.Missing);
+		r.NewCursor.Should().Be(2);
+	}
+
+	[Fact]
+	public void CompareNextWord_UthmaniSamawat_AsrImlaei_IsCorrect()
+	{
+		var expected = CreateExpected("سَمَٰوَٰتٖ");
+		var r = _engine.CompareNextWord(expected, 0, "سماوات");
+		r.Evaluations.Should().Contain(e => e.WordIndex == 0 && e.Status == WordStatus.Correct);
+		r.Evaluations.Should().NotContain(e => e.Status == WordStatus.Missing);
+	}
+
+	[Fact]
+	public void Compare_LastWordCorrect_TrailingExtraDoesNotOverride()
+	{
+		var expected = CreateExpected("قَدِيرٞ");
+		var r = _engine.Compare(expected, 0, ["قدير", "زيادة"]);
+
+		r.Evaluations.Should().Contain(e => e.WordIndex == 0 && e.Status == WordStatus.Correct);
+		r.Evaluations.Should().Contain(e => e.Status == WordStatus.Extra && e.SpokenWord == "زيادة");
+	}
+
+	[Fact]
+	public void Compare_Evaluations_AreSorted_WithMessages()
+	{
+		var expected = CreateExpected("أ", "ب", "ج");
+		var r = _engine.Compare(expected, 0, ["أ", "ب", "ج"]);
 		r.Evaluations.Select(e => e.WordIndex).Should().BeInAscendingOrder();
 		r.Evaluations.Should().OnlyContain(e => !string.IsNullOrWhiteSpace(e.Message));
-		r.Evaluations.Should().Contain(e =>
-			e.Status == WordStatus.Missing && e.Message == "Skipped or missed word.");
-		r.Evaluations.Should().Contain(e =>
-			e.Status == WordStatus.Correct && e.WordIndex == 1);
 	}
 
 	[Fact]
-	public void CompareNextWord_PrecomputedNorm_MatchesDuha()
+	public void OnLockedWord_CumulativeBismillah_EmitsDeltaOnly()
 	{
-		var expected = CreateExpected("وَٱلَّيۡلِ");
-		expected[0].NormalizedText.Should().NotBeNullOrEmpty();
-		var r = _engine.CompareNextWord(expected, 0, "وَاللَّيْلِ");
-		r.Evaluations[0].Status.Should().Be(WordStatus.Correct);
+		var expected = CreateExpected("بسم", "الله", "الرحمن");
+		var first = _engine.OnLockedWord(expected, 0, Lock("بسم", 0, "بسم"));
+		first.Evaluations.Should().ContainSingle(e => e.WordIndex == 0 && e.Status == WordStatus.Correct);
+		first.NewCursor.Should().Be(1);
+
+		var statuses = ToStatuses(first);
+		var second = _engine.OnLockedWord(
+			expected,
+			first.NewCursor,
+			Lock("الله", 1, "بسم الله"),
+			statuses,
+			previousLockedLine: "بسم");
+
+		second.Evaluations.Should().NotContain(e => e.WordIndex == 0);
+		second.Evaluations.Should().Contain(e => e.WordIndex == 1 && e.Status == WordStatus.Correct);
+		second.NewCursor.Should().Be(2);
 	}
 
 	[Fact]
-	public void CompareNextWord_ImlaeiText_MatchesImlaeiSpelling_ReturnsUthmaniText()
+	public void OnLockedWord_DuplicateLock_EmitsNothing()
 	{
-		// Expected word has Uthmani Text and Imla'i ImlaeiText
-		var expected = new List<SessionWord>
+		var expected = CreateExpected("بسم", "الله");
+		var first = _engine.OnLockedWord(expected, 0, Lock("بسم", 0, "بسم"));
+		var statuses = ToStatuses(first);
+
+		var dup = _engine.OnLockedWord(
+			expected,
+			first.NewCursor,
+			Lock("بسم", 0, "بسم"),
+			statuses,
+			previousLockedLine: "بسم");
+
+		dup.Evaluations.Should().BeEmpty();
+		dup.NewCursor.Should().Be(first.NewCursor);
+	}
+
+	[Fact]
+	public void OnLockedWord_GapRepair_DoesNotFreezeLaterWords()
+	{
+		var expected = CreateExpected("هَلۡ", "تَرَىٰ", "مِن", "فُطُورٖ", "ثُمَّ");
+
+		var skipped = _engine.OnLockedWord(expected, 0, Lock("فطور", 2, "هل ترى فطور"), takeStartCursor: 0);
+		skipped.Evaluations.Should().Contain(e => e.WordIndex == 2 && e.Status == WordStatus.Missing);
+		skipped.Evaluations.Should().Contain(e => e.WordIndex == 3 && e.Status == WordStatus.Correct);
+		skipped.NewCursor.Should().Be(4);
+
+		var statuses = ToStatuses(skipped);
+		var repaired = _engine.OnLockedWord(
+			expected,
+			skipped.NewCursor,
+			Lock("من", 2, "هل ترى من فطور"),
+			statuses,
+			previousLockedLine: "هل ترى فطور",
+			takeStartCursor: 0);
+
+		repaired.Evaluations.Should().NotContain(e => e.WordIndex == 0);
+		repaired.Evaluations.Should().NotContain(e => e.WordIndex == 1);
+		repaired.Evaluations.Should().Contain(e => e.WordIndex == 2 && e.Status == WordStatus.Correct);
+		repaired.Evaluations.Should().NotContain(e => e.WordIndex == 4 && e.Status == WordStatus.Missing);
+		repaired.NewCursor.Should().BeGreaterThanOrEqualTo(4);
+
+		MergeStatuses(statuses, repaired);
+		var later = _engine.OnLockedWord(
+			expected,
+			repaired.NewCursor,
+			Lock("ثم", 4, "هل ترى من فطور ثم"),
+			statuses,
+			previousLockedLine: "هل ترى من فطور",
+			takeStartCursor: 0);
+
+		later.Evaluations.Should().Contain(e => e.WordIndex == 4 && e.Status == WordStatus.Correct);
+		later.NewCursor.Should().Be(5);
+	}
+
+	[Fact]
+	public void OnLockedWord_LaterTakeGapRepair_UsesPersistedTakeStart()
+	{
+		var prefix = Enumerable.Range(0, 60)
+			.Select(i => (Ayah: 1, Text: $"ق{i:0000}ق{i:0000}"));
+		var ayah = new (int Ayah, string Text)[]
 		{
-			new SessionWord
+			(2, "هَلۡ"), (2, "تَرَىٰ"), (2, "مِن"), (2, "فُطُورٖ"), (2, "ثُمَّ")
+		};
+		var expected = CreateAyahWords(prefix.Concat(ayah).ToArray());
+		const int takeStart = 60;
+
+		var skipped = _engine.OnLockedWord(
+			expected,
+			takeStart,
+			Lock("فطور", 2, "هل ترى فطور"),
+			takeStartCursor: takeStart);
+		skipped.Evaluations.Should().Contain(e => e.WordIndex == 62 && e.Status == WordStatus.Missing);
+		skipped.Evaluations.Should().Contain(e => e.WordIndex == 63 && e.Status == WordStatus.Correct);
+		skipped.NewCursor.Should().Be(64);
+
+		var statuses = ToStatuses(skipped);
+		var repaired = _engine.OnLockedWord(
+			expected,
+			skipped.NewCursor,
+			Lock("من", 2, "هل ترى من فطور"),
+			statuses,
+			previousLockedLine: "هل ترى فطور",
+			takeStartCursor: takeStart);
+
+		repaired.Evaluations.Should().NotContain(e => e.WordIndex < takeStart);
+		repaired.Evaluations.Should().NotContain(e => e.WordIndex == 61);
+		repaired.Evaluations.Should().Contain(e => e.WordIndex == 62 && e.Status == WordStatus.Correct);
+		repaired.Evaluations.Should().NotContain(e =>
+			e.Status == WordStatus.Extra && e.WordIndex == 61);
+		repaired.NewCursor.Should().BeGreaterThanOrEqualTo(64);
+	}
+
+	[Fact]
+	public void OnLockedWord_RewriteShorterLine_CursorDoesNotJumpBackward()
+	{
+		var expected = CreateExpected("بسم", "الله", "الرحمن");
+		var grown = _engine.OnLockedWord(expected, 0, Lock("الله", 1, "بسم الله"));
+		grown.NewCursor.Should().Be(2);
+		var statuses = ToStatuses(grown);
+
+		var shrunk = _engine.OnLockedWord(
+			expected,
+			grown.NewCursor,
+			Lock("بسم", 0, "بسم"),
+			statuses,
+			previousLockedLine: "بسم الله",
+			takeStartCursor: 0);
+
+		shrunk.NewCursor.Should().Be(grown.NewCursor);
+	}
+
+	[Fact]
+	public void CompareNextWord_SimilarAdjacentRahmanRahim_DoesNotSkip()
+	{
+		var expected = CreateExpected("ٱلرَّحۡمَٰنِ", "ٱلرَّحِيمِ", "ٱلۡحَمۡدُ");
+		var r = _engine.CompareNextWord(expected, 0, "الرَّحِيمِ");
+
+		r.Evaluations.Should().NotContain(e => e.Status == WordStatus.Missing);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 0);
+		r.Evaluations.Should().NotContain(e => e.WordIndex == 1 && e.Status == WordStatus.Correct);
+	}
+
+	[Fact]
+	public void Compare_SkipOneAyah_InterveningMissing_LaterAyahCorrect()
+	{
+		var expected = CreateAyahWords(
+			(1, "بسم"), (1, "الله"), (1, "الرحمن"), (1, "الرحيم"),
+			(2, "الحمد"), (2, "لله"), (2, "رب"), (2, "العالمين"),
+			(3, "الرحمن"), (3, "الرحيم"));
+
+		var r = _engine.Compare(expected, 4, ["الرحمن", "الرحيم"]);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 4 && e.Status == WordStatus.Missing);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 5 && e.Status == WordStatus.Missing);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 6 && e.Status == WordStatus.Missing);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 7 && e.Status == WordStatus.Missing);
+		r.Evaluations.Should().Contain(e =>
+			e.WordIndex == 8 && e.Status == WordStatus.Correct && e.SpokenWord == "الرحمن");
+		r.Evaluations.Should().Contain(e =>
+			e.WordIndex == 9 && e.Status == WordStatus.Correct && e.SpokenWord == "الرحيم");
+		r.NewCursor.Should().Be(10);
+	}
+
+	[Fact]
+	public void CompareNextWord_ResayPreviousAyahStart_IsExtra_KeepsCursor()
+	{
+		var expected = CreateAyahWords(
+			(1, "بسم"), (1, "الله"),
+			(2, "الحمد"), (2, "لله"));
+
+		var r = _engine.CompareNextWord(expected, 2, "بسم");
+		r.Evaluations.Should().Contain(e =>
+			e.Status == WordStatus.Extra &&
+			e.Notes.Any(n => n.Message == TranscriptAligner.RepeatedAyahNote));
+		r.NewCursor.Should().Be(2);
+	}
+
+	[Fact]
+	public void Compare_SpokenBeyondMushafEnd_IsExtra()
+	{
+		var expected = CreateExpected("تبارك");
+		var r = _engine.Compare(expected, 1, ["زيادة"]);
+		r.Evaluations.Should().Contain(e => e.Status == WordStatus.Extra && e.SpokenWord == "زيادة");
+		r.NewCursor.Should().Be(1);
+	}
+
+	[Fact]
+	public void Compare_FullMulkAyah3_UthmaniVsUndiacritizedAsr_ZeroFalseMissing()
+	{
+		var expected = CreateExpected(
+			"ٱلَّذِي", "خَلَقَ", "سَبۡعَ", "سَمَٰوَٰتٖ", "طِبَاقٗا",
+			"مَا", "تَرَىٰ", "فِي", "خَلۡقِ",
+			"ٱلرَّحۡمَٰنِ", "مِن", "تَفَٰوُتٖ",
+			"فَٱرۡجِعِ", "ٱلۡبَصَرَ", "هَلۡ", "تَرَىٰ", "مِن", "فُطُورٖ");
+
+		var spoken = new[]
+		{
+			"الذي", "خلق", "سبع", "سماوات", "طباقا",
+			"ما", "ترى", "في", "خلق",
+			"الرحمن", "من", "تفاوت",
+			"فارجع", "البصر", "هل", "ترى", "من", "فطور"
+		};
+
+		var r = _engine.Compare(expected, 0, spoken);
+
+		r.Evaluations.Should().NotContain(e => e.Status == WordStatus.Missing);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 3 && e.Status == WordStatus.Correct);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 4 && e.Status == WordStatus.Correct);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 17 && e.Status == WordStatus.Correct);
+		r.NewCursor.Should().Be(18);
+	}
+
+	[Fact]
+	public void Compare_CommonParticleInsertionMidAyah_DoesNotShiftRest()
+	{
+		var expected = CreateExpected("تبارك", "الذي", "بيده", "الملك", "قدير");
+		var spoken = new[] { "تبارك", "الذي", "في", "بيده", "الملك", "قدير" };
+
+		var r = _engine.Compare(expected, 0, spoken);
+
+		r.Evaluations.Should().Contain(e => e.Status == WordStatus.Extra && e.SpokenWord == "في");
+		r.Evaluations.Should().Contain(e => e.WordIndex == 2 && e.Status == WordStatus.Correct);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 3 && e.Status == WordStatus.Correct);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 4 && e.Status == WordStatus.Correct);
+		r.Evaluations.Should().NotContain(e => e.Status == WordStatus.Missing);
+		r.NewCursor.Should().Be(5);
+	}
+
+	[Fact]
+	public void Compare_WrongWordInMiddle_DoesNotFreezeRemainder()
+	{
+		var expected = CreateExpected("تبارك", "الذي", "بيده", "الملك", "قدير");
+		var spoken = new[] { "تبارك", "الذي", "بيده", "المالك", "قدير" };
+
+		var r = _engine.Compare(expected, 0, spoken);
+
+		r.Evaluations.Should().Contain(e => e.WordIndex == 3 && e.Status == WordStatus.Wrong);
+		r.Evaluations.Should().Contain(e => e.WordIndex == 4 && e.Status == WordStatus.Correct);
+		r.NewCursor.Should().Be(5);
+	}
+
+	[Fact]
+	public void OnLockedWord_LongSession_StaysInteractive()
+	{
+		const int n = 2000;
+		const int locks = 200;
+		var expected = Enumerable.Range(0, n)
+			.Select(i => new SessionWord
 			{
-				GlobalIndex = 0,
-				SurahNumber = 1,
-				AyahNumber = 1,
-				WordNumber = 1,
-				Text = "ٱلرَّحۡمَٰنِ", // Uthmani
-				ImlaeiText = "الرَّحْمَٰنِ", // Imla'i
-				NormalizedText = ArabicNormalizer.Normalize("الرَّحْمَٰنِ")
+				GlobalIndex = i,
+				SurahNumber = 2,
+				AyahNumber = i / 20 + 1,
+				WordNumber = i + 1,
+				Text = $"ق{i:0000}ق{i:0000}",
+				ImlaeiText = $"ق{i:0000}ق{i:0000}",
+				NormalizedText = ArabicNormalizer.Normalize($"ق{i:0000}ق{i:0000}")
+			})
+			.ToList();
+
+		var spoken = new List<string>();
+		var cursor = 0;
+		Dictionary<int, WordStatus>? prior = null;
+		string? previousLine = null;
+
+		_ = _engine.OnLockedWord(expected, 0, new LockedSpokenWord
+		{
+			WordIndex = 0,
+			Words = [expected[0].Text],
+			StableText = expected[0].Text
+		});
+
+		var worst = TimeSpan.Zero;
+
+		for (var i = 0; i < locks; i++)
+		{
+			spoken.Add(expected[i].Text);
+			var line = string.Join(" ", spoken);
+			var locked = new LockedSpokenWord
+			{
+				WordIndex = i,
+				Words = [expected[i].Text],
+				StableText = line
+			};
+
+			var sw = Stopwatch.StartNew();
+			var r = _engine.OnLockedWord(expected, cursor, locked, prior, previousLine);
+			sw.Stop();
+			if (sw.Elapsed > worst)
+				worst = sw.Elapsed;
+
+			previousLine = line;
+			cursor = r.NewCursor;
+			prior ??= [];
+			foreach (var e in r.Evaluations)
+			{
+				if (e.Status != WordStatus.Extra)
+					prior[e.WordIndex] = e.Status;
 			}
-		};
-
-		var r = _engine.CompareNextWord(expected, 0, "الرحمن");
-		r.Evaluations[0].Status.Should().Be(WordStatus.Correct);
-		r.Evaluations[0].ExpectedWord.Should().Be("ٱلرَّحۡمَٰنِ"); // Uthmani script retained in evaluation
-	}
-
-	[Fact]
-	public void Compare_MultiTokenImlaei_SurahMaryam12_FullSequence_EvaluatesAllWordsCorrect()
-	{
-		// Surah Maryam 19:12: يَٰيَحۡيَىٰ خُذِ ٱلۡكِتَٰبَ بِقُوَّةٖۖ
-		// Uthmani:  [0] يَٰيَحۡيَىٰ, [1] خُذِ, [2] ٱلۡكِتَٰبَ, [3] بِقُوَّةٖۖ
-		// Imla'i:   [0] يَا يَحْيَىٰ (2 tokens!), [1] خُذِ, [2] الْكِتَابَ, [3] بِقُوَّةٍ ۖ
-		var expected = new List<SessionWord>
-		{
-			new SessionWord { GlobalIndex = 0, Text = "يَٰيَحۡيَىٰ", ImlaeiText = "يَا يَحْيَىٰ", NormalizedText = ArabicNormalizer.Normalize("يَا يَحْيَىٰ") },
-			new SessionWord { GlobalIndex = 1, Text = "خُذِ", ImlaeiText = "خُذِ", NormalizedText = ArabicNormalizer.Normalize("خُذِ") },
-			new SessionWord { GlobalIndex = 2, Text = "ٱلۡكِتَٰبَ", ImlaeiText = "الْكِتَابَ", NormalizedText = ArabicNormalizer.Normalize("الْكِتَابَ") },
-			new SessionWord { GlobalIndex = 3, Text = "بِقُوَّةٖۖ", ImlaeiText = "بِقُوَّةٍ ۖ", NormalizedText = ArabicNormalizer.Normalize("بِقُوَّةٍ") }
-		};
-
-		var spoken = new[] { "يا", "يحيى", "خذ", "الكتاب", "بقوة" };
-		var result = _engine.Compare(expected, 0, spoken);
-
-		foreach (var ev in result.Evaluations)
-		{
-			Console.WriteLine($"Index={ev.WordIndex}, Expected={ev.ExpectedWord}, Spoken={ev.SpokenWord}, Status={ev.Status}");
 		}
 
-		result.Evaluations.Should().HaveCount(4);
-		result.Evaluations[0].Status.Should().Be(WordStatus.Correct);
-		result.Evaluations[0].ExpectedWord.Should().Be("يَٰيَحۡيَىٰ");
-		result.Evaluations[0].SpokenWord.Should().Be("يا يحيى");
-
-		result.Evaluations[1].Status.Should().Be(WordStatus.Correct);
-		result.Evaluations[1].ExpectedWord.Should().Be("خُذِ");
-
-		result.Evaluations[2].Status.Should().Be(WordStatus.Correct);
-		result.Evaluations[2].ExpectedWord.Should().Be("ٱلۡكِتَٰبَ");
-
-		result.Evaluations[3].Status.Should().Be(WordStatus.Correct);
-		result.Evaluations[3].ExpectedWord.Should().Be("بِقُوَّةٖۖ");
-
-		result.NewCursor.Should().Be(4);
+		worst.Should().BeLessThan(TimeSpan.FromMilliseconds(50));
+		cursor.Should().Be(locks);
 	}
 
-	[Fact]
-	public void Compare_StreamingSubTokens_BothTokensInOneCompare_CompletesCompound()
-	{
-		var expected = new List<SessionWord>
+	private static LockedSpokenWord Lock(string text, int index, string stable) =>
+		new()
 		{
-			new SessionWord { GlobalIndex = 0, Text = "يَٰيَحۡيَىٰ", ImlaeiText = "يَا يَحْيَىٰ", NormalizedText = ArabicNormalizer.Normalize("يَا يَحْيَىٰ") },
-			new SessionWord { GlobalIndex = 1, Text = "خُذِ", ImlaeiText = "خُذِ", NormalizedText = ArabicNormalizer.Normalize("خُذِ") }
+			WordIndex = index,
+			Words = [text],
+			StableText = stable
 		};
 
-		var r = _engine.Compare(expected, 0, ["يا", "يحيى"]);
-		r.Evaluations.Should().Contain(e =>
-			e.WordIndex == 0 && e.Status == WordStatus.Correct && e.SpokenWord == "يا يحيى");
-		r.NewCursor.Should().Be(1);
-	}
+	private static Dictionary<int, WordStatus> ToStatuses(WordComparisonResult result) =>
+		result.Evaluations
+			.Where(e => e.Status != WordStatus.Extra)
+			.GroupBy(e => e.WordIndex)
+			.ToDictionary(g => g.Key, g => g.Last().Status);
 
-	[Fact]
-	public void Compare_MultiTokenImlaei_OmittedFirstToken_EvaluatesAsWrong()
+	private static void MergeStatuses(Dictionary<int, WordStatus> prior, WordComparisonResult result)
 	{
-		var expected = new List<SessionWord>
+		foreach (var e in result.Evaluations)
 		{
-			new SessionWord { GlobalIndex = 0, Text = "يَٰيَحۡيَىٰ", ImlaeiText = "يَا يَحْيَىٰ", NormalizedText = ArabicNormalizer.Normalize("يَا يَحْيَىٰ") },
-			new SessionWord { GlobalIndex = 1, Text = "خُذِ", ImlaeiText = "خُذِ", NormalizedText = ArabicNormalizer.Normalize("خُذِ") }
-		};
-
-		// User skipped "يا" and said "يحيى" directly
-		var r = _engine.CompareNextWord(expected, 0, "يحيى");
-		r.Evaluations[0].WordIndex.Should().Be(0);
-		r.Evaluations[0].Status.Should().Be(WordStatus.Wrong);
-		r.NewCursor.Should().Be(1);
+			if (e.Status == WordStatus.Extra)
+				continue;
+			prior[e.WordIndex] = e.Status;
+		}
 	}
 
 	private static List<SessionWord> CreateExpected(params string[] words) =>

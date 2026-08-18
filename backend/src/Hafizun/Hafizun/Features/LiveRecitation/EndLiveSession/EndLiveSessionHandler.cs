@@ -245,12 +245,7 @@ namespace Hafizun.Features.LiveRecitation.EndLiveSession
 			var lastReadWord = session.ExpectedWords
 				.Where(w => session.WordStatuses.TryGetValue(w.GlobalIndex, out var s) && s != WordStatus.Hidden)
 				.LastOrDefault();
-
 			int? lastReadAyah = lastReadWord?.AyahNumber;
-			int? lastReadSurahId = lastReadWord?.SurahNumber;
-			string? lastReadSurahName = lastReadSurahId.HasValue && surahMap.TryGetValue(lastReadSurahId.Value, out var lName)
-				? lName
-				: (lastReadSurahId.HasValue ? $"سورة {lastReadSurahId.Value}" : null);
 
 			// ── Persist RecitationResult ──
 			var recitationResult = new RecitationResult

@@ -53,14 +53,29 @@ public class LockedSpokenWordAdapterTests
 	}
 
 	[Fact]
-	public void TryAccept_RejectsDuplicateOrStaleWordIndex()
+	public void TryAccept_RejectsDuplicateStableText()
 	{
 		var ev = WordStable("اللَّهِ", 1, "بِسْمِ اللَّهِ");
 
 		LockedSpokenWordAdapter.TryAccept(ev, lastAcceptedWordIndex: 1, previousLockedLine: "بِسْمِ اللَّهِ", out _)
 			.Should().BeFalse();
-		LockedSpokenWordAdapter.TryAccept(ev, lastAcceptedWordIndex: 2, previousLockedLine: "بِسْمِ اللَّهِ الرَّحْمَٰنِ", out _)
-			.Should().BeFalse();
+	}
+
+	[Fact]
+	public void TryAccept_AcceptsWhenStableGrew_EvenIfWordIndexStale()
+	{
+		// Gap-repair / scroll: stable_text grew but word_index may repeat or lag.
+		var ev = WordStable("طِبَاقا", index: 1, stable: "تَبَارَكَ الَّذِي طِبَاقا");
+
+		var ok = LockedSpokenWordAdapter.TryAccept(
+			ev,
+			lastAcceptedWordIndex: 1,
+			previousLockedLine: "تَبَارَكَ الَّذِي",
+			out var spoken);
+
+		ok.Should().BeTrue();
+		spoken!.Words.Should().Equal("طِبَاقا");
+		spoken.StableText.Should().Be("تَبَارَكَ الَّذِي طِبَاقا");
 	}
 
 	[Fact]
@@ -77,24 +92,28 @@ public class LockedSpokenWordAdapterTests
 	}
 
 	[Fact]
-	public void TryAccept_RejectsInconsistentWordCount()
+	public void TryAccept_CatchUp_MultipleNewWordsFromStableText()
 	{
-		// word_index=2 but stable_text only has 1 word
-		var ev = WordStable("الرَّحْمَٰنِ", 2, "بِسْمِ");
+		// stable_text is source of truth — advance all newly appeared locked words.
+		var ev = WordStable("الرَّحِيمِ", 3, "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ");
 
-		LockedSpokenWordAdapter.TryAccept(ev, 1, "بِسْمِ", out _).Should().BeFalse();
+		var ok = LockedSpokenWordAdapter.TryAccept(ev, 0, "بِسْمِ", out var spoken);
+
+		ok.Should().BeTrue();
+		spoken!.Words.Should().Equal("اللَّهِ", "الرَّحْمَٰنِ", "الرَّحِيمِ");
+		spoken.StableText.Should().Be("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ");
+		spoken.FromPhraseChunk.Should().BeTrue();
 	}
 
 	[Fact]
-	public void TryAccept_MultiWordText_TakesFirstToken()
+	public void TryAccept_MultiWordText_UsesStableTextGrowth()
 	{
 		var ev = WordStable("اللَّهِ الرَّحْمَٰنِ", 1, "بِسْمِ اللَّهِ الرَّحْمَٰنِ");
 
 		var ok = LockedSpokenWordAdapter.TryAccept(ev, 0, "بِسْمِ", out var spoken);
 
 		ok.Should().BeTrue();
-		spoken!.Words.Should().HaveCount(1);
-		spoken.Words[0].Should().Be("اللَّهِ");
+		spoken!.Words.Should().Equal("اللَّهِ", "الرَّحْمَٰنِ");
 		spoken.WordIndex.Should().Be(1);
 	}
 
@@ -140,12 +159,96 @@ public class LockedSpokenWordAdapterTests
 	}
 
 	[Fact]
+	public void TryAccept_RejectsWhenIncrementalNotTrue()
+	{
+		var ev = new AsrServerEvent
+		{
+			Type = "final",
+			Text = "بِسْمِ",
+			Reason = "word_stable",
+			Incremental = false,
+			UtteranceComplete = false,
+			WordIndex = 0,
+			StableText = "بِسْمِ"
+		};
+
+		LockedSpokenWordAdapter.TryAccept(ev, -1, "", out _).Should().BeFalse();
+	}
+
+	[Fact]
+	public void TryAccept_AcceptsWhenIncrementalMissing()
+	{
+		var ev = new AsrServerEvent
+		{
+			Type = "final",
+			Text = "بِسْمِ",
+			Reason = "word_stable",
+			Incremental = null,
+			UtteranceComplete = false,
+			WordIndex = 0,
+			StableText = "بِسْمِ"
+		};
+
+		var ok = LockedSpokenWordAdapter.TryAccept(ev, -1, "", out var spoken);
+
+		ok.Should().BeTrue();
+		spoken!.Words.Should().Equal("بِسْمِ");
+		ev.IsWordFinal.Should().BeTrue();
+	}
+
+	[Fact]
+	public void TryAccept_RejectsWhenIncrementalFalse_ReportsReason()
+	{
+		var ev = new AsrServerEvent
+		{
+			Type = "final",
+			Text = "بِسْمِ",
+			Reason = "word_stable",
+			Incremental = false,
+			UtteranceComplete = false,
+			WordIndex = 0,
+			StableText = "بِسْمِ"
+		};
+
+		LockedSpokenWordAdapter.TryAccept(ev, -1, "", out _, out var reject)
+			.Should().BeFalse();
+		reject.Should().Be("incremental_false");
+		ev.IsWordFinal.Should().BeFalse();
+	}
+
+	[Fact]
+	public void TryAcceptLockedGrowth_TibaqaStableCatchUp()
+	{
+		var ok = LockedSpokenWordAdapter.TryAcceptLockedGrowth(
+			"سبع سموات طباقا",
+			lastAcceptedWordIndex: 1,
+			previousLockedLine: "سبع سموات",
+			out var spoken);
+
+		ok.Should().BeTrue();
+		spoken!.Words.Should().Equal("طباقا");
+		spoken.StableText.Should().Be("سبع سموات طباقا");
+		spoken.FromPhraseChunk.Should().BeTrue();
+	}
+
+	[Fact]
+	public void TryAcceptLockedGrowth_RejectsNoGrowth()
+	{
+		LockedSpokenWordAdapter.TryAcceptLockedGrowth(
+				"سبع سموات",
+				lastAcceptedWordIndex: 1,
+				previousLockedLine: "سبع سموات",
+				out _)
+			.Should().BeFalse();
+	}
+
+	[Fact]
 	public void TryAccept_RejectsMissingStableText_WhenCannotSynthesize()
 	{
 		var ev = new AsrServerEvent
 		{
 			Type = "final",
-			Text = "الرَّحْمَٰنِ",
+			Text = "",
 			Reason = "word_stable",
 			Incremental = true,
 			UtteranceComplete = false,
@@ -153,8 +256,26 @@ public class LockedSpokenWordAdapterTests
 			StableText = null
 		};
 
-		// previous has 1 word but idx=2 — cannot synthesize safely
 		LockedSpokenWordAdapter.TryAccept(ev, 1, "بِسْمِ", out _).Should().BeFalse();
+	}
+
+	[Fact]
+	public void TryAcceptTail_CatchUpFromStableText()
+	{
+		var ev = new AsrServerEvent
+		{
+			Type = "final",
+			Text = "بِسْمِ اللَّهِ الرَّحْمَٰنِ",
+			Reason = "manual_stop",
+			Incremental = false,
+			UtteranceComplete = true,
+			StableText = "بِسْمِ اللَّهِ الرَّحْمَٰنِ"
+		};
+
+		var ok = LockedSpokenWordAdapter.TryAcceptTail(ev, 0, "بِسْمِ", out var spoken);
+
+		ok.Should().BeTrue();
+		spoken!.Words.Should().Equal("اللَّهِ", "الرَّحْمَٰنِ");
 	}
 
 	private static AsrServerEvent WordStable(string text, int index, string stable, bool chunk = false) =>

@@ -1,6 +1,10 @@
 # Word Evaluation Engine
 
-This document explains the word evaluation feature inside **Recitation**: what was built, how each piece works, and how they connect.
+Scoring rules (single source of truth): `.docs/COMPARISON_ENGINE_EDGE_CASES.txt`.  
+Frontend paint contract: `.docs/FRONTEND_WORD_EVALUATION_GUIDE.md`.
+
+Python owns ASR, VAD, and word locking. ASP.NET owns mushaf matching.
+Comparison input is the **locked** ASR line (`LockedSpokenWord.StableText` / `word_stable`), never `partial` captions.
 
 ---
 
@@ -34,25 +38,27 @@ If the normalized word matches, the word is **Correct**. Differences in harakat 
 User speaks
     │
     ▼
-Python ASR (emit_mode: words)
-    │  final word_stable  →  one Arabic word + word_index
-    │  final utterance_complete → optional new tail only
+Python ASR
+    │  partial            → PartialTranscript (caption only, never scored)
+    │  stable (line grew) → StableTranscript + OnLockedWord
+    │  final word_stable  → FinalTranscript (slim) + OnLockedWord
+    │  final manual_stop  → optional tail catch-up, then UtteranceComplete
     ▼
 RecitationStreamingService
     │
-    ├─ Guard ASR word_index order (monotonic per utterance)
-    ├─ WordComparisonEngine.CompareNextWord(spoken)
+    ├─ Guard locked-line growth (no shrink / duplicate)
+    ├─ First lock of take stores TakeStartCursor
+    ├─ WordComparisonEngine.OnLockedWord(stable_text, cursor, takeStart)
     │       │
-    │       ├─ Skip ayah markers (in mushaf order)
-    │       ├─ ArabicNormalizer (letter-level)
-    │       ├─ Status: Correct / Wrong / Missing (look-ahead)
-    │       └─ Notes: Tashkeel / Pronunciation
+    │       ├─ TranscriptAligner (occupancy-constrained semi-global DP)
+    │       ├─ ArabicNormalizer (Exact / Soft / None)
+    │       └─ Status: Correct / Wrong / Missing / Extra  (Hidden = not emitted)
     │
-    ├─ Update SessionState.Cursor + WordStatuses
-    └─ SignalR: WordEvaluationResult  [one eval at a time, ordered by wordIndex]
+    ├─ Update SessionState.Cursor + WordStatuses (Extra does not overwrite mushaf)
+    └─ SignalR: WordEvaluationResult  [array; only event that colors mushaf]
             │
             ▼
-       Frontend paints that mushaf word immediately
+       Frontend paints by wordIndex (last status wins if Extra then Correct)
 ```
 
 ---
@@ -109,7 +115,7 @@ Example (normalized match, different harakah):
   "wordIndex": 10,
   "expectedWord": "الْمُلْكُ",
   "spokenWord": "الْمَلِكُ",
-  "status": "Correct",
+  "status": 1,
   "notes": [
     {
       "type": "Tashkeel",
@@ -167,70 +173,42 @@ Static helper used only for **letter-level** equality.
 
 ## WordComparisonEngine
 
-**File:** `Features/Recitation/Services/WordComparisonEngine.cs`
+**File:** `Features/Recitation/Services/WordComparisonEngine.cs`  
+**Aligner:** `Features/Recitation/Services/TranscriptAligner.cs`
 
-### Input
+Live API: `OnLockedWord(expectedWords, cursor, spoken, priorStatuses, previousLockedLine, takeStartCursor)`.
 
-- `expectedWords` — full list from the session (Quran range)
-- `cursor` — index of the next expected word
-- `spokenWords` — tokenized ASR final transcript
+| Spoken vs mushaf | Status | Cursor |
+|------------------|--------|--------|
+| Exact / Soft | Correct | Advance |
+| Substitution | Wrong | Advance |
+| Spoken-only | Extra | Held (except beyond end) |
+| Expected-only + later distinctive hit | Missing, then Correct | Advance past skip |
+| Unused expected suffix | Hidden (not emitted) | Unchanged |
 
-### Output (`WordComparisonResult`)
+Occupancy: a spoken token is consumed once. A mushaf word that still matches an unused locked token is never Missing. Cursor never jumps backward. Re-say of a previous ayah start is Extra + `"Repeated earlier ayah."`
 
-- `Evaluations` — list of `WordEvaluation` for this batch
-- `NewCursor` — updated cursor after processing
+Incremental: monotonic append scores the **tail** only. Gap-repair realigns from persisted `TakeStartCursor` and emits status **changes** only.
 
-### Decision tree (current)
-
-```
-1. Receive Python FINAL (full sentence)
-2. Split sentence into words
-3. Skip non-recitable markers at cursor (e.g. ayah number "١")
-4. If final is cumulative (repeats already-matched words),
-   drop that spoken prefix
-5. For each remaining spoken word:
-      Skip markers again if needed
-      Normalize(expected) == Normalize(spoken)?
-             │
-       yes   │   no
-             ▼
-          Correct              Wrong (mark red)
-             │                   │
-             │                   ├─ Cursor ADVANCES
-             │                   └─ Continue with next spoken word
-             └─ Cursor advances (+ tashkeel notes if originals differ)
-6. Skip any markers after the last match
-7. Emit WordEvaluationResult
-```
-
-### Cursor rule
-
-Cursor movement depends **only** on normalized letter match (plus auto-skip of digit/ayah markers).
-
-- Correct → advance  
-- Wrong → also advance (mark red, keep evaluating the rest of the sentence)  
-- Marker like `١` → auto-Correct / skip (user never speaks it)  
-- Cumulative Python finals → already-said prefix is ignored  
-
-Notes never stop the cursor.
+Scores and edge cases: `.docs/COMPARISON_ENGINE_EDGE_CASES.txt`.
 
 ### Example walkthrough
 
 Expected: `تبارك الذي بيده الْمُلْكُ`  
 Spoken:   `تبارك الذي بيده الْمَلِكُ`
 
-| Step | Spoken | Normalized | Status | Notes | Cursor after |
-|------|--------|------------|--------|-------|--------------|
-| 1 | تبارك | match | Correct | — | 1 |
-| 2 | الذي | match | Correct | — | 2 |
-| 3 | بيده | match | Correct | — | 3 |
-| 4 | الْمَلِكُ vs الْمُلْكُ | both `الملك` | Correct | Different harakah | 4 |
+| Step | Spoken | Status | Notes | Cursor after |
+|------|--------|--------|-------|--------------|
+| 1 | تبارك | Correct | — | 1 |
+| 2 | الذي | Correct | — | 2 |
+| 3 | بيده | Correct | — | 3 |
+| 4 | الْمَلِكُ vs الْمُلْكُ | Correct | Different harakah | 4 |
 
 Wrong-word example:
 
-| Expected | Spoken | Normalized | Status | Cursor |
-|----------|--------|------------|--------|--------|
-| الملك | المالك | `الملك` ≠ `المالك` | Wrong | unchanged |
+| Expected | Spoken | Status | Cursor |
+|----------|--------|--------|--------|
+| الملك | المالك | Wrong | advances |
 
 ---
 
@@ -238,48 +216,31 @@ Wrong-word example:
 
 **File:** `Features/Recitation/Services/RecitationStreamingService.cs`
 
-On each ASR event of type `"final"`:
+On locked growth (`stable` catch-up or `final` + `word_stable`):
 
-1. Still forward raw text as `FinalTranscript` (unchanged for clients that need it).
-2. Call `EvaluateFinalTranscriptAsync`:
-   - Split transcript on whitespace → spoken words
-   - `comparisonEngine.Compare(ExpectedWords, Cursor, spokenWords)`
-   - Write each evaluation’s `Status` into `session.WordStatuses[WordIndex]`
-   - Set `session.Cursor = result.NewCursor`
-   - Persist via `sessionStore.UpdateAsync`
-   - Emit SignalR event (below)
+1. Forward caption events unchanged (`PartialTranscript` / `StableTranscript` / slim `FinalTranscript`).
+2. `OnLockedWordAsync` → `comparisonEngine.OnLockedWord(...)` with `TakeStartCursor`.
+3. Extra does **not** overwrite Correct/Wrong/Missing in `session.WordStatuses`.
+4. `session.Cursor = result.NewCursor`.
+5. Emit SignalR **`WordEvaluationResult`** (the evaluations array). `status` is the enum **number**.
 
-DI registration in `Program.cs`:
+DI: `AddSingleton<IWordComparisonEngine, WordComparisonEngine>()`.
 
-```csharp
-builder.Services.AddSingleton<IWordComparisonEngine, WordComparisonEngine>();
-```
-
-`RecitationStreamingService` is already a singleton and receives the engine via constructor injection.
+Stop take (`manual_stop`) clears `LockedTranscript` and `TakeStartCursor`, keeps the mushaf cursor, keeps the ASR socket open.
 
 ---
 
 ## SignalR contract
 
-| Event | Payload | When |
-|-------|---------|------|
-| `FinalTranscript` | `string` | ASR final text (existing) |
-| **`WordEvaluationResult`** | `List<WordEvaluation>` | After evaluation of that final |
+| Event | Payload | Colors mushaf? |
+|-------|---------|----------------|
+| `PartialTranscript` | live caption | **No** |
+| `StableTranscript` / `FinalTranscript` | caption / flags | **No** |
+| **`WordEvaluationResult`** | `WordEvaluation[]` | **Yes — only this** |
 
-Frontend should subscribe to `WordEvaluationResult` and:
+`status`: 1 Correct, 2 Wrong, 3 Missing, 4 Extra. Correct + notes stays green.
 
-**Layer 1 — status**
-
-- Green → `Correct`
-- Red → `Wrong`
-- Gray → still `Hidden` / not yet reached (`Missing` reserved for unanswered expected words)
-
-**Layer 2 — notes**
-
-- If `Notes.Count > 0`, show a warning indicator (e.g. ⚠)
-- On open: show Expected / Said / Issue message
-
-Cursor UI should advance whenever status is `Correct`, even if notes exist.
+Full FE algorithm: `.docs/FRONTEND_WORD_EVALUATION_GUIDE.md`.
 
 ---
 
@@ -300,11 +261,11 @@ Cursor UI should advance whenever status is `Correct`, even if notes exist.
 ┌─────────────────────┐
 │ StreamingService    │  Forwards PCM → Python ASR
 └──────────┬──────────┘
-           │ final text
+           │ locked stable_text
            ▼
 ┌─────────────────────┐     ┌──────────────────┐
-│ StreamingService    │────►│ WordComparison   │
-│ EvaluateFinal...    │     │ Engine           │
+│ StreamingService    │────►│ OnLockedWord     │
+│ OnLockedWordAsync   │     │ TranscriptAligner│
 └──────────┬──────────┘     └────────┬─────────┘
            │                         │
            │                         ▼

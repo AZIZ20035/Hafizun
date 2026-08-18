@@ -38,12 +38,13 @@ namespace Hafizun.Features.Recitation.Hubs
 
 		/// <summary>
 		/// Preferred for JS clients (JSON protocol): send Float32Array / number[] samples.
+		/// MUST already be mono pcm float32 @ 16_000 Hz (resample in the browser — ASP does not resample).
 		/// </summary>
 		public Task SendAudioChunk(float[] samples) =>
 			ForwardPcmAsync(Float32ToPcmBytes(samples));
 
 		/// <summary>
-		/// Alternative: base64-encoded pcm_f32le bytes.
+		/// Alternative: base64-encoded pcm_f32le bytes (mono @ 16 kHz only).
 		/// </summary>
 		public Task SendAudioChunkBase64(string base64Pcm)
 		{
