@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Threading;
 using Hafizun.Common.Options;
+using Hafizun.Features.FreeRecitation.Enums;
 using Hafizun.Features.FreeRecitation.Models;
 using Hafizun.Features.FreeRecitation.SessionStore;
 using Hafizun.Features.Recitation.Asr;
@@ -169,13 +170,18 @@ namespace Hafizun.Features.Recitation.Services
 						await hubContext.Clients.Group(sessionId)
 							.SendAsync("VadEvent", vadPayload, ct);
 
-						// Continuous-caption contract: VAD is UI-only.
-						// Never clear the live transcript on speech_start / speech_end / scroll /
-						// force_cut — pauses do not end the take; only manual_stop does.
+						// VAD is UI-only — including context_scroll / scroll.
+						// Do NOT stop scoring, reset mushaf cursor, or clear locked caption.
+						// Word_stable events must keep being accepted after scroll.
 						if (string.Equals(evt.VadEvent, "speech_start", StringComparison.OrdinalIgnoreCase))
-							logger.LogInformation("Voice start: session={SessionId}", sessionId);
+							logger.LogDebug("Voice start: session={SessionId}", sessionId);
 						else if (string.Equals(evt.VadEvent, "speech_end", StringComparison.OrdinalIgnoreCase))
-							logger.LogInformation("Voice end: session={SessionId}", sessionId);
+							logger.LogDebug("Voice end: session={SessionId}", sessionId);
+						else if (string.Equals(evt.VadEvent, "scroll", StringComparison.OrdinalIgnoreCase)
+						         || string.Equals(evt.Reason, "context_scroll", StringComparison.OrdinalIgnoreCase))
+							logger.LogDebug(
+								"ASR context scroll (continue scoring): session={SessionId}",
+								sessionId);
 
 						break;
 					}
@@ -201,7 +207,7 @@ namespace Hafizun.Features.Recitation.Services
 					}
 					case "stable":
 					{
-						// UI / redundancy only. Comparison is driven by word_stable (final).
+						// Locked prefix UI + catch-up when growth arrives without a new word_stable.
 						var locked = evt.Text ?? evt.EffectiveStableText;
 						if (current is not null && !string.IsNullOrEmpty(locked))
 							current.LastTranscript = locked;
@@ -217,12 +223,42 @@ namespace Hafizun.Features.Recitation.Services
 
 						await hubContext.Clients.Group(sessionId)
 							.SendAsync("StableTranscript", stablePayload, ct);
+
+						if (current is not null
+						    && LockedSpokenWordAdapter.TryAcceptLockedGrowth(
+							    locked,
+							    current.LastAsrWordIndexInUtterance,
+							    current.LockedTranscript,
+							    evt.AsrMs ?? evt.LatencyMs,
+							    out var stableSpoken)
+						    && stableSpoken is not null)
+						{
+							logger.LogDebug(
+								"ASR stable catch-up: session={SessionId}, newWords={NewWords}, lockedWords={LockedWords}",
+								sessionId,
+								stableSpoken.Words.Count,
+								LockedSpokenWordAdapter.CountWords(stableSpoken.StableText));
+							await OnLockedWordAsync(current, stableSpoken, ct);
+						}
+
 						break;
 					}
 					case "final":
 					{
 						var isUtteranceDone = evt.IsUtteranceCompleteFinal;
 						var isWordFinal = evt.IsWordFinal;
+
+						if (string.Equals(evt.Reason, "word_stable", StringComparison.OrdinalIgnoreCase)
+						    && !isWordFinal
+						    && !isUtteranceDone)
+						{
+							logger.LogDebug(
+								"ASR word_stable not scored: session={SessionId}, incremental={Incremental}, utteranceComplete={UtteranceComplete}, reason={Reason}",
+								sessionId,
+								evt.Incremental,
+								evt.UtteranceComplete,
+								evt.Reason);
+						}
 
 						// Word locks: slim caption payload only (no Quran meta).
 						// Utterance complete: full payload including optional Quran fields.
@@ -234,7 +270,7 @@ namespace Hafizun.Features.Recitation.Services
 								Text = evt.Text ?? string.Empty,
 								StableText = evt.EffectiveStableText,
 								Reason = evt.Reason ?? "word_stable",
-								Incremental = true,
+								Incremental = evt.Incremental ?? true,
 								UtteranceComplete = false,
 								IsWordFinal = true,
 								WordIndex = evt.WordIndex,
@@ -278,13 +314,25 @@ namespace Hafizun.Features.Recitation.Services
 								    evt,
 								    current.LastAsrWordIndexInUtterance,
 								    current.LockedTranscript,
-								    out var spoken) ||
+								    out var spoken,
+								    out var rejectReason) ||
 							    spoken is null)
 							{
-								break;
+								logger.LogDebug(
+									"ASR word_stable rejected: session={SessionId}, reject={Reject}, prevWords={PrevWords}, stableWords={StableWords}, wordIndex={WordIndex}",
+									sessionId,
+									rejectReason ?? "unknown",
+									LockedSpokenWordAdapter.CountWords(current.LockedTranscript),
+									LockedSpokenWordAdapter.CountWords(evt.EffectiveStableText),
+									evt.WordIndex);
+							}
+							else
+							{
+								await OnLockedWordAsync(current, spoken, ct);
 							}
 
-							await OnLockedWordAsync(current, spoken, ct);
+							await TryCatchUpLockedGrowthAsync(
+								current, evt.EffectiveStableText, evt.AsrMs ?? evt.LatencyMs, ct);
 						}
 						else if (isUtteranceDone)
 						{
@@ -294,10 +342,19 @@ namespace Hafizun.Features.Recitation.Services
 								    current.LockedTranscript,
 								    out var tailSpoken) && tailSpoken is not null)
 							{
+								logger.LogDebug(
+									"ASR stop tail catch-up: session={SessionId}, newWords={NewWords}",
+									sessionId,
+									tailSpoken.Words.Count);
 								await OnLockedWordAsync(current, tailSpoken, ct);
 							}
 
 							await OnUtteranceCompleteAsync(current, finalPayload, ct);
+						}
+						else
+						{
+							await TryCatchUpLockedGrowthAsync(
+								current, evt.EffectiveStableText, evt.AsrMs ?? evt.LatencyMs, ct);
 						}
 
 						break;
@@ -314,6 +371,7 @@ namespace Hafizun.Features.Recitation.Services
 						if (current is not null)
 						{
 							current.LockedTranscript = string.Empty;
+							current.TakeStartCursor = null;
 							current.SpokenWordsEvaluatedInUtterance = 0;
 							current.LastAsrWordIndexInUtterance = -1;
 							await sessionStore.UpdateAsync(current);
@@ -335,22 +393,32 @@ namespace Hafizun.Features.Recitation.Services
 		}
 
 		/// <summary>
-		/// Mid-ayah: score one accepted <see cref="LockedSpokenWord"/> and emit FE updates.
+		/// Mid-take: score from locked <see cref="LockedSpokenWord.StableText"/> (source of truth).
+		/// May advance multiple mushaf words when gap-repair / catch-up grows the locked line.
 		/// </summary>
 		private async Task OnLockedWordAsync(
 			SessionState session,
 			LockedSpokenWord spoken,
 			CancellationToken cancellationToken)
 		{
-			// Commit ASR lock first (monotonic) so phrase-burst duplicates cannot re-enter.
-			session.LastAsrWordIndexInUtterance = spoken.WordIndex;
+			// Commit ASR lock first (monotonic) so duplicates cannot re-enter.
+			session.LastAsrWordIndexInUtterance = Math.Max(
+				session.LastAsrWordIndexInUtterance,
+				spoken.WordIndex);
+
+			var previousLockedLine = session.LockedTranscript;
+			if (string.IsNullOrWhiteSpace(previousLockedLine))
+				session.TakeStartCursor = session.Cursor;
+
 			session.LockedTranscript = spoken.StableText;
 
 			var result = comparisonEngine.OnLockedWord(
 				session.ExpectedWords,
 				session.Cursor,
 				spoken,
-				session.WordStatuses);
+				session.WordStatuses,
+				previousLockedLine,
+				session.TakeStartCursor);
 
 			if (result.Evaluations.Count == 0)
 			{
@@ -358,21 +426,88 @@ namespace Hafizun.Features.Recitation.Services
 				return;
 			}
 
-			// Already sorted by wordIndex from the engine — assign sequence for FE paint order.
+			logger.LogDebug(
+				"Locked word scored: session={SessionId} takeStart={TakeStart} cursorIn={CursorIn} cursorOut={CursorOut} evals={EvalCount}",
+				session.SessionId,
+				session.TakeStartCursor,
+				session.Cursor,
+				result.NewCursor,
+				result.Evaluations.Count);
+
+			foreach (var miss in result.Evaluations)
+			{
+				if (miss.Status != WordStatus.Missing)
+					continue;
+
+				var expected = miss.WordIndex >= 0 && miss.WordIndex < session.ExpectedWords.Count
+					? session.ExpectedWords[miss.WordIndex]
+					: null;
+
+				logger.LogDebug(
+					"Missing word: session={SessionId} index={Index} uthmani={Uthmani} imlaei={Imlaei} norm={Norm} cursorIn={CursorIn} cursorOut={CursorOut} stable={Stable}",
+					session.SessionId,
+					miss.WordIndex,
+					expected?.Text,
+					expected?.ImlaeiText,
+					expected?.NormalizedText,
+					session.Cursor,
+					result.NewCursor,
+					spoken.StableText);
+			}
+
 			foreach (var evaluation in result.Evaluations)
 			{
+				evaluation.Sequence = ++session.EvaluationSequence;
+
+				// Extra is spoken-only (insert / re-say / beyond end). Do not overwrite
+				// a mushaf word's Correct/Wrong/Missing in the session map — FE still
+				// receives Extra on WordEvaluationResult.
+				if (evaluation.Status == WordStatus.Extra)
+					continue;
+
 				session.WordStatuses[evaluation.WordIndex] = evaluation.Status;
 				session.SpokenWords[evaluation.WordIndex] = evaluation.SpokenWord;
-				evaluation.Sequence = ++session.EvaluationSequence;
 			}
 
 			session.Cursor = result.NewCursor;
-			session.SpokenWordsEvaluatedInUtterance++;
-			await sessionStore.UpdateAsync(session);
+			session.SpokenWordsEvaluatedInUtterance += Math.Max(1, spoken.Words.Count);
 
-			// One SignalR message per lock (sorted array) — FE applies in order.
 			await hubContext.Clients.Group(session.SessionId)
 				.SendAsync("WordEvaluationResult", result.Evaluations, cancellationToken);
+
+			await sessionStore.UpdateAsync(session);
+		}
+
+		/// Catch-up when <c>final</c> carries a longer locked prefix than we have scored
+		/// (gap-repair without a new word_stable, or word_stable with extra stable growth).
+		/// </summary>
+		private async Task TryCatchUpLockedGrowthAsync(
+			SessionState session,
+			string? grownLine,
+			double? latencyMs,
+			CancellationToken cancellationToken)
+		{
+			if (string.IsNullOrWhiteSpace(grownLine))
+				return;
+			if (LockedSpokenWordAdapter.CountWords(grownLine)
+			    <= LockedSpokenWordAdapter.CountWords(session.LockedTranscript))
+				return;
+
+			if (!LockedSpokenWordAdapter.TryAcceptLockedGrowth(
+				    grownLine,
+				    session.LastAsrWordIndexInUtterance,
+				    session.LockedTranscript,
+				    latencyMs,
+				    out var grown)
+			    || grown is null)
+				return;
+
+			logger.LogDebug(
+				"ASR final stable catch-up: session={SessionId}, newWords={NewWords}, lockedWords={LockedWords}",
+				session.SessionId,
+				grown.Words.Count,
+				LockedSpokenWordAdapter.CountWords(grown.StableText));
+			await OnLockedWordAsync(session, grown, cancellationToken);
 		}
 
 		/// <summary>
@@ -393,6 +528,7 @@ namespace Hafizun.Features.Recitation.Services
 
 			// Reset live caption state for the next take (manual_stop only reaches here).
 			session.LockedTranscript = string.Empty;
+			session.TakeStartCursor = null;
 			session.SpokenWordsEvaluatedInUtterance = 0;
 			session.LastAsrWordIndexInUtterance = -1;
 			await sessionStore.UpdateAsync(session);

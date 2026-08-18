@@ -1,73 +1,102 @@
 ================================================================================
-COMPARISON ENGINE — REVIEW + EDGE CASES
-Updated: 2026-08-15 (locked-transcript aligner)
+COMPARISON ENGINE — SCORING RULES (single source of truth)
+Updated: 2026-08-18  (final)
 ================================================================================
 
 PURPOSE
 -------
-Score the growing ASR locked line (stable_text) against the mushaf using a
-cumulative aligner, recovering from 1–2 omitted word_stable locks without a
-Wrong cascade.
+Score the growing ASR locked line (stable_text) against the mushaf.
+Python owns ASR / VAD / word locking. ASP.NET owns this matching layer.
+Partial captions are never scored.
 
 
-WHAT WORKS
-----------
-  ✓ Exact / soft letter match (tashkeel notes, clitics, shadda, Imla'i)
-  ✓ Spoken overshoot (مالكين ≈ مالك) as soft Correct
-  ✓ Exact skip of up to K=2 recitable mushaf words (Missing… + Correct)
-  ✓ Soft ال-drop (الصراط ≈ صراط) stays on current — does not skip ahead
-  ✓ Soft non-ال match loses to exact match within K ahead
-  ✓ Ayah markers auto-Correct and are skipped
-  ✓ Multi-token Imla'i compounds (يا يحيى) when both tokens are in the line
-  ✓ Last evaluation per wordIndex wins
-  ✓ OnLockedWord re-aligns full StableText and emits delta vs session cursor
+STATUS
+------
+  Exact or Soft letter match          → Correct
+  Substitution (mismatch)             → Wrong  (cursor advances)
+  Spoken-only token                   → Extra  (cursor held, except beyond end)
+  Expected-only + later distinctive   → Missing, then Correct on the hit
+  Unused expected suffix              → Hidden (not emitted, not Missing)
+
+Occupancy (hard): a spoken token is consumed at most once. If a mushaf word
+still Exact/Soft-matches an unused spoken token, it is never Missing.
+
+Cursor never jumps backward. Re-say of a previous ayah start is Extra +
+"Repeated earlier ayah." and the cursor is held.
 
 
-EDGE CASES
-----------
-1) One word Wrong, next word Correct
-   → Wrong advances; next spoken token scores against the next mushaf word.
+ALGORITHM
+---------
+Semi-global affine-gap alignment (Gotoh / Needleman–Wunsch) in TranscriptAligner.
 
-2) One- or two-word ASR lock skip (e.g. نستعين+اهدنا omitted, الصراط locked)
-   → Exact match within K=2 → Missing skipped words + Correct hit
+  1. Tokenize locked StableText (monotonic append scores the tail only)
+  2. Strip ayah markers from DP (auto-Correct when the cursor passes them)
+  3. Recurrence on spoken S[1..m] vs recitable units E[cursor .. cursor+n):
 
-3) One-word skip across an ayah marker
-   → Marker auto-Correct; Missing previous recitable; Correct next
+       Match Exact     +8   (+12 if normalized length ≥ 4)  → Correct
+       Match Soft      +5   (ال-drop, clitic, shadda, Uthmani/imlaei)
+       Substitute      -2   → Wrong
+       Short particle vs longer word  -12  → prefer Extra, do not advance
+       Insert spoken   open -3, extend -1  → Extra
+       Delete expected open -4, extend -1  → Missing
+         (forbidden if occupiable from remaining spoken, or near-miss
+          e.g. الرحمن / الرحيم)
 
-4) ASR drift beyond K=2 (e.g. نستعين while still on يوم)
-   → Wrong on current — do NOT open-ended Missing
+  4. End at i = m (all spoken used). j* = argmax of Match/Insert only
+     so remaining expected stays Hidden.
+  5. DP width = spokenCount + ExpectedHorizon (48). Not a greedy skip.
+  6. Compounds (يا يحيى): one unit consumes K spoken tokens.
+     Partial first token alone → Wrong, advance.
+  7. Prior ayah-start re-say (≤2 ayahs behind, Exact): Extra + note; cursor held.
 
-5) ال-drop soft on الصراط while later صراط exists within K
-   → Keep soft Correct on current (al-prefix soft gate)
-
-6) Caption has a word that never appears in locked line
-   → Missing is correct for scoring (caption ≠ locks)
-
-
-NOT AUTO-HANDLED (BY DESIGN)
-----------------------------
-  - Look-behind self-correct / ayah re-say rewind (removed with FSM)
-  - Matching لله ≈ الله (still Wrong)
-  - Scoring from provisional/partial ASR text (UI only)
-  - Skip distance > K=2
-
-
-ALGORITHM (per accepted lock)
------------------------------
-  1. Tokenize full LockedTranscript / StableText
-  2. Align spoken tokens to mushaf from the start:
-       - Match exact then soft (overshoot allowed)
-       - Else exact hit within K=2 recitable → Missing range + Correct
-       - Else Wrong and advance
-  3. Markers auto-Correct while aligning
-  4. Emit delta evaluations (indices >= cursor, or status changes)
-  5. Collapse duplicate wordIndex evals → last wins
+Letter match primitive: ArabicNormalizer (Exact / Soft / None).
+Soft notes: "Minor form difference". Harakah note only when both sides have
+tashkeel and vowel signatures differ. لله does not match الله.
 
 
-FE NOTES
---------
-  Missing = skipped in the locked line (≤K=2) or truly omitted from locks.
-  Prefer Wrong over Missing when the spoken token does not exact-match within K.
-  Soft / tashkeel notes on Correct — still paint GREEN.
+INCREMENTAL OnLockedWord
+------------------------
+  Duplicate locked line          → empty delta, cursor unchanged
+  First lock this take           → Align(full line, live cursor); session stores TakeStartCursor
+  Monotonic append               → Align(new tail, live cursor)
+  Gap-repair / prefix rewrite    → realign this take from persisted TakeStartCursor;
+                                   emit status changes only (do not infer start from cursor math)
+  Stop take                      → clear LockedTranscript and TakeStartCursor; keep mushaf cursor
+
+
+LIVE PIPELINE
+-------------
+  partial                         never scored
+  stable (locked line grew)       OnLockedWord
+  final + word_stable             OnLockedWord
+  final + manual_stop             optional tail catch-up, then take end;
+                                  socket stays open; next take uses live cursor
+
+SignalR WordEvaluationResult: wordIndex, expectedWord, spokenWord, status
+(1 Correct / 2 Wrong / 3 Missing / 4 Extra), notes, message, sequence.
+
+
+PERFORMANCE
+-----------
+Monotonic locks are O(tail × horizon). Target: tens of ms per lock in Debug
+for 200 incremental locks on ~2000 expected words (see
+OnLockedWord_LongSession_StaysInteractive).
+
+
+EDGE CASES (tests)
+------------------
+  Sequential exact/soft; tashkeel notes
+  Substitution then continue (no freeze)
+  Common-word trap / particle insert: Extra, rest Correct, occupancy
+  True skip + later distinctive: Missing then Correct
+  Ayah marker auto-Correct
+  Trailing extra / spoken beyond end
+  Compound يا يحيى; partial يا is Wrong
+  الرحمن / الرحيم does not skip
+  Skip one ayah: intervening Missing, later Correct
+  Re-say previous ayah start: Extra + note, cursor held
+  Later take + gap-repair: uses persisted TakeStartCursor (no prefix rewind)
+  Al-Fatiha live path: correct, skip, insert, stop take, gap-repair
+  Al-Mulk 3 Uthmani vs undiacritized ASR: zero false Missing
 
 ================================================================================

@@ -1,7 +1,9 @@
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
+using System.Threading.Channels;
 using Hafizun.Common.Options;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Hafizun.Features.Recitation.Asr
@@ -15,18 +17,29 @@ namespace Hafizun.Features.Recitation.Asr
 
 		private readonly ClientWebSocket _ws = new();
 		private readonly RecitationAsrOptions _options;
+		private readonly ILogger<PythonAsrClient> _logger;
 		private readonly Uri _url;
 		private readonly SemaphoreSlim _sendLock = new(1, 1);
 		private readonly object _lifecycleLock = new();
+		private readonly Channel<AsrServerEvent> _eventChannel = Channel.CreateUnbounded<AsrServerEvent>(
+			new UnboundedChannelOptions
+			{
+				SingleReader = true,
+				SingleWriter = true,
+				AllowSynchronousContinuations = false
+			});
 
 		private CancellationTokenSource? _loopCts;
 		private Task? _receiveLoopTask;
+		private Task? _dispatchLoopTask;
 		private Task? _pingLoopTask;
+		private TaskCompletionSource<bool>? _sessionReadyTcs;
 		private bool _disposed;
 
-		public PythonAsrClient(IOptions<RecitationAsrOptions> options)
+		public PythonAsrClient(IOptions<RecitationAsrOptions> options, ILogger<PythonAsrClient> logger)
 		{
 			_options = options.Value;
+			_logger = logger;
 			_url = new Uri(
 				$"{_options.BaseUrl.TrimEnd('/')}{_options.Path}" +
 				$"?model={Uri.EscapeDataString(_options.Model)}" +
@@ -52,27 +65,12 @@ namespace Hafizun.Features.Recitation.Asr
 			{
 				await _ws.ConnectAsync(_url, ct);
 
-				// Contract: wait for session_ready, then config, then start.
-				var gotReady = false;
-				while (_ws.State == WebSocketState.Open)
-				{
-					var message = await ReceiveJsonAsync(ct);
-					var type = message.GetProperty("type").GetString();
+				// Match /v1/protocol frontend_quickstart:
+				// onopen → config → start, then wait for session_ready before PCM.
+				_sessionReadyTcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+				StartBackgroundLoops();
 
-					if (type != "session_ready")
-						continue;
-
-					SessionId = message.TryGetProperty("session_id", out var sid)
-						? sid.GetString()
-						: null;
-					gotReady = true;
-					break;
-				}
-
-				if (!gotReady || _ws.State != WebSocketState.Open)
-					throw new InvalidOperationException("WebSocket closed before session_ready.");
-
-				await SendJsonUnlockedAsync(new
+				await SendJsonAsync(new
 				{
 					type = "config",
 					encoding = _options.Encoding,
@@ -81,9 +79,18 @@ namespace Hafizun.Features.Recitation.Asr
 					preset = _options.Preset
 				}, ct);
 
-				await SendJsonUnlockedAsync(new { type = "start" }, ct);
+				await SendJsonAsync(new { type = "start" }, ct);
 
-				StartBackgroundLoops();
+				await _sessionReadyTcs.Task.WaitAsync(ct);
+
+				if (_ws.State != WebSocketState.Open)
+					throw new InvalidOperationException("WebSocket closed before session_ready.");
+
+				_logger.LogDebug(
+					"ASR handshake ok: session={AsrSessionId}, encoding={Encoding}, rate={SampleRate}",
+					SessionId,
+					_options.Encoding,
+					_options.SampleRate);
 			}
 			catch
 			{
@@ -183,6 +190,7 @@ namespace Hafizun.Features.Recitation.Asr
 			try
 			{
 				_loopCts?.Cancel();
+				_eventChannel.Writer.TryComplete();
 			}
 			catch
 			{
@@ -193,6 +201,8 @@ namespace Hafizun.Features.Recitation.Asr
 			{
 				if (_receiveLoopTask is not null)
 					await Task.WhenAny(_receiveLoopTask, Task.Delay(2000));
+				if (_dispatchLoopTask is not null)
+					await Task.WhenAny(_dispatchLoopTask, Task.Delay(2000));
 				if (_pingLoopTask is not null)
 					await Task.WhenAny(_pingLoopTask, Task.Delay(2000));
 			}
@@ -222,6 +232,7 @@ namespace Hafizun.Features.Recitation.Asr
 			_loopCts = new CancellationTokenSource();
 			var ct = _loopCts.Token;
 			_receiveLoopTask = Task.Run(() => ReceiveLoopAsync(ct), ct);
+			_dispatchLoopTask = Task.Run(() => DispatchLoopAsync(ct), ct);
 			_pingLoopTask = Task.Run(() => PingLoopAsync(ct), ct);
 		}
 
@@ -232,30 +243,87 @@ namespace Hafizun.Features.Recitation.Asr
 				while (!ct.IsCancellationRequested && _ws.State == WebSocketState.Open)
 				{
 					var message = await ReceiveJsonAsync(ct);
-					var type = message.GetProperty("type").GetString() ?? string.Empty;
+					if (!message.TryGetProperty("type", out var typeProp))
+						continue;
 
-					if (type is "pong" or "config_applied" or "session_ready" or "metrics" or "audio_metrics" or "info")
+					var type = typeProp.GetString() ?? string.Empty;
+
+					if (type == "session_ready")
 					{
-						// Keepalive / telemetry — no FE push required.
+						SessionId = message.TryGetProperty("session_id", out var sid)
+							? sid.GetString()
+							: null;
+						_sessionReadyTcs?.TrySetResult(true);
 						continue;
 					}
 
-					var evt = ParseServerEvent(type, message);
+					if (type is "pong" or "config_applied" or "metrics" or "audio_metrics")
+						continue;
 
-					var handlers = MessageReceived;
-					if (handlers is not null)
+					if (type == "info")
 					{
-						await handlers.Invoke(evt, ct);
+						_logger.LogDebug(
+							"ASR info: {Info}",
+							message.TryGetProperty("event", out var ev) ? ev.GetString() : message.GetRawText());
+						continue;
 					}
+
+				var evt = ParseServerEvent(type, message);
+
+				if (type == "error")
+					_logger.LogWarning("ASR error event: {Message}", evt.Message ?? evt.RawJson);
+
+					if (!await _eventChannel.Writer.WaitToWriteAsync(ct))
+						break;
+
+					await _eventChannel.Writer.WriteAsync(evt, ct);
 				}
 			}
 			catch (OperationCanceledException) when (ct.IsCancellationRequested)
 			{
 				// Normal shutdown.
 			}
-			catch (Exception)
+			catch (Exception ex)
 			{
-				// Receive loop ended (socket closed or protocol error).
+				_logger.LogWarning(ex, "ASR receive loop ended.");
+				_sessionReadyTcs?.TrySetException(ex);
+			}
+			finally
+			{
+				_eventChannel.Writer.TryComplete();
+			}
+		}
+
+		/// <summary>
+		/// Ordered dispatch so WS receive never blocks on SignalR / comparison work.
+		/// </summary>
+		private async Task DispatchLoopAsync(CancellationToken ct)
+		{
+			try
+			{
+				await foreach (var evt in _eventChannel.Reader.ReadAllAsync(ct))
+				{
+					var handlers = MessageReceived;
+					if (handlers is null)
+						continue;
+
+					try
+					{
+						await handlers.Invoke(evt, ct);
+					}
+					catch (OperationCanceledException) when (ct.IsCancellationRequested)
+					{
+						break;
+					}
+					catch (Exception ex)
+					{
+						_logger.LogWarning(ex, "ASR event handler failed: type={Type}", evt.Type);
+					}
+				}
+			}
+			catch (OperationCanceledException) when (ct.IsCancellationRequested)
+			{
+				// Normal shutdown.
 			}
 		}
 
@@ -303,6 +371,18 @@ namespace Hafizun.Features.Recitation.Asr
 				{
 					JsonValueKind.True => true,
 					JsonValueKind.False => false,
+					JsonValueKind.Number when prop.TryGetInt32(out var n) => n switch
+					{
+						0 => false,
+						1 => true,
+						_ => null
+					},
+					JsonValueKind.String => prop.GetString()?.Trim().ToLowerInvariant() switch
+					{
+						"true" or "1" or "yes" => true,
+						"false" or "0" or "no" => false,
+						_ => null
+					},
 					_ => null
 				};
 			}
@@ -393,28 +473,34 @@ namespace Hafizun.Features.Recitation.Asr
 
 		private async Task<JsonElement> ReceiveJsonAsync(CancellationToken ct)
 		{
-			var buffer = new byte[16 * 1024];
-			using var ms = new MemoryStream();
-			WebSocketReceiveResult result;
-			do
+			var buffer = new byte[64 * 1024];
+
+			while (_ws.State == WebSocketState.Open)
 			{
-				result = await _ws.ReceiveAsync(buffer, ct);
-				if (result.MessageType == WebSocketMessageType.Close)
-					throw new InvalidOperationException("Python closed the WebSocket.");
-
-				if (result.MessageType == WebSocketMessageType.Binary)
+				using var ms = new MemoryStream();
+				WebSocketReceiveResult result;
+				do
 				{
-					// Unexpected binary from server — skip bytes but keep loop alive.
+					result = await _ws.ReceiveAsync(buffer, ct);
+					if (result.MessageType == WebSocketMessageType.Close)
+						throw new InvalidOperationException("Python closed the WebSocket.");
+
+					if (result.MessageType == WebSocketMessageType.Binary)
+					{
+						// Server should only send JSON text — drain binary frames and keep reading.
+						continue;
+					}
+
+					ms.Write(buffer, 0, result.Count);
+				} while (!result.EndOfMessage);
+
+				if (result.MessageType != WebSocketMessageType.Text || ms.Length == 0)
 					continue;
-				}
 
-				ms.Write(buffer, 0, result.Count);
-			} while (!result.EndOfMessage);
+				return JsonDocument.Parse(ms.ToArray()).RootElement.Clone();
+			}
 
-			if (ms.Length == 0)
-				return JsonDocument.Parse("{}").RootElement.Clone();
-
-			return JsonDocument.Parse(ms.ToArray()).RootElement.Clone();
+			throw new InvalidOperationException("Python ASR WebSocket is not connected.");
 		}
 
 		private void EnsureConnected()

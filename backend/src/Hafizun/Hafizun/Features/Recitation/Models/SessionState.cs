@@ -14,6 +14,11 @@ namespace Hafizun.Features.FreeRecitation.Models
 		public string LastTranscript { get; set; } = string.Empty;
 		/// <summary>Monotonic locked ASR prefix for the current utterance.</summary>
 		public string LockedTranscript { get; set; } = string.Empty;
+		/// <summary>
+		/// Mushaf cursor at the first lock of this take. Gap-repair realigns from here
+		/// (not inferred from the live cursor). Null between takes.
+		/// </summary>
+		public int? TakeStartCursor { get; set; }
 		/// <summary>How many spoken words were already scored via word_stable in the current utterance.</summary>
 		public int SpokenWordsEvaluatedInUtterance { get; set; }
 		/// <summary>Last ASR <c>word_index</c> scored in this utterance (-1 = none yet).</summary>

@@ -65,14 +65,15 @@ namespace Hafizun.Features.Recitation.Asr
 			    || string.Equals(Reason, "manual_stop", StringComparison.OrdinalIgnoreCase));
 
 		/// <summary>
-		/// Mid-stream word lock — score this one word. Not a finished take.
-		/// Never true when the final is an utterance-complete / manual_stop.
+		/// Mid-stream word lock — score from <c>stable_text</c>. Not a finished take.
+		/// Requires <c>reason=word_stable</c>; <c>incremental</c> missing counts as true
+		/// (only explicit <c>false</c> rejects). Never true for utterance-complete / manual_stop.
 		/// </summary>
 		public bool IsWordFinal =>
 			string.Equals(Type, "final", StringComparison.OrdinalIgnoreCase)
 			&& !IsUtteranceCompleteFinal
-			&& (string.Equals(Reason, "word_stable", StringComparison.OrdinalIgnoreCase)
-			    || Incremental == true);
+			&& string.Equals(Reason, "word_stable", StringComparison.OrdinalIgnoreCase)
+			&& Incremental != false;
 
 		public string EffectiveStableText =>
 			!string.IsNullOrWhiteSpace(StableText) ? StableText! :
