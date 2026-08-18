@@ -1,10 +1,10 @@
 import { Injectable, NgZone, signal } from '@angular/core';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
 
-/** Target ASR sample rate (strict). */
+/** Target ASR sample rate (strict — ASP does not resample). */
 const TARGET_SAMPLE_RATE = 16000;
 
-/** ~200 ms chunks at 16 kHz → 3200 samples (low network overhead). */
+/** ~200 ms chunks at 16 kHz → 3200 samples (matches ~100–250 ms brief). */
 const TARGET_CHUNK_MS = 0.2;
 const TARGET_CHUNK_SAMPLES = Math.round(TARGET_SAMPLE_RATE * TARGET_CHUNK_MS); // 3200
 
@@ -32,8 +32,8 @@ export class RecitationAudioService {
   volumeLevel$: Observable<number> = this.volumeLevelSubject.asObservable();
 
   /**
-   * Emits mono Float32 samples (~-1…1), already resampled to 16 kHz.
-   * Each chunk ≈ 20 ms (320 samples @ 16 kHz).
+   * Emits mono Float32 samples in [-1, 1], already resampled to 16 kHz.
+   * Each chunk ≈ 200 ms (3200 samples @ 16 kHz).
    */
   private pcmChunkSubject = new Subject<Float32Array>();
   pcmChunk$: Observable<Float32Array> = this.pcmChunkSubject.asObservable();
@@ -74,7 +74,7 @@ export class RecitationAudioService {
       const AudioCtx =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      // Request 16 kHz; browsers may still open at 44.1/48 kHz — we resample if so.
+      // Request 16 kHz; browsers often open at 44.1/48 kHz — we ALWAYS resample to 16 kHz.
       this.audioContext = new AudioCtx({ sampleRate: TARGET_SAMPLE_RATE });
       this.inputSampleRate = this.audioContext.sampleRate || TARGET_SAMPLE_RATE;
 
@@ -93,8 +93,7 @@ export class RecitationAudioService {
       this.isRecordingSubject.next(true);
       this.startVolumeMonitoring();
       return true;
-    } catch (err) {
-      console.error('Failed to access microphone:', err);
+    } catch {
       this.stopRecording();
       return false;
     }
@@ -229,20 +228,21 @@ export class RecitationAudioService {
 
   private emitChunk(samples: Float32Array): void {
     if (!samples.length) return;
+    const clamped = this.clampFloat32(samples);
     this.ngZone.run(() => {
-      this.pcmChunkSubject.next(samples);
+      this.pcmChunkSubject.next(clamped);
       this.chunkCount.update((c) => c + 1);
     });
   }
 
   /**
-   * Linear resample to 16 kHz mono Float32 in ~-1…1.
-   * No-op copy when already at 16 kHz.
+   * Linear resample to 16 kHz mono Float32 in [-1, 1].
+   * ASP does not resample — this must run whenever AudioContext ≠ 16000.
    */
   private resampleTo16k(input: Float32Array, inputRate: number): Float32Array {
     if (!input.length) return new Float32Array(0);
     if (Math.abs(inputRate - TARGET_SAMPLE_RATE) < 1) {
-      return input.slice(0);
+      return this.clampFloat32(input);
     }
 
     const outLen = Math.max(1, Math.round((input.length * TARGET_SAMPLE_RATE) / inputRate));
@@ -257,6 +257,18 @@ export class RecitationAudioService {
       out[i] = input[i0] * (1 - t) + input[i1] * t;
     }
 
+    return this.clampFloat32(out);
+  }
+
+  /** Ensure PCM samples stay in [-1, 1] for ASR. */
+  private clampFloat32(input: Float32Array): Float32Array {
+    const out = input.slice(0);
+    for (let i = 0; i < out.length; i++) {
+      const v = out[i];
+      if (v > 1) out[i] = 1;
+      else if (v < -1) out[i] = -1;
+      else if (!Number.isFinite(v)) out[i] = 0;
+    }
     return out;
   }
 

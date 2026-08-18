@@ -11,7 +11,6 @@ import {
 } from './recitation-hub.service';
 import { TokenService } from './token.service';
 import { ToastService } from './toast.service';
-import { environment } from '../../../environments/environment';
 
 export type SessionMode = 'free' | 'test' | 'revision';
 
@@ -136,6 +135,10 @@ export class RecitationSessionService {
   private liveTailSubject = new BehaviorSubject<string>('');
   liveTail$: Observable<string> = this.liveTailSubject.asObservable();
 
+  /** Extra (4) caption chip only — never a mushaf color / never moves cursor */
+  private extraBadgeSubject = new BehaviorSubject<string | null>(null);
+  extraBadge$: Observable<string | null> = this.extraBadgeSubject.asObservable();
+
   /** @deprecated Prefer lockedText$ — last locked / finished caption snapshot */
   private lastFinalCaptionSubject = new BehaviorSubject<string>('');
   lastFinalCaption$: Observable<string> = this.lastFinalCaptionSubject.asObservable();
@@ -230,6 +233,7 @@ export class RecitationSessionService {
     this.isEndingSpeechSubject.next(false);
     this.lastLockedWordSubject.next('');
     this.lastUtteranceMetaSubject.next(null);
+    this.extraBadgeSubject.next(null);
 
     try {
       let sessionId: string = '';
@@ -295,11 +299,12 @@ export class RecitationSessionService {
         throw new RecitationApiError('يجب تسجيل الدخول قبل بدء جلسة التسميع.', 401, 401);
       }
 
+      // Subscribe to hub streams before StartStreaming (hub listeners are registered in connect())
+      this.bindHubEvents();
       await this.recitationHub.connect(token);
       this.recitationHub.clearDevLog();
-      this.bindHubEvents();
 
-      // Must succeed before any SendAudioChunk
+      // Must succeed before any SendAudioChunk — PCM may start when this returns
       await this.recitationHub.startStreaming(sessionId);
       this.startAudioChunkForwarding();
 
@@ -324,8 +329,8 @@ export class RecitationSessionService {
     this.isPausedSubject.next(true);
     this.stopTimer();
     // Stop ASR take; socket stays open. Do NOT clear live caption — UtteranceComplete will.
-    void this.recitationHub.stopStreaming().catch((err) => {
-      console.warn('[RecitationSession] StopStreaming on pause failed', err);
+    void this.recitationHub.stopStreaming().catch(() => {
+      /* pause stop is best-effort */
     });
   }
 
@@ -337,8 +342,7 @@ export class RecitationSessionService {
     this.publishLiveCaption();
     const sessionId = this.backendSessionIdSubject.value;
     if (sessionId && this.recitationHub.isConnected) {
-      void this.recitationHub.startStreaming(sessionId).catch((err) => {
-        console.error('[RecitationSession] StartStreaming on resume failed', err);
+      void this.recitationHub.startStreaming(sessionId).catch(() => {
         this.toast.error('تعذر استئناف بث الصوت. حاول مرة أخرى.', { durationMs: 4000 });
       });
     }
@@ -351,11 +355,7 @@ export class RecitationSessionService {
     if (!sessionId || !this.recitationHub.isConnected) return;
     try {
       await this.recitationHub.startStreaming(sessionId);
-      if (!environment.production) {
-        console.info('[RecitationSession] StartStreaming re-armed after AsrSessionEnd');
-      }
-    } catch (err) {
-      console.error('[RecitationSession] Failed to re-arm StartStreaming', err);
+    } catch {
       this.toast.error('انتهى بث التعرف. حاول المتابعة أو أعد بدء الجلسة.', {
         durationMs: 4500,
       });
@@ -465,8 +465,8 @@ export class RecitationSessionService {
 
       try {
         await this.recitationHub.endStreaming();
-      } catch (err) {
-        console.warn('[RecitationSession] EndStreaming failed', err);
+      } catch {
+        /* leave stop is best-effort */
       }
 
       try {
@@ -479,14 +479,14 @@ export class RecitationSessionService {
             summaryResult = await this.recitationApi.endSession(sessionId, aborted, duration);
           }
         }
-      } catch (err) {
-        console.warn('[RecitationSession] endSession REST failed', err);
+      } catch {
+        /* REST end is best-effort during teardown */
       }
 
       try {
         await this.recitationHub.disconnect();
-      } catch (err) {
-        console.warn('[RecitationSession] hub disconnect failed', err);
+      } catch {
+        /* hub disconnect is best-effort */
       }
 
       this.backendSessionIdSubject.next(null);
@@ -518,6 +518,7 @@ export class RecitationSessionService {
     this.isEndingSpeechSubject.next(false);
     this.lastLockedWordSubject.next('');
     this.lastUtteranceMetaSubject.next(null);
+    this.extraBadgeSubject.next(null);
     this.backendSessionIdSubject.next(null);
     this.isStreamingSubject.next(false);
     this.chunksSentSubject.next(0);
@@ -538,18 +539,24 @@ export class RecitationSessionService {
         if (p.held === true || !text) {
           return;
         }
-        // Replace — Partial.text is the full live caption
+        // Replace live caption only — lockedCaption (Final.stableText) stays as fallback
         this.liveTailSubject.next(text);
-        this.lockedTextSubject.next('');
+        const stable = (p.stable || '').trim();
+        if (stable) {
+          this.lockedTextSubject.next(stable);
+        }
         this.isEndingSpeechSubject.next(false);
         this.publishLiveCaption();
       }),
     );
 
-    // StableTranscript is optional meta — do not append into live caption
+    // StableTranscript — optional locked prefix preview (caption only)
     this.hubEventsSub.add(
-      this.recitationHub.stableTranscript$.subscribe(() => {
-        // Intentionally ignored for caption display (Partial replaces; UtteranceComplete saves)
+      this.recitationHub.stableTranscript$.subscribe((s) => {
+        const text = (s.text || '').trim();
+        if (!text) return;
+        this.lockedTextSubject.next(text);
+        this.publishLiveCaption();
       }),
     );
 
@@ -577,7 +584,6 @@ export class RecitationSessionService {
     this.hubEventsSub.add(
       this.recitationHub.asrError$.subscribe((message) => {
         const msg = message || 'خطأ في التعرف على الصوت';
-        console.error('[ASR]', msg);
         this.toast.error(msg, { durationMs: 4500 });
       }),
     );
@@ -631,7 +637,7 @@ export class RecitationSessionService {
 
   /**
    * Caption meta only. Never colors mushaf. Never clears live caption.
-   * Live caption is owned by PartialTranscript (replace) until UtteranceComplete.
+   * Final.isWordFinal → lockedCaption = stableText (Python-aligned).
    */
   private handleFinalTranscript(f: FinalTranscriptPayload): void {
     if (f.isWordFinal) {
@@ -639,7 +645,11 @@ export class RecitationSessionService {
       if (word) {
         this.lastLockedWordSubject.next(word);
       }
-      // Do NOT clear liveTail — Partial owns the live caption until UtteranceComplete
+      const stable = (f.stableText || '').trim();
+      if (stable) {
+        this.lockedTextSubject.next(stable);
+      }
+      // Do NOT clear liveTail — Partial owns the live line until UtteranceComplete
       this.publishLiveCaption();
       return;
     }
@@ -649,6 +659,10 @@ export class RecitationSessionService {
       return;
     }
 
+    const stable = (f.stableText || '').trim();
+    if (stable) {
+      this.lockedTextSubject.next(stable);
+    }
     this.publishLiveCaption();
   }
 
@@ -698,12 +712,12 @@ export class RecitationSessionService {
     this.isSpeakingSubject.next(false);
     this.isEndingSpeechSubject.next(false);
     this.lastLockedWordSubject.next('');
-    // Freeze last line into lockedText so pause / between-phrases still shows caption.
-    // Next Partial replaces (liveTail set, locked cleared).
+    this.extraBadgeSubject.next(null);
+    // Stop take: clear live caption for the next take. Mushaf colors / cursor stay.
     this.liveTailSubject.next('');
-    this.lockedTextSubject.next(line);
+    this.lockedTextSubject.next('');
+    this.lastFinalCaptionSubject.next(line);
     this.publishLiveCaption();
-    this.liveTranscriptSubject.next(this.committedTextSubject.value);
   }
 
   private clearLiveBuffers(): void {
@@ -713,20 +727,17 @@ export class RecitationSessionService {
   }
 
   private publishLiveCaption(): void {
-    // Live caption = Partial.text only (stored in liveTail). locked unused mid-take.
+    // Prefer live Partial.text; fall back to locked Final.stableText / StableTranscript
     const live = this.liveTailSubject.value.trim();
     const locked = this.lockedTextSubject.value.trim();
-    this.liveTranscriptSubject.next([locked, live].filter(Boolean).join(' '));
+    this.liveTranscriptSubject.next(live || locked);
   }
 
   /**
-   * Word Evaluation Engine — ONLY mushaf color / notes / cursor source.
-   * - Loop EVERY item (Missing+Correct batches in one event)
-   * - Key by wordIndex; later updates MERGE (Wrong → Correct on self-correct)
-   * - Prefer evaluation.message for tooltip (uiMessage)
-   * - Correct + notes (incl. "Corrected previous word." / "Repeated earlier word.") = still green
-   * - Cursor may jump back when an earlier wordIndex is re-scored
-   * - Never driven by Partial / Stable / Final / VadEvent
+   * WordEvaluationResult — ONLY mushaf color / notes / cursor source.
+   * Copy of the backend FE contract apply loop:
+   * Extra is a caption chip, never a mushaf color, never moves the cursor.
+   * Merge by wordIndex (later Missing → Correct overwrites). Apply every row.
    */
   applyWordEvaluations(evaluations: WordEvaluation[]): void {
     if (!Array.isArray(evaluations) || evaluations.length === 0) return;
@@ -734,30 +745,37 @@ export class RecitationSessionService {
     const words = this.evaluatedWordsSubject.value.map((w) => ({ ...w }));
     if (!words.length) return;
 
-    // Animate/paint by sequence; array is already sorted by wordIndex for cursor
-    const ordered = [...evaluations].sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
+    const ordered = [...evaluations].sort(
+      (a, b) => (a.sequence ?? 0) - (b.sequence ?? 0) || a.wordIndex - b.wordIndex,
+    );
 
+    let extraBadge: string | null = null;
+    let lastMushafIndex: number | null = null;
     let changed = false;
 
     for (const e of ordered) {
-      const i = this.resolveEvalWordIndex(words, e.wordIndex);
-      if (i < 0) {
-        console.warn('[RecitationSession] WordEvaluationResult wordIndex out of range', e);
+      const statusNum = this.statusToNumber(e.status);
+
+      // Extra (4): spoken-only. Never paint mushaf. Never move cursor.
+      if (statusNum === 4) {
+        extraBadge = (e.spokenWord || e.message || 'extra').trim() || 'extra';
         continue;
       }
 
-      const statusNum = this.statusToNumber(e.status);
-
-      // Extra (4) — ignore mushaf paint for now
-      if (statusNum === 4) continue;
+      const i = this.resolveEvalWordIndex(words, e.wordIndex);
+      if (i < 0) {
+        continue;
+      }
 
       let nextStatus: WordStatus | null = null;
       if (statusNum === 1) {
-        nextStatus = 'correct'; // notes never turn Correct into Wrong
+        nextStatus = 'correct'; // notes stay green warnings
       } else if (statusNum === 2) {
         nextStatus = 'wrong';
+      } else if (statusNum === 3) {
+        nextStatus = 'missing';
       } else if (statusNum === 0) {
-        // Hidden: never wipe an already-scored word
+        // Hidden = unread — never paint unread as Missing; never wipe scored
         if (
           words[i].status === 'pending' ||
           words[i].status === 'current' ||
@@ -767,13 +785,10 @@ export class RecitationSessionService {
         } else {
           continue;
         }
-      } else if (statusNum === 3) {
-        nextStatus = 'missing'; // skipped — muted style, not red
       }
 
       if (!nextStatus) continue;
 
-      // MERGE by wordIndex — always apply later updates (Wrong → Correct, etc.)
       const incomingMessage = (e.message ?? '').trim();
       words[i] = {
         ...words[i],
@@ -786,25 +801,18 @@ export class RecitationSessionService {
         sequence: e.sequence ?? words[i].sequence,
       };
       changed = true;
+      lastMushafIndex = i;
     }
 
-    if (!changed) return;
+    this.extraBadgeSubject.next(extraBadge);
 
-    // Cursor = last advancing eval wordIndex + 1 (contract)
-    let maxAdvancing = -1;
-    for (const e of evaluations) {
-      const st = this.statusToNumber(e.status);
-      const i = this.resolveEvalWordIndex(words, e.wordIndex);
-      if (i < 0) continue;
-      if ((st === 1 || st === 2 || st === 3) && i > maxAdvancing) {
-        maxAdvancing = i;
-      }
-    }
-    let cursor = this.currentIndexSubject.value;
-    if (maxAdvancing >= 0) {
-      cursor = maxAdvancing + 1;
+    if (!changed) {
+      // Extra-only burst: keep mushaf cursor
+      return;
     }
 
+    const cursor =
+      lastMushafIndex !== null ? lastMushafIndex + 1 : this.currentIndexSubject.value;
     this.publishWordState(words, cursor);
   }
 
@@ -835,18 +843,6 @@ export class RecitationSessionService {
    */
   private hydrateMushafFromSessionWords(sessionWords: SessionWord[]): void {
     const sorted = [...sessionWords].sort((a, b) => a.globalIndex - b.globalIndex);
-
-    if (!environment.production) {
-      for (let i = 0; i < sorted.length; i++) {
-        if (sorted[i].globalIndex !== i) {
-          console.warn(
-            '[RecitationSession] SessionWord.globalIndex not contiguous',
-            { expected: i, got: sorted[i].globalIndex },
-          );
-          break;
-        }
-      }
-    }
 
     const allAyahs: QuranAyahData[] = [];
     const allTokens: QuranWordToken[] = [];

@@ -146,7 +146,7 @@
                 [class.mushaf-word--current]="w.status === 'current'"
                 [class.mushaf-word--ghost]="((w.status === 'pending' || w.status === 'current') && activeConfig?.showText) || (isHinted(w) && (w.status === 'pending' || w.status === 'current'))"
                 [class.mushaf-word--hidden]="(w.status === 'pending' || w.status === 'current') && !activeConfig?.showText && !isHinted(w)"
-                [class.mushaf-word--has-notes]="(w.notes?.length ?? 0) > 0"
+                [class.mushaf-word--has-notes]="(w.notes?.length ?? 0) > 0 && (w.status === 'correct' || w.status === 'wrong' || w.status === 'missing')"
                 [class.mushaf-word--note-open]="isNoteOpen(w.token.surahId, w.token.ayahNumber, w.token.wordIndex)"
                 (click)="(w.status === 'correct' || w.status === 'wrong' || w.status === 'missing' || w.status === 'provisional') ? onWordClick(w) : null"
                 [attr.aria-label]="(w.status === 'correct' || w.status === 'wrong' || w.status === 'missing' || w.status === 'provisional') ? wordAriaLabel(w.token.surahId, w.token.ayahNumber, w.token.wordIndex, w.token.text) : w.token.text"
@@ -242,7 +242,6 @@
             <ng-container *ngIf="hasLiveCaption; else hudEmptyState">
               <span class="hud-locked-text" *ngIf="lockedText && !liveTail">{{ lockedText }}</span>
               <span class="hud-tail-text" *ngIf="liveTail">{{ liveTail }}</span>
-              <span class="hud-locked-text" *ngIf="!lockedText && !liveTail && finalCaption">{{ finalCaption }}</span>
             </ng-container>
             <ng-template #hudEmptyState>
               <span class="hud-placeholder">
@@ -251,6 +250,7 @@
             </ng-template>
           </p>
         </div>
+        <span class="hud-extra-chip" *ngIf="extraBadge">{{ extraBadge }}</span>
       </div>
 
       <!-- ═══ Recitation Control Dock — Unified ergonomic station ═══ -->
