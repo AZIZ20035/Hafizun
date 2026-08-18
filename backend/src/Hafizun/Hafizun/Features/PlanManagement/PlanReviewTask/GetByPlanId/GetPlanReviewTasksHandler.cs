@@ -73,7 +73,10 @@ namespace Hafizun.Features.PlanManagement.PlanReviewTask.GetByPlanId
 
             var query = _context.PlanReviewTasks
                 .AsNoTracking()
-                .Where(t => t.PlanId == request.PlanId && t.Plan.UserId == request.UserId && !t.IsDeleted)
+                .Where(t => t.PlanId == request.PlanId && 
+                       t.Plan.UserId == request.UserId && 
+                       !t.IsDeleted 
+                       && DateTime.Now <= t.ExpireAt)
                 .OrderBy(t => t.OrderIndex);
 
             var totalCount = await query.CountAsync(cancellationToken);

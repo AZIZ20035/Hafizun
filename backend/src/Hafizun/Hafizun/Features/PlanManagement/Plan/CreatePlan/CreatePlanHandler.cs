@@ -66,7 +66,7 @@ namespace Hafizun.Features.PlanManagement.Plan.CreatePlan
 
                 Status = PlanStatus.Active,
                 CreatedAt = createdAt,
-                NextGenerationDate = createdAt,
+                NextGenerationDate = createdAt.AddDays(7),
                 UpdatedAt = createdAt
             };
 
