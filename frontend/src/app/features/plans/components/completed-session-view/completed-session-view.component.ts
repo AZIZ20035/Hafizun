@@ -340,6 +340,49 @@ export class CompletedSessionViewComponent implements OnInit {
     return Math.min(100, Math.max(0, rate));
   }
 
+  /** 'improved' = fewer mistakes now, 'regressed' = more mistakes now, 'equal' = same */
+  get comparisonStatus(): 'improved' | 'regressed' | 'equal' {
+    if (this.afterMistakes < this.beforeMistakes) return 'improved';
+    if (this.afterMistakes > this.beforeMistakes) return 'regressed';
+    return 'equal';
+  }
+
+  /** How many NEW mistakes appeared beyond the historical count (regression case) */
+  get newMistakesCount(): number {
+    return Math.max(0, this.afterMistakes - this.beforeMistakes);
+  }
+
+  /** Percentage increase in mistakes (regression case) */
+  get regressionPercentage(): number | null {
+    if (this.beforeMistakes === 0) return null;
+    const rate = Math.round((this.newMistakesCount / this.beforeMistakes) * 100);
+    return Math.min(rate, 999);
+  }
+
+  /** Dynamic remediation title based on comparison result */
+  get remediationTitle(): string {
+    switch (this.comparisonStatus) {
+      case 'improved':
+        return `تم تثبيت ${this.toArabicDigits(this.fixedMistakesCount)} موضع بنجاح`;
+      case 'regressed':
+        return `زادت الأخطاء بمقدار ${this.toArabicDigits(this.newMistakesCount)} موضع`;
+      case 'equal':
+        return 'لم يتغير عدد الأخطاء عن السابق';
+    }
+  }
+
+  /** Dynamic remediation description based on comparison result */
+  get remediationDescription(): string {
+    switch (this.comparisonStatus) {
+      case 'improved':
+        return 'أظهرت تلاوتك في هذه الجلسة ثباتاً ممتازاً وتجاوزاً لمعظم المواضع الصعبة السابقة. استمر على هذا النهج لضمان بقاء الحفظ راسخاً.';
+      case 'regressed':
+        return 'تحتاج هذه المواضع إلى مراجعة إضافية. حاول تكرار التلاوة مع التركيز على المواضع التي تكررت فيها الأخطاء لتثبيت الحفظ.';
+      case 'equal':
+        return 'عدد الأخطاء لم يتغير بين الجلسة السابقة وهذه الجلسة. راجع المواضع المحددة لتحسين مستوى الإتقان.';
+    }
+  }
+
   // ─── Grouped Words Stream for Mushaf Layout ──────────────────────────────────
 
   get groupedPageWords(): GroupedPageWords[] {
