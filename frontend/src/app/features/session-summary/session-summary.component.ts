@@ -54,110 +54,79 @@ export class SessionSummaryComponent implements OnInit {
     }
 
     // ─── Priority 2: Client-computed stats (non-live / fallback) ──────
+    const config = this.sessionService.lastCompletedConfig || (this.sessionService as any).activeConfigSubject?.value;
     const stats: SessionSummaryStats | null = this.sessionService.lastCompletedSummary || this.sessionService.calculateSummaryStats();
     const evaluatedWords: EvaluatedWord[] = this.sessionService.lastEvaluatedWords || [];
 
-    const hasRealSession = stats && stats.totalWords > 1;
+    const isLiveTask = config?.isLiveTask ?? false;
 
-    const isLiveTask = this.sessionService.lastCompletedConfig?.isLiveTask ?? false;
+    const surahObj = config?.surahId ? this.quranDataService.getSurahById(config.surahId) : null;
+    const realSurahName = config?.surahNameArabic || surahObj?.nameArabic || stats?.surahNameArabic || 'جلسة التلاوة';
+    const realSurahId = config?.surahId || stats?.surahId || 1;
+    const startAyah = config?.startAyah || stats?.startAyah || 1;
+    const endAyah = config?.endAyah || stats?.endAyah || (config?.surahRanges ? config.surahRanges[config.surahRanges.length - 1].endAyah : 1);
 
-    if (hasRealSession && stats) {
-      const ranges = stats.surahRanges?.map((r) => {
-        const s = this.quranDataService.getSurahById(r.surahNumber);
-        return {
-          surahId: r.surahNumber,
-          surahName: s ? s.nameArabic : `سورة ${r.surahNumber}`,
-          startAyah: r.startAyah,
-          endAyah: r.endAyah,
-        };
-      });
-
-      this.summaryData = {
-        surahName: stats.surahNameArabic || 'الملك',
-        surahId: stats.surahId || 67,
-        startAyah: stats.startAyah || 1,
-        endAyah: stats.endAyah || 30,
-        accuracyPercentage: stats.accuracyScore ?? 94,
-        durationSeconds: Math.round(stats.durationSeconds || 270),
-        correctWordsCount: stats.correctCount || 185,
-        totalWordsCount: stats.totalWords || 200,
-        mistakeCount: stats.wrongCount || 0,
-        ayahsCount: (stats.endAyah - stats.startAyah + 1) || 25,
-        isMultiSurah: stats.isMultiSurah || false,
-        isLiveTask,
-        sessionTypeLabel: isLiveTask ? 'تسميع المهمة اليومية' : 'جلسة الترتيل الحُر',
-        modeLabel: isLiveTask ? 'مهمة مجدولة' : 'تسميع مباشر',
-        surahDisplayLabel: stats.surahDisplayLabel,
-        surahRanges: ranges,
-        dateFormatted: new Date().toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }),
+    const ranges = stats?.surahRanges?.map((r: any) => {
+      const s = this.quranDataService.getSurahById(r.surahNumber);
+      return {
+        surahId: r.surahNumber,
+        surahName: s ? s.nameArabic : `سورة ${r.surahNumber}`,
+        startAyah: r.startAyah,
+        endAyah: r.endAyah,
       };
-
-      // Extract words requiring attention from evaluated words
-      this.attentionWords = evaluatedWords
-        .filter((w) => w.status === 'wrong' || w.status === 'missing' || (w.notes && w.notes.length > 0))
-        .slice(0, 6)
-        .map((w, idx) => ({
-          wordIndex: idx,
-          surahId: w.token.surahId || stats.surahId,
-          ayahNumber: w.token.ayahNumber || 1,
-          expectedWord: w.expectedWord || w.token.text,
-          spokenWord: w.userSpokenText,
-          reason: w.uiMessage || (w.status === 'wrong' ? 'نطق غير مطابق للمصحف' : 'كلمة لم تُلتقط بوضوح'),
-        }));
-    } else {
-      // Default sample fallback data for standalone view testing
-      this.summaryData = {
-        surahName: 'الملك',
-        surahId: 67,
-        startAyah: 1,
-        endAyah: 30,
-        accuracyPercentage: 94,
-        durationSeconds: 270,
-        correctWordsCount: 185,
-        totalWordsCount: 200,
-        mistakeCount: 15,
-        ayahsCount: 30,
-        isMultiSurah: false,
-        isLiveTask,
-        sessionTypeLabel: isLiveTask ? 'تسميع المهمة اليومية' : 'جلسة الترتيل الحُر',
-        modeLabel: isLiveTask ? 'مهمة مجدولة' : 'تسميع مباشر',
-        surahDisplayLabel: 'سورة الملك (١-٣٠)',
-        dateFormatted: new Date().toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }),
+    }) || (config?.surahRanges?.map((r: any) => {
+      const s = this.quranDataService.getSurahById(r.surahNumber);
+      return {
+        surahId: r.surahNumber,
+        surahName: s ? s.nameArabic : `سورة ${r.surahNumber}`,
+        startAyah: r.startAyah,
+        endAyah: r.endAyah,
       };
-    }
+    }));
 
-    // Default AI comments based on accuracy score
+    const clientActiveDuration = this.sessionService.lastCompletedSummary?.durationSeconds 
+      || this.sessionService.lastActiveDurationSeconds 
+      || (stats ? stats.durationSeconds : 0);
+
+    const ayahsCount = ranges && ranges.length > 0
+      ? ranges.reduce((acc: number, r: any) => acc + (r.endAyah - r.startAyah + 1), 0)
+      : (endAyah - startAyah + 1);
+
+    this.summaryData = {
+      surahName: realSurahName,
+      surahId: realSurahId,
+      startAyah,
+      endAyah,
+      accuracyPercentage: stats?.accuracyScore ?? (stats?.totalWords ? Math.round(((stats.correctCount || 0) / stats.totalWords) * 100) : 100),
+      durationSeconds: Math.round(clientActiveDuration || 0),
+      correctWordsCount: stats?.correctCount || 0,
+      totalWordsCount: stats?.totalWords || evaluatedWords.length || 0,
+      mistakeCount: stats?.wrongCount || 0,
+      ayahsCount: ayahsCount > 0 ? ayahsCount : 1,
+      isMultiSurah: (ranges && ranges.length > 1) || stats?.isMultiSurah || false,
+      isLiveTask,
+      sessionTypeLabel: isLiveTask ? 'تسميع المهمة اليومية' : 'جلسة الترتيل الحُر',
+      modeLabel: isLiveTask ? 'مهمة مجدولة' : 'تسميع مباشر',
+      surahDisplayLabel: stats?.surahDisplayLabel || `${realSurahName.startsWith('سورة') ? realSurahName : 'سورة ' + realSurahName} (${startAyah}-${endAyah})`,
+      surahRanges: ranges,
+      dateFormatted: new Date().toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }),
+    };
+
+    // Extract words requiring attention directly from client evaluated words
+    this.attentionWords = evaluatedWords
+      .filter((w) => w.status === 'wrong' || w.status === 'missing' || (w.notes && w.notes.length > 0))
+      .slice(0, 6)
+      .map((w, idx) => ({
+        wordIndex: idx,
+        surahId: w.token.surahId || realSurahId,
+        ayahNumber: w.token.ayahNumber || 1,
+        expectedWord: w.expectedWord || w.token.text,
+        spokenWord: w.userSpokenText,
+        reason: w.uiMessage || (w.status === 'wrong' ? 'نطق غير مطابق للمصحف' : 'كلمة لم تُلتقط بوضوح'),
+      }));
+
+    // Generate AI comments based on real accuracy
     this.generateAiComments(this.summaryData.accuracyPercentage);
-
-    // If no attention words extracted from session, populate sample Quran words
-    if (this.attentionWords.length === 0) {
-      this.attentionWords = [
-        {
-          wordIndex: 0,
-          surahId: 67,
-          ayahNumber: 3,
-          expectedWord: 'تَفَاوُتٍ',
-          spokenWord: 'تفاوتن',
-          reason: 'عدم إظهار التنوين بالكسر بدقة',
-        },
-        {
-          wordIndex: 1,
-          surahId: 67,
-          ayahNumber: 4,
-          expectedWord: 'خَاسِئًا',
-          spokenWord: 'خاسين',
-          reason: 'مخرج الهمزة المكسورة وتنوين الفتح',
-        },
-        {
-          wordIndex: 2,
-          surahId: 67,
-          ayahNumber: 7,
-          expectedWord: 'شَهِيقًا',
-          spokenWord: 'شهيقن',
-          reason: 'ترقيق الهاء وتفخيم القاف في مد العوض',
-        },
-      ];
-    }
   }
 
   /**
@@ -188,15 +157,23 @@ export class SessionSummaryComponent implements OnInit {
       ayahsCount = dto.endAyah - dto.startAyah + 1;
     }
 
+    // Prefer active recitation duration recorded live during session
+    const clientActiveDuration = this.sessionService.lastCompletedSummary?.durationSeconds 
+      || this.sessionService.lastActiveDurationSeconds;
+
+    const finalDuration = clientActiveDuration && clientActiveDuration > 0
+      ? Math.round(clientActiveDuration)
+      : Math.round(dto.durationSeconds || 0);
+
     this.summaryData = {
       surahName: dto.surahName,
       surahId: dto.surahId,
       startAyah: dto.startAyah,
       endAyah: dto.endAyah,
       accuracyPercentage: dto.accuracyPercentage,
-      durationSeconds: Math.round(dto.durationSeconds || 0),
+      durationSeconds: finalDuration,
       correctWordsCount: dto.correctWords,
-      totalWordsCount: dto.totalWords,
+      totalWordsCount: dto.totalWords || ayahsCount,
       mistakeCount: dto.mistakeCount,
       ayahsCount,
       isMultiSurah: dto.isMultiSurah,

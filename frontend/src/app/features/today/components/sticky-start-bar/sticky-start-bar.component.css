@@ -2,74 +2,36 @@
   display: block;
 }
 
-.sticky-bar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  z-index: 40;
-  transition: all 0.35s ease;
+:host-context([data-theme="light"]) .sticky-bar-wrapper {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(207, 168, 60, 0.35);
+  box-shadow: 0 12px 35px rgba(207, 168, 60, 0.2);
 }
 
-/* Light Theme Styling */
-:host-context([data-theme="light"]) .sticky-bar {
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-color: rgba(207, 168, 60, 0.15);
-  box-shadow: 0 -4px 20px rgba(207, 168, 60, 0.05);
-}
-
-:host-context([data-theme="light"]) .sticky-start-btn {
-  background: var(--gold);
+:host-context([data-theme="light"]) .bar-cta-btn {
+  background: linear-gradient(135deg, #cfa83c 0%, #aa7c11 100%);
   color: #ffffff;
+  box-shadow: 0 4px 14px rgba(207, 168, 60, 0.35);
 }
 
-:host-context([data-theme="light"]) .sticky-start-btn:hover {
-  background: #bd962f;
-  transform: scale(1.03);
-  box-shadow: 0 4px 14px rgba(207, 168, 60, 0.3);
+:host-context([data-theme="light"]) .bar-cta-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(207, 168, 60, 0.45);
 }
 
-/* Dark Theme Styling */
-:host-context([data-theme="dark"]) .sticky-bar {
-  background: rgba(17, 17, 19, 0.9);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-color: rgba(207, 168, 60, 0.12);
-  box-shadow: 0 -4px 30px rgba(0, 0, 0, 0.3);
+:host-context([data-theme="dark"]) .sticky-bar-wrapper {
+  background: rgba(20, 20, 20, 0.92);
+  border-color: rgba(207, 168, 60, 0.4);
+  box-shadow: 0 16px 45px rgba(0, 0, 0, 0.7);
 }
 
-:host-context([data-theme="dark"]) .sticky-start-btn {
-  background: var(--gold);
-  color: var(--kiswah);
+:host-context([data-theme="dark"]) .bar-cta-btn {
+  background: linear-gradient(135deg, #ffd700 0%, #cfa83c 100%);
+  color: #0d0d0d;
+  box-shadow: 0 4px 18px rgba(255, 215, 0, 0.4);
 }
 
-:host-context([data-theme="dark"]) .sticky-start-btn:hover {
-  background: var(--gold-light);
-  transform: scale(1.03);
-  box-shadow: 0 4px 16px rgba(207, 168, 60, 0.4);
-}
-
-/* Responsive Position & Offset Adjustments */
-@media (max-width: 767px) {
-  .sticky-bar {
-    bottom: calc(3.75rem + env(safe-area-inset-bottom, 0px));
-  }
-}
-
-@media (min-width: 768px) {
-  .sticky-bar {
-    bottom: 0;
-    /* Offset by sidebar width on desktop layout */
-    right: var(--sidebar-width, 84px);
-  }
-}
-
-.sticky-start-btn {
-  min-height: 48px; /* Touch target validation */
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.sticky-start-btn:active {
-  transform: scale(0.97);
+:host-context([data-theme="dark"]) .bar-cta-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 22px rgba(255, 215, 0, 0.55);
 }

@@ -2,7 +2,7 @@ import { Component, OnInit, OnDestroy, HostListener, inject } from '@angular/cor
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, finalize } from 'rxjs/operators';
 import { PlanService } from '../services/plan.service';
 import { QuranMetadataService } from '../services/quran-metadata.service';
 import { MutashabihatService } from '../services/mutashabihat.service';
@@ -15,8 +15,18 @@ import {
   GetPlanDetailsResponse,
   PlanMemorizationSession,
   PlanItemStatus,
+  ReviewType,
+  PlanStatus,
+  TaskRecitationResultData,
 } from '../models/plan.models';
 import { SurahMetadata } from '../models/plan-wizard.models';
+import { CompletedSessionViewComponent } from '../components/completed-session-view/completed-session-view.component';
+import {
+  checkSessionGating,
+  getAbsenceBalanceInfo,
+  AbsenceBalanceInfo,
+  SessionGatingResult,
+} from '../utils/egypt-date.util';
 import {
   GetPageMutashabihatResponse,
   PageMutashabihatState,
@@ -35,6 +45,18 @@ export interface FlatPhrase {
   pageNumber: number;
 }
 
+/** Page-grouped mutashabihat container for sidebar categorization */
+export interface PageGroupedPhrases {
+  pageNumber: number;
+  surahNumber?: number;
+  surahNameArabic: string;
+  isExpanded: boolean;
+  items: {
+    flatIndex: number;
+    phrase: FlatPhrase;
+  }[];
+}
+
 export interface OccurrenceModalData {
   surahNameArabic: string;
   ayahNumber: number;
@@ -48,7 +70,7 @@ export type SessionViewMode = 'summary' | 'mutashabihat' | 'mic-check';
 @Component({
   selector: 'app-session-details',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, CompletedSessionViewComponent],
   templateUrl: './session-details.component.html',
   styleUrls: ['./session-details.component.css'],
 })
@@ -69,6 +91,8 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
   plan: GetPlanDetailsResponse | null = null;
   session: PlanMemorizationSession | null = null;
   surahsMetadata: SurahMetadata[] = [];
+  taskResultData: TaskRecitationResultData | null = null;
+  isLoadingResult = false;
 
   // Inside view mode: 'summary' (Session Details) | 'mutashabihat' | 'mic-check'
   viewMode: SessionViewMode = 'summary';
@@ -78,6 +102,7 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
 
   // Flat phrase list & selection
   flatPhrases: FlatPhrase[] = [];
+  pageGroupedPhrases: PageGroupedPhrases[] = [];
   selectedPhraseIndex = 0;
   showMicCheck = false;
 
@@ -158,6 +183,9 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
   goToMutashabihatView(): void {
     this.viewMode = 'mutashabihat';
     this.showMicCheck = false;
+    if (this.flatPhrases.length === 0 && this.session?.pages) {
+      this.initAndFlatten(this.session.pages);
+    }
   }
 
   goToMicCheckView(): void {
@@ -170,7 +198,8 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
   loadSessionData(planId: string, sessionId: string): void {
     this.isLoading = true;
     this.error = null;
-    this.sessionNotFound = false;
+    const queryTaskType = this.route.snapshot.queryParams['taskType'] as string | undefined;
+    const queryRecitationResultId = this.route.snapshot.queryParams['recitationResultId'] as string | undefined;
 
     forkJoin({
       planRes: this.planService.getPlanById(planId),
@@ -187,26 +216,147 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
           this.plan = planRes.data;
           this.surahsMetadata = metadata?.surahs || [];
 
-          const found = (planRes.data.memorizationSessions || []).find(
-            (s) => s.sessionId === sessionId
+          let found = (planRes.data.memorizationSessions || []).find(
+            (s) => s.sessionId === sessionId || 
+                   s.recitationResult?.id === sessionId ||
+                   (s as any).recitationResultId === sessionId ||
+                   (queryRecitationResultId && (s.recitationResult?.id === queryRecitationResultId || (s as any).recitationResultId === queryRecitationResultId))
           );
+
+          if (!found && (planRes.data.memorizationSessions || []).length > 0) {
+            const completedMems = (planRes.data.memorizationSessions || []).filter(
+              (s) => s.status === PlanItemStatus.Completed || !!s.completedAt || !!s.recitationResult
+            );
+            if (completedMems.length > 0) {
+              found = completedMems[0];
+            }
+          }
 
           if (found) {
             this.session = found;
-            this.initAndFlatten(found.pages || []);
+            const actualTaskId = found.sessionId || sessionId;
+            const isCompleted = found.status === PlanItemStatus.Completed || (found.status as any) === 'Completed' || (found.status as any) === 2 || !!found.completedAt || !!found.recitationResult;
+            if (isCompleted) {
+              this.isLoadingResult = true;
+              this.planService.getTaskResult(actualTaskId, 'NewMemorization').pipe(
+                catchError((err) => {
+                  console.warn('Could not fetch task recitation result:', err);
+                  return of(null);
+                }),
+                finalize(() => {
+                  this.isLoadingResult = false;
+                })
+              ).subscribe((res) => {
+                if (res && (res.isSuccess ?? (res as any).success) && res.data) {
+                  this.taskResultData = res.data;
+                  if (res.data.recitationResult) {
+                    this.session!.recitationResult = res.data.recitationResult;
+                  }
+                  if (res.data.taskCompletedAt) {
+                    this.session!.completedAt = res.data.taskCompletedAt;
+                  }
+                  if (res.data.report || res.data.recitationResult?.report) {
+                    this.session!.report = res.data.report || res.data.recitationResult?.report;
+                  }
+                }
+              });
+            } else {
+              this.initAndFlatten(found.pages || []);
+            }
           } else {
-            this.sessionNotFound = true;
-            this.error = 'لم يتم العثور على جلسة الحفظ المحددة في هذه الخطة.';
-            this.isLoading = false;
+            let foundReview = (planRes.data.reviewTasks || []).find(
+              (t) => t.taskId === sessionId || 
+                     t.recitationResult?.id === sessionId ||
+                     (t as any).recitationResultId === sessionId ||
+                     (queryRecitationResultId && (t.recitationResult?.id === queryRecitationResultId || (t as any).recitationResultId === queryRecitationResultId))
+            );
+
+            if (!foundReview && (planRes.data.reviewTasks || []).length > 0) {
+              const completedRevs = (planRes.data.reviewTasks || []).filter(
+                (t) => t.status === PlanItemStatus.Completed || !!t.completedAt || !!t.recitationResult
+              );
+              if (completedRevs.length > 0) {
+                foundReview = completedRevs[0];
+              }
+            }
+
+            if (foundReview) {
+              const actualTaskId = foundReview.taskId || sessionId;
+              this.session = {
+                sessionId: actualTaskId,
+                orderIndex: foundReview.orderIndex || 1,
+                pages: (foundReview.pages as any) || [],
+                status: foundReview.status || PlanItemStatus.Completed,
+                completedAt: foundReview.completedAt,
+                recitationResult: foundReview.recitationResult,
+                report: foundReview.report
+              };
+
+              const taskType = queryTaskType || (foundReview.reviewType === ReviewType.FarReview ? 'FarReview' : 'NearReview');
+              this.isLoadingResult = true;
+              this.planService.getTaskResult(actualTaskId, taskType).pipe(
+                catchError((err) => {
+                  console.warn('Could not fetch task recitation result:', err);
+                  return of(null);
+                }),
+                finalize(() => {
+                  this.isLoadingResult = false;
+                })
+              ).subscribe((res) => {
+                if (res && (res.isSuccess ?? (res as any).success) && res.data) {
+                  this.taskResultData = res.data;
+                  if (res.data.recitationResult) {
+                    this.session!.recitationResult = res.data.recitationResult;
+                  }
+                  if (res.data.taskCompletedAt) {
+                    this.session!.completedAt = res.data.taskCompletedAt;
+                  }
+                  if (res.data.report || res.data.recitationResult?.report) {
+                    this.session!.report = res.data.report || res.data.recitationResult?.report;
+                  }
+                }
+              });
+            } else {
+              // Attempt to load as a historical completed session directly via getTaskResult (auto-detects type)
+              this.isLoadingResult = true;
+              const resolvedType = queryTaskType || 'NewMemorization';
+              this.planService.getTaskResult(sessionId, resolvedType).pipe(
+                catchError((err) => {
+                  console.warn('Could not fetch historical task recitation result:', err);
+                  return of(null);
+                }),
+                finalize(() => {
+                  this.isLoadingResult = false;
+                })
+              ).subscribe((res) => {
+                if (res && (res.isSuccess ?? (res as any).success) && res.data) {
+                  this.taskResultData = res.data;
+                  this.session = {
+                    sessionId: res.data.taskId || sessionId,
+                    orderIndex: 1,
+                    pages: res.data.pages || [],
+                    status: PlanItemStatus.Completed,
+                    completedAt: res.data.taskCompletedAt,
+                    recitationResult: res.data.recitationResult,
+                    report: res.data.report || res.data.recitationResult?.report || (res.data as any).latestReport
+                  };
+                } else {
+                  this.sessionNotFound = true;
+                  this.error = 'لم يتم العثور على جلسة الحفظ المحددة في هذه الخطة.';
+                  this.isLoading = false;
+                }
+              });
+            }
           }
+          this.isLoading = false;
         } else {
           this.error = planRes.message || 'تعذر تحميل تفاصيل الخطة.';
           this.isLoading = false;
         }
       },
       error: (err) => {
-        console.error('Error loading session details:', err);
-        this.error = 'تعذر الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت وإعادة المحاولة.';
+        console.error('Failed to load plan data:', err);
+        this.error = 'تعذر تحميل تفاصيل الخطة. يرجى التحقق من اتصالك بالإنترنت.';
         this.isLoading = false;
       },
     });
@@ -215,6 +365,7 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
   private initAndFlatten(pages: number[]): void {
     if (!pages || pages.length === 0) {
       this.flatPhrases = [];
+      this.pageGroupedPhrases = [];
       this.isLoading = false;
       return;
     }
@@ -256,15 +407,60 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
         });
 
         this.flatPhrases = allFlat;
+        this.buildPageGroupedPhrases();
         this.selectedPhraseIndex = 0;
         this.isLoading = false;
       },
       error: (err) => {
         console.error('Error fetching mutashabihat pages:', err);
         this.flatPhrases = [];
+        this.pageGroupedPhrases = [];
         this.isLoading = false;
       },
     });
+  }
+
+  private buildPageGroupedPhrases(): void {
+    const pageMap = new Map<number, {
+      pageNumber: number;
+      surahNameArabic: string;
+      isExpanded: boolean;
+      items: { flatIndex: number; phrase: FlatPhrase }[];
+    }>();
+
+    this.flatPhrases.forEach((fp, index) => {
+      if (!pageMap.has(fp.pageNumber)) {
+        const surahName = this.getSurahNamesForPage(fp.pageNumber) || fp.surahNameArabic;
+        pageMap.set(fp.pageNumber, {
+          pageNumber: fp.pageNumber,
+          surahNameArabic: surahName,
+          isExpanded: false,
+          items: [],
+        });
+      }
+      pageMap.get(fp.pageNumber)!.items.push({
+        flatIndex: index,
+        phrase: fp,
+      });
+    });
+
+    const sortedGroups = Array.from(pageMap.values()).sort(
+      (a, b) => a.pageNumber - b.pageNumber
+    );
+
+    // Default: keep all closed except the first page
+    if (sortedGroups.length > 0) {
+      sortedGroups[0].isExpanded = true;
+    }
+
+    this.pageGroupedPhrases = sortedGroups;
+  }
+
+  togglePageGroup(group: PageGroupedPhrases, event?: Event): void {
+    if (event) {
+      event.stopPropagation();
+    }
+    group.isExpanded = !group.isExpanded;
   }
 
   // ─── Selection ──────────────────────────────────────────────────────────────
@@ -274,6 +470,11 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
     this.viewMode = 'mutashabihat';
     if (index >= 0 && index < this.flatPhrases.length) {
       this.selectedPhraseIndex = index;
+      const targetPhrase = this.flatPhrases[index];
+      const group = this.pageGroupedPhrases.find((g) => g.pageNumber === targetPhrase.pageNumber);
+      if (group) {
+        group.isExpanded = true;
+      }
     }
   }
 
@@ -401,9 +602,35 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
     if (this.audioContext) { void this.audioContext.close(); this.audioContext = null; }
   }
 
-  async startRecitation(): Promise<void> {
-    if (this.isStartingSession) return;
+  // ─── Gating & Absence State ────────────────────────────────────────────────
+  get isPlanClosed(): boolean {
+    const status = this.plan?.status as any;
+    const balance = this.plan?.consecutiveAbsenceBalance;
+    return status === PlanStatus.Closed || status === 'Closed' || status === 4 || (balance !== undefined && balance <= -3);
+  }
 
+  get absenceInfo(): AbsenceBalanceInfo {
+    return getAbsenceBalanceInfo(this.plan?.consecutiveAbsenceBalance, this.plan?.status);
+  }
+
+  get gatingResult(): SessionGatingResult {
+    return checkSessionGating(this.session, this.plan?.status);
+  }
+
+  get canStartSession(): boolean {
+    return this.gatingResult.canStart;
+  }
+
+  get sessionGatingMessage(): string {
+    return this.gatingResult.message || '';
+  }
+
+  get sessionGatingReason(): string {
+    return this.gatingResult.reason || '';
+  }
+
+  async startRecitation(): Promise<void> {
+    if (!this.canStartSession || this.isStartingSession) return;
     this.stopMicTest();
     this.isStartingSession = true;
 
@@ -472,19 +699,37 @@ export class SessionDetailsComponent implements OnInit, OnDestroy {
     return this.toArabicDigits(this.session.orderIndex + 1);
   }
 
+  get isSessionCompleted(): boolean {
+    if (this.taskResultData) return true;
+    if (!this.session) return false;
+    const s = this.session.status;
+    return s === PlanItemStatus.Completed || (s as any) === 'Completed' || (s as any) === 2 || !!this.session.completedAt || !!this.session.recitationResult;
+  }
+
   get sessionStatusLabel(): string {
     if (!this.session) return 'غير محدد';
+    if (this.isPlanClosed) return 'خطة مغلقة';
     const s = this.session.status;
-    if (s === PlanItemStatus.Completed || (s as any) === 'Completed' || (s as any) === 2) return 'مكتملة';
-    if (s === PlanItemStatus.Available || (s as any) === 'Available' || (s as any) === 1) return 'مستحقة للبدء';
+    if (s === PlanItemStatus.Completed || (s as any) === 'Completed' || (s as any) === 2 || !!this.session.completedAt) return 'مكتملة';
+    if (s === PlanItemStatus.Available || (s as any) === 'Available' || (s as any) === 1) {
+      if (!this.canStartSession) {
+        if (this.gatingResult.reason === 'early_first_attempt') return 'مجدولة لموعدها';
+        return 'غير متاحة للبدء';
+      }
+      return this.gatingResult.isRetryWindow ? 'فرصة إعادة' : 'مستحقة للبدء';
+    }
     return 'مغلقة';
   }
 
   get sessionStatusClass(): string {
     if (!this.session) return 'status-locked';
+    if (this.isPlanClosed) return 'status-closed';
     const s = this.session.status;
-    if (s === PlanItemStatus.Completed || (s as any) === 'Completed' || (s as any) === 2) return 'status-completed';
-    if (s === PlanItemStatus.Available || (s as any) === 'Available' || (s as any) === 1) return 'status-active';
+    if (s === PlanItemStatus.Completed || (s as any) === 'Completed' || (s as any) === 2 || !!this.session.completedAt) return 'status-completed';
+    if (s === PlanItemStatus.Available || (s as any) === 'Available' || (s as any) === 1) {
+      if (!this.canStartSession) return 'status-scheduled';
+      return 'status-active';
+    }
     return 'status-locked';
   }
 

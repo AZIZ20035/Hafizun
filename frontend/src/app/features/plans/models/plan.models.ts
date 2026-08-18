@@ -2,7 +2,8 @@ export enum PlanStatus {
   Draft = 0,
   Active = 1,
   Completed = 2,
-  Cancelled = 3
+  Cancelled = 3,
+  Closed = 4
 }
 
 export enum Day {
@@ -42,6 +43,7 @@ export const PLAN_STATUS_LABELS: Record<PlanStatus, string> = {
   [PlanStatus.Active]: 'نشطة',
   [PlanStatus.Completed]: 'مكتملة',
   [PlanStatus.Cancelled]: 'ملغاة',
+  [PlanStatus.Closed]: 'مغلقة',
 };
 
 export enum PlanItemStatus {
@@ -55,12 +57,72 @@ export enum ReviewType {
   FarReview = 1
 }
 
+export interface RecitationWordResultDto {
+  id?: string;
+  globalIndex: number;
+  pageNumber: number;
+  surahNumber: number;
+  surahName?: string;
+  ayahNumber: number;
+  wordNumber: number;
+  expectedWord: string;
+  spokenWord: string;
+  status: number; // 0: Hidden, 1: Correct, 2: Wrong, 3: Missing, 4: Extra
+  reason?: string;
+}
+
+export interface SessionReportDto {
+  id?: string;
+  planId?: string;
+  recitationResultId?: string;
+  summary: string;
+  bestPracticeTimeRecommendation?: string | null;
+  focusAreas?: string | null;
+  nextSessionAdvice?: string | null;
+  createdAt?: string;
+}
+
+export interface RecitationResultDto {
+  id?: string;
+  reportId?: string;
+  accuracyPercentage: number;
+  totalWords: number;
+  correctWords: number;
+  mistakeCount: number;
+  durationTicks?: number;
+  durationSeconds?: number;
+  startedAt?: string;
+  completedAt?: string;
+  wordResults?: RecitationWordResultDto[];
+  report?: SessionReportDto | null;
+}
+
+export interface TaskRecitationResultData {
+  taskId: string;
+  taskType?: 'NewMemorization' | 'NearReview' | 'FarReview' | string;
+  planId: string;
+  planTitle?: string;
+  pages: number[];
+  taskStatus: number;
+  taskCompletedAt?: string;
+  recitationResult?: RecitationResultDto;
+  wordResults: RecitationWordResultDto[];
+  report?: SessionReportDto | null;
+}
+
 export interface PlanMemorizationSession {
   sessionId: string;
   orderIndex: number;
   pages: number[];
   status: PlanItemStatus;
-  completedAt?: string;
+  availableAt?: string | null;
+  expireAt?: string | null;
+  isFirstAttemptWindow?: boolean;
+  completedAt?: string | null;
+  result?: number;
+  accuracyPercentage?: number;
+  recitationResult?: RecitationResultDto | null;
+  report?: SessionReportDto | null;
 }
 
 export interface PlanReviewTaskPage {
@@ -74,10 +136,13 @@ export interface PlanReviewTask {
   reviewType: ReviewType;
   pages: any[];
   status: PlanItemStatus;
-  availableAt?: string;
-  expireAt?: string;
-  completedAt?: string;
-  result?: number;
+  availableAt?: string | null;
+  expireAt?: string | null;
+  completedAt?: string | null;
+  result?: number | null;
+  accuracyPercentage?: number | null;
+  recitationResult?: RecitationResultDto | null;
+  report?: SessionReportDto | null;
 }
 
 export interface GetPlanDetailsResponse {
@@ -91,6 +156,7 @@ export interface GetPlanDetailsResponse {
   pagesCountPerSession: number;
   memorizationPageNumbers: number[];
   reviewPageNumbers: number[];
+  consecutiveAbsenceBalance?: number;
   memorizationSessions: PlanMemorizationSession[];
   reviewTasks: PlanReviewTask[];
 }
@@ -107,6 +173,8 @@ export interface MistakeOccurrence {
   sourceTypeArabic: string;
   sourceSessionId?: string | null;
   sourceReviewTaskId?: string | null;
+  planId?: string | null;
+  isCurrentPlan?: boolean;
   occurredAt: string;
   spokenWord?: string | null;
   status: number;
@@ -134,12 +202,16 @@ export interface ReviewTaskPageErrors {
 }
 
 export interface GetReviewTaskMistakesResponse {
+  currentPlanId?: string;
   totalMistakes: number;
   pages: ReviewTaskPageErrors[];
 }
 
 export interface SessionHistoryDto {
-  id: string;
+  id?: string;
+  taskId?: string;
+  sessionId?: string;
+  planTaskId?: string;
   completedAt: string;
   surahAyahs: string;
   accuracyPercentage: number;

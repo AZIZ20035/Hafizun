@@ -8,7 +8,7 @@ import { EditProfileRequest } from '@shared/models/profile.model';
 import { ToastService } from '@core/services/toast.service';
 import { ThemeService } from '@core/services/theme.service';
 
-export type SettingsTab = 'display' | 'account' | 'privacy' | 'help';
+export type SettingsTab = 'display' | 'account' | 'help';
 
 @Component({
   selector: 'app-profile',
@@ -56,7 +56,7 @@ export class ProfileComponent implements OnInit {
   /** FAQ Questions List */
   faqs = [
     {
-      question: 'كيف أبدأ خطة حفظ جديدة في تطبيق حافظون؟',
+      question: 'كيف أبدأ خطة حفظ جديدة في تطبيق حافظين؟',
       answer: 'يمكنك الانتقال إلى قسم "الخطط" من القائمة الجانبية أو السفلية، ثم اختيار "إنشاء خطة جديدة" لتحديد السورة ومعدل الحفظ اليومي وتلقي التنبيهات.',
     },
     {
@@ -68,8 +68,8 @@ export class ProfileComponent implements OnInit {
       answer: 'نعم، زر تبديل الثيم متوفر بأعلى الشاشة أو في إعدادات "المصحف والعرض" للتكيف مع الإضاءة المفضلة لديك.',
     },
     {
-      question: 'كيف أحافظ على خصوصية بيانات وسلسلة إنجازاتي؟',
-      answer: 'بياناتك مشفرة بالكامل. يمكنك التحكم برؤية الملف الشخصي من قسم "الخصوصية والبيانات" وتصدير ملخص إنجازاتك في أي وقت.',
+      question: 'كيف يتم حفظ ومزامنة بياناتي الشخصية؟',
+      answer: 'بيانات حسابك وخططك مرتبطة بحسابك ومحفوظة بأمان في السحابة وتُحدّث فور إنجاز أي جلسة تسميع.',
     },
   ];
 
@@ -196,22 +196,6 @@ export class ProfileComponent implements OnInit {
         this.toast.error(errorMessage);
       }
     });
-  }
-
-  savePrivacySettings(): void {
-    this.profileService.updatePreferences(this.prefs);
-    this.toast.success('تم حفظ إعدادات الخصوصية والبيانات');
-  }
-
-  exportData(): void {
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(this.profileService.userProfile(), null, 2));
-    const downloadAnchor = document.createElement('a');
-    downloadAnchor.setAttribute("href", dataStr);
-    downloadAnchor.setAttribute("download", "hafizun_data_export.json");
-    document.body.appendChild(downloadAnchor);
-    downloadAnchor.click();
-    downloadAnchor.remove();
-    this.toast.success('تم تصدير سجل إنجازاتك بنجاح');
   }
 
   toggleFaq(index: number): void {

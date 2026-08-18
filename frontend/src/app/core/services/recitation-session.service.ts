@@ -84,6 +84,8 @@ export class RecitationSessionService {
   lastLiveEndSummary: LiveSessionEndSummaryDto | null = null;
   /** Evaluated words from last session */
   lastEvaluatedWords: EvaluatedWord[] = [];
+  /** Active recitation duration in seconds recorded live by client timer */
+  lastActiveDurationSeconds: number = 0;
 
   get activeConfig(): SessionConfig | null {
     return this.activeConfigSubject.value;
@@ -365,6 +367,9 @@ export class RecitationSessionService {
    * EndStreaming → DELETE end → hub.stop()
    */
   async endLiveSession(): Promise<SessionSummaryStats> {
+    const activeRecitationDuration = this.elapsedTimeSubject.value;
+    this.lastActiveDurationSeconds = activeRecitationDuration;
+
     this.stopTimer();
     this.stopSimulation();
 
@@ -379,11 +384,29 @@ export class RecitationSessionService {
     
     if (serverSummary) {
       this.lastLiveEndSummary = serverSummary;
+      
+      let ayahsCount = 0;
+      const config = this.activeConfigSubject.value;
+      if (config?.surahRanges?.length) {
+        for (const r of config.surahRanges) {
+          ayahsCount += (r.endAyah - r.startAyah + 1);
+        }
+      } else if (config) {
+        ayahsCount = (config.endAyah - config.startAyah + 1);
+      } else if (serverSummary.surahRanges?.length) {
+        for (const r of serverSummary.surahRanges) {
+          ayahsCount += (r.endAyah - r.startAyah + 1);
+        }
+      } else {
+        ayahsCount = (serverSummary.endAyah - serverSummary.startAyah + 1) || 0;
+      }
+
       stats.accuracyScore = serverSummary.accuracyPercentage;
       stats.correctCount = serverSummary.correctWords;
-      stats.totalWords = serverSummary.totalWords;
+      stats.totalWords = serverSummary.totalWords || stats.totalWords;
       stats.wrongCount = serverSummary.mistakeCount;
-      stats.durationSeconds = serverSummary.durationSeconds;
+      // Prioritize active recitation duration recorded live by client
+      stats.durationSeconds = activeRecitationDuration > 0 ? activeRecitationDuration : (serverSummary.durationSeconds || 0);
     } else {
       this.lastLiveEndSummary = null;
     }
@@ -393,6 +416,9 @@ export class RecitationSessionService {
   }
 
   endSession(): SessionSummaryStats {
+    const activeRecitationDuration = this.elapsedTimeSubject.value;
+    this.lastActiveDurationSeconds = activeRecitationDuration;
+
     this.stopTimer();
     this.stopSimulation();
     this.isLiveSubject.next(false);
@@ -425,7 +451,7 @@ export class RecitationSessionService {
     }
   }
 
-  private async teardownBackendSession(aborted: boolean = false): Promise<LiveSessionEndSummaryDto | null> {
+  private async teardownBackendSession(aborted: boolean = false, activeDurationSeconds?: number): Promise<LiveSessionEndSummaryDto | null> {
     if (this.teardownInFlight) {
       return this.teardownInFlight;
     }
@@ -446,10 +472,11 @@ export class RecitationSessionService {
       try {
         if (sessionId) {
           const config = this.activeConfigSubject.value;
+          const duration = activeDurationSeconds ?? this.lastActiveDurationSeconds;
           if (config?.isLiveTask) {
-            summaryResult = await this.recitationApi.endLiveTaskSession(sessionId, aborted);
+            summaryResult = await this.recitationApi.endLiveTaskSession(sessionId, aborted, duration);
           } else {
-            summaryResult = await this.recitationApi.endSession(sessionId, aborted);
+            summaryResult = await this.recitationApi.endSession(sessionId, aborted, duration);
           }
         }
       } catch {

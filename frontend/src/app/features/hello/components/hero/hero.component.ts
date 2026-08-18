@@ -22,7 +22,7 @@ export class HeroComponent implements AfterViewInit {
     const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
 
     if (this.badgeRef && this.badgeRef.nativeElement) {
-      tl.from(this.badgeRef.nativeElement, { y: -20, opacity: 0, duration: 0.6 });
+      tl.from(this.badgeRef.nativeElement, { y: 20, opacity: 0, duration: 0.6 });
     }
     if (this.titleRef && this.titleRef.nativeElement) {
       tl.from(this.titleRef.nativeElement, { y: 30, opacity: 0, duration: 0.8 }, '-=0.4');

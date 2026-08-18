@@ -8,16 +8,27 @@ import { QuranMetadataService } from '../services/quran-metadata.service';
 import { GetPlanDetailsResponse, PlanItemStatus, PlanStatus, PLAN_STATUS_LABELS, PlanReviewTask, ReviewType } from '../models/plan.models';
 import { SurahMetadata } from '../models/plan-wizard.models';
 import { formatArabicWeeks } from '../utils/plan-estimate.util';
+import { checkSessionGating, getAbsenceBalanceInfo, AbsenceBalanceInfo, SessionGatingResult } from '../utils/egypt-date.util';
+import { ReflectionReportData } from '../models/reflection-report.models';
 
 export interface MappedSession {
   sessionId: string;
   orderIndex: number;
   pages: number[];
   status: PlanItemStatus;
-  statusLabel: 'completed' | 'active' | 'locked';
+  statusLabel: 'completed' | 'active' | 'locked' | 'gated';
   dayName: string;
   dateLabel: string;
   prevDayName?: string;
+  canStart: boolean;
+  gatingReason?: string;
+  gatingMessage?: string;
+  isRetryWindow?: boolean;
+  expireDateLabel?: string;
+  availableDateLabel?: string;
+  isFirstAttemptWindow?: boolean;
+  result?: number;
+  accuracyPercentage?: number;
 }
 
 export interface DaySlot {
@@ -48,12 +59,6 @@ export interface MappedReviewTask {
   statusLabel: 'completed' | 'active' | 'locked';
   surahNames: string;
   pageRangeText: string;
-  
-  // Temp fields for Phase 2 (Items 3 & 4)
-  tempLevelClass: string;
-  tempLevelLabel: string;
-  tempStatusLabel: string;
-  tempDurationLabel: string;
 }
 
 @Component({
@@ -73,6 +78,7 @@ export class PlanDetailsComponent implements OnInit, OnChanges {
 
   planId: string | null = null;
   plan: GetPlanDetailsResponse | null = null;
+  reflectionReport: ReflectionReportData | null = null;
   mappedSessions: MappedSession[] = [];
   mappedWeeks: MappedWeek[] = [];
   selectedWeekIndex = 0;
@@ -89,33 +95,7 @@ export class PlanDetailsComponent implements OnInit, OnChanges {
   isDeleting = false;
   deleteError: string | null = null;
 
-  // Temporary mockup data for fields not yet ready in the backend
-  readonly tempFields = {
-    masteryPercentage: 96,
-    masteryLabel: 'ممتاز',
-    todayRecitationMinutes: 25,
-    averageErrorsPerSession: 1.2,
-    averageErrorsLabel: 'تحسن مستمر',
-    timelineItemMastery: 98
-  };
 
-  // Temporary data for Phase 2 (Items 1, 2, 3, 4)
-  readonly phase2TempData = {
-    nearReview: {
-      streakDays: 14,
-      streakText: 'مستمر ١٤ يوماً'
-    },
-    farReview: {
-      streakDays: 7,
-      streakText: 'مستمر ٧ أيام'
-    },
-    taskDetails: [
-      { levelLabel: 'مستوى ضعيف', levelClass: 'level-weak', statusLabel: 'التالي في الطابور', durationLabel: '٥ د' },
-      { levelLabel: 'مستوى متوسط', levelClass: 'level-medium', statusLabel: 'مستحقة غداً', durationLabel: '٦ د' },
-      { levelLabel: 'قوي جداً', levelClass: 'level-strong', statusLabel: 'التالي في الطابور', durationLabel: '١٠ د' },
-      { levelLabel: 'قوي جداً', levelClass: 'level-strong', statusLabel: 'مستحقة لاحقاً', durationLabel: '٨ د' }
-    ]
-  };
 
   ngOnInit(): void {
     this.planId = this.targetPlanId || this.route.snapshot.paramMap.get('planId');
@@ -148,6 +128,12 @@ export class PlanDetailsComponent implements OnInit, OnChanges {
           console.error('Failed to load Quran metadata:', err);
           return of({ surahs: [], juzs: [] });
         })
+      ),
+      reflection: this.planService.getReflectionReport(id).pipe(
+        catchError(err => {
+          console.error('Failed to load reflection report:', err);
+          return of({ isSuccess: false, data: null, success: false });
+        })
       )
     }).subscribe({
       next: (result) => {
@@ -163,6 +149,11 @@ export class PlanDetailsComponent implements OnInit, OnChanges {
           const rawReviewTasks = planResponse.data.reviewTasks || [];
           const mappedTasks = this.mapReviewTasks(rawReviewTasks, this.surahsMetadata);
           this.groupReviewTasks(mappedTasks, rawReviewTasks);
+
+          const reflectionRes = result.reflection as any;
+          if ((reflectionRes.isSuccess ?? reflectionRes.success) && reflectionRes.data) {
+            this.reflectionReport = reflectionRes.data;
+          }
         } else {
           this.error = planResponse.message || 'تعذر تحميل تفاصيل الخطة.';
         }
@@ -235,14 +226,26 @@ export class PlanDetailsComponent implements OnInit, OnChanges {
       }
 
       let statusLabel: 'completed' | 'active' | 'locked' = 'locked';
-      if (t.status === PlanItemStatus.Completed || (t.status as any) === 'Completed' || (t.status as any) === 2) {
-        statusLabel = 'completed';
-      } else if (t.status === PlanItemStatus.Available || (t.status as any) === 'Available' || (t.status as any) === 1) {
-        statusLabel = 'active';
-      }
+      const now = new Date();
+      const availableDate = t.availableAt ? new Date(t.availableAt) : null;
+      const expireDate = t.expireAt ? new Date(t.expireAt) : null;
 
-      const tempTaskIndex = index % this.phase2TempData.taskDetails.length;
-      const tempDetail = this.phase2TempData.taskDetails[tempTaskIndex];
+      if (t.status === PlanItemStatus.Completed || (t.status as any) === 'Completed' || (t.status as any) === 2 || !!t.completedAt) {
+        statusLabel = 'completed';
+      } else if (availableDate || expireDate) {
+        let isAvailable = true;
+        if (availableDate && now < availableDate) {
+          isAvailable = false;
+        }
+        if (expireDate && now > expireDate) {
+          isAvailable = false;
+        }
+        statusLabel = isAvailable ? 'active' : 'locked';
+      } else {
+        if (t.status === PlanItemStatus.Available || (t.status as any) === 'Available' || (t.status as any) === 1) {
+          statusLabel = 'active';
+        }
+      }
 
       return {
         taskId: t.taskId,
@@ -254,11 +257,7 @@ export class PlanDetailsComponent implements OnInit, OnChanges {
         status: t.status,
         statusLabel,
         surahNames,
-        pageRangeText,
-        tempLevelClass: tempDetail.levelClass,
-        tempLevelLabel: tempDetail.levelLabel,
-        tempStatusLabel: tempDetail.statusLabel,
-        tempDurationLabel: tempDetail.durationLabel
+        pageRangeText
       };
     });
   }
@@ -325,6 +324,8 @@ export class PlanDetailsComponent implements OnInit, OnChanges {
     }
   }
 
+  currentWeekIndex = 0;
+
   selectWeek(index: number): void {
     if (index >= 0 && index < this.mappedWeeks.length) {
       this.selectedWeekIndex = index;
@@ -348,6 +349,40 @@ export class PlanDetailsComponent implements OnInit, OnChanges {
     if (this.selectedWeekIndex < this.mappedWeeks.length - 1) {
       this.selectedWeekIndex++;
     }
+  }
+
+  goToCurrentWeek(): void {
+    if (this.currentWeekIndex >= 0 && this.currentWeekIndex < this.mappedWeeks.length) {
+      this.selectedWeekIndex = this.currentWeekIndex;
+    }
+  }
+
+  get visibleWeekTabs(): { week: MappedWeek; index: number }[] {
+    if (this.mappedWeeks.length <= 6) {
+      return this.mappedWeeks.map((w, idx) => ({ week: w, index: idx }));
+    }
+    const total = this.mappedWeeks.length;
+    const current = this.selectedWeekIndex;
+    let start = Math.max(0, current - 2);
+    let end = Math.min(total - 1, current + 2);
+
+    if (end - start < 4) {
+      if (start === 0) {
+        end = Math.min(total - 1, start + 4);
+      } else if (end === total - 1) {
+        start = Math.max(0, end - 4);
+      }
+    }
+
+    const result: { week: MappedWeek; index: number }[] = [];
+    for (let i = start; i <= end; i++) {
+      result.push({ week: this.mappedWeeks[i], index: i });
+    }
+    return result;
+  }
+
+  getShortWeekLabel(weekNum: number): string {
+    return `أسبوع ${this.toArabicDigits(weekNum)}`;
   }
 
   get selectedWeek(): MappedWeek | null {
@@ -454,7 +489,8 @@ export class PlanDetailsComponent implements OnInit, OnChanges {
 
     this.mappedWeeks = weeks;
     const activeIndex = weeks.findIndex(w => w.isCurrentWeek);
-    this.selectedWeekIndex = activeIndex !== -1 ? activeIndex : 0;
+    this.currentWeekIndex = activeIndex !== -1 ? activeIndex : 0;
+    this.selectedWeekIndex = this.currentWeekIndex;
   }
 
   getArabicWeekLabel(weekNum: number): string {
@@ -466,18 +502,42 @@ export class PlanDetailsComponent implements OnInit, OnChanges {
     return `الأسبوع ${word}`;
   }
 
+  get isPlanClosed(): boolean {
+    const status = this.plan?.status as any;
+    const balance = this.plan?.consecutiveAbsenceBalance;
+    return status === PlanStatus.Closed || status === 'Closed' || status === 4 || (balance !== undefined && balance <= -3);
+  }
+
+  get absenceInfo(): AbsenceBalanceInfo {
+    return getAbsenceBalanceInfo(this.plan?.consecutiveAbsenceBalance, this.plan?.status);
+  }
+
   private mapSessions(planData: GetPlanDetailsResponse): void {
     const rawSessions = planData.memorizationSessions || [];
+    const isClosed = planData.status === PlanStatus.Closed || 
+                     (planData.status as any) === 'Closed' || 
+                     (planData.status as any) === 4 || 
+                     (planData.consecutiveAbsenceBalance !== undefined && planData.consecutiveAbsenceBalance <= -3);
+
     this.mappedSessions = rawSessions.map((s, index) => {
       const sDate = this.getSessionDate(planData.createdAt, planData.memorizationSessionDays, index);
       const dayName = this.getSessionDayName(sDate);
       const dateLabel = this.getSessionDateLabel(sDate);
       
-      let statusLabel: 'completed' | 'active' | 'locked' = 'locked';
-      if (s.status === PlanItemStatus.Completed || (s.status as any) === 'Completed' || (s.status as any) === 2) {
+      const gating = checkSessionGating(s, planData.status);
+
+      let statusLabel: 'completed' | 'active' | 'locked' | 'gated' = 'locked';
+      const isCompleted = s.status === PlanItemStatus.Completed || (s.status as any) === 'Completed' || (s.status as any) === 2 || !!s.completedAt;
+      const isAvailable = s.status === PlanItemStatus.Available || (s.status as any) === 'Available' || (s.status as any) === 1;
+
+      if (isCompleted) {
         statusLabel = 'completed';
-      } else if (s.status === PlanItemStatus.Available || (s.status as any) === 'Available' || (s.status as any) === 1) {
-        statusLabel = 'active';
+      } else if (isAvailable) {
+        if (isClosed || !gating.canStart) {
+          statusLabel = 'gated';
+        } else {
+          statusLabel = 'active';
+        }
       } else {
         statusLabel = 'locked';
       }
@@ -486,6 +546,8 @@ export class PlanDetailsComponent implements OnInit, OnChanges {
         this.getSessionDate(planData.createdAt, planData.memorizationSessionDays, index - 1)
       ) : undefined;
       
+      const accuracy = s.recitationResult?.accuracyPercentage ?? s.accuracyPercentage ?? (s as any).result ?? (s as any).accuracyScore;
+
       return {
         sessionId: s.sessionId,
         orderIndex: s.orderIndex,
@@ -494,9 +556,27 @@ export class PlanDetailsComponent implements OnInit, OnChanges {
         statusLabel,
         dayName,
         dateLabel,
-        prevDayName
+        prevDayName,
+        canStart: gating.canStart,
+        gatingReason: gating.reason,
+        gatingMessage: gating.message,
+        isRetryWindow: gating.isRetryWindow,
+        expireDateLabel: gating.expireDateLabel,
+        availableDateLabel: gating.availableDateLabel,
+        isFirstAttemptWindow: s.isFirstAttemptWindow,
+        result: accuracy,
+        accuracyPercentage: accuracy
       };
     });
+  }
+
+  getSessionMasteryText(session?: MappedSession): string {
+    if (!session) return '';
+    const acc = session.accuracyPercentage ?? session.result;
+    if (acc !== undefined && acc !== null && !isNaN(Number(acc)) && Number(acc) > 0) {
+      return `الإتقان: ٪${this.toArabicDigits(Math.round(Number(acc)))}`;
+    }
+    return 'جلسة مكتملة';
   }
 
   // View helpers & derivations
@@ -505,6 +585,7 @@ export class PlanDetailsComponent implements OnInit, OnChanges {
     if (status === PlanStatus.Completed || status === 'Completed' || status === 2) return 'مكتملة';
     if (status === PlanStatus.Draft || status === 'Draft' || status === 0) return 'مسودة';
     if (status === PlanStatus.Cancelled || status === 'Cancelled' || status === 3) return 'ملغاة';
+    if (status === PlanStatus.Closed || status === 'Closed' || status === 4) return 'مغلقة';
     return PLAN_STATUS_LABELS[status as PlanStatus] || 'غير محدد';
   }
 

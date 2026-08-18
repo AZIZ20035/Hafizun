@@ -1,103 +1,112 @@
 <div 
-  class="task-card p-4 rounded-2xl border flex items-center justify-between relative overflow-hidden select-none"
-  [ngClass]="task.computedStatus"
-  [class.clickable]="task.computedStatus === 'available'"
+  class="task-card p-5 rounded-2xl border flex items-center justify-between gap-4 relative overflow-hidden select-none transition-all duration-300 min-h-[84px] shadow-sm"
+  [ngClass]="task.status"
+  [class.clickable]="task.status === 'available'"
   (click)="onCardClick()"
 >
   <!-- Background Glow Blob for Available task -->
-  <div *ngIf="task.computedStatus === 'available'" class="card-backlight absolute -right-6 -bottom-6 w-16 h-16 rounded-full blur-2xl opacity-10 pointer-events-none"></div>
+  <div *ngIf="task.status === 'available'" class="card-backlight absolute -right-6 -bottom-6 w-24 h-24 rounded-full blur-2xl opacity-20 pointer-events-none"></div>
 
-  <!-- Left/Right Flex alignment based on RTL -->
-  <div class="flex items-center gap-4 relative z-10">
-    <!-- Type Icon -->
-    <div class="icon-container w-12 h-12 rounded-xl flex items-center justify-center border" [ngClass]="{
-      'type-near border-sky-500/20 text-sky-500 bg-sky-500/10': task.reviewType === 0,
-      'type-far border-purple-500/20 text-purple-500 bg-purple-500/10': task.reviewType === 1,
-      'type-locked border-gold/10 text-gold/40 bg-gold/5': task.computedStatus === 'locked',
-      'type-expired border-rose-500/20 text-rose-500 bg-rose-500/10': task.computedStatus === 'expired'
+  <!-- Left Content (RTL) -->
+  <div class="flex items-center gap-4 relative z-10 min-w-0">
+    <!-- Icon Container -->
+    <div class="icon-container w-14 h-14 rounded-2xl flex items-center justify-center border shadow-sm shrink-0" [ngClass]="{
+      'type-memorization border-gold/40 text-gold bg-gold/15': task.type === 'memorization' && task.status !== 'locked',
+      'type-near border-sky-500/40 text-sky-500 bg-sky-500/15': task.reviewType === 'near' && task.status !== 'locked',
+      'type-far border-purple-500/40 text-purple-500 bg-purple-500/15': task.reviewType === 'far' && task.status !== 'locked',
+      'type-locked border-gold/10 text-gold/30 bg-gold/5': task.status === 'locked',
+      'type-expired border-rose-500/30 text-rose-500 bg-rose-500/10': task.status === 'expired'
     }">
+      <!-- Memorization: Book / Quran -->
+      <svg *ngIf="task.type === 'memorization' && task.status !== 'locked'" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 7v14"/>
+        <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>
+      </svg>
       <!-- Near Review: Book Open -->
-      <svg *ngIf="task.reviewType === 0 && task.computedStatus !== 'locked'" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <svg *ngIf="task.reviewType === 'near' && task.type !== 'memorization' && task.status !== 'locked'" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
         <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
       </svg>
       <!-- Far Review: Calendar/Distance -->
-      <svg *ngIf="task.reviewType === 1 && task.computedStatus !== 'locked'" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <svg *ngIf="task.reviewType === 'far' && task.type !== 'memorization' && task.status !== 'locked'" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
         <line x1="16" y1="2" x2="16" y2="6"/>
         <line x1="8" y1="2" x2="8" y2="6"/>
         <line x1="3" y1="10" x2="21" y2="10"/>
       </svg>
       <!-- Locked: Padlock -->
-      <svg *ngIf="task.computedStatus === 'locked'" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <svg *ngIf="task.status === 'locked'" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
         <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
       </svg>
     </div>
 
-    <!-- Text content -->
-    <div class="flex flex-col gap-0.5">
-      <h4 class="text-base font-extrabold font-quran" [class.theme-text]="task.computedStatus !== 'locked'" [class.text-disabled]="task.computedStatus === 'locked'">
-        سورة {{ task.pages[0].surahName }}
-      </h4>
+    <!-- Details Column -->
+    <div class="flex flex-col gap-1 min-w-0">
+      <div class="flex items-center gap-2 flex-wrap">
+        <h4 class="text-base md:text-lg font-black font-quran truncate" [class.theme-text]="task.status !== 'locked'" [class.text-disabled]="task.status === 'locked'">
+          {{ task.surahName }}
+        </h4>
+        <span class="type-tag text-[11px] font-black px-2.5 py-0.5 rounded-full border shadow-sm" [ngClass]="{
+          'tag-memorization': task.type === 'memorization',
+          'tag-near': task.reviewType === 'near',
+          'tag-far': task.reviewType === 'far'
+        }">
+          {{ task.title }}
+        </span>
+      </div>
       
-      <div class="flex items-center gap-2 text-xs font-semibold theme-text-secondary">
-        <span>الصفحات: {{ task.pages[0].pageNumbers.join(' - ') }}</span>
+      <div class="flex items-center gap-3 text-xs font-bold theme-text-secondary flex-wrap">
+        <span class="flex items-center gap-1">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+          </svg>
+          <span>{{ task.pagesDisplay }}</span>
+        </span>
+
       </div>
 
-      <!-- Time estimate (only if not locked/expired) -->
-      <div *ngIf="task.computedStatus !== 'locked' && task.computedStatus !== 'expired'" class="flex items-center gap-1.5 mt-1.5 text-[10px] font-bold theme-text-muted">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="10"/>
-          <polyline points="12 6 12 12 16 14"/>
-        </svg>
-        <span>الوقت المقدر: {{ task.estimatedMinutes }} دقائق</span>
-      </div>
-
-      <!-- Locked notification text -->
-      <span *ngIf="task.computedStatus === 'locked'" class="text-[10px] font-extrabold text-gold/60 mt-0.5">
-        مغلق: بانتظار ترتيب المهام اليومية
-      </span>
-
-      <!-- Expired notification text -->
-      <span *ngIf="task.computedStatus === 'expired'" class="text-[10px] font-extrabold text-rose-500/80 mt-0.5">
-        منتهية الصلاحية (فائتة)
+      <!-- Locked indicator -->
+      <span *ngIf="task.status === 'locked'" class="text-[11px] font-bold text-gold/60">
+        مغلق: بانتظار إتمام المهام السابقة
       </span>
     </div>
   </div>
 
-  <!-- Status / Right side indicators -->
-  <div class="flex items-center gap-3 relative z-10">
+  <!-- Right Actions / Status Badges -->
+  <div class="flex items-center gap-3 relative z-10 shrink-0">
     <!-- Completed state -->
-    <div *ngIf="task.computedStatus === 'completed'" class="flex items-center gap-2">
-      <span class="text-xs font-extrabold text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-        {{ task.result?.accuracyScore ?? 100 }}% دقة
+    <div *ngIf="task.status === 'completed'" class="flex items-center gap-2">
+      <span *ngIf="task.accuracyScore" class="text-xs font-black text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/25">
+        {{ toArabicNumerals(task.accuracyScore) }}٪ دقة
       </span>
-      <div class="w-8 h-8 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 flex items-center justify-center shadow-sm">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <div class="w-10 h-10 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shadow-sm">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="20 6 9 17 4 12"/>
         </svg>
       </div>
     </div>
 
-    <!-- Available state (play button hint) -->
-    <div *ngIf="task.computedStatus === 'available'" class="play-hint w-8 h-8 rounded-full bg-gold/10 border border-gold/20 text-gold flex items-center justify-center transition-all duration-300">
+    <!-- Available state (Action Button) -->
+    <div *ngIf="task.status === 'available'" class="action-btn px-4 py-2 rounded-xl flex items-center gap-2 text-xs font-black transition-all duration-300 shadow-md">
+      <span>بدء التسميع</span>
       <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
         <path d="M8 5v14l11-7z"/>
       </svg>
     </div>
 
     <!-- Locked state -->
-    <div *ngIf="task.computedStatus === 'locked'" class="w-8 h-8 rounded-full bg-gold/5 border border-gold/10 text-gold/30 flex items-center justify-center">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <div *ngIf="task.status === 'locked'" class="w-10 h-10 rounded-full bg-gold/5 border border-gold/15 text-gold/30 flex items-center justify-center">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
         <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
       </svg>
     </div>
 
     <!-- Expired state -->
-    <div *ngIf="task.computedStatus === 'expired'" class="w-8 h-8 rounded-full bg-rose-500/10 border border-rose-500/20 text-rose-500 flex items-center justify-center">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <div *ngIf="task.status === 'expired'" class="w-10 h-10 rounded-full bg-rose-500/10 border border-rose-500/25 text-rose-500 flex items-center justify-center">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
         <line x1="18" y1="6" x2="6" y2="18"/>
         <line x1="6" y1="6" x2="18" y2="18"/>
       </svg>

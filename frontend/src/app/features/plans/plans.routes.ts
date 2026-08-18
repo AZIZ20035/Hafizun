@@ -48,4 +48,21 @@ export const plansRoutes: Routes = [
     component: PlanWizardShellComponent,
     children: wizardChildren,
   },
+  {
+    path: ':planId/sessions/:sessionId',
+    redirectTo: (route) => `/app/plans/${route.params['planId']}/sessions/${route.params['sessionId']}`,
+  },
+  {
+    path: ':planId/review-tasks/:taskId',
+    redirectTo: (route) => `/app/plans/${route.params['planId']}/review-tasks/${route.params['taskId']}`,
+  },
+  {
+    path: ':planId',
+    redirectTo: (route) => `/app/plans/${route.params['planId']}`,
+  },
+  {
+    path: '',
+    redirectTo: '/app/plans',
+    pathMatch: 'full',
+  },
 ];

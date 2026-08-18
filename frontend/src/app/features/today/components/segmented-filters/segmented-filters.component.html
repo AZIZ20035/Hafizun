@@ -1,28 +1,63 @@
-<div class="segmented-wrapper p-1 rounded-xl flex items-center justify-between mb-6 select-none border">
+<div class="segmented-wrapper p-1.5 rounded-2xl flex items-center justify-between gap-1 mb-6 select-none border shadow-sm">
   <button 
     type="button"
-    class="filter-tab flex-1 py-3 text-center text-sm font-extrabold rounded-lg transition-all duration-300 cursor-pointer"
+    class="filter-tab flex-1 py-3 px-2 flex items-center justify-center gap-2 text-xs md:text-sm font-extrabold rounded-xl transition-all duration-300 cursor-pointer min-h-[48px]"
     [class.active]="selectedFilter === 'all'"
     (click)="setFilter('all')"
   >
-    الكل
+    <span>جميع الأوراد</span>
+    <span class="count-badge px-2 py-0.5 rounded-full text-[11px] font-bold" [class.badge-active]="selectedFilter === 'all'">
+      {{ toArabicNumerals(allCount) }}
+    </span>
   </button>
   
   <button 
     type="button"
-    class="filter-tab flex-1 py-3 text-center text-sm font-extrabold rounded-lg transition-all duration-300 cursor-pointer"
+    class="filter-tab flex-1 py-3 px-2 flex items-center justify-center gap-2 text-xs md:text-sm font-extrabold rounded-xl transition-all duration-300 cursor-pointer min-h-[48px]"
+    [class.active]="selectedFilter === 'memorization'"
+    (click)="setFilter('memorization')"
+  >
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 7v14"/>
+      <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>
+    </svg>
+    <span>ورد الحفظ</span>
+    <span class="count-badge px-2 py-0.5 rounded-full text-[11px] font-bold" [class.badge-active]="selectedFilter === 'memorization'">
+      {{ toArabicNumerals(memorizationCount) }}
+    </span>
+  </button>
+
+  <button 
+    type="button"
+    class="filter-tab flex-1 py-3 px-2 flex items-center justify-center gap-2 text-xs md:text-sm font-extrabold rounded-xl transition-all duration-300 cursor-pointer min-h-[48px]"
     [class.active]="selectedFilter === 'near'"
     (click)="setFilter('near')"
   >
-    مراجعة قريبة
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+    </svg>
+    <span>مراجعة قريبة</span>
+    <span class="count-badge px-2 py-0.5 rounded-full text-[11px] font-bold" [class.badge-active]="selectedFilter === 'near'">
+      {{ toArabicNumerals(nearCount) }}
+    </span>
   </button>
   
   <button 
     type="button"
-    class="filter-tab flex-1 py-3 text-center text-sm font-extrabold rounded-lg transition-all duration-300 cursor-pointer"
+    class="filter-tab flex-1 py-3 px-2 flex items-center justify-center gap-2 text-xs md:text-sm font-extrabold rounded-xl transition-all duration-300 cursor-pointer min-h-[48px]"
     [class.active]="selectedFilter === 'far'"
     (click)="setFilter('far')"
   >
-    مراجعة بعيدة
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+      <line x1="16" y1="2" x2="16" y2="6"/>
+      <line x1="8" y1="2" x2="8" y2="6"/>
+      <line x1="3" y1="10" x2="21" y2="10"/>
+    </svg>
+    <span>مراجعة بعيدة</span>
+    <span class="count-badge px-2 py-0.5 rounded-full text-[11px] font-bold" [class.badge-active]="selectedFilter === 'far'">
+      {{ toArabicNumerals(farCount) }}
+    </span>
   </button>
 </div>

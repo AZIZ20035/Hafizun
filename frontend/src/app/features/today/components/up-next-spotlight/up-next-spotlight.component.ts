@@ -1,6 +1,6 @@
 import { Component, Input, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReviewTask } from '../../models/today.models';
+import { TodayTask } from '../../models/today.models';
 
 @Component({
   selector: 'app-up-next-spotlight',
@@ -10,12 +10,20 @@ import { ReviewTask } from '../../models/today.models';
   styleUrl: './up-next-spotlight.component.css'
 })
 export class UpNextSpotlightComponent {
-  @Input() task: ReviewTask | null = null;
-  @Output() start = new EventEmitter<ReviewTask>();
+  @Input() task!: TodayTask;
+  @Output() start = new EventEmitter<TodayTask>();
 
   onStart() {
-    if (this.task && this.task.computedStatus === 'available') {
+    if (this.task && this.task.status === 'available') {
       this.start.emit(this.task);
     }
+  }
+
+  toArabicNumerals(num: number): string {
+    const arabicDigits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+    return num.toString().split('').map(digit => {
+      const val = parseInt(digit, 10);
+      return isNaN(val) ? digit : arabicDigits[val];
+    }).join('');
   }
 }

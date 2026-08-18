@@ -8,9 +8,9 @@
     aria-label="التنقل الرئيسي">
 
     <!-- ── Logo ── -->
-    <a routerLink="/" aria-label="حافظون — الصفحة الرئيسية"
+    <a routerLink="/" aria-label="حافظين — الصفحة الرئيسية"
       class="flex items-center gap-3 font-display text-xl font-bold tracking-tight group shrink-0">
-      <img src="favicon.png" alt="حافظون"
+      <img src="favicon.png" alt="حافظين"
         class="h-9 w-9 rounded-xl object-cover shadow-md group-hover:scale-105 transition-transform">
       <span class="transition-colors duration-500"
         [ngClass]="pastHero() ? 'text-charcoal dark:text-white' : 'text-white'">Hifz<span
@@ -34,7 +34,7 @@
           class="absolute inset-x-0 -bottom-0.5 h-px scale-x-0 group-hover:scale-x-100 transition-transform origin-right rounded-full"
           [ngClass]="pastHero() ? 'bg-gold-600 dark:bg-gold-400' : 'bg-gold-400'"></span>
       </a>
-      <a routerLink="/" fragment="why-hafizun" class="relative py-1 transition-colors group"
+      <a routerLink="/" fragment="why-hafizen" class="relative py-1 transition-colors group"
         [ngClass]="pastHero() ? 'hover:text-gold-600 dark:hover:text-gold-400' : 'hover:text-gold-300'">
         المميزات
         <span
@@ -96,7 +96,7 @@
         نحن</a>
       <a routerLink="/how-it-works" (click)="closeMenu()" class="hover:text-gold-400 transition-colors">كيف
         يعمل</a>
-      <a routerLink="/" fragment="why-hafizun" (click)="closeMenu()"
+      <a routerLink="/" fragment="why-hafizen" (click)="closeMenu()"
         class="hover:text-gold-400 transition-colors">المميزات</a>
       <div class="h-px bg-white/10"></div>
 
