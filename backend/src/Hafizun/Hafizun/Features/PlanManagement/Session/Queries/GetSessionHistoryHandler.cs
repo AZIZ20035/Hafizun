@@ -95,7 +95,9 @@ namespace Hafizun.Features.PlanManagement.Session.Queries
                 .Take(pageSize)
                 .Select(r => new
                 {
+                    r.Id,
                     r.PlanReviewTaskId,
+                    r.PlanMemorizationSessionId,
                     r.CompletedAt,
                     r.AccuracyPercentage,
                     r.DurationTicks,
@@ -165,7 +167,7 @@ namespace Hafizun.Features.PlanManagement.Session.Queries
                     {
                         // Start Surah: from StartAyah to last ayah of this surah
                         surahDict.TryGetValue(qp.StartSurah, out var s1);
-						int startSurahMax = s1.VersesCount;
+						int startSurahMax = s1?.VersesCount ?? qp.EndAyah;
 						ranges.Add((qp.StartSurah, qp.StartAyah, startSurahMax));
 
                         // End Surah: from 1 to EndAyah
@@ -192,7 +194,7 @@ namespace Hafizun.Features.PlanManagement.Session.Queries
 
                 items.Add(new SessionHistoryDto
                 {
-                    Id = (System.Guid)result.PlanReviewTaskId,
+                    Id = result.PlanReviewTaskId ?? result.PlanMemorizationSessionId ?? result.Id,
                     CompletedAt = result.CompletedAt,
                     SurahAyahs = surahAyahsText,
                     AccuracyPercentage = result.AccuracyPercentage,
