@@ -1,0 +1,8 @@
+# Local settings and secrets
+appsettings.json
+appsettings.*.json
+!appsettings.example.json
+.env
+
+# User uploads
+**/wwwroot/uploads/
