@@ -1,0 +1,92 @@
+<div [attr.data-theme]="themeService.theme()" class="min-h-screen bg-marble dark:bg-[#0a0a0c] text-charcoal dark:text-white/90 relative transition-colors duration-500 flex flex-col justify-between overflow-hidden" style="overflow-x: clip;">
+  <!-- Background layout layers (defined globally in styles.css) -->
+  <div class="mesh-bg" aria-hidden="true"></div>
+  <div class="bg-islamic-pattern" aria-hidden="true"></div>
+  <div class="glow-top" aria-hidden="true"></div>
+
+  <!-- Decorative Gold Hairlines -->
+  <div class="absolute left-1/4 top-0 bottom-0 w-px bg-gradient-to-b from-gold-500/10 via-gold-500/5 to-transparent pointer-events-none"></div>
+  <div class="absolute right-1/4 top-0 bottom-0 w-px bg-gradient-to-b from-gold-500/10 via-gold-500/5 to-transparent pointer-events-none"></div>
+
+  <!-- Branding header with Theme Switcher -->
+  <header class="w-full max-w-5xl mx-auto px-6 py-6 relative z-10 flex items-center justify-between">
+    <a routerLink="/" aria-label="حافظين — الصفحة الرئيسية" class="flex items-center gap-3 font-display text-xl font-bold tracking-tight group shrink-0">
+      <img src="favicon.png" alt="حافظين" class="h-9 w-9 rounded-xl object-cover shadow-md group-hover:scale-105 transition-transform">
+      <span class="text-charcoal dark:text-white transition-colors duration-500">
+        Hifz<span class="text-gold-600 dark:text-gold-400">AI</span>
+      </span>
+    </a>
+    
+    <button
+      (click)="themeService.toggleTheme()"
+      type="button"
+      class="flex h-10 w-10 items-center justify-center rounded-xl transition-all duration-300 border hover:scale-105 active:scale-95 border-gold-500/20 bg-gold-50/20 text-gold-600 dark:text-gold-400 dark:border-gold-500/10"
+      aria-label="تبديل الوضع"
+    >
+      <!-- Sun Icon (visible in dark theme) -->
+      <svg *ngIf="themeService.theme() === 'dark'" class="w-5 h-5 text-gold-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+      </svg>
+      <!-- Moon Icon (visible in light theme) -->
+      <svg *ngIf="themeService.theme() === 'light'" class="w-5 h-5 text-gold-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+      </svg>
+    </button>
+  </header>
+
+  <!-- Main Maintenance message content (Simple Centered Layout) -->
+  <main class="relative z-10 flex-1 flex flex-col items-center justify-center px-6 py-12 text-center max-w-2xl mx-auto">
+    <!-- Pulsing App Logo with outer glowing ring -->
+    <div class="relative mb-10 flex items-center justify-center animate-logo-pulse">
+      <!-- Glow background behind logo -->
+      <div class="absolute w-28 h-28 rounded-3xl bg-gold-500/20 dark:bg-gold-500/10 blur-[30px] pointer-events-none"></div>
+      
+      <!-- Logo Border Frame -->
+      <div class="p-2 rounded-3xl border border-gold-500/25 bg-white/40 dark:bg-white/5 backdrop-blur-md shadow-lg">
+        <img src="favicon.png" alt="حافظين" class="h-20 w-20 rounded-2xl object-cover">
+      </div>
+    </div>
+
+    <!-- Status Badge -->
+    <div class="inline-flex items-center gap-2 rounded-full border border-gold-500/30 bg-gold-500/5 px-4 py-1.5 text-xs font-bold text-gold-600 dark:text-gold-400 tracking-wide mb-6">
+      <span class="w-1.5 h-1.5 rounded-full bg-gold-500 animate-pulse"></span>
+      منصة حافظين · تحت الصيانة والتحديث
+    </div>
+
+    <!-- Title and main text -->
+    <h1 class="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-charcoal dark:text-white leading-relaxed mb-6">
+      <span class="block mb-4">تحسينات جارية</span>
+      <span class="block bg-gradient-to-r from-gold-600 via-gold-500 to-gold-600 bg-clip-text text-transparent py-2">لخدمتكم بأفضل وجه.</span>
+    </h1>
+
+
+    <!-- Reassurance status badge -->
+    <div class="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/5 dark:bg-emerald-500/10 px-5 py-2.5 text-xs sm:text-sm font-semibold text-emerald-600 dark:text-emerald-400 mb-12">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        <path d="m9 12 2 2 4-4"/>
+      </svg>
+      بياناتك وحفظك اليومي في أمان تام
+    </div>
+
+    <!-- Social Media Link Button -->
+    <div class="flex justify-center w-full">
+      <a
+        href="#"
+        (click)="$event.preventDefault()"
+        class="w-full sm:w-auto min-h-[48px] px-8 py-3.5 rounded-2xl bg-gold-500 hover:bg-gold-400 text-charcoal font-bold shadow-xl hover:shadow-[0_0_30px_rgba(207,168,60,0.3)] hover:scale-[1.03] active:scale-[0.98] transition-all duration-300 flex items-center justify-center gap-2"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
+        <span>تابع قنواتنا للحصول على التحديثات</span>
+      </a>
+    </div>
+  </main>
+
+  <!-- Footer signature -->
+  <footer class="w-full text-center py-8 relative z-10 border-t border-gold-500/10 text-xs sm:text-sm font-semibold text-charcoal/50 dark:text-white/40">
+    <p>&copy; ٢٠٢٦ حافظين Hafizen. جميع الحقوق محفوظة.</p>
+  </footer>
+</div>

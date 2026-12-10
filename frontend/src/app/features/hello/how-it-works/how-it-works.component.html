@@ -1,0 +1,150 @@
+<div [attr.data-theme]="themeService.theme()" class="min-h-screen bg-marble dark:bg-[#0a0a0c] text-charcoal dark:text-white/90 relative transition-colors duration-500 flex flex-col" style="overflow-x: clip;">
+  
+  <div class="mesh-bg" aria-hidden="true"></div>
+  <div class="bg-islamic-pattern" aria-hidden="true"></div>
+  <div class="glow-top" aria-hidden="true"></div>
+
+  <!-- Header -->
+  <app-header></app-header>
+
+  <main id="main-content" class="relative z-10 flex-grow pt-40 sm:pt-48 pb-24">
+    <!-- Hero Header area to track scroll -->
+    <div data-section="hero" class="absolute top-0 left-0 w-full h-32 pointer-events-none"></div>
+
+    <div class="max-w-4xl mx-auto px-6">
+      
+      <!-- Header Section -->
+      <div class="text-center mb-10 sm:mb-12">
+        <h1 class="font-display text-4xl sm:text-5xl font-bold tracking-tight text-kiswah dark:text-white leading-relaxed mb-4">
+          كيف يعمل حفظ AI؟
+        </h1>
+        <p class="text-lg text-charcoal/70 dark:text-white/60 font-semibold max-w-2xl mx-auto">
+          أربع خطوات بسيطة تفصلك عن تجربة حفظ ذكية ومتقنة بالكامل، بدون تشتيت.
+        </p>
+      </div>
+
+      <!-- Vertical Timeline -->
+      <div class="relative py-8 max-w-2xl mx-auto">
+        <!-- Connecting Line -->
+        <div class="absolute right-[31px] top-0 bottom-0 w-0.5 bg-gradient-to-b from-gold-500/0 via-gold-500/30 to-gold-500/0 hidden md:block"></div>
+
+        <!-- Step 1: Open -->
+        <div #stepItem class="relative flex flex-col md:flex-row items-center md:items-start gap-8 mb-10 sm:mb-12 group">
+          <div class="relative z-10 flex-shrink-0 w-16 h-16 rounded-2xl bg-white dark:bg-[#121215] border-2 border-gold-500/30 shadow-lg flex items-center justify-center text-gold-500 group-hover:border-gold-500 group-hover:scale-110 transition-all duration-300">
+            <span class="font-display text-2xl font-bold">١</span>
+          </div>
+          <div class="flex-grow text-center md:text-right pt-2">
+            <h3 class="text-2xl font-bold text-kiswah dark:text-white mb-3">افتح التطبيق (Open)</h3>
+            <p class="text-charcoal/70 dark:text-white/60 font-semibold leading-relaxed">
+              افتح حسابك لترى لوحة تحكمك اليومية التي توضح لك بدقة الخطوة التالية المطلوبة منك، سواء كانت حفظاً جديداً أو مراجعة.
+            </p>
+          </div>
+        </div>
+
+        <!-- Step 2: Start -->
+        <div #stepItem class="relative flex flex-col md:flex-row items-center md:items-start gap-8 mb-10 sm:mb-12 group">
+          <div class="relative z-10 flex-shrink-0 w-16 h-16 rounded-2xl bg-white dark:bg-[#121215] border-2 border-gold-500/30 shadow-lg flex items-center justify-center text-gold-500 group-hover:border-gold-500 group-hover:scale-110 transition-all duration-300">
+            <span class="font-display text-2xl font-bold">٢</span>
+          </div>
+          <div class="flex-grow text-center md:text-right pt-2">
+            <h3 class="text-2xl font-bold text-kiswah dark:text-white mb-3">ابدأ الجلسة (Start)</h3>
+            <p class="text-charcoal/70 dark:text-white/60 font-semibold leading-relaxed">
+              بضغطة زر واحدة تبدأ جلستك. اسمح بالوصول للميكروفون وابدأ في تلاوة الآيات المحددة لك لهذا اليوم بثقة واطمئنان.
+            </p>
+          </div>
+        </div>
+
+        <!-- Step 3: Recite -->
+        <div #stepItem class="relative flex flex-col md:flex-row items-center md:items-start gap-8 mb-10 sm:mb-12 group">
+          <div class="relative z-10 flex-shrink-0 w-16 h-16 rounded-2xl bg-white dark:bg-[#121215] border-2 border-gold-500/30 shadow-lg flex items-center justify-center text-gold-500 group-hover:border-gold-500 group-hover:scale-110 transition-all duration-300">
+            <span class="font-display text-2xl font-bold">٣</span>
+          </div>
+          <div class="flex-grow text-center md:text-right pt-2">
+            <h3 class="text-2xl font-bold text-kiswah dark:text-white mb-3">رتّل بوضوح (Recite)</h3>
+            <p class="text-charcoal/70 dark:text-white/60 font-semibold leading-relaxed">
+              يقوم الذكاء الاصطناعي بالاستماع إليك وتصحيح أي خطأ في الوقت الفعلي. لن تمر بكلمة خاطئة دون أن ينبهك النظام لتصويبها على الفور.
+            </p>
+          </div>
+        </div>
+
+        <!-- Step 4: Glow -->
+        <div #stepItem class="relative flex flex-col md:flex-row items-center md:items-start gap-8 mb-8 group">
+          <div class="relative z-10 flex-shrink-0 w-16 h-16 rounded-2xl bg-white dark:bg-[#121215] border-2 border-gold-500/30 shadow-lg flex items-center justify-center text-gold-500 group-hover:border-gold-500 group-hover:scale-110 group-hover:shadow-[0_0_20px_rgba(234,179,8,0.4)] transition-all duration-300">
+            <span class="font-display text-2xl font-bold">٤</span>
+          </div>
+          <div class="flex-grow text-center md:text-right pt-2">
+            <h3 class="text-2xl font-bold text-gold-600 dark:text-gold-400 mb-3">أضئ حلقتك (Glow)</h3>
+            <p class="text-charcoal/70 dark:text-white/60 font-semibold leading-relaxed">
+              عند إتمامك للورد اليومي بنجاح، تكتمل حلقة النور الخاصة بك (Noor Ring) ويزداد رصيد إنجازك المتواصل (Streak). احتفل بتقدمك المستمر!
+            </p>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- CTA -->
+      <div class="mt-20 text-center relative">
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-gold-500/20 blur-[80px] rounded-full pointer-events-none"></div>
+        <a routerLink="/auth/register" class="relative inline-flex items-center gap-3 rounded-2xl bg-kiswah px-10 py-5 font-bold text-gold-500 shadow-2xl hover:bg-charcoal hover:scale-105 transition-all group">
+          <span class="text-lg">ابدأ رحلتك الآن</span>
+          <svg class="transition-transform group-hover:-translate-x-2 rtl-flip" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5M11 18l-6-6 6-6"/>
+          </svg>
+        </a>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Footer block copied directly from landing.component.html -->
+  <footer class="border-t border-gold-500/15 bg-white/85 dark:bg-[#08080a]/90 backdrop-blur-md select-none relative z-20 transition-colors duration-500 overflow-hidden py-16 mt-auto">
+    <div class="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-gold-500/5 dark:bg-gold-500/10 blur-[100px] pointer-events-none"></div>
+    <div class="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-gold-500/5 dark:bg-gold-500/5 blur-[100px] pointer-events-none"></div>
+
+    <div class="mx-auto max-w-7xl px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-12 pb-12 border-b border-gold-500/10 dark:border-gold-500/5 items-start">
+        <div class="md:col-span-6 flex flex-col items-start text-right gap-6">
+          <div class="flex items-center gap-4">
+            <div class="relative group">
+              <div class="absolute -inset-1.5 rounded-3xl bg-gradient-to-tr from-gold-400 to-gold-600 opacity-20 blur-md group-hover:opacity-45 transition duration-500"></div>
+              <img src="favicon.png" alt="حافظين" class="relative h-20 w-20 sm:h-24 sm:w-24 rounded-3xl object-cover shadow-xl border border-gold-500/25 dark:border-gold-500/15 group-hover:scale-105 transition-transform duration-300">
+            </div>
+            <div class="flex flex-col gap-1">
+              <span class="font-display text-2xl sm:text-3xl font-extrabold text-charcoal dark:text-white tracking-tight">
+                حافظين <span class="text-gold-500 font-sans text-xl">Hafizen</span>
+              </span>
+              <span class="text-xs font-semibold text-gold-600 dark:text-gold-400 tracking-wider">احفظ القرآن بيقين، وأتقنه مدى الحياة</span>
+            </div>
+          </div>
+          <p class="text-sm sm:text-base leading-relaxed text-charcoal/70 dark:text-white/60 font-semibold max-w-lg">
+            منصة رقمية متكاملة لخدمة كتاب الله عز وجل، نجمع فيها بين أصالة التلاوة وأحدث تقنيات الذكاء الاصطناعي التفاعلي لتوفير تجربة حفظ فريدة وخالية تماماً من التشتت والإعلانات.
+          </p>
+        </div>
+        <div class="md:col-span-3 flex flex-col items-start gap-4">
+          <h4 class="font-display text-base font-bold text-gold-600 dark:text-gold-400 uppercase tracking-wider">تصفح الموقع</h4>
+          <nav aria-label="روابط سريعة" class="flex flex-col gap-3.5 text-sm font-semibold text-charcoal/70 dark:text-white/60">
+            <a routerLink="/" fragment="about-us" class="hover:text-gold-500 hover:translate-x-[-4px] transition-all">من نحن</a>
+            <a routerLink="/how-it-works" class="hover:text-gold-500 hover:translate-x-[-4px] transition-all">كيف يعمل</a>
+            <a routerLink="/" fragment="why-hafizen" class="hover:text-gold-500 hover:translate-x-[-4px] transition-all">المميزات</a>
+          </nav>
+        </div>
+        <div class="md:col-span-3 flex flex-col items-start gap-4">
+          <h4 class="font-display text-base font-bold text-gold-600 dark:text-gold-400 uppercase tracking-wider">الدعم والمساعدة</h4>
+          <nav aria-label="روابط الدعم" class="flex flex-col gap-3.5 text-sm font-semibold text-charcoal/70 dark:text-white/60">
+            <a routerLink="/contact" class="hover:text-gold-500 hover:translate-x-[-4px] transition-all">اتصل بنا</a>
+            <a routerLink="/faq" class="hover:text-gold-500 hover:translate-x-[-4px] transition-all">الأسئلة الشائعة</a>
+            <a routerLink="/" class="hover:text-gold-500 hover:translate-x-[-4px] transition-all">سياسة الخصوصية</a>
+            <a routerLink="/" class="hover:text-gold-500 hover:translate-x-[-4px] transition-all">الشروط والأحكام</a>
+          </nav>
+        </div>
+      </div>
+      <div class="flex flex-col sm:flex-row items-center justify-between pt-8 gap-4 text-xs sm:text-sm font-semibold text-charcoal/55 dark:text-white/45">
+        <p>&copy; ٢٠٢٦ حافظين Hafizen. جميع الحقوق محفوظة.</p>
+        <p class="flex items-center gap-1.5">
+          <span>صنع بحب لخدمة كتاب الله الكريم</span>
+          <svg class="text-red-500 fill-current animate-pulse" width="12" height="12" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        </p>
+      </div>
+    </div>
+  </footer>
+</div>

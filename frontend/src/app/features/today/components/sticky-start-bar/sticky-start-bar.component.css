@@ -1,0 +1,37 @@
+:host {
+  display: block;
+}
+
+:host-context([data-theme="light"]) .sticky-bar-wrapper {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(207, 168, 60, 0.35);
+  box-shadow: 0 12px 35px rgba(207, 168, 60, 0.2);
+}
+
+:host-context([data-theme="light"]) .bar-cta-btn {
+  background: linear-gradient(135deg, #cfa83c 0%, #aa7c11 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(207, 168, 60, 0.35);
+}
+
+:host-context([data-theme="light"]) .bar-cta-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(207, 168, 60, 0.45);
+}
+
+:host-context([data-theme="dark"]) .sticky-bar-wrapper {
+  background: rgba(20, 20, 20, 0.92);
+  border-color: rgba(207, 168, 60, 0.4);
+  box-shadow: 0 16px 45px rgba(0, 0, 0, 0.7);
+}
+
+:host-context([data-theme="dark"]) .bar-cta-btn {
+  background: linear-gradient(135deg, #ffd700 0%, #cfa83c 100%);
+  color: #0d0d0d;
+  box-shadow: 0 4px 18px rgba(255, 215, 0, 0.4);
+}
+
+:host-context([data-theme="dark"]) .bar-cta-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 22px rgba(255, 215, 0, 0.55);
+}

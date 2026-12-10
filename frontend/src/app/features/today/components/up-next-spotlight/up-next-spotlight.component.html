@@ -1,0 +1,51 @@
+<div *ngIf="task" class="spotlight-card p-4 sm:p-5 rounded-2xl border relative overflow-hidden select-none shadow-xs font-cairo" dir="rtl">
+  <!-- Glowing backlight -->
+  <div class="spotlight-glow" aria-hidden="true"></div>
+
+  <div class="flex flex-col gap-2.5 relative z-10">
+    <!-- Top Row: Radar + Badge -->
+    <div class="flex items-center justify-between gap-2 flex-wrap pb-1.5 border-b border-gold/15">
+      <div class="flex items-center gap-2">
+        <span class="spotlight-dot"></span>
+        <span class="text-xs font-black text-gold">الوِرد المقرّر التالي</span>
+        <span class="text-gold text-xs">✦</span>
+      </div>
+
+      <span class="text-xs font-bold px-2.5 py-0.5 rounded-full border border-gold/30 bg-gold/10 text-gold">
+        {{ task.title }}
+      </span>
+    </div>
+
+    <!-- Middle: Surah Name + Pages Display + Start CTA -->
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 my-0.5">
+      <div class="flex flex-col gap-0.5 min-w-0">
+        <div class="flex items-center gap-2">
+          <span class="text-gold text-sm font-bold">✦</span>
+          <h2 class="text-lg sm:text-xl font-black text-primary truncate">
+            {{ task.surahName }}
+          </h2>
+        </div>
+        
+        <div class="flex items-center gap-2 text-xs font-bold opacity-75 mt-0.5">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+          </svg>
+          <span>{{ task.pagesDisplay }}</span>
+        </div>
+      </div>
+
+      <!-- Start CTA Button -->
+      <button 
+        type="button"
+        class="spotlight-btn px-5 py-2.5 rounded-xl flex items-center justify-center gap-2 font-black text-xs sm:text-sm cursor-pointer shadow-sm min-h-[42px] shrink-0"
+        (click)="onStart()"
+      >
+        <span>استعراض التفاصيل والبدء</span>
+        <svg width="13" height="13" class="rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <polyline points="15 18 9 12 15 6"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>

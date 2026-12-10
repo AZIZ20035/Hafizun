@@ -1,0 +1,23 @@
+/* Session pace card selectors and custom style details */
+.pace-card {
+  outline: none;
+}
+
+.pace-card:active {
+  transform: scale(0.98);
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.25s ease-out forwards;
+}

@@ -1,0 +1,83 @@
+<div [attr.data-theme]="themeService.theme()" class="min-h-screen bg-marble dark:bg-[#0a0a0c] text-charcoal dark:text-white/90 relative transition-colors duration-500 flex flex-col" style="overflow-x: clip;">
+  
+  <div class="mesh-bg" aria-hidden="true"></div>
+  <div class="bg-islamic-pattern" aria-hidden="true"></div>
+  <div class="glow-top" aria-hidden="true"></div>
+
+  <!-- Header -->
+  <app-header></app-header>
+
+  <main id="main-content" class="relative z-10 flex-grow pt-40 sm:pt-48 pb-24">
+    <!-- Hero Header area to track scroll -->
+    <div data-section="hero" class="absolute top-0 left-0 w-full h-32 pointer-events-none"></div>
+
+    <div class="max-w-3xl mx-auto px-6">
+      
+      <!-- Header Section -->
+      <div class="text-center mb-16">
+        <h1 class="font-display text-4xl sm:text-5xl font-bold tracking-tight text-kiswah dark:text-white leading-relaxed mb-4">
+          أسئلة شائعة
+        </h1>
+        <p class="text-lg text-charcoal/70 dark:text-white/60 font-semibold mb-8">
+          كل ما تحتاج معرفته عن تجربة الحفظ مع حافظين
+        </p>
+      </div>
+
+      <!-- Shared FAQ Content -->
+      <app-faq-content></app-faq-content>
+
+    </div>
+  </main>
+
+  <!-- Footer block copied directly from landing.component.html -->
+  <footer class="border-t border-gold-500/15 bg-white/85 dark:bg-[#08080a]/90 backdrop-blur-md select-none relative z-20 transition-colors duration-500 overflow-hidden py-16 mt-auto">
+    <div class="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-gold-500/5 dark:bg-gold-500/10 blur-[100px] pointer-events-none"></div>
+    <div class="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-gold-500/5 dark:bg-gold-500/5 blur-[100px] pointer-events-none"></div>
+
+    <div class="mx-auto max-w-7xl px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-12 pb-12 border-b border-gold-500/10 dark:border-gold-500/5 items-start">
+        <div class="md:col-span-6 flex flex-col items-start text-right gap-6">
+          <div class="flex items-center gap-4">
+            <div class="relative group">
+              <div class="absolute -inset-1.5 rounded-3xl bg-gradient-to-tr from-gold-400 to-gold-600 opacity-20 blur-md group-hover:opacity-45 transition duration-500"></div>
+              <img src="favicon.png" alt="حافظين" class="relative h-20 w-20 sm:h-24 sm:w-24 rounded-3xl object-cover shadow-xl border border-gold-500/25 dark:border-gold-500/15 group-hover:scale-105 transition-transform duration-300">
+            </div>
+            <div class="flex flex-col gap-1">
+              <span class="font-display text-2xl sm:text-3xl font-extrabold text-charcoal dark:text-white tracking-tight">
+                حافظين <span class="text-gold-500 font-sans text-xl">Hafizen</span>
+              </span>
+              <span class="text-xs font-semibold text-gold-600 dark:text-gold-400 tracking-wider">احفظ القرآن بيقين، وأتقنه مدى الحياة</span>
+            </div>
+          </div>
+          <p class="text-sm sm:text-base leading-relaxed text-charcoal/70 dark:text-white/60 font-semibold max-w-lg">
+            منصة رقمية متكاملة لخدمة كتاب الله عز وجل، نجمع فيها بين أصالة التلاوة وأحدث تقنيات الذكاء الاصطناعي التفاعلي لتوفير تجربة حفظ فريدة وخالية تماماً من التشتت والإعلانات.
+          </p>
+        </div>
+        <div class="md:col-span-3 flex flex-col items-start gap-4">
+          <h4 class="font-display text-base font-bold text-gold-600 dark:text-gold-400 uppercase tracking-wider">تصفح الموقع</h4>
+          <nav aria-label="روابط سريعة" class="flex flex-col gap-3.5 text-sm font-semibold text-charcoal/70 dark:text-white/60">
+            <a routerLink="/" fragment="about-us" class="hover:text-gold-500 hover:translate-x-[-4px] transition-all">من نحن</a>
+            <a routerLink="/how-it-works" class="hover:text-gold-500 hover:translate-x-[-4px] transition-all">كيف يعمل</a>
+            <a routerLink="/" fragment="why-hafizen" class="hover:text-gold-500 hover:translate-x-[-4px] transition-all">المميزات</a>
+          </nav>
+        </div>
+        <div class="md:col-span-3 flex flex-col items-start gap-4">
+          <h4 class="font-display text-base font-bold text-gold-600 dark:text-gold-400 uppercase tracking-wider">الدعم والمساعدة</h4>
+          <nav aria-label="روابط الدعم" class="flex flex-col gap-3.5 text-sm font-semibold text-charcoal/70 dark:text-white/60">
+            <a routerLink="/contact" class="hover:text-gold-500 hover:translate-x-[-4px] transition-all">اتصل بنا</a>
+            <a routerLink="/faq" class="hover:text-gold-500 hover:translate-x-[-4px] transition-all">الأسئلة الشائعة</a>
+            <a routerLink="/" class="hover:text-gold-500 hover:translate-x-[-4px] transition-all">سياسة الخصوصية</a>
+            <a routerLink="/" class="hover:text-gold-500 hover:translate-x-[-4px] transition-all">الشروط والأحكام</a>
+          </nav>
+        </div>
+      </div>
+      <div class="flex flex-col sm:flex-row items-center justify-between pt-8 gap-4 text-xs sm:text-sm font-semibold text-charcoal/55 dark:text-white/45">
+        <p>&copy; ٢٠٢٦ حافظين Hafizen. جميع الحقوق محفوظة.</p>
+        <p class="flex items-center gap-1.5">
+          <span>صنع بحب لخدمة كتاب الله الكريم</span>
+          <svg class="text-red-500 fill-current animate-pulse" width="12" height="12" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        </p>
+      </div>
+    </div>
+  </footer>
+</div>

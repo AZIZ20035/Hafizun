@@ -1,0 +1,67 @@
+<div class="auth-card auth-card--check-email check-email-card">
+  <div class="auth-card-top-controls">
+    <a routerLink="/" class="auth-theme-btn auth-home-btn" aria-label="العودة إلى الصفحة الرئيسية" title="العودة إلى الصفحة الرئيسية">
+      <svg class="auth-theme-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+        <polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2" points="9 22 9 12 15 12 15 22" />
+      </svg>
+    </a>
+    <button (click)="themeService.toggleTheme()" type="button" class="auth-theme-btn" aria-label="تبديل الوضع">
+      <svg *ngIf="themeService.theme() === 'dark'" class="auth-theme-icon" fill="none" stroke="currentColor"
+        viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+      </svg>
+      <svg *ngIf="themeService.theme() === 'light'" class="auth-theme-icon" fill="none" stroke="currentColor"
+        viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+      </svg>
+    </button>
+  </div>
+
+  <header class="auth-card-header check-email-header">
+    <div class="auth-card-icon check-email-icon" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect width="20" height="16" x="2" y="4" rx="2"/>
+        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+      </svg>
+    </div>
+    <h1 class="auth-card-title">تحقق من بريدك الإلكتروني</h1>
+    <p class="auth-card-subtitle">
+      أرسلنا رابط تأكيد الحساب إلى بريدك. افتح الرسالة واضغط رابط التأكيد لإكمال التسجيل.
+    </p>
+  </header>
+
+  <div class="check-email-inbox" aria-live="polite">
+    <span class="check-email-inbox__label">تم الإرسال إلى</span>
+    <strong class="check-email-inbox__address" dir="ltr">{{ email() }}</strong>
+  </div>
+
+  <ol class="check-email-steps">
+    <li>افتح صندوق الوارد (أو مجلد الرسائل غير المرغوب فيها).</li>
+    <li>افتح رسالة التأكيد من حافظين.</li>
+    <li>اضغط رابط التأكيد، ثم عُد لتسجيل الدخول.</li>
+  </ol>
+
+  <button
+    type="button"
+    class="auth-submit-btn check-email-resend-btn"
+    (click)="resend()"
+    [disabled]="isResending() || resendCooldownSec() > 0"
+    [attr.aria-busy]="isResending()"
+  >
+    <svg *ngIf="isResending()" class="auth-spinner" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="31.4 31.4" stroke-dashoffset="10"/>
+    </svg>
+    <span *ngIf="isResending()">جاري الإرسال...</span>
+    <span *ngIf="!isResending() && resendCooldownSec() === 0">إعادة إرسال رسالة التأكيد</span>
+    <span *ngIf="!isResending() && resendCooldownSec() > 0">إعادة الإرسال بعد {{ resendCooldownSec() }}ث</span>
+  </button>
+
+  <p class="auth-switch-text">
+    أكدت بريدك بالفعل؟
+    <a [routerLink]="['/auth/login']" [queryParams]="{ returnUrl: '/app/today' }" class="auth-switch-link">سجّل الدخول</a>
+  </p>
+</div>

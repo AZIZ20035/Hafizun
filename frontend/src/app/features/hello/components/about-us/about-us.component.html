@@ -1,0 +1,97 @@
+<section id="about-us" aria-labelledby="about-us-heading" class="mx-auto max-w-7xl px-6 py-20 sm:py-28 relative z-20">
+  <!-- Grid container -->
+  <div class="grid gap-16 lg:grid-cols-12 items-center">
+    
+    <!-- ─── LEFT COLUMN: OVERLAPPING CREATIVE CARD STACK (Lg: col-span-5) ─── -->
+    <div class="lg:col-span-5 relative min-h-[450px] flex items-center justify-center">
+      <!-- Ambient Glow behind stack -->
+      <div class="absolute w-72 h-72 rounded-full bg-gold-400/5 blur-[90px] pointer-events-none" aria-hidden="true"></div>
+
+      <!-- Overlapping Cards Stack -->
+      <div class="relative w-full max-w-sm flex flex-col gap-6">
+        
+        <!-- Card 1 (Our Team) -->
+        <div [class]="'relative group p-6 rounded-3xl border bg-white/60 dark:bg-white/5 backdrop-blur-md shadow-md transition-all duration-500 z-10 rotate-[-2deg] ' +
+          (activeCard === 0 ? 'scale-105 -translate-y-2 shadow-xl border-gold-500/30 bg-white dark:bg-white/10 !rotate-0 z-30' : 'border-gold-500/10 dark:border-gold-500/20 hover:scale-105 hover:-translate-y-2 hover:shadow-xl hover:border-gold-500/30 hover:bg-white dark:hover:bg-white/10 hover:!rotate-0 hover:z-30')">
+          <div class="flex items-center justify-between mb-4">
+            <!-- Team / Book Icon (Lucide BookOpen) -->
+            <span [class]="'p-2.5 rounded-xl transition-colors ' + (activeCard === 0 ? 'bg-kiswah text-gold-500' : 'bg-gold-light/60 text-gold-600 group-hover:bg-kiswah group-hover:text-gold-500')">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/>
+                <path d="M6 6h10M6 10h10"/>
+              </svg>
+            </span>
+            <span [class]="'font-display text-2xl font-extrabold transition-colors select-none ' + (activeCard === 0 ? 'text-gold-500' : 'text-gold-500/30 group-hover:text-gold-500')">٠١</span>
+          </div>
+          <h3 class="font-display text-lg font-bold text-charcoal dark:text-white mb-2">من نحن</h3>
+          <p class="text-xs sm:text-sm text-charcoal/60 dark:text-white/60 leading-relaxed font-semibold">
+            نحن مزيجٌ فريد من المطورين وحفّاظ كتاب الله، يعملون معاً لتقديم أفضل تجربة رقمية تليق بالقرآن الكريم.
+          </p>
+        </div>
+
+        <!-- Card 2 (Our Vision) -->
+        <div [class]="'relative group p-6 rounded-3xl border bg-white/60 dark:bg-white/5 backdrop-blur-md shadow-md transition-all duration-500 z-20 rotate-[2deg] sm:-translate-x-6 ' +
+          (activeCard === 1 ? 'scale-105 -translate-y-2 shadow-xl border-gold-500/30 bg-white dark:bg-white/10 !rotate-0 !translate-x-0 z-30' : 'border-gold-500/10 dark:border-gold-500/20 hover:scale-105 hover:-translate-y-2 hover:shadow-xl hover:border-gold-500/30 hover:bg-white dark:hover:bg-white/10 hover:!rotate-0 hover:z-30')">
+          <div class="flex items-center justify-between mb-4">
+            <!-- Vision Icon (Lucide Compass) -->
+            <span [class]="'p-2.5 rounded-xl transition-colors ' + (activeCard === 1 ? 'bg-kiswah text-gold-500' : 'bg-gold-light/60 text-gold-600 group-hover:bg-kiswah group-hover:text-gold-500')">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+              </svg>
+            </span>
+            <span [class]="'font-display text-2xl font-extrabold transition-colors select-none ' + (activeCard === 1 ? 'text-gold-500' : 'text-gold-500/30 group-hover:text-gold-500')">٠٢</span>
+          </div>
+          <h3 class="font-display text-lg font-bold text-charcoal dark:text-white mb-2">رؤيتنا</h3>
+          <p class="text-xs sm:text-sm text-charcoal/60 dark:text-white/60 leading-relaxed font-semibold">
+            تيسير حفظ ومراجعة القرآن الكريم لكل مسلم حول العالم باستخدام تقنيات الذكاء الاصطناعي التفاعلية.
+          </p>
+        </div>
+
+        <!-- Card 3 (Our Mission) -->
+        <div [class]="'relative group p-6 rounded-3xl border bg-white/60 dark:bg-white/5 backdrop-blur-md shadow-md transition-all duration-500 z-10 rotate-[-1deg] ' +
+          (activeCard === 2 ? 'scale-105 -translate-y-2 shadow-xl border-gold-500/30 bg-white dark:bg-white/10 !rotate-0 z-30' : 'border-gold-500/10 dark:border-gold-500/20 hover:scale-105 hover:-translate-y-2 hover:shadow-xl hover:border-gold-500/30 hover:bg-white dark:hover:bg-white/10 hover:!rotate-0 hover:z-30')">
+          <div class="flex items-center justify-between mb-4">
+            <!-- Shield Check Icon (Lucide ShieldCheck) -->
+            <span [class]="'p-2.5 rounded-xl transition-colors ' + (activeCard === 2 ? 'bg-kiswah text-gold-500' : 'bg-gold-light/60 text-gold-600 group-hover:bg-kiswah group-hover:text-gold-500')">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <path d="m9 12 2 2 4-4"/>
+              </svg>
+            </span>
+            <span [class]="'font-display text-2xl font-extrabold transition-colors select-none ' + (activeCard === 2 ? 'text-gold-500' : 'text-gold-500/30 group-hover:text-gold-500')">٠٣</span>
+          </div>
+          <h3 class="font-display text-lg font-bold text-charcoal dark:text-white mb-2">رسالتنا</h3>
+          <p class="text-xs sm:text-sm text-charcoal/60 dark:text-white/60 leading-relaxed font-semibold">
+            بناء بيئة رقمية هادئة وخالصة لذكر الله، تحترم الخصوصية المطلقة لصوتك وتلاوتك وبلا أي إعلانات.
+          </p>
+        </div>
+
+      </div>
+    </div>
+
+
+    <!-- ─── RIGHT COLUMN: EDITORIAL CONTENT (Lg: col-span-7) ─── -->
+    <div class="lg:col-span-7 text-right flex flex-col justify-center border-r-2 border-gold-500/10 pr-6 md:pr-10">
+      <!-- Badge -->
+      <span class="inline-flex items-center gap-2 rounded-full border border-gold-500/30 bg-gold-light/15 px-5 py-2 text-xs font-bold text-gold-600 self-start mb-6 uppercase tracking-wider">
+        <span class="w-1.5 h-1.5 rounded-full bg-gold-500 animate-pulse"></span>
+        من نحن
+      </span>
+      
+      <!-- Headline -->
+      <h2 id="about-us-heading" class="font-display text-4xl sm:text-5xl font-extrabold text-charcoal dark:text-white tracking-tight leading-[1.4] mb-6">
+        خدمة <span class="text-gold-600 bg-gradient-to-l from-gold-500/5 to-transparent px-1 rounded-lg">كتاب الله</span> بأحدث تقنيات العصر.
+      </h2>
+
+      <!-- Subtle gradient separator line -->
+      <div class="h-0.5 w-20 bg-gradient-to-l from-gold-500/40 to-transparent mb-6"></div>
+      
+      <!-- Mission Paragraph -->
+      <p class="text-base sm:text-lg text-charcoal/70 dark:text-white/70 leading-[2.1] font-semibold">
+        نحن فريقٌ من المطورين والتقنيين وحفّاظ القرآن الكريم، جمعنا شغفٌ واحد: <span class="text-gold-600 font-bold border-b border-gold-400/20 pb-0.5">تسخير التكنولوجيا الحديثة</span> لتسهيل حفظ ومراجعة كتاب الله عز وجل. في منصة <span class="text-gold-600 font-bold">«حافظين»</span>، نؤمن أن التكنولوجيا يجب أن تخدم الروح والتركيز لا أن تشتتهما، لذا بنينا منصة <span class="text-charcoal font-bold">خالية تماماً من الإعلانات</span>، تحترم <span class="text-charcoal font-bold">خصوصيتك الصوتية بالكامل</span>، لتكون رفيقك الأوفى في رحلتك المباركة.
+      </p>
+    </div>
+
+  </div>
+</section>

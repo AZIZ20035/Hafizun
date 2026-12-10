@@ -1,0 +1,198 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+/* Base Master Layout & Theme Variables */
+.today-master-layout {
+  --bg-app: #faf9f5;
+  --bg-card: rgba(255, 255, 255, 0.9);
+  --border-card: rgba(207, 168, 60, 0.25);
+  --text-primary: #1a1a1a;
+  --text-secondary: #555555;
+  --gold: #cfa83c;
+  --gold-dark: #aa7c11;
+  --gold-bg: rgba(207, 168, 60, 0.08);
+
+  background-color: transparent;
+  color: var(--text-primary);
+  font-family: 'Cairo', system-ui, sans-serif;
+  box-sizing: border-box;
+}
+
+:host-context([data-theme="dark"]) .today-master-layout {
+  --bg-app: #0d0d0d;
+  --bg-card: rgba(20, 20, 20, 0.9);
+  --border-card: rgba(207, 168, 60, 0.25);
+  --text-primary: #faf9f5;
+  --text-secondary: #cccccc;
+  --gold: #cfa83c;
+  --gold-dark: #ffd700;
+  --gold-bg: rgba(207, 168, 60, 0.12);
+}
+
+.text-primary {
+  color: var(--text-primary);
+}
+
+.text-gold {
+  color: var(--gold-dark);
+}
+
+.bg-card {
+  background: var(--bg-card);
+}
+
+/* Ambient Stage Lighting Glow Blobs */
+.ambient-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(120px);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.glow-top-gold {
+  top: -80px;
+  right: 8%;
+  width: 480px;
+  height: 480px;
+  background: radial-gradient(circle, rgba(207, 168, 60, 0.18) 0%, transparent 70%);
+}
+
+.glow-bottom-gold {
+  bottom: 5%;
+  left: 5%;
+  width: 500px;
+  height: 500px;
+  background: radial-gradient(circle, rgba(207, 168, 60, 0.12) 0%, transparent 70%);
+}
+
+:host-context([data-theme="dark"]) .glow-top-gold {
+  background: radial-gradient(circle, rgba(207, 168, 60, 0.25) 0%, transparent 70%);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   1. SLIM TOP BAR (Plan Name + Switcher - Low Height)
+   ═══════════════════════════════════════════════════════════════════════════ */
+.today-slim-header {
+  background: var(--bg-card);
+  border-color: var(--border-card);
+  box-shadow: 0 2px 12px -2px rgba(0, 0, 0, 0.04);
+}
+
+:host-context([data-theme="dark"]) .today-slim-header {
+  box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.4);
+}
+
+.view-switch-slim {
+  background: var(--gold-bg);
+  border-color: var(--border-card);
+}
+
+.active-switch-slim {
+  background: linear-gradient(135deg, #cfa83c 0%, #aa7c11 100%);
+  color: #ffffff;
+  border: none;
+  box-shadow: 0 2px 8px rgba(207, 168, 60, 0.35);
+}
+
+:host-context([data-theme="dark"]) .active-switch-slim {
+  background: linear-gradient(135deg, #ffd700 0%, #cfa83c 100%);
+  color: #0d0d0d;
+}
+
+.inactive-switch-slim {
+  color: var(--text-secondary);
+  background: transparent;
+  border: none;
+}
+.inactive-switch-slim:hover {
+  background: rgba(207, 168, 60, 0.1);
+  color: var(--gold-dark);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   2. BENTO PROGRESS DECK
+   ═══════════════════════════════════════════════════════════════════════════ */
+.bento-tile {
+  background: var(--bg-card);
+  border-color: var(--border-card);
+}
+
+.rest-day-card {
+  background: var(--bg-card);
+  border-color: var(--border-card);
+  box-shadow: 0 8px 30px rgba(207, 168, 60, 0.1);
+}
+
+/* Buttons */
+.btn-gold {
+  background: linear-gradient(135deg, #cfa83c 0%, #aa7c11 100%);
+  color: #ffffff;
+  border: none;
+  transition: all 0.2s ease;
+}
+.btn-gold:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+.btn-gold:active {
+  transform: scale(0.98);
+}
+
+:host-context([data-theme="dark"]) .btn-gold {
+  background: linear-gradient(135deg, #ffd700 0%, #cfa83c 100%);
+  color: #0d0d0d;
+}
+
+.btn-outline {
+  background: var(--gold-bg);
+  border-color: var(--border-card);
+  color: var(--gold-dark);
+  transition: all 0.2s ease;
+}
+.btn-outline:hover {
+  background: rgba(207, 168, 60, 0.18);
+  border-color: var(--gold);
+}
+.btn-outline:active {
+  transform: scale(0.98);
+}
+
+/* Modal */
+.modal-card {
+  border-color: var(--border-card);
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Floating progress card for snake mode */
+.today-floating-progress {
+  position: fixed;
+  top: 130px;
+  left: 24px;
+  z-index: 40;
+  width: 280px;
+}
+
+.floating-progress__card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  border-radius: 1.25rem;
+}
+
+.floating-progress__header {
+  padding: 0.65rem 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}

@@ -1,0 +1,93 @@
+<div 
+  class="task-item-card p-4 sm:p-5 rounded-2xl border flex flex-col justify-between gap-3 relative overflow-hidden select-none transition-all duration-300 min-h-[135px] shadow-xs font-cairo"
+  [ngClass]="task.status"
+  [class.clickable]="task.status === 'available'"
+  (click)="onCardClick()"
+  dir="rtl"
+>
+  <!-- Background Glow Blob for Available task -->
+  <div *ngIf="task.status === 'available'" class="card-glow" aria-hidden="true"></div>
+
+  <!-- Top Row: Icon + Type Badge + Status Indicator -->
+  <div class="flex items-center justify-between gap-2 relative z-10">
+    <div class="flex items-center gap-2 min-w-0">
+      <!-- Icon Container -->
+      <div class="w-8 h-8 rounded-lg flex items-center justify-center border shadow-2xs shrink-0" [ngClass]="{
+        'border-gold/40 text-gold bg-gold/15': task.status !== 'locked',
+        'border-gold/10 text-gold/30 bg-gold/5': task.status === 'locked'
+      }">
+        <!-- Memorization Book -->
+        <svg *ngIf="task.type === 'memorization' && task.status !== 'locked'" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 7v14"/>
+          <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>
+        </svg>
+        <!-- Review -->
+        <svg *ngIf="task.type !== 'memorization' && task.status !== 'locked'" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+        </svg>
+        <!-- Locked Padlock -->
+        <svg *ngIf="task.status === 'locked'" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+      </div>
+
+      <span class="text-[10px] font-black px-2 py-0.5 rounded-full border border-gold/25 bg-gold/10 text-gold truncate">
+        {{ task.title }}
+      </span>
+    </div>
+
+    <!-- Completed Accuracy Score Pill -->
+    <div *ngIf="task.status === 'completed'" class="flex items-center gap-1.5 shrink-0">
+      <span *ngIf="task.accuracyScore" class="text-[10px] font-black text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/25">
+        {{ toArabicNumerals(task.accuracyScore) }}٪ دقة
+      </span>
+      <div class="w-6 h-6 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Middle: Surah Name & Pages Range (No duplicate 'سورة' prefix) -->
+  <div class="flex flex-col gap-0.5 relative z-10 my-0.5 min-w-0">
+    <h4 class="text-sm sm:text-base font-black truncate text-primary" [class.opacity-50]="task.status === 'locked'">
+      {{ task.surahName }}
+    </h4>
+    
+    <div class="flex items-center gap-2 text-xs font-bold opacity-70">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+      </svg>
+      <span>{{ task.pagesDisplay }}</span>
+    </div>
+  </div>
+
+  <!-- Bottom: Action Trigger -->
+  <div class="pt-2 border-t border-gold/15 flex items-center justify-between gap-2 relative z-10 shrink-0">
+    <span *ngIf="task.status === 'locked'" class="text-[10px] font-bold opacity-50">
+      مغلق بانتظار إتمام ما قبله
+    </span>
+    <span *ngIf="task.status === 'completed'" class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+      مكتمل بنجاح ✓
+    </span>
+    <span *ngIf="task.status === 'available'" class="text-[10px] font-bold text-gold">
+      جاهز للتسميع ✦
+    </span>
+
+    <button
+      *ngIf="task.status === 'available'"
+      type="button"
+      class="task-action-btn px-3.5 py-1.5 rounded-xl flex items-center gap-1 text-xs font-black transition-all cursor-pointer min-h-[36px]"
+      (click)="$event.stopPropagation(); onActionClick()"
+    >
+      <span>بدء التسميع</span>
+      <svg width="11" height="11" class="rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <polyline points="15 18 9 12 15 6"/>
+      </svg>
+    </button>
+  </div>
+</div>

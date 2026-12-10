@@ -1,0 +1,460 @@
+<div class="history-wrapper select-none">
+  <!-- Ambient Backdrop Glow Blobs -->
+  <div class="ambient-glow glow-top-gold" aria-hidden="true"></div>
+  <div class="ambient-glow glow-bottom-gold" aria-hidden="true"></div>
+
+  <div class="history-content-fluid">
+    <!-- Main Header Hero Banner -->
+    <header class="history-hero-card shadow-goldGlow">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="hero-main-content">
+        <div class="hero-text-side">
+          <div class="hero-badge font-cairo">
+            <span class="pulse-dot"></span>
+            <span>سجل إنجاز السور والآيات</span>
+          </div>
+          <h1 class="hero-title font-cairo">سجل جلسات الحفظ والمراجعة</h1>
+          <p class="hero-subtitle font-cairo">
+            يعرض هذا السجل جميع جلسات التلاوة والمراجعة السابقة بدقة عالية، مع إمكانية التصفية، البحث، والفرز لمتابعة تطور أدائك.
+          </p>
+        </div>
+
+        <div class="hero-actions-side">
+          <a [routerLink]="['/app/plans', planId()]" class="back-btn font-cairo" aria-label="العودة لتفاصيل الخطة">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+            <span>العودة للخطة</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Metrics Summary Dashboard -->
+    @if (!isLoading() && !error() && sessions().length > 0) {
+      <section class="summary-metrics-grid font-cairo">
+        <!-- Metric Card 1: Total Sessions -->
+        <div class="metric-card">
+          <div class="metric-icon-box gold">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 8v4l3 3"></path>
+              <path d="M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5"></path>
+            </svg>
+          </div>
+          <div class="metric-info">
+            <span class="metric-label">إجمالي الجلسات</span>
+            <div class="metric-value-row">
+              <span class="metric-number">{{ toArabicDigits(totalCount()) }}</span>
+              <span class="metric-unit">جلسة</span>
+            </div>
+            <div class="metric-subtext">
+              <span>{{ toArabicDigits(memorizationCount()) }} حفظ</span>
+              <span class="subtext-dot">•</span>
+              <span>{{ toArabicDigits(reviewCount()) }} مراجعة</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Metric Card 2: Average Accuracy -->
+        <div class="metric-card">
+          <div class="metric-icon-box green">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+              <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+          </div>
+          <div class="metric-info">
+            <span class="metric-label">متوسط الدقة</span>
+            <div class="metric-value-row">
+              <span class="metric-number text-emerald">{{ toArabicDigits(averageAccuracy()) }}٪</span>
+            </div>
+            <div class="metric-subtext">
+              <span>نسبة التلاوة الصحيحة</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Metric Card 3: Total Recitation Time -->
+        <div class="metric-card">
+          <div class="metric-icon-box blue">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+          </div>
+          <div class="metric-info">
+            <span class="metric-label">وقت التلاوة الكلي</span>
+            <div class="metric-value-row">
+              <span class="metric-number">{{ formatDuration(totalDurationSeconds()) }}</span>
+            </div>
+            <div class="metric-subtext">
+              <span>إجمالي زمني في الخطة</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Metric Card 4: Best Accuracy -->
+        <div class="metric-card">
+          <div class="metric-icon-box amber">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+          </div>
+          <div class="metric-info">
+            <span class="metric-label">أعلى دقة محققة</span>
+            <div class="metric-value-row">
+              <span class="metric-number text-gold">{{ toArabicDigits(bestAccuracy()) }}٪</span>
+            </div>
+            <div class="metric-subtext">
+              <span>أفضل نتيجة جلسة</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    }
+
+    <!-- Toolbar: Search, Filters, Sorting & View Toggle -->
+    <section class="history-toolbar font-cairo">
+      <div class="toolbar-search-filter">
+        <!-- Search Input -->
+        <div class="search-box-wrapper">
+          <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            type="text"
+            class="search-input"
+            placeholder="ابحث باسم السورة أو الآية..."
+            [value]="searchQuery()"
+            (input)="onSearchInput($event)"
+          />
+          @if (searchQuery()) {
+            <button class="clear-search-btn" (click)="searchQuery.set('')" aria-label="مسح البحث">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          }
+        </div>
+
+        <!-- Filter Tabs -->
+        <div class="filter-tabs">
+          <button
+            class="tab-btn"
+            [class.active]="selectedTypeFilter() === 'all'"
+            (click)="setFilter('all')"
+          >
+            <span>الكل</span>
+            <span class="tab-badge">{{ toArabicDigits(sessions().length) }}</span>
+          </button>
+          <button
+            class="tab-btn"
+            [class.active]="selectedTypeFilter() === 'memorization'"
+            (click)="setFilter('memorization')"
+          >
+            <span>تلاوة وحفظ</span>
+            <span class="tab-badge">{{ toArabicDigits(memorizationCount()) }}</span>
+          </button>
+          <button
+            class="tab-btn"
+            [class.active]="selectedTypeFilter() === 'review'"
+            (click)="setFilter('review')"
+          >
+            <span>مراجعة وتثبيت</span>
+            <span class="tab-badge">{{ toArabicDigits(reviewCount()) }}</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="toolbar-controls">
+        <!-- Sort Select -->
+        <div class="sort-select-wrapper">
+          <label for="sort-select" class="sort-label">ترتيب حسب:</label>
+          <select id="sort-select" class="sort-select" [value]="sortBy()" (change)="onSortChange($event)">
+            <option value="newest">الأحدث أولاً</option>
+            <option value="oldest">الأقدم أولاً</option>
+            <option value="accuracy">الأعلى دقة</option>
+            <option value="duration">الأطول مدة</option>
+          </select>
+        </div>
+
+        <!-- View Mode Switcher -->
+        <div class="view-mode-toggle" aria-label="نمط العرض">
+          <button
+            class="mode-btn"
+            [class.active]="viewMode() === 'grid'"
+            (click)="setViewMode('grid')"
+            title="عرض الشبكة (Bento)"
+            aria-label="عرض الشبكة"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+            </svg>
+          </button>
+          <button
+            class="mode-btn"
+            [class.active]="viewMode() === 'timeline'"
+            (click)="setViewMode('timeline')"
+            title="عرض الخط الزمني"
+            aria-label="عرض الخط الزمني"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <circle cx="12" cy="7" r="2"></circle>
+              <circle cx="12" cy="12" r="2"></circle>
+              <circle cx="12" cy="17" r="2"></circle>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── INITIAL LOADING SKELETON ─── -->
+    @if (isLoading()) {
+      <div class="skeleton-grid">
+        @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+          <div class="skeleton-card">
+            <div class="skeleton-header">
+              <div class="skeleton-line skeleton-date skeleton-shimmer"></div>
+              <div class="skeleton-badge skeleton-shimmer"></div>
+            </div>
+            <div class="skeleton-body">
+              <div class="skeleton-line skeleton-surah skeleton-shimmer"></div>
+            </div>
+            <div class="skeleton-footer">
+              <div class="skeleton-circle skeleton-shimmer"></div>
+              <div class="skeleton-pill skeleton-shimmer"></div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- ─── ERROR STATE ─── -->
+    @else if (error()) {
+      <div class="error-panel font-cairo">
+        <div class="error-icon-box">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+        </div>
+        <h3 class="error-title">تعذر تحميل بيانات الجلسات</h3>
+        <p class="error-message">{{ error() }}</p>
+        <button (click)="retryFetch()" class="retry-btn font-cairo">إعادة المحاولة</button>
+      </div>
+    }
+
+    <!-- ─── EMPTY STATE (NO SESSIONS IN PLAN) ─── -->
+    @else if (sessions().length === 0) {
+      <div class="empty-panel font-cairo">
+        <div class="empty-icon-box">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+            <line x1="10" y1="9" x2="8" y2="9"></line>
+          </svg>
+        </div>
+        <h3 class="empty-title">لا يوجد سجل جلسات بعد</h3>
+        <p class="empty-desc">لم تقم بإنجاز أي جلسات في هذا المسار حتى الآن. ابدأ جلسة جديدة لتظهر هنا.</p>
+        <a [routerLink]="['/app/plans', planId()]" class="empty-action-btn font-cairo">
+          <span>الذهاب لتفاصيل الخطة</span>
+        </a>
+      </div>
+    }
+
+    <!-- ─── FILTER / SEARCH EMPTY RESULT ─── -->
+    @else if (filteredSessions().length === 0) {
+      <div class="empty-panel font-cairo">
+        <div class="empty-icon-box">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </div>
+        <h3 class="empty-title">لم نجد جلسات تطابق البحث</h3>
+        <p class="empty-desc">جرب التغيير في كلمات البحث أو قم بإلغاء الفلاتر المحددة.</p>
+        <button (click)="clearFilters()" class="clear-filters-btn font-cairo">إعادة ضبط الفلاتر</button>
+      </div>
+    }
+
+    <!-- ─── DATA RENDERING: BENTO GRID VIEW ─── -->
+    @else if (viewMode() === 'grid') {
+      <div class="sessions-bento-grid">
+        @for (session of filteredSessions(); track session.id) {
+          <div 
+            class="session-card clickable-card"
+            (click)="openSessionReport(session)"
+            role="button"
+            tabindex="0"
+            (keydown.enter)="openSessionReport(session)"
+            aria-label="عرض التقرير التفصيلي للجلسة"
+          >
+            <!-- Card Header -->
+            <div class="card-header">
+              <div class="session-date font-cairo">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="16" y1="2" x2="16" y2="6"></line>
+                  <line x1="8" y1="2" x2="8" y2="6"></line>
+                  <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+                <span>{{ formatDate(session.completedAt) }}</span>
+              </div>
+              <div
+                class="session-type-badge font-cairo"
+                [class.badge-memorize]="(session.type || '').toLowerCase() === 'memorization'"
+                [class.badge-review]="(session.type || '').toLowerCase() === 'review'"
+              >
+                {{ translateSessionType(session.type) }}
+              </div>
+            </div>
+
+            <!-- Card Content (Quranic Surah Title) -->
+            <div class="card-body">
+              <h3 class="session-surah font-arabic">
+                {{ session.surahAyahs }}
+              </h3>
+            </div>
+
+            <!-- Card Stats Footer -->
+            <div class="card-stats-footer">
+              <!-- Accuracy Ring -->
+              <div class="accuracy-metric">
+                <div
+                  class="accuracy-circle"
+                  [style.--percentage]="session.accuracyPercentage"
+                  [class.accuracy-high]="session.accuracyPercentage >= 90"
+                  [class.accuracy-medium]="session.accuracyPercentage >= 80 && session.accuracyPercentage < 90"
+                  [class.accuracy-low]="session.accuracyPercentage < 80"
+                >
+                  <span class="accuracy-val font-cairo">{{ toArabicDigits(session.accuracyPercentage.toFixed(1)) }}٪</span>
+                </div>
+                <div class="stat-labels font-cairo">
+                  <span class="stat-title">نسبة الدقة</span>
+                  <span class="stat-rating font-cairo">
+                    @if (session.accuracyPercentage >= 90) { ممتاز }
+                    @else if (session.accuracyPercentage >= 80) { جيد جداً }
+                    @else { يحتاج مراجعة }
+                  </span>
+                </div>
+              </div>
+
+              <!-- Duration Badge -->
+              <div class="duration-metric">
+                <div class="duration-pill font-cairo">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                  </svg>
+                  <span>{{ formatDuration(session.durationSeconds) }}</span>
+                </div>
+                <span class="stat-title font-cairo">المدة الزمنية</span>
+              </div>
+            </div>
+
+            <!-- Card Report Action Link -->
+            <button
+              type="button"
+              class="card-report-action font-cairo"
+              (click)="openSessionReport(session); $event.stopPropagation()"
+              title="استعراض تقرير التسميع للجلسة"
+            >
+              <span class="action-text">استعراض التقرير وتفاصيل التسميع</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 12H5M12 19l-7-7 7-7"/>
+              </svg>
+            </button>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- ─── DATA RENDERING: CHRONOLOGICAL TIMELINE VIEW ─── -->
+    @else {
+      <div class="timeline-container">
+        <div class="timeline-line"></div>
+        @for (session of filteredSessions(); track session.id) {
+          <div class="timeline-node">
+            <!-- Node Marker -->
+            <div
+              class="node-dot"
+              [class.dot-high]="session.accuracyPercentage >= 90"
+              [class.dot-medium]="session.accuracyPercentage >= 80 && session.accuracyPercentage < 90"
+              [class.dot-low]="session.accuracyPercentage < 80"
+            ></div>
+
+            <!-- Timeline Content Card -->
+            <div 
+              class="timeline-card clickable-card"
+              (click)="openSessionReport(session)"
+              role="button"
+              tabindex="0"
+              (keydown.enter)="openSessionReport(session)"
+              aria-label="عرض التقرير التفصيلي للجلسة"
+            >
+              <div class="timeline-header">
+                <span class="session-date font-cairo">{{ formatDate(session.completedAt) }}</span>
+                <span
+                  class="session-type-badge font-cairo"
+                  [class.badge-memorize]="(session.type || '').toLowerCase() === 'memorization'"
+                  [class.badge-review]="(session.type || '').toLowerCase() === 'review'"
+                >
+                  {{ translateSessionType(session.type) }}
+                </span>
+              </div>
+
+              <h3 class="session-surah font-arabic">{{ session.surahAyahs }}</h3>
+
+              <div class="timeline-footer">
+                <div class="timeline-stat font-cairo">
+                  <span class="label">الدقة:</span>
+                  <span class="val font-bold" [class.text-emerald]="session.accuracyPercentage >= 90">
+                    {{ toArabicDigits(session.accuracyPercentage.toFixed(1)) }}٪
+                  </span>
+                </div>
+                <div class="timeline-stat font-cairo">
+                  <span class="label">المدة:</span>
+                  <span class="val">{{ formatDuration(session.durationSeconds) }}</span>
+                </div>
+              </div>
+
+              <!-- Timeline Report Action Link -->
+              <button
+                type="button"
+                class="card-report-action font-cairo mt-3"
+                (click)="openSessionReport(session); $event.stopPropagation()"
+                title="استعراض تقرير التسميع للجلسة"
+              >
+                <span class="action-text text-xs">استعراض التقرير وتفاصيل التسميع</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 12H5M12 19l-7-7 7-7"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- ─── INFINITE SCROLL LOADER TRIGGER ─── -->
+    <div #scrollTrigger class="scroll-trigger-detector">
+      @if (isLoadingMore()) {
+        <div class="load-more-spinner font-cairo">
+          <span class="spinner-dot"></span>
+          <span class="spinner-dot"></span>
+          <span class="spinner-dot"></span>
+          <span class="spinner-text">جاري تحميل المزيد من الجلسات...</span>
+        </div>
+      }
+    </div>
+  </div>
+</div>

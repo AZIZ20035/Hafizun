@@ -1,0 +1,55 @@
+/* Custom keyframes for selection highlight pulse */
+@keyframes pulseHighlight {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(207, 168, 60, 0.4);
+    border-color: rgba(207, 168, 60, 0.8);
+  }
+  50% {
+    transform: scale(1.03);
+    box-shadow: 0 0 12px 6px rgba(207, 168, 60, 0.25);
+    border-color: var(--gold);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(207, 168, 60, 0);
+    border-color: rgba(207, 168, 60, 0.45);
+  }
+}
+
+.surah-card-item.highlight-pulse {
+  animation: pulseHighlight 1.2s ease-in-out forwards;
+  z-index: 10;
+}
+
+.text-4xs {
+  font-size: 0.65rem;
+}
+
+.text-3xs {
+  font-size: 0.72rem;
+}
+
+input:focus-visible {
+  outline: 2px solid var(--gold) !important;
+  outline-offset: 1px;
+}
+
+/* Custom scrollbars inside suggestions dropdown */
+.scroll-region {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(207, 168, 60, 0.25) transparent;
+}
+
+.scroll-region::-webkit-scrollbar {
+  width: 4px;
+}
+
+.scroll-region::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scroll-region::-webkit-scrollbar-thumb {
+  background-color: rgba(207, 168, 60, 0.25);
+  border-radius: 20px;
+}

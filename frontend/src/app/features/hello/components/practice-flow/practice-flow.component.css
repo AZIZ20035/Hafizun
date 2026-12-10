@@ -1,0 +1,135 @@
+#practice-flow {
+  position: relative;
+}
+
+.hscroll-sticky {
+  position: sticky;
+  top: 12vh;
+  height: 76vh;
+  min-height: 560px;
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: transparent;
+}
+
+#hscroll-track {
+  display: flex;
+  will-change: transform;
+  transition: transform 0.15s cubic-bezier(0.1, 0.9, 0.2, 1);
+}
+
+.carousel-card {
+  transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1),
+              opacity 0.4s cubic-bezier(0.25, 1, 0.5, 1),
+              border-color 0.4s ease,
+              box-shadow 0.4s ease;
+}
+
+.flow-img-wrapper {
+  position: relative;
+  border-radius: 28px;
+  overflow: hidden;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.08), 0 0 30px -5px rgba(207, 168, 60, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  background: #ffffff;
+}
+
+:host-context([data-theme="dark"]) .flow-img-wrapper {
+  background: #18181c;
+  border-color: rgba(207, 168, 60, 0.2);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.4), 0 0 30px -5px rgba(207, 168, 60, 0.1);
+}
+
+.flow-img-wrapper::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 28px;
+  border: 1px solid rgba(207, 168, 60, 0.15);
+  pointer-events: none;
+}
+
+.flow-img-wrapper img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.flow-step-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 18px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, rgba(207, 168, 60, 0.15) 0%, rgba(207, 168, 60, 0.03) 100%);
+  border: 1px solid rgba(207, 168, 60, 0.25);
+  box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.8), 0 4px 10px -2px rgba(207, 168, 60, 0.1);
+  font-size: 12px;
+  font-weight: 800;
+  color: #cfa83c;
+  letter-spacing: 0.5px;
+}
+
+:host-context([data-theme="dark"]) .flow-step-badge {
+  background: linear-gradient(135deg, rgba(207, 168, 60, 0.2) 0%, rgba(207, 168, 60, 0.05) 100%);
+  box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.05), 0 4px 10px -2px rgba(207, 168, 60, 0.15);
+}
+
+/* ==========================================================================
+   Mobile Swiping Resets & CSS Scroll Snap
+   ========================================================================== */
+@media (max-width: 767px) {
+  #practice-flow {
+    height: auto !important; /* Disables the 350vh scroll range */
+    margin-top: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .hscroll-sticky {
+    position: relative !important;
+    top: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 1.5rem 0;
+  }
+
+  .carousel-viewport {
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    scroll-snap-type: x mandatory !important;
+    scroll-behavior: smooth !important;
+    display: flex;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none; /* Firefox */
+  }
+
+  .carousel-viewport::-webkit-scrollbar {
+    display: none; /* Chrome/Safari */
+  }
+
+  #hscroll-track {
+    transform: none !important; /* Prevent vertical scroll-driven animation */
+    transition: none !important;
+    width: max-content !important;
+    display: flex !important;
+    padding: 0 1.5rem !important; /* Side gutters so cards center nicely */
+    gap: 1.25rem !important;
+  }
+
+  .carousel-card {
+    scroll-snap-align: center !important;
+    scroll-snap-stop: always !important;
+    opacity: 1 !important;
+    transform: none !important; /* Keep flat for card touch performance */
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05) !important;
+    border-color: rgba(207, 168, 60, 0.15) !important;
+  }
+
+  :host-context([data-theme="dark"]) .carousel-card {
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3) !important;
+    border-color: rgba(207, 168, 60, 0.2) !important;
+  }
+}

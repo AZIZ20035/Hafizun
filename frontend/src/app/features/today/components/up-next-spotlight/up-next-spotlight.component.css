@@ -1,0 +1,73 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+.spotlight-card {
+  background: var(--bg-card, rgba(255, 255, 255, 0.9));
+  border: 1px solid rgba(207, 168, 60, 0.35);
+  font-family: 'Cairo', system-ui, sans-serif;
+  backdrop-filter: blur(16px);
+}
+
+:host-context([data-theme="dark"]) .spotlight-card {
+  background: var(--bg-card, rgba(20, 20, 20, 0.9));
+  border-color: rgba(207, 168, 60, 0.35);
+}
+
+.spotlight-glow {
+  position: absolute;
+  top: -40px;
+  right: -40px;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(207, 168, 60, 0.15) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.spotlight-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: #cfa83c;
+  animation: pulseDot 2s infinite ease-in-out;
+}
+
+@keyframes pulseDot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.5); opacity: 0.5; }
+}
+
+.text-gold {
+  color: #aa7c11;
+}
+:host-context([data-theme="dark"]) .text-gold {
+  color: #ffd700;
+}
+
+.text-primary {
+  color: #1a1a1a;
+}
+:host-context([data-theme="dark"]) .text-primary {
+  color: #faf9f5;
+}
+
+.spotlight-btn {
+  background: linear-gradient(135deg, #cfa83c 0%, #aa7c11 100%);
+  color: #ffffff;
+  border: none;
+  transition: all 0.2s ease;
+}
+.spotlight-btn:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+.spotlight-btn:active {
+  transform: scale(0.98);
+}
+
+:host-context([data-theme="dark"]) .spotlight-btn {
+  background: linear-gradient(135deg, #ffd700 0%, #cfa83c 100%);
+  color: #0d0d0d;
+}

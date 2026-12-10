@@ -1,0 +1,8 @@
+.animate-shake {
+  animation: auth-shake 0.4s ease-in-out;
+}
+
+input:focus-visible {
+  outline: 2px solid var(--gold) !important;
+  outline-offset: 1px;
+}

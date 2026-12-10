@@ -1,0 +1,414 @@
+<div class="flex flex-col justify-between h-full w-full select-none max-w-4xl mx-auto min-h-0" (keydown)="onDrawerKeyDown($event)">
+  
+  <!-- STATE 1: Selection Form (Idle) -->
+  <ng-container *ngIf="generationStatus() === 'idle'">
+    <!-- Centered Content Area -->
+    <div class="flex-grow flex flex-col items-center justify-center w-full min-h-0 overflow-y-auto py-2">
+      <div class="text-center mb-4">
+        <h2 class="text-2xl md:text-3xl font-black text-charcoal dark:text-white mb-2 tracking-tight">ماذا تحفظ حاليًا؟</h2>
+        <p class="text-sm md:text-base font-bold theme-text-muted">نحتاج لمعرفة محفوظك السابق لنتمكن من بناء وجدولة مهام المراجعة القريبة والبعيدة لك بدقة متناهية</p>
+      </div>
+
+      <!-- Centered Main Selection Card -->
+      <div class="w-full max-w-[900px] mx-auto rounded-3xl border border-gold/10 bg-white/70 dark:bg-charcoal/70 backdrop-blur-md shadow-xl p-5 md:p-6 mb-4 flex flex-col min-h-0">
+        
+        <!-- Segmented Tabs (3 Tabs) -->
+        <div class="flex p-1 rounded-2xl bg-gold/5 dark:bg-charcoal-dark border border-gold/5 w-full max-w-lg mx-auto mb-6" role="tablist" aria-label="نوع تحديد المحفوظ">
+          <button 
+            type="button"
+            role="tab"
+            [attr.aria-selected]="activeTab() === 'surah'"
+            (click)="setTab('surah')"
+            class="flex-1 py-2 px-4 rounded-xl text-xs md:text-sm font-extrabold transition-all duration-300 cursor-pointer text-center"
+            [ngClass]="{
+              'bg-white dark:bg-charcoal text-gold shadow-md': activeTab() === 'surah',
+              'theme-text-muted hover:text-gold': activeTab() !== 'surah'
+            }"
+          >
+            السور
+          </button>
+          <button 
+            type="button"
+            role="tab"
+            [attr.aria-selected]="activeTab() === 'juz'"
+            (click)="setTab('juz')"
+            class="flex-1 py-2 px-4 rounded-xl text-xs md:text-sm font-extrabold transition-all duration-300 cursor-pointer text-center"
+            [ngClass]="{
+              'bg-white dark:bg-charcoal text-gold shadow-md': activeTab() === 'juz',
+              'theme-text-muted hover:text-gold': activeTab() !== 'juz'
+            }"
+          >
+            الأجزاء (٣٠ جزء)
+          </button>
+          <button 
+            type="button"
+            role="tab"
+            [attr.aria-selected]="activeTab() === 'pages'"
+            (click)="setTab('pages')"
+            class="flex-1 py-2 px-4 rounded-xl text-xs md:text-sm font-extrabold transition-all duration-300 cursor-pointer text-center"
+            [ngClass]="{
+              'bg-white dark:bg-charcoal text-gold shadow-md': activeTab() === 'pages',
+              'theme-text-muted hover:text-gold': activeTab() !== 'pages'
+            }"
+          >
+            الصفحات
+          </button>
+        </div>
+
+        <!-- Selection Tab Body -->
+        <div class="scroll-region min-h-[150px] max-h-[300px] overflow-y-auto pr-1 pl-2 relative">
+          
+          <!-- Loading State -->
+          <div *ngIf="stateService.metadataLoading()" class="flex flex-col items-center justify-center py-12 text-center">
+            <div class="relative w-10 h-10 mb-3 animate-spin">
+              <div class="absolute inset-0 rounded-full border-4 border-gold/15"></div>
+              <div class="absolute inset-0 rounded-full border-4 border-t-gold border-r-transparent border-b-transparent border-l-transparent"></div>
+            </div>
+            <p class="text-xs font-bold text-gold/80 animate-pulse">جاري تحميل بيانات القرآن الكريم...</p>
+          </div>
+
+          <!-- Error State -->
+          <div *ngIf="stateService.metadataError()" class="flex flex-col items-center justify-center py-12 text-center">
+            <div class="w-12 h-12 rounded-full bg-red-500/10 text-red-500 flex items-center justify-center mx-auto mb-4 border border-red-500/20">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+            </div>
+            <p class="text-xs font-black text-red-500 mb-2">فشل تحميل بيانات القرآن الكريم</p>
+            <p class="text-4xs font-bold theme-text-muted mb-4">يرجى التحقق من الاتصال بالشبكة والمحاولة مرة أخرى.</p>
+            <button 
+              type="button" 
+              (click)="stateService.retryLoadMetadata()" 
+              class="py-1.5 px-4 rounded-xl bg-gold hover:bg-gold-hover text-white text-xs font-extrabold shadow-sm active:scale-95 transition-all cursor-pointer"
+            >
+              إعادة المحاولة
+            </button>
+          </div>
+
+          <!-- Empty State -->
+          <div *ngIf="!stateService.metadataLoading() && !stateService.metadataError() && stateService.metadataEmpty()" class="flex flex-col items-center justify-center py-12 text-center">
+            <div class="w-12 h-12 rounded-full bg-gold/5 flex items-center justify-center text-gold/30 mb-3 border border-gold/10">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+            </div>
+            <p class="text-xs font-bold theme-text-muted">لم يتم العثور على بيانات سور أو أجزاء.</p>
+          </div>
+
+          <!-- Normal Content -->
+          <ng-container *ngIf="!stateService.metadataLoading() && !stateService.metadataError() && !stateService.metadataEmpty()">
+            <!-- SURAH SELECTOR -->
+            <div *ngIf="activeTab() === 'surah'">
+              <app-surah-selector
+                [surahList]="surahList"
+                [selectedItems]="selectedItems()"
+                (onToggleSurah)="toggleItem($event)"
+              ></app-surah-selector>
+            </div>
+
+            <!-- JUZ TAB GRID -->
+            <div *ngIf="activeTab() === 'juz'" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+              <button 
+                *ngFor="let juz of juzList"
+                type="button"
+                (click)="toggleItem(juz)"
+                class="flex items-center justify-between p-3.5 rounded-2xl border text-right transition-all duration-300 cursor-pointer active:scale-98 select-none focus-visible:outline-gold"
+                [ngClass]="{
+                  'bg-white/80 dark:bg-charcoal/80 backdrop-blur-md border-gold shadow-goldGlow ring-1 ring-gold': isItemSelected(juz.id),
+                  'bg-white/40 dark:bg-charcoal/40 border-gold/10 hover:border-gold/25': !isItemSelected(juz.id)
+                }"
+                [attr.aria-checked]="isItemSelected(juz.id)"
+                role="checkbox"
+              >
+                <div class="flex flex-col">
+                  <span class="text-xs font-black theme-text" [ngClass]="{'text-gold dark:text-gold': isItemSelected(juz.id)}">
+                    {{ juz.name }}
+                  </span>
+                  <span class="text-4xs font-bold theme-text-muted mt-0.5">
+                    {{ juz.subtitle }}
+                  </span>
+                </div>
+                
+                <!-- Circular Toggle Indicator -->
+                <div 
+                  class="w-5 h-5 rounded-full flex items-center justify-center border transition-all duration-300 flex-shrink-0"
+                  [ngClass]="{
+                    'bg-gold border-gold text-white shadow-goldGlow': isItemSelected(juz.id),
+                    'border-gold/30 bg-transparent': !isItemSelected(juz.id)
+                  }"
+                >
+                  <svg *ngIf="isItemSelected(juz.id)" class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+              </button>
+            </div>
+
+            <!-- PAGES TAB CONTENT (RTL Page Range Form) -->
+            <div *ngIf="activeTab() === 'pages'" class="w-full">
+              <app-page-range-form
+                [existingItems]="selectedItems()"
+                (onAddPageRange)="onPageRangeAdded($event)"
+              ></app-page-range-form>
+            </div>
+          </ng-container>
+
+        </div>
+      </div>
+
+      <!-- Summary Trigger Area -->
+      <div class="flex justify-center mb-4">
+        <button 
+          type="button"
+          (click)="openDrawer()"
+          class="flex items-center gap-2.5 py-2 px-5 rounded-full border border-gold/20 bg-white/80 dark:bg-charcoal/80 hover:bg-gold/5 hover:border-gold/40 text-xs font-bold theme-text transition-all duration-200 shadow-sm cursor-pointer animate-fade-in"
+          aria-haspopup="dialog"
+        >
+          <span>العناصر المحددة</span>
+          <span class="w-5 h-5 rounded-full bg-gold text-white flex items-center justify-center text-3xs font-extrabold shadow-sm">
+            {{ selectedCount() }}
+          </span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="text-gold transition-transform rotate-90">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Fixed Bottom CTA Actions -->
+    <div class="w-full flex justify-between mt-4 pt-4 border-t border-gold/10 flex-shrink-0">
+      <!-- Back Button -->
+      <button 
+        type="button" 
+        (click)="goBack()" 
+        class="flex items-center gap-2 py-3 px-6 rounded-xl bg-white/60 dark:bg-charcoal/60 border border-gold/10 hover:border-gold/30 hover:bg-gold/5 text-base font-extrabold theme-text transition-all duration-200 active:scale-95 cursor-pointer shadow-sm"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="text-gold">
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        <span>رجوع</span>
+      </button>
+
+      <!-- Next Button -->
+      <button 
+        type="button"
+        (click)="onSubmit()" 
+        class="next-btn flex items-center gap-2 py-3 px-8 rounded-xl bg-gold hover:bg-gold-600 text-white border-2 border-transparent font-extrabold transition-all duration-300 active:scale-95 cursor-pointer shadow-md hover:shadow-goldGlow"
+      >
+        <span class="text-base">ابدأ خطتي المخصصة</span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+      </button>
+    </div>
+
+    <!-- COLLAPSIBLE DRAWER (ACCESSIBLE MODAL SIDE PANEL) -->
+    <div 
+      class="fixed inset-0 z-40 transition-opacity duration-300"
+      [ngClass]="{
+        'opacity-100 pointer-events-auto': drawerOpen(),
+        'opacity-0 pointer-events-none': !drawerOpen()
+      }"
+    >
+      <!-- Backdrop overlay -->
+      <div 
+        class="absolute inset-0 bg-black/45 backdrop-blur-xs transition-all duration-300"
+        (click)="closeDrawer()"
+      ></div>
+
+      <!-- Drawer Panel Container (Left Side Slide-in) -->
+      <div 
+        id="selected-items-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="drawer-title"
+        class="absolute top-0 bottom-0 left-0 w-full max-w-[380px] bg-white dark:bg-charcoal shadow-2xl border-r border-gold/10 z-50 flex flex-col transition-transform duration-300"
+        [ngClass]="{
+          'translate-x-0': drawerOpen(),
+          '-translate-x-full': !drawerOpen()
+        }"
+      >
+        <!-- Drawer Header -->
+        <div class="flex items-center justify-between p-4 border-b border-gold/10">
+          <div class="flex items-center gap-2">
+            <h3 id="drawer-title" class="text-sm font-black theme-text">العناصر المحددة</h3>
+            <span class="py-0.5 px-2 rounded-full bg-gold/10 text-gold text-3xs font-black">
+              {{ selectedCount() }}
+            </span>
+          </div>
+
+          <button 
+            id="close-drawer-btn"
+            type="button" 
+            (click)="closeDrawer()" 
+            class="p-1.5 rounded-lg hover:bg-gold/5 text-gold/60 hover:text-gold cursor-pointer"
+            aria-label="إغلاق العناصر المحددة"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Drawer List Body -->
+        <div class="flex-1 overflow-y-auto p-4">
+          
+          <!-- Empty State -->
+          <div *ngIf="selectedCount() === 0" class="flex flex-col items-center justify-center h-full text-center py-10">
+            <div class="w-12 h-12 rounded-full bg-gold/5 flex items-center justify-center text-gold/30 mb-3">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+            </div>
+            <p class="text-xs font-bold theme-text-muted">لم تضف عناصر محددة بعد</p>
+          </div>
+
+          <!-- Items list -->
+          <div *ngIf="selectedCount() > 0" class="space-y-2">
+            <div 
+              *ngFor="let item of selectedItems()" 
+              class="flex items-center justify-between p-3 rounded-xl border border-gold/10 bg-gold/5 dark:bg-gold/5 text-right animate-fade-in"
+            >
+              <div class="flex flex-col">
+                <span class="text-xs font-black theme-text">{{ item.name }}</span>
+                <span class="text-4xs font-bold theme-text-muted mt-0.5">{{ item.subtitle }}</span>
+              </div>
+              <button 
+                type="button" 
+                (click)="removeItem(item.id)" 
+                class="p-1 rounded-lg hover:bg-red-500/10 text-red-500/70 hover:text-red-500 cursor-pointer transition-colors"
+                aria-label="حذف العنصر"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Drawer Footer (Clear action) -->
+        <div *ngIf="selectedCount() > 0" class="p-4 border-t border-gold/10 bg-white/50 dark:bg-charcoal/50">
+          <button 
+            type="button" 
+            (click)="clearAll()" 
+            class="w-full py-2 px-4 rounded-xl border border-red-500/20 hover:border-red-500/40 bg-red-500/5 hover:bg-red-500/10 text-red-500 text-xs font-bold transition-all text-center cursor-pointer"
+          >
+            إفراغ القائمة
+          </button>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- STATE 2: Generating Plan Loader -->
+  <ng-container *ngIf="generationStatus() === 'generating'">
+    <div class="w-full max-w-lg mx-auto py-12 md:py-20 text-center flex flex-col items-center justify-center flex-grow">
+      <!-- Golden Spinner -->
+      <div class="relative w-20 h-20 mb-8 animate-spin">
+        <div class="absolute inset-0 rounded-full border-4 border-gold/15"></div>
+        <div class="absolute inset-0 rounded-full border-4 border-t-gold border-r-transparent border-b-transparent border-l-transparent"></div>
+        <img src="assets/images/auth-brand-icon.png" alt="" class="absolute inset-4 w-12 h-12 object-contain animate-pulse" />
+      </div>
+
+      <h2 class="text-lg md:text-xl font-black text-gold mb-3 animate-pulse">يتم الآن تجهيز خطتك</h2>
+      <p class="text-xs md:text-sm font-bold theme-text-muted max-w-xs leading-relaxed">
+        نقوم الآن بترتيب وتجهيز الخطة المناسبة لك بناءً على اختياراتك...
+      </p>
+    </div>
+  </ng-container>
+
+  <!-- STATE 3: Success Screen -->
+  <ng-container *ngIf="generationStatus() === 'success'">
+    <div class="w-full max-w-xl mx-auto flex flex-col justify-center flex-grow py-4 animate-fade-in">
+      <div class="w-full rounded-3xl border border-gold/15 bg-white/70 dark:bg-charcoal/70 backdrop-blur-md shadow-2xl p-6 md:p-8 text-center flex flex-col items-center">
+        
+        <!-- Premium Checkmark Icon -->
+        <div class="w-16 h-16 rounded-full bg-gold/10 text-gold flex items-center justify-center mb-6 shadow-md border border-gold/20">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </div>
+
+        <h2 class="text-xl md:text-2xl font-black theme-text mb-2">تم إنشاء خطتك بنجاح!</h2>
+        <p class="text-xs md:text-sm font-bold theme-text-muted mb-6">لقد تم حفظ وتفعيل مسارك التعليمي المخصص.</p>
+
+        <!-- Summary of configuration parameters -->
+        <div class="w-full rounded-2xl bg-gold/5 dark:bg-charcoal-dark border border-gold/5 p-4 text-right mb-6 space-y-3">
+          <h3 class="text-xs font-black text-gold border-b border-gold/10 pb-2 mb-2">ملخص خطتك الجديدة:</h3>
+          
+          <div class="flex items-center justify-between text-xs">
+            <span class="theme-text font-black">الهدف المحدد:</span>
+            <span class="theme-text-muted font-bold">
+              {{ 
+                stateService.draft().goal === 'complete-quran' ? 'ختم القرآن الكريم' :
+                stateService.draft().goal === 'juz-amma' ? 'حفظ جزء عمّ' :
+                stateService.draft().goal === 'review-only' ? 'مراجعة الحفظ القديم' : 'ورد حفظ مخصص'
+              }}
+            </span>
+          </div>
+
+          <div *ngIf="stateService.formattedPracticeDays() && stateService.draft().goal !== 'review-only'" class="flex items-center justify-between text-xs">
+            <span class="theme-text font-black">أيام الحفظ:</span>
+            <span class="theme-text-muted font-bold text-left max-w-[60%]">
+              {{ stateService.formattedPracticeDays() }}
+            </span>
+          </div>
+
+          <div *ngIf="(stateService.draft().pagesPerSession || stateService.draft().customPagesValue) && stateService.draft().goal !== 'review-only'" class="flex items-center justify-between text-xs">
+            <span class="theme-text font-black">مقدار الحفظ في الجلسة:</span>
+            <span class="theme-text-muted font-bold">
+              {{ 
+                stateService.draft().pagesPerSession === 0 
+                  ? (stateService.draft().customPagesValue + ' أوجه')
+                  : (stateService.draft().pagesPerSession + ' أوجه')
+              }}
+            </span>
+          </div>
+
+          <div *ngIf="createdSessionCount() > 0 && stateService.draft().goal !== 'review-only'" class="flex items-center justify-between text-xs">
+            <span class="theme-text font-black">إجمالي جلسات الخطة:</span>
+            <span class="theme-text-muted font-bold text-gold">
+              {{ createdSessionCount() }} جلسة
+            </span>
+          </div>
+
+          <div *ngIf="createdReviewTaskCount() > 0" class="flex items-center justify-between text-xs">
+            <span class="theme-text font-black">مهام المراجعة المجدولة:</span>
+            <span class="theme-text-muted font-bold">
+              {{ createdReviewTaskCount() }} مهمة
+            </span>
+          </div>
+
+          <div *ngIf="selectedCount() > 0" class="flex items-center justify-between text-xs">
+            <span class="theme-text font-black">عدد السور/الأجزاء المتقنة:</span>
+            <span class="theme-text-muted font-bold">
+              {{ selectedCount() }} عناصر محفوظة
+            </span>
+          </div>
+        </div>
+
+        <!-- Action Button -->
+        <button 
+          type="button" 
+          (click)="exitWizard()" 
+          class="w-full py-3.5 px-6 rounded-2xl bg-gold hover:bg-gold-600 text-white text-xs font-extrabold transition-all duration-200 cursor-pointer shadow-md hover:shadow-lg active:scale-98"
+        >
+          الذهاب للوحة التحكم
+        </button>
+      </div>
+    </div>
+  </ng-container>
+
+</div>

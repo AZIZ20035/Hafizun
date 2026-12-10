@@ -1,0 +1,330 @@
+<div class="plans-page-container select-none">
+  <div class="plans-layout-grid">
+
+    <!-- ─── MAIN CONTENT AREA (RIGHT SIDE IN RTL) ─── -->
+    <main class="plans-main-area">
+
+      <!-- Integrated Search & Filter Toolbar Bar -->
+      <div class="toolbar-bar">
+        <div class="search-box">
+          <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input 
+            type="text" 
+            [formControl]="searchControl"
+            placeholder="ابحث باسم الخطة..." 
+            class="search-input font-cairo"
+          />
+          @if (searchControl.value) {
+            <button (click)="clearSearch()" class="search-clear-btn" title="مسح البحث">
+              &times;
+            </button>
+          }
+        </div>
+
+        <div class="filters-pills-row">
+          <button 
+            type="button"
+            class="filter-pill font-cairo" 
+            [class.active]="selectedStatus === ''" 
+            (click)="onStatusChange('')"
+          >
+            الكل
+          </button>
+          <button 
+            type="button"
+            class="filter-pill font-cairo" 
+            [class.active]="selectedStatus === 'Active'" 
+            (click)="onStatusChange('Active')"
+          >
+            نشطة
+          </button>
+          <button 
+            type="button"
+            class="filter-pill font-cairo" 
+            [class.active]="selectedStatus === 'Completed'" 
+            (click)="onStatusChange('Completed')"
+          >
+            مكتملة
+          </button>
+
+          <div class="sort-select-wrapper">
+            <select 
+              [value]="sortBy + '-' + sortDirection" 
+              (change)="onSortChange($event)" 
+              class="sort-select font-cairo"
+            >
+              <option value="date-desc">الأحدث أولاً</option>
+              <option value="date-asc">الأقدم أولاً</option>
+              <option value="weeks-desc">الأسابيع الأكثر</option>
+              <option value="weeks-asc">الأسابيع الأقل</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loading Skeleton -->
+      @if (isLoading) {
+        <div class="plans-list">
+          @for (i of [1, 2, 3]; track i) {
+            <div class="modern-plan-card skeleton-card">
+              <div class="skeleton-header">
+                <div class="skeleton-icon skeleton-shimmer"></div>
+                <div class="skeleton-text-group">
+                  <div class="skeleton-line skeleton-title skeleton-shimmer"></div>
+                  <div class="skeleton-line skeleton-sub skeleton-shimmer"></div>
+                </div>
+              </div>
+              <div class="skeleton-body">
+                <div class="skeleton-line skeleton-progress skeleton-shimmer"></div>
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Error State -->
+      @else if (error) {
+        <div class="state-panel error-state font-cairo">
+          <p>{{ error }}</p>
+          <button (click)="loadPlans()" class="retry-btn font-cairo">إعادة المحاولة</button>
+        </div>
+      }
+
+      <!-- Empty State -->
+      @else if (plans.length === 0) {
+        <div class="plans-list">
+          <div class="empty-state-panel font-cairo">
+            <p class="empty-msg">لا توجد خطط تطابق خيارات التصفية.</p>
+            @if (hasActiveFilters) {
+              <button (click)="resetFilters()" class="reset-btn font-cairo">إعادة ضبط الفلاتر</button>
+            }
+          </div>
+
+          <!-- Add New Plan Card -->
+          <a (click)="createNewPlan($event)" class="add-plan-dashed-card font-cairo">
+            <div class="add-icon-circle">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+            </div>
+            <div class="add-text-group">
+              <h3 class="add-title font-cairo">إضافة خطة جديدة</h3>
+              <p class="add-subtitle font-cairo">مسابقة، ختمة، أو مسار مخصص</p>
+            </div>
+          </a>
+        </div>
+      }
+
+      <!-- Success Plans List -->
+      @else {
+        <div class="plans-list transition-opacity" [class.opacity-50]="isFilterLoading">
+          @for (plan of plans; track plan.planId; let idx = $index) {
+            <article 
+              class="simple-plan-card font-cairo"
+              [class.is-active-plan]="isPlanActive(plan)"
+              (click)="onPlanClick(plan.planId)"
+              tabindex="0"
+              (keydown.enter)="onPlanClick(plan.planId)"
+            >
+              <!-- Hero Header Row: Large Icon + Big Spotlighted Title + Gold-Border Active Badge Tag | Action CTA -->
+              <div class="card-hero-row font-cairo">
+                <div class="hero-identity font-cairo">
+                  <div 
+                    class="hero-icon-box" 
+                    [class.trophy-bg]="idx % 2 === 0" 
+                    [class.book-bg]="idx % 2 !== 0"
+                  >
+                    @if (idx % 2 === 0) {
+                      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+                        <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+                        <path d="M4 22h16"></path>
+                        <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+                        <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+                        <path d="M18 2H6v7a6 6 0 0 0 12 0V2z"></path>
+                      </svg>
+                    } @else {
+                      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                      </svg>
+                    }
+                  </div>
+
+                  <div class="hero-title-group font-cairo">
+                    <h2 class="spotlight-title font-cairo">{{ plan.planName }}</h2>
+                  </div>
+                </div>
+
+                <div class="hero-actions font-cairo">
+                  <button (click)="onPlanClick(plan.planId)" class="hero-cta-btn font-cairo">
+                    <span>متابعة الخطة</span>
+                    <svg class="cta-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                      <line x1="19" y1="12" x2="5" y2="12"></line>
+                      <polyline points="12 19 5 12 12 5"></polyline>
+                    </svg>
+                  </button>
+
+                  <button (click)="onEditPlan(plan.planId, $event)" class="hero-edit-btn font-cairo" title="تعديل الخطة">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 20h9"></path>
+                      <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Bottom Simple Info Bar: Inline Metadata & Clean Progress Bar -->
+              <div class="simple-info-bar font-cairo">
+                <div class="info-items-inline font-cairo">
+                  <span class="info-item font-cairo">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                      <line x1="16" y1="2" x2="16" y2="6"></line>
+                      <line x1="8" y1="2" x2="8" y2="6"></line>
+                      <line x1="3" y1="10" x2="21" y2="10"></line>
+                    </svg>
+                    الجلسة القادمة: <strong>{{ getNextSessionText(plan) }}</strong>
+                  </span>
+
+                  <span class="info-dot-sep">•</span>
+
+                  <span class="info-item font-cairo">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                    </svg>
+                    <strong>{{ toArabicDigits(plan.completedMemorizationSessionCount) }} من {{ toArabicDigits(plan.memorizationSessionCount) }}</strong> جلسة
+                  </span>
+
+                  @if (plan.remainingWeeks > 0) {
+                    <span class="info-dot-sep">•</span>
+                    <span class="info-item remaining font-cairo">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                      </svg>
+                      {{ getRemainingWeeksText(plan) }}
+                    </span>
+                  }
+                </div>
+
+                <div class="inline-progress-group font-cairo">
+                  <span class="progress-txt font-cairo">إنجاز الخطة</span>
+                  <strong class="progress-pct font-cairo">{{ toArabicDigits(getMemorizationProgress(plan)) }}٪</strong>
+                  <div class="progress-line-track">
+                    <div class="progress-line-fill" [style.width.%]="getMemorizationProgress(plan)"></div>
+                  </div>
+                </div>
+              </div>
+            </article>
+          }
+
+          <!-- Add New Plan Card -->
+          <a (click)="createNewPlan($event)" class="add-plan-dashed-card font-cairo">
+            <div class="add-icon-circle">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+            </div>
+            <div class="add-text-group">
+              <h3 class="add-title font-cairo">إضافة خطة جديدة</h3>
+              <p class="add-subtitle font-cairo">مسابقة، ختمة، أو مسار مخصص</p>
+            </div>
+          </a>
+        </div>
+
+        <!-- Pagination Controls -->
+        @if (totalPages > 1) {
+          <div class="pagination-wrapper select-none font-cairo">
+            <button 
+              (click)="onPageChange(page - 1)" 
+              [disabled]="page === 1" 
+              class="nav-page-btn" 
+              title="الصفحة السابقة"
+            >
+              &rsaquo;
+            </button>
+
+            @for (p of getPaginationPages(); track $index) {
+              @if (p === '...') {
+                <span class="dots-separator font-cairo">...</span>
+              } @else {
+                <button 
+                  (click)="onPageChange($any(p))" 
+                  class="num-page-btn font-cairo" 
+                  [class.active]="p === page"
+                >
+                  {{ toArabicDigits($any(p)) }}
+                </button>
+              }
+            }
+
+            <button 
+              (click)="onPageChange(page + 1)" 
+              [disabled]="page === totalPages" 
+              class="nav-page-btn" 
+              title="الصفحة التالية"
+            >
+              &lsaquo;
+            </button>
+          </div>
+        }
+      }
+    </main>
+
+    <!-- ─── SIDEBAR (LEFT SIDE IN RTL) ─── -->
+    <aside class="plans-sidebar">
+      <!-- Smart Tip Box -->
+      <div class="tip-card">
+        <div class="tip-header">
+          <div class="tip-icon-box">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8.5 14.5A6 6 0 1 1 15.5 14.5M10 18h4M11 21h2"></path>
+            </svg>
+          </div>
+          <h3 class="tip-title font-cairo">نصيحة ذكية</h3>
+        </div>
+        <p class="tip-body font-cairo">
+          استخدم خطة منفصلة للمسابقات حتى لا تتأثر إحصائيات وردك اليومي. الذكاء الاصطناعي يبني قائمتين متوازيتين لكل خطة: <strong>تسميع</strong> و<strong>مراجعة</strong>.
+        </p>
+      </div>
+
+      <!-- Plan Features Box -->
+      <div class="includes-card">
+        <h3 class="includes-title font-cairo">ماذا تتضمن كل خطة؟</h3>
+        <ul class="includes-list font-cairo">
+          <li>
+            <svg class="check-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span>خطة حفظ ومراجعة مستقلة</span>
+          </li>
+          <li>
+            <svg class="check-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span>إحصائيات وتقدم منفصل</span>
+          </li>
+          <li>
+            <svg class="check-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span>سلسلة نور وإنجازات خاصة</span>
+          </li>
+          <li>
+            <svg class="check-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span>سجل جلسات مستقل</span>
+          </li>
+        </ul>
+      </div>
+    </aside>
+
+  </div>
+</div>

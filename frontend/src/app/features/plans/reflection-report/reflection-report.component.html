@@ -1,0 +1,461 @@
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     PROGRESS & REFLECTION REPORT PAGE (/app/progress)
+     Modern Bento Grid Layout with Ambient Gold Lighting & Glassmorphic Cards
+     ═══════════════════════════════════════════════════════════════════════════ -->
+
+<div class="rr-wrapper font-cairo" dir="rtl">
+  
+  <!-- Ambient Stage Lighting Glow Blobs -->
+  <div class="ambient-glow glow-top-gold"></div>
+  <div class="ambient-glow glow-bottom-gold"></div>
+
+  <!-- ─── LOADING SKELETON STATE ─── -->
+  <div *ngIf="isLoading()" class="rr-skeleton-container font-cairo">
+    <div class="skeleton-shimmer skeleton-hero"></div>
+    <div class="skeleton-bento-grid">
+      <div class="skeleton-shimmer skeleton-card"></div>
+      <div class="skeleton-shimmer skeleton-card"></div>
+      <div class="skeleton-shimmer skeleton-card"></div>
+    </div>
+    <div class="skeleton-shimmer skeleton-focus-card"></div>
+    <div class="skeleton-shimmer skeleton-chart-card"></div>
+  </div>
+
+  <!-- ─── ERROR STATE ─── -->
+  <div *ngIf="!isLoading() && error()" class="rr-error-container font-cairo">
+    <div class="error-icon-glow font-cairo">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    </div>
+    <h2 class="error-title font-cairo">تعذّر تحميل تقرير التقييم والمتابعة</h2>
+    <p class="error-desc font-cairo">{{ error() }}</p>
+    <button type="button" class="rr-btn-gold font-cairo" (click)="retryLoad()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+      <span>إعادة المحاولة الآن</span>
+    </button>
+  </div>
+
+  <!-- ─── MAIN CONTENT VIEW ─── -->
+  <main *ngIf="!isLoading() && !error() && reportData()" class="rr-main-content font-cairo animate-fade-in">
+    
+    <!-- ─── 2. HERO REFLECTION STAGE CARD ─── -->
+    <section class="rr-hero-card font-cairo">
+      
+      <!-- Islamic Ornamental Crest -->
+      <div class="islamic-crest-bar font-cairo">
+        <span class="crest-star font-cairo">✦</span>
+        <span class="crest-line"></span>
+        <span class="crest-title font-cairo">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</span>
+        <span class="crest-line"></span>
+        <span class="crest-star font-cairo">✦</span>
+      </div>
+
+      <div class="rr-hero-header font-cairo">
+        <div class="rr-hero-icon-box font-cairo">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        </div>
+
+        <div class="rr-hero-title-group font-cairo">
+          <h1 class="rr-hero-title font-cairo">لوحة التقدم والتقييم الذكي</h1>
+          <p class="rr-hero-subtitle font-cairo">تحليل شامل لمسار الحفظ والمراجعة وتوجيهات الذكاء الاصطناعي لتعزيز الإتقان</p>
+        </div>
+
+        <div class="rr-hero-actions font-cairo">
+          <div class="rr-date-chip font-cairo">
+            <span class="chip-dot"></span>
+            <span>{{ reportDateLabel() }}</span>
+          </div>
+
+          <button
+            type="button"
+            class="rr-refresh-btn font-cairo"
+            (click)="retryLoad()"
+            title="تحديث بيانات التقرير"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+            <span>تحديث</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="rr-hero-body font-cairo">
+        @if (reportData()?.weeklyReport?.summary) {
+          <p class="rr-hero-summary-text font-cairo">
+            {{ reportData()?.weeklyReport?.summary }}
+          </p>
+        } @else {
+          <p class="rr-hero-summary-text empty-summary-text font-cairo">
+            لا يتوفر تقرير حالياً. أنجز المزيد من جلسات الحفظ والمراجعة لتوليد تقريرك الذكي.
+          </p>
+        }
+      </div>
+
+      <div class="rr-hero-footer font-cairo">
+        <div class="rr-ai-tag font-cairo">
+          <span>تحليل موجّه بالذكاء الاصطناعي لمنصة حافظين</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── 3. BENTO RECOMMENDATION GRID (3 CARDS) ─── -->
+    <section class="rr-bento-grid font-cairo">
+      
+      <!-- Bento Card 1: التوقيت الأنسب للمراجعة -->
+      <div class="bento-card font-cairo">
+        <div class="bento-card-header font-cairo">
+          <div class="bento-icon-box gold-icon font-cairo">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <h3 class="bento-card-title font-cairo">التوقيت الأنسب للمراجعة</h3>
+        </div>
+
+        <div class="bento-card-body font-cairo">
+          @if (reportData()?.weeklyReport?.bestPracticeTimeRecommendation) {
+            <p class="bento-card-desc font-cairo">
+              {{ reportData()?.weeklyReport?.bestPracticeTimeRecommendation }}
+            </p>
+          } @else {
+            <p class="bento-card-desc empty-card-text font-cairo">
+              لا تتوفر بيانات كافية لتحديد التوقيت الأنسب حالياً. واصل جلساتك بانتظام لتوليد التوصيات.
+            </p>
+          }
+        </div>
+      </div>
+
+      <!-- Bento Card 2: مواطن القوة والإتقان -->
+      <div class="bento-card font-cairo">
+        <div class="bento-card-header font-cairo">
+          <div class="bento-icon-box gold-icon font-cairo">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          </div>
+          <h3 class="bento-card-title font-cairo">مواطن القوة والإتقان</h3>
+        </div>
+
+        <div class="bento-card-body font-cairo">
+          @if (reportData()?.weeklyReport?.strengths) {
+            <p class="bento-card-desc font-cairo">
+              {{ reportData()?.weeklyReport?.strengths }}
+            </p>
+          } @else {
+            <p class="bento-card-desc empty-card-text font-cairo">
+              واصل التسميع والمراجعة بانتظام لرصد مواطن الإتقان وتفوق الحفظ.
+            </p>
+          }
+        </div>
+      </div>
+
+      <!-- Bento Card 3: إرشادات الأسبوع القادم -->
+      <div class="bento-card font-cairo">
+        <div class="bento-card-header font-cairo">
+          <div class="bento-icon-box gold-icon font-cairo">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-7 7c0 2.5 1.5 4.7 3.5 5.8V17a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1v-2.2c2-1.1 3.5-3.3 3.5-5.8a7 7 0 0 0-7-7z"/></svg>
+          </div>
+          <h3 class="bento-card-title font-cairo">إرشادات الأسبوع القادم</h3>
+        </div>
+
+        <div class="bento-card-body font-cairo">
+          @if (reportData()?.weeklyReport?.nextWeekAdvice) {
+            <p class="bento-card-desc font-cairo">
+              {{ reportData()?.weeklyReport?.nextWeekAdvice }}
+            </p>
+          } @else {
+            <p class="bento-card-desc empty-card-text font-cairo">
+              احرص على الاستمرار في وردك اليومي وتثبيت ما تم حفظه بانتظام.
+            </p>
+          }
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ─── 4. FOCUS AREAS FULL-WIDTH HIGHLIGHT CARD ─── -->
+    <a
+      [routerLink]="['/app/plans', planId(), 'focus-areas']"
+      class="rr-focus-card font-cairo"
+    >
+      <div class="focus-card-header font-cairo">
+        <div class="focus-header-main font-cairo">
+          <div class="focus-icon-box font-cairo">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </div>
+          <div class="focus-title-group font-cairo">
+            <div class="focus-title-row font-cairo">
+              <h3 class="focus-card-title font-cairo">مواضع العناية والتثبيت</h3>
+              <span class="focus-status-badge font-cairo">توصية ذكية للمراجعة</span>
+            </div>
+            <p class="focus-card-subtitle font-cairo">الآيات والمقاطع التي يُستحسن تكثيف تثبيتها ومراجعتها لبلوغ أعلى درجات الإتقان</p>
+          </div>
+        </div>
+
+        <div class="focus-cta-btn font-cairo">
+          <span>عرض تفاصيل مواضع التركيز</span>
+          <svg class="focus-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"/></svg>
+        </div>
+      </div>
+
+      <div class="focus-card-body font-cairo">
+        @if (reportData()?.weeklyReport?.focusAreas) {
+          <div class="focus-content-box font-cairo">
+            <p class="focus-text font-cairo">
+              {{ reportData()?.weeklyReport?.focusAreas }}
+            </p>
+          </div>
+        } @else {
+          <div class="focus-empty-box font-cairo">
+            <p class="empty-card-text font-cairo">
+              لا توجد مواضع تستدعي تركيزاً استثنائياً حالياً. هنيئاً لك استقرار حفظك وواصل على هذا النهج!
+            </p>
+          </div>
+        }
+      </div>
+    </a>
+
+    <!-- ─── 4. DUAL INTERACTIVE ACCURACY CHARTS ─── -->
+    <section class="rr-charts-grid font-cairo">
+      
+      <!-- Chart 1: دقة جلسات الحفظ الجديد -->
+      <div class="chart-glass-card font-cairo">
+        <div class="chart-card-header font-cairo">
+          <div class="chart-title-group font-cairo">
+            <h3 class="chart-card-title font-cairo">معدل دقة جلسات الحفظ الجديد</h3>
+            <p class="chart-card-subtitle font-cairo">نسبة الإتقان والدقة المسجلة في جلسات الحفظ الأخيرة</p>
+          </div>
+          <div class="chart-legend-pill font-cairo">
+            <span class="legend-dot gold-dot"></span>
+            <span>جلسات الحفظ الجديد</span>
+          </div>
+        </div>
+
+        @if (sessionPoints().length > 0) {
+          <div class="chart-svg-wrapper font-cairo" dir="ltr">
+            <svg class="interactive-svg" [attr.viewBox]="'0 0 ' + svgWidth + ' ' + svgHeight" preserveAspectRatio="xMidYMid meet">
+              <defs>
+                <linearGradient id="sessionGradGlow" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#cfa83c" stop-opacity="0.35"/>
+                  <stop offset="100%" stop-color="#cfa83c" stop-opacity="0.0"/>
+                </linearGradient>
+              </defs>
+
+              <!-- Grid Lines -->
+              <g opacity="0.25" stroke="var(--gold, #cfa83c)" stroke-dasharray="3,3">
+                <line [attr.x1]="chartMinX" y1="30" [attr.x2]="chartMaxX" y2="30"/>
+                <line [attr.x1]="chartMinX" y1="62.5" [attr.x2]="chartMaxX" y2="62.5"/>
+                <line [attr.x1]="chartMinX" y1="95" [attr.x2]="chartMaxX" y2="95"/>
+                <line [attr.x1]="chartMinX" y1="127.5" [attr.x2]="chartMaxX" y2="127.5"/>
+                <line [attr.x1]="chartMinX" y1="160" [attr.x2]="chartMaxX" y2="160"/>
+              </g>
+
+              <!-- Y-Axis Percentage Labels -->
+              <g font-size="9" font-family="Cairo" fill="var(--text-muted, #888)" text-anchor="end">
+                <text [attr.x]="chartMinX - 10" y="34">%{{ toArabicDigits(100) }}</text>
+                <text [attr.x]="chartMinX - 10" y="66.5">%{{ toArabicDigits(sessionScale().baseline + (100 - sessionScale().baseline) * 0.75) }}</text>
+                <text [attr.x]="chartMinX - 10" y="99">%{{ toArabicDigits(sessionScale().baseline + (100 - sessionScale().baseline) * 0.5) }}</text>
+                <text [attr.x]="chartMinX - 10" y="131.5">%{{ toArabicDigits(sessionScale().baseline + (100 - sessionScale().baseline) * 0.25) }}</text>
+                <text [attr.x]="chartMinX - 10" y="164">%{{ toArabicDigits(sessionScale().baseline) }}</text>
+              </g>
+
+              <!-- Area & Line Path -->
+              <path [attr.d]="sessionAreaPath()" fill="url(#sessionGradGlow)" />
+              <path [attr.d]="sessionLinePath()" fill="none" stroke="var(--gold, #cfa83c)" stroke-width="3" stroke-linecap="round" />
+
+              <!-- Points -->
+              <g>
+                <g *ngFor="let p of sessionPoints(); let i = index">
+                  <circle [attr.cx]="p.x" [attr.cy]="p.y" 
+                          [attr.r]="activeSessionHoverIndex() === i ? 6 : 4.5" 
+                          fill="#ffffff" stroke="var(--gold, #cfa83c)" stroke-width="2.5"
+                          class="point-circle" />
+                  <circle [attr.cx]="p.x" [attr.cy]="p.y" 
+                          r="14" fill="transparent" class="point-hitbox"
+                          (mouseenter)="onSessionHover(i)" (mouseleave)="onSessionHover(null)"/>
+                </g>
+              </g>
+
+              <!-- Hover Guide Line -->
+              <line *ngIf="activeSessionHoverIndex() !== null" 
+                    [attr.x1]="sessionPoints()[activeSessionHoverIndex()!].x" 
+                    [attr.y1]="chartMinY" 
+                    [attr.x2]="sessionPoints()[activeSessionHoverIndex()!].x" 
+                    [attr.y2]="chartMaxY" 
+                    stroke="var(--gold, #cfa83c)" stroke-width="1.5" stroke-dasharray="3,3"/>
+
+              <!-- X-Axis Labels -->
+              <g font-size="10" font-family="Cairo" fill="var(--text-muted, #888)" text-anchor="middle" dir="rtl">
+                <text *ngFor="let p of sessionPoints(); let i = index" 
+                      [attr.x]="p.x" [attr.y]="chartMaxY + 22" 
+                      [class.font-bold]="activeSessionHoverIndex() === i"
+                      (mouseenter)="onSessionHover(i)" (mouseleave)="onSessionHover(null)">
+                  {{ getArabicDayName(p.date) }}
+                </text>
+              </g>
+            </svg>
+
+            <!-- Floating Tooltip Card -->
+            <div *ngIf="activeSessionHoverIndex() !== null" 
+                 class="chart-tooltip-glass font-cairo"
+                 [style.right.%]="100 - (sessionPoints()[activeSessionHoverIndex()!].x / svgWidth) * 100"
+                 [style.top.px]="getSessionTooltipTopPosition(activeSessionHoverIndex()!) - 45">
+              <div class="tooltip-date-header font-cairo">{{ getSessionTooltipDate(activeSessionHoverIndex()!) }}</div>
+              <div class="tooltip-val-row font-cairo">
+                <span class="tooltip-dot gold-dot"></span>
+                <span>دقة الحفظ:</span>
+                <strong class="font-cairo">%{{ toArabicDigits(sessionPoints()[activeSessionHoverIndex()!].accuracy) }}</strong>
+              </div>
+            </div>
+          </div>
+        } @else {
+          <div class="chart-empty-state font-cairo">
+            <p>لا تتوفر جلسات تسميع كافية لرسم منحنى الأداء بعد.</p>
+          </div>
+        }
+      </div>
+
+      <!-- Chart 2: دقة جلسات المراجعة والتثبيت -->
+      <div class="chart-glass-card font-cairo">
+        <div class="chart-card-header font-cairo">
+          <div class="chart-title-group font-cairo">
+            <h3 class="chart-card-title font-cairo">معدل دقة جلسات المراجعة والتثبيت</h3>
+            <p class="chart-card-subtitle font-cairo">نسبة الإتقان والدقة المسجلة في جلسات المراجعة القريبة والبعيدة</p>
+          </div>
+          <div class="chart-legend-pill font-cairo">
+            <span class="legend-dot light-gold-dot"></span>
+            <span>جلسات المراجعة والتثبيت</span>
+          </div>
+        </div>
+
+        @if (revisionPoints().length > 0) {
+          <div class="chart-svg-wrapper font-cairo" dir="ltr">
+            <svg class="interactive-svg" [attr.viewBox]="'0 0 ' + svgWidth + ' ' + svgHeight" preserveAspectRatio="xMidYMid meet">
+              <defs>
+                <linearGradient id="revisionGradGlow" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#f3e5ab" stop-opacity="0.3"/>
+                  <stop offset="100%" stop-color="#f3e5ab" stop-opacity="0.0"/>
+                </linearGradient>
+              </defs>
+
+              <!-- Grid Lines -->
+              <g opacity="0.25" stroke="var(--gold, #cfa83c)" stroke-dasharray="3,3">
+                <line [attr.x1]="chartMinX" y1="30" [attr.x2]="chartMaxX" y2="30"/>
+                <line [attr.x1]="chartMinX" y1="62.5" [attr.x2]="chartMaxX" y2="62.5"/>
+                <line [attr.x1]="chartMinX" y1="95" [attr.x2]="chartMaxX" y2="95"/>
+                <line [attr.x1]="chartMinX" y1="127.5" [attr.x2]="chartMaxX" y2="127.5"/>
+                <line [attr.x1]="chartMinX" y1="160" [attr.x2]="chartMaxX" y2="160"/>
+              </g>
+
+              <!-- Y-Axis Percentage Labels -->
+              <g font-size="9" font-family="Cairo" fill="var(--text-muted, #888)" text-anchor="end">
+                <text [attr.x]="chartMinX - 10" y="34">%{{ toArabicDigits(100) }}</text>
+                <text [attr.x]="chartMinX - 10" y="66.5">%{{ toArabicDigits(revisionScale().baseline + (100 - revisionScale().baseline) * 0.75) }}</text>
+                <text [attr.x]="chartMinX - 10" y="99">%{{ toArabicDigits(revisionScale().baseline + (100 - revisionScale().baseline) * 0.5) }}</text>
+                <text [attr.x]="chartMinX - 10" y="131.5">%{{ toArabicDigits(revisionScale().baseline + (100 - revisionScale().baseline) * 0.25) }}</text>
+                <text [attr.x]="chartMinX - 10" y="164">%{{ toArabicDigits(revisionScale().baseline) }}</text>
+              </g>
+
+              <!-- Area & Line Path -->
+              <path [attr.d]="revisionAreaPath()" fill="url(#revisionGradGlow)" />
+              <path [attr.d]="revisionLinePath()" fill="none" stroke="#f3e5ab" stroke-width="2.5" stroke-dasharray="2,2" stroke-linecap="round" />
+
+              <!-- Points -->
+              <g>
+                <g *ngFor="let p of revisionPoints(); let i = index">
+                  <circle [attr.cx]="p.x" [attr.cy]="p.y" 
+                          [attr.r]="activeRevisionHoverIndex() === i ? 6 : 4.5" 
+                          fill="#ffffff" stroke="#f3e5ab" stroke-width="2.5"
+                          class="point-circle" />
+                  <circle [attr.cx]="p.x" [attr.cy]="p.y" 
+                          r="14" fill="transparent" class="point-hitbox"
+                          (mouseenter)="onRevisionHover(i)" (mouseleave)="onRevisionHover(null)"/>
+                </g>
+              </g>
+
+              <!-- Hover Guide Line -->
+              <line *ngIf="activeRevisionHoverIndex() !== null" 
+                    [attr.x1]="revisionPoints()[activeRevisionHoverIndex()!].x" 
+                    [attr.y1]="chartMinY" 
+                    [attr.x2]="revisionPoints()[activeRevisionHoverIndex()!].x" 
+                    [attr.y2]="chartMaxY" 
+                    stroke="var(--gold, #cfa83c)" stroke-width="1.5" stroke-dasharray="3,3"/>
+
+              <!-- X-Axis Labels -->
+              <g font-size="10" font-family="Cairo" fill="var(--text-muted, #888)" text-anchor="middle" dir="rtl">
+                <text *ngFor="let p of revisionPoints(); let i = index" 
+                      [attr.x]="p.x" [attr.y]="chartMaxY + 22" 
+                      [class.font-bold]="activeRevisionHoverIndex() === i"
+                      (mouseenter)="onRevisionHover(i)" (mouseleave)="onRevisionHover(null)">
+                  {{ getArabicDayName(p.date) }}
+                </text>
+              </g>
+            </svg>
+
+            <!-- Floating Tooltip Card -->
+            <div *ngIf="activeRevisionHoverIndex() !== null" 
+                 class="chart-tooltip-glass font-cairo"
+                 [style.right.%]="100 - (revisionPoints()[activeRevisionHoverIndex()!].x / svgWidth) * 100"
+                 [style.top.px]="getRevisionTooltipTopPosition(activeRevisionHoverIndex()!) - 45">
+              <div class="tooltip-date-header font-cairo">{{ getRevisionTooltipDate(activeRevisionHoverIndex()!) }}</div>
+              <div class="tooltip-val-row font-cairo">
+                <span class="tooltip-dot light-gold-dot"></span>
+                <span>دقة المراجعة:</span>
+                <strong class="font-cairo">%{{ toArabicDigits(revisionPoints()[activeRevisionHoverIndex()!].accuracy) }}</strong>
+              </div>
+            </div>
+          </div>
+        } @else {
+          <div class="chart-empty-state font-cairo">
+            <p>لا تتوفر جلسات مراجعة كافية لرسم منحنى التثبيت بعد.</p>
+          </div>
+        }
+      </div>
+
+    </section>
+
+    <!-- ─── 5. PERFORMANCE COMPARISON METRICS SECTION ─── -->
+    @if (comparisonMetrics()) {
+      <section class="rr-comparison-card font-cairo">
+        <div class="comparison-card-header font-cairo">
+          <h3 class="comparison-title font-cairo">مقارنة الأداء بين التقرير الحالي والسابق</h3>
+          <p class="comparison-subtitle font-cairo">ملخص التطور والتحسن في نسبة إتقان التلاوة</p>
+        </div>
+
+        <div class="comparison-metrics-list font-cairo">
+          
+          <!-- Metric Row 1: Accuracy Rate -->
+          <div class="comp-metric-row font-cairo">
+            <div class="comp-metric-info font-cairo">
+              <h4 class="metric-name font-cairo">متوسط دقة التسميع العام</h4>
+              <p class="metric-sub font-cairo">نسبة الإتقان الإجمالية عبر كافة الجلسات</p>
+            </div>
+
+            <div class="comp-metric-values font-cairo">
+              <div class="val-box current-val font-cairo">
+                <span class="val-num font-cairo">%{{ toArabicDigits(comparisonMetrics()?.current?.accuracy || 0) }}</span>
+                <span class="val-lbl font-cairo">التقرير الحالي</span>
+              </div>
+
+              <span class="comp-vs font-cairo">مقارنة بـ</span>
+
+              <div class="val-box font-cairo">
+                <span class="val-num font-cairo">%{{ toArabicDigits(comparisonMetrics()?.previous?.accuracy || 0) }}</span>
+                <span class="val-lbl font-cairo">التقرير السابق</span>
+              </div>
+
+              <div class="comp-badge positive-badge font-cairo">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="18 15 12 9 6 15"/></svg>
+                <span>{{ (comparisonMetrics()?.diff?.accuracy || 0) >= 0 ? '+' : '' }}{{ toArabicDigits(comparisonMetrics()?.diff?.accuracy || 0) }}%</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+    }
+
+    <!-- ─── 6. SESSIONS HISTORY CTA LINK FOOTER ─── -->
+    <footer class="rr-history-footer font-cairo">
+      <a [routerLink]="['/app/plans', planId(), 'sessions-history']" class="rr-history-btn font-cairo">
+        <span>عرض سجل الجلسات والتسميع السابق</span>
+        <svg class="btn-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+      </a>
+    </footer>
+
+  </main>
+</div>

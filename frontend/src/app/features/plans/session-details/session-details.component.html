@@ -1,0 +1,742 @@
+<!-- ─── COMPLETED MEMORIZATION SESSION VIEW ─── -->
+@if (session && plan && isSessionCompleted) {
+  <app-completed-session-view
+    sessionType="memorization"
+    [title]="sessionSurahsText"
+    [planName]="plan.planName || ''"
+    [planId]="planId || ''"
+    [orderIndex]="session.orderIndex || 1"
+    [pageNumbers]="session.pages || []"
+    [surahsText]="sessionSurahsText"
+    [completedAt]="session.completedAt || null"
+    [recitationResult]="session.recitationResult || null"
+    [report]="session.report || null"
+    [historicalMistakesCount]="0"
+    [mutashabihatPhrases]="flatPhrases"
+    [taskResultData]="taskResultData"
+    [isLoadingResult]="isLoadingResult"
+    (backToPlan)="goBack()"
+  ></app-completed-session-view>
+}
+
+<!-- ─── PRE-RECITATION PREPARATION WIZARD SHELL ─── -->
+@else {
+<div class="sp-shell font-cairo" [class.is-native-fullscreen]="isFullscreenMode" [attr.data-mode]="viewMode" dir="rtl">
+
+  <!-- ─── TOP WIZARD HEADER (48px Fixed) ─── -->
+  <header class="sp-header font-cairo">
+    <div class="sp-header-inner font-cairo">
+
+      <!-- Right: Brand & Surahs Title -->
+      <div class="sp-header-right font-cairo">
+        <div class="sp-brand font-cairo">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+          </svg>
+          <span>تفاصيل الجلسة</span>
+        </div>
+        @if (session) {
+        <span class="sp-header-surah font-cairo">{{ sessionSurahsText }}</span>
+        }
+      </div>
+
+      <!-- Center: Fullscreen Navigation Tabs -->
+      @if (session && !isLoading) {
+      <div class="sp-header-center font-cairo">
+        <nav class="sp-head-nav-tabs font-cairo">
+          <button type="button" class="sp-nav-tab font-cairo" [class.active]="viewMode === 'summary'"
+            (click)="goToSummaryView()">
+            <span>تفاصيل الجلسة</span>
+          </button>
+
+          <button type="button" class="sp-nav-tab font-cairo" [class.active]="viewMode === 'mutashabihat'"
+            (click)="goToMutashabihatView()">
+            <span>مراجعة المتشابهات</span>
+            @if (flatPhrases.length > 0) {
+            <span class="tab-badge font-cairo">{{ toArabicDigits(flatPhrases.length) }}</span>
+            }
+          </button>
+
+          <button type="button" class="sp-nav-tab font-cairo" [class.active]="viewMode === 'mic-check'"
+            (click)="goToMicCheckView()">
+            <span>بدء التسميع</span>
+          </button>
+        </nav>
+      </div>
+      }
+
+      <!-- Left: Theme Toggle, Fullscreen & Exit -->
+      <div class="sp-header-left font-cairo">
+        <!-- Theme Toggle Button -->
+        <button type="button" class="sp-icon-btn theme-toggle-btn font-cairo" (click)="themeService.toggleTheme()"
+          [title]="themeService.theme() === 'dark' ? 'التحويل للوضع الفاتح' : 'التحويل للوضع الداكن'">
+          @if (themeService.theme() === 'dark') {
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          } @else {
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          }
+        </button>
+
+        <!-- Fullscreen Toggle Button -->
+        <button type="button" class="sp-icon-btn font-cairo" (click)="toggleNativeFullscreen()"
+          [title]="isFullscreenMode ? 'إنهاء ملء الشاشة (F11 / ESC)' : 'ملء الشاشة (F11)'">
+          @if (isFullscreenMode) {
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3">
+            </path>
+          </svg>
+          } @else {
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3">
+            </path>
+          </svg>
+          }
+        </button>
+
+        <button type="button" class="sp-icon-btn sp-close-btn font-cairo" (click)="exitFullscreenMode()"
+          title="خروج لتفاصيل الخطة (ESC)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- ─── FULLSCREEN CANVAS CONTAINER ─── -->
+  <div class="sp-fullscreen-canvas font-cairo">
+
+    <!-- Loading State -->
+    @if (isLoading) {
+    <div class="sp-center-state font-cairo">
+      <div class="sp-spinner"></div>
+      <p class="sp-loading-label font-cairo">جاري تحميل الجلسة والمتشابهات...</p>
+    </div>
+    }
+
+    <!-- Error View -->
+    @else if (error) {
+    <div class="sp-center-state font-cairo">
+      <svg class="sp-error-icon" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2">
+        <circle cx="12" cy="12" r="10" />
+        <line x1="12" y1="8" x2="12" y2="12" />
+        <line x1="12" y1="16" x2="12.01" y2="16" />
+      </svg>
+      <h2 class="sp-error-title font-cairo">تعذر تحميل الجلسة</h2>
+      <p class="sp-error-msg font-cairo">{{ error }}</p>
+      <button type="button" class="sp-btn-gold font-cairo" (click)="retryLoad()">إعادة المحاولة</button>
+    </div>
+    }
+
+    <!-- Loaded Session Views -->
+    @else if (session && plan) {
+
+    <!-- ════ SUB-VIEW 1: FULL-SCREEN SESSION SUMMARY (DEFAULT ON ENTRY) ════ -->
+    @if (viewMode === 'summary') {
+    <div class="sp-summary-view font-cairo animate-fade-in">
+
+      <!-- Background Stage Glow Blobs -->
+      <div class="summary-stage-glow glow-top"></div>
+      <div class="summary-stage-glow glow-bottom"></div>
+
+      <div class="sp-summary-card font-cairo">
+        <div class="card-islamic-pattern-overlay"></div>
+
+        <!-- Islamic Ornamental Header Crest -->
+        <div class="islamic-crest-bar font-cairo">
+          <span class="crest-star font-cairo">✦</span>
+          <span class="crest-line"></span>
+          <span class="crest-title font-cairo">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</span>
+          <span class="crest-line"></span>
+          <span class="crest-star font-cairo">✦</span>
+        </div>
+
+        <!-- Top Badges -->
+        <div class="sp-summary-badges font-cairo">
+          <div class="session-badge font-cairo">
+            <span class="badge-dot"></span>
+            <span>جلسة حفظ رقم {{ sessionOrderArabic }}</span>
+          </div>
+
+          <div class="status-badge {{ sessionStatusClass }} font-cairo">
+            <span>{{ sessionStatusLabel }}</span>
+          </div>
+        </div>
+
+        <!-- Title & Info -->
+        <div class="summary-title-block font-cairo">
+          <h1 class="sp-summary-title font-cairo">جلسة حفظ: {{ sessionSurahsText }}</h1>
+          <p class="sp-summary-subtitle font-cairo">
+            <span>الخطة: {{ plan.planName }}</span>
+            <span class="sub-sep">•</span>
+            <span>الورد: {{ pagesCountFormatted }} ({{ pageRangeText }})</span>
+          </p>
+        </div>
+
+        <!-- Stats Bar -->
+        <div class="sp-stats-row font-cairo">
+          <div class="sp-stat-pill font-cairo">
+            <span class="stat-lbl font-cairo">عدد الصفحات</span>
+            <span class="stat-val font-cairo">{{ pagesCountFormatted }}</span>
+          </div>
+
+          <div class="sp-stat-pill font-cairo">
+            <span class="stat-lbl font-cairo">نطاق الصفحات</span>
+            <span class="stat-val font-cairo">{{ pageRangeText }}</span>
+          </div>
+
+          <div class="sp-stat-pill font-cairo">
+            <span class="stat-lbl font-cairo">المتشابهات اللفظية</span>
+            <span class="stat-val font-cairo">{{ toArabicDigits(flatPhrases.length) }} مواضع</span>
+          </div>
+        </div>
+
+        <!-- Gating / Closed Warning / Absence Banners -->
+        @if (isPlanClosed) {
+        <div class="sp-gating-banner banner-closed font-cairo">
+          <div class="gating-icon-box font-cairo">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+          </div>
+          <div class="gating-text-group font-cairo">
+            <h4 class="gating-title font-cairo">الخطة مغلقة تلقائياً</h4>
+            <p class="gating-desc font-cairo">
+              تم إغلاق الخطة لتسجيل ٣ حالات غياب متتالية. لا يمكن بدء جلسات تسميع جديدة في هذه الخطة، ولكن يمكنك استعراض
+              المتشابهات والتفاصيل.
+            </p>
+          </div>
+        </div>
+        } @else if (absenceInfo.hasAbsence) {
+        <div class="sp-gating-banner banner-absence-warning font-cairo">
+          <div class="gating-icon-box font-cairo">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+          </div>
+          <div class="gating-text-group font-cairo">
+            <h4 class="gating-title font-cairo">تنبيه الغياب ({{ toArabicDigits(absenceInfo.absenceCount) }} من ٣)</h4>
+            <p class="gating-desc font-cairo">{{ absenceInfo.warningMessage }}</p>
+          </div>
+        </div>
+        }
+
+        @if (!canStartSession && !isPlanClosed) {
+        <div class="sp-gating-banner banner-scheduled font-cairo">
+          <div class="gating-icon-box font-cairo">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+          </div>
+          <div class="gating-text-group font-cairo">
+            <h4 class="gating-title font-cairo">الجلسة غير متاحة للبدء الآن</h4>
+            <p class="gating-desc font-cairo">{{ sessionGatingMessage }}</p>
+          </div>
+        </div>
+        }
+
+        <!-- TWO MAIN ACTION BUTTONS INSIDE FULL SCREEN -->
+        <div class="sp-summary-ctas font-cairo">
+
+          <!-- Action A: Review Mutashabihat -->
+          <button type="button" class="cta-primary-btn font-cairo" (click)="goToMutashabihatView()">
+            <div class="cta-icon-box font-cairo">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+              </svg>
+            </div>
+            <div class="cta-text-group font-cairo">
+              <span class="cta-main-title font-cairo">مراجعة المتشابهات اللفظية</span>
+              <span class="cta-sub-title font-cairo">
+                @if (flatPhrases.length > 0) {
+                تصفح {{ toArabicDigits(flatPhrases.length) }} موضع متشابه قبل التسميع
+                } @else {
+                استعراض المواضع المتشابهة
+                }
+              </span>
+            </div>
+            <svg class="cta-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2.5">
+              <line x1="19" y1="12" x2="5" y2="12" />
+              <polyline points="12 19 5 12 12 5" />
+            </svg>
+          </button>
+
+          <!-- Action B: Skip Direct to Recitation & Mic Check -->
+          <button type="button" class="cta-secondary-btn font-cairo" [class.cta-disabled-gated]="!canStartSession"
+            (click)="goToMicCheckView()">
+            <div class="cta-icon-box secondary-icon font-cairo">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+              </svg>
+            </div>
+            <div class="cta-text-group font-cairo">
+              <span class="cta-main-title font-cairo">
+                {{ canStartSession ? 'التجاوز والتسميع مباشرة' : 'فحص الميكروفون وحالة الجلسة' }}
+              </span>
+              <span class="cta-sub-title font-cairo">
+                {{ canStartSession ? 'تخطي المراجعة والفحص المباشر للميكروفون' : sessionGatingMessage }}
+              </span>
+            </div>
+          </button>
+
+        </div>
+
+      </div>
+    </div>
+    }
+
+    <!-- ════ SUB-VIEW 2: FULL-SCREEN SPLIT-PANEL EXPLORER ════ -->
+    @else if (viewMode === 'mutashabihat') {
+      @if (flatPhrases.length === 0) {
+      <!-- ─── BREATHTAKING EMPTY STATE WHEN NO MUTASHABIHAT ─── -->
+      <div class="sp-empty-mutashabihat-stage font-cairo animate-fade-in">
+        <div class="empty-mutashabihat-card font-cairo">
+          <!-- Stage Glow Background -->
+          <div class="empty-card-ambient-glow" aria-hidden="true"></div>
+
+          <!-- Glowing Top Emblem -->
+          <div class="empty-emblem-wrapper font-cairo">
+            <div class="empty-emblem-pulse" aria-hidden="true"></div>
+            <div class="empty-emblem-icon">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Ornamental Header Crest -->
+          <div class="islamic-crest-bar font-cairo">
+            <span class="crest-star">✦</span>
+            <span class="crest-line"></span>
+            <span class="crest-title font-quran">بشرى وإتقان التلاوة</span>
+            <span class="crest-line"></span>
+            <span class="crest-star">✦</span>
+          </div>
+
+          <!-- Heading & Description -->
+          <h2 class="empty-stage-heading font-cairo">
+            هذا الوِرد خالٍ من المتشابهات اللفظية
+          </h2>
+          <p class="empty-stage-desc font-cairo">
+            تمت مراجعة وفحص آيات هذا الوِرد بالكامل، ولا توجد به مواضع متشابهات لفظية معقدة في قاعدة البيانات. يمكنك الانتقال مباشرة للتسميع بكل طمأنينة وسلاسة.
+          </p>
+
+          <!-- Meta Chips (Surah & Page Range) -->
+          <div class="empty-meta-chips-row font-cairo">
+            <div class="empty-meta-chip font-cairo">
+              <span class="chip-label">السور المشمولة:</span>
+              <span class="chip-val font-quran">{{ sessionSurahsText }}</span>
+            </div>
+            <div class="empty-meta-chip font-cairo">
+              <span class="chip-label">النطاق:</span>
+              <span class="chip-val">{{ pageRangeText }}</span>
+            </div>
+            <div class="empty-meta-chip font-cairo">
+              <span class="chip-label">الحالة:</span>
+              <span class="chip-val status-val-ready">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                <span>جاهز للتسميع المباشر</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="empty-actions-row font-cairo">
+            <button 
+              type="button" 
+              class="empty-cta-start-btn font-cairo"
+              (click)="goToMicCheckView()"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                <line x1="12" y1="19" x2="12" y2="23"/>
+                <line x1="8" y1="23" x2="16" y2="23"/>
+              </svg>
+              <span>الانتقال لفحص الميكروفون والتسميع</span>
+            </button>
+
+            <button 
+              type="button" 
+              class="empty-secondary-back-btn font-cairo"
+              (click)="goToSummaryView()"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="19" y1="12" x2="5" y2="12"/>
+                <polyline points="12 19 5 12 12 5"/>
+              </svg>
+              <span>العودة لتفاصيل الجلسة</span>
+            </button>
+          </div>
+
+        </div>
+      </div>
+      } @else {
+      <!-- ─── NORMAL SPLIT PANEL WITH PAGE CATEGORIZED SIDEBAR ─── -->
+      <div class="sp-body font-cairo">
+
+        <!-- RIGHT SIDEBAR: Categorized by Page -->
+        <aside class="sp-sidebar font-cairo">
+          <div class="sp-sidebar-head font-cairo">
+            <div class="sp-sidebar-header-badge font-cairo">
+              <div class="sp-head-title-group font-cairo">
+                <span class="sp-header-star font-cairo">✦</span>
+                <span class="sp-sidebar-title font-cairo">المتشابهات اللفظية</span>
+              </div>
+              <span class="sp-sidebar-count-chip font-cairo">{{ toArabicDigits(flatPhrases.length) }}</span>
+            </div>
+          </div>
+
+          <div class="sp-sidebar-list font-cairo">
+            @for (group of pageGroupedPhrases; track group.pageNumber) {
+              <div class="sp-page-group-section font-cairo" [class.is-open]="group.isExpanded">
+                <!-- Interactive Accordion Page Group Header -->
+                <button 
+                  type="button" 
+                  class="sp-page-group-header font-cairo"
+                  [class.collapsed]="!group.isExpanded"
+                  (click)="togglePageGroup(group, $event)"
+                  [attr.aria-expanded]="group.isExpanded"
+                  title="انقر لإظهار أو طي متشابهات هذه الصفحة"
+                >
+                  <div class="sp-page-header-info font-cairo">
+                    <span class="sp-page-header-icon-box">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                      </svg>
+                    </span>
+                    <span class="sp-page-header-title font-cairo">صفحة {{ toArabicDigits(group.pageNumber) }}</span>
+                    <span class="sp-page-header-surah font-quran">{{ group.surahNameArabic }}</span>
+                  </div>
+
+                  <div class="sp-page-header-end font-cairo">
+                    <span class="sp-page-header-badge font-cairo">{{ toArabicDigits(group.items.length) }} {{ group.items.length === 1 ? 'موضع' : 'مواضع' }}</span>
+                    <svg class="sp-page-chevron" [class.rotated]="!group.isExpanded" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                  </div>
+                </button>
+
+                <!-- Phrases under this page (Accordion Collapsible Body) -->
+                <div class="sp-page-group-items font-cairo" [class.collapsed]="!group.isExpanded">
+                  @for (item of group.items; track item.phrase.phrase.phraseId) {
+                    <button 
+                      type="button" 
+                      class="sp-phrase-item font-cairo" 
+                      [class.active]="selectedPhraseIndex === item.flatIndex"
+                      (click)="selectPhrase(item.flatIndex)"
+                    >
+                      <span class="sp-phrase-num font-cairo">{{ toArabicDigits(item.flatIndex + 1) }}</span>
+
+                      <div class="sp-phrase-body">
+                        <span class="sp-phrase-text font-amiri font-quran">"{{ item.phrase.phrase.phraseTextArabic }}"</span>
+                        <div class="sp-phrase-meta-row font-cairo">
+                          <span class="sp-phrase-surah font-cairo">{{ item.phrase.surahNameArabic }}</span>
+                          <span class="sp-meta-sep">•</span>
+                          <span class="sp-phrase-ayah font-cairo">آية {{ toArabicDigits(item.phrase.ayahNumber) }}</span>
+                        </div>
+                      </div>
+
+                      @if (item.phrase.phrase.similarOccurrences && item.phrase.phrase.similarOccurrences.length > 0) {
+                      <span class="sp-phrase-badge font-cairo" title="عدد المواضع المتشابهة في القرآن">
+                        <span class="badge-num font-cairo">{{ toArabicDigits(item.phrase.phrase.similarOccurrences.length) }}</span>
+                      </span>
+                      }
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+
+          <div class="sp-sidebar-footer font-cairo">
+            <button type="button" class="sp-start-sidebar-btn font-cairo" (click)="goToMicCheckView()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+              </svg>
+              <span>الانتقال للتسميع</span>
+            </button>
+          </div>
+        </aside>
+
+        <!-- LEFT DETAIL PANEL -->
+        <main class="sp-detail font-cairo">
+          @if (selectedFlat) {
+          <div class="sp-detail-content font-cairo" [attr.data-key]="selectedPhraseIndex">
+
+            <!-- Source Ayah Card -->
+            <div class="sp-source-card font-cairo">
+              <div class="sp-source-label font-cairo">
+                <span class="sp-surah-name font-cairo">{{ selectedFlat.surahNameArabic }}</span>
+                <span class="sp-dot font-cairo">✦</span>
+                <span class="sp-ayah-label font-cairo">الآية {{ toArabicDigits(selectedFlat.ayahNumber) }}</span>
+                <span class="sp-page-chip font-cairo">صفحة {{ toArabicDigits(selectedFlat.pageNumber) }}</span>
+              </div>
+
+              <div class="sp-ayah-box font-cairo clickable-ayah-card"
+                (click)="openOccurrenceModal({ surahNameArabic: selectedFlat.surahNameArabic, ayahNumber: selectedFlat.ayahNumber, ayahTextArabic: selectedFlat.ayahTextArabic, phraseTextArabic: selectedFlat.phrase.phraseTextArabic, pageNumber: selectedFlat.pageNumber })"
+                title="انقر لتكبير واستعراض الآية بخط واضح جداً">
+                <p class="sp-ayah-text font-amiri font-quran">
+                  {{ getCleanAyahText(selectedFlat.ayahTextArabic) }}
+                  <span class="sp-ayah-end">{{ getAyahEndSymbol(selectedFlat.ayahNumber) }}</span>
+                </p>
+                <div class="card-zoom-hint font-cairo">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                    <line x1="11" y1="8" x2="11" y2="14" />
+                    <line x1="8" y1="11" x2="14" y2="11" />
+                  </svg>
+                  <span>انقر للتكبير والتوضيح</span>
+                </div>
+              </div>
+
+              <div class="sp-phrase-bar font-cairo">
+                <span class="sp-phrase-bar-label font-cairo">الآية المتشابهة:</span>
+                <span class="sp-phrase-bar-value font-amiri font-quran">"{{ selectedFlat.phrase.phraseTextArabic
+                  }}"</span>
+                @if (selectedFlat.phrase.similarOccurrences && selectedFlat.phrase.similarOccurrences.length > 0) {
+                <span class="sp-phrase-bar-count font-cairo">{{
+                  toArabicDigits(selectedFlat.phrase.similarOccurrences.length) }} مواضع في القرآن</span>
+                }
+              </div>
+            </div>
+
+            <!-- Similar Occurrences Grid -->
+            @if (selectedFlat.phrase.similarOccurrences && selectedFlat.phrase.similarOccurrences.length > 0) {
+            <div class="sp-occ-grid font-cairo">
+              @for (sim of selectedFlat.phrase.similarOccurrences; track sim.surahNumber + '_' + sim.ayahNumber) {
+              <div class="sp-occ-card font-cairo clickable-ayah-card"
+                (click)="openOccurrenceModal({ surahNameArabic: sim.surahNameArabic, ayahNumber: sim.ayahNumber, ayahTextArabic: sim.ayahTextArabic, phraseTextArabic: selectedFlat.phrase.phraseTextArabic })"
+                title="انقر لتكبير واستعراض الآية بخط واضح جداً">
+                <div class="sp-occ-head font-cairo">
+                  <div class="sp-occ-surah-group font-cairo">
+                    <span class="sp-occ-star font-cairo">✦</span>
+                    <span class="sp-occ-surah font-cairo">{{ sim.surahNameArabic }}</span>
+                  </div>
+                  <span class="sp-occ-ayah font-cairo">آية {{ toArabicDigits(sim.ayahNumber) }}</span>
+                </div>
+                <p class="sp-occ-text font-amiri font-quran">
+                  {{ getCleanAyahText(sim.ayahTextArabic) }}
+                  <span class="sp-ayah-end">{{ getAyahEndSymbol(sim.ayahNumber) }}</span>
+                </p>
+                <div class="card-zoom-hint font-cairo">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                    <line x1="11" y1="8" x2="11" y2="14" />
+                    <line x1="8" y1="11" x2="14" y2="11" />
+                  </svg>
+                  <span>انقر للتكبير</span>
+                </div>
+              </div>
+              }
+            </div>
+            } @else {
+            <div class="sp-no-occ font-cairo">
+              <p class="font-cairo">لا توجد مواضع مشابهة مسجلة لهذه الآية</p>
+            </div>
+            }
+
+          </div>
+          }
+        </main>
+
+      </div>
+      }
+    }
+
+    <!-- ════ SUB-VIEW 3: FULL-SCREEN MIC CHECK & START RECITATION ════ -->
+    @else if (viewMode === 'mic-check') {
+    <div class="sp-mic-view font-cairo animate-fade-in">
+      <div class="sp-mic-center font-cairo">
+
+        <div class="sp-mic-glow font-cairo">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+            <line x1="12" y1="19" x2="12" y2="23" />
+            <line x1="8" y1="23" x2="16" y2="23" />
+          </svg>
+        </div>
+
+        <h2 class="sp-mic-title font-cairo">
+          أنت الآن جاهز لبدء التسميع
+        </h2>
+
+        <p class="sp-mic-desc font-cairo">
+          تسميع جلسة الحفظ: <strong>{{ sessionSurahsText }}</strong> ({{ pagesCountFormatted }}).
+          تأكد من وضوح صوتك بالميكروفون ثم انطلق للتسميع.
+        </p>
+
+        <!-- Mic Testing Card -->
+        <div class="sp-mic-box font-cairo">
+          <div class="sp-mic-row font-cairo">
+            <div class="sp-mic-info font-cairo">
+              <h3 class="font-cairo">فحص الميكروفون والصوت</h3>
+              <p class="font-cairo">تأكد من عمل الميكروفون بشكل صحيح قبل البدء</p>
+            </div>
+            <button type="button" class="sp-mic-btn font-cairo" [class.testing]="isTestingMic"
+              (click)="toggleMicTest()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+              </svg>
+              <span>{{ isTestingMic ? 'إيقاف' : 'تجرِبة الميكروفون' }}</span>
+            </button>
+          </div>
+
+          @if (isTestingMic) {
+          <div class="sp-meter font-cairo">
+            <div class="sp-meter-fill font-cairo" [style.width.%]="micAudioLevel"></div>
+          </div>
+          <span class="sp-meter-label font-cairo">
+            @if (micAudioLevel > 15) { الميكروفون يعمل بنجاح (الصوت ممتاز) } @else { تحدث الآن لاختبار الصوت... }
+          </span>
+          }
+
+          @if (micErrorMessage) {
+          <p class="sp-mic-error font-cairo">{{ micErrorMessage }}</p>
+          }
+        </div>
+
+        <!-- Action Buttons -->
+        @if (!canStartSession) {
+        <div
+          class="sp-gating-banner {{ isPlanClosed ? 'banner-closed' : 'banner-scheduled' }} mic-gating-alert font-cairo">
+          <div class="gating-icon-box font-cairo">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+          </div>
+          <div class="gating-text-group font-cairo">
+            <h4 class="gating-title font-cairo">{{ isPlanClosed ? 'الخطة مغلقة' : 'غير متاحة للبدء' }}</h4>
+            <p class="gating-desc font-cairo">{{ sessionGatingMessage }}</p>
+          </div>
+        </div>
+        }
+
+        <div class="mic-actions-row font-cairo">
+          @if (flatPhrases.length > 0) {
+          <button type="button" class="sp-btn-outline font-cairo" (click)="goToMutashabihatView()">
+            <span>مراجعة المتشابهات</span>
+          </button>
+          }
+          <button type="button" class="sp-btn-gold sp-btn-lg font-cairo"
+            [disabled]="!canStartSession || isStartingSession" [class.btn-disabled-gated]="!canStartSession"
+            [title]="!canStartSession ? sessionGatingMessage : 'بدء التسميع'" (click)="startRecitation()">
+            @if (isStartingSession) {
+            <svg class="animate-spin -ms-1 me-2 h-5 w-5 text-white inline-block" xmlns="http://www.w3.org/2000/svg"
+              fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor"
+                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+              </path>
+            </svg>
+            <span>جاري بدء التسميع...</span>
+            } @else {
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polygon points="5 3 19 12 5 21 5 3" />
+            </svg>
+            <span>{{ canStartSession ? 'بدء التسميع الآن' : 'التسميع غير متاح' }}</span>
+            }
+          </button>
+        </div>
+
+      </div>
+    </div>
+    }
+
+    }
+
+  </div>
+
+  <!-- ════ ULTRA-CLEAR AYAH MODAL ════ -->
+  @if (selectedOccurrenceModal) {
+  <div class="ayah-modal-backdrop font-cairo" (click)="closeOccurrenceModal()">
+    <div class="ayah-modal-card font-cairo animate-modal-in" (click)="$event.stopPropagation()">
+
+      <!-- Modal Header -->
+      <header class="ayah-modal-header font-cairo">
+        <div class="modal-title-group font-cairo">
+          <span class="modal-star font-cairo">✦</span>
+          <span class="modal-surah-name font-cairo">سورة {{ selectedOccurrenceModal.surahNameArabic }}</span>
+          <span class="modal-sep font-cairo">•</span>
+          <span class="modal-ayah-num font-cairo">الآية رقم {{ toArabicDigits(selectedOccurrenceModal.ayahNumber)
+            }}</span>
+          @if (selectedOccurrenceModal.pageNumber) {
+          <span class="modal-page-chip font-cairo">صفحة {{ toArabicDigits(selectedOccurrenceModal.pageNumber) }}</span>
+          }
+        </div>
+
+        <button type="button" class="modal-close-btn font-cairo" (click)="closeOccurrenceModal()" title="إغلاق (ESC)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </header>
+
+      <!-- Modal Body (Ultra-Clear Large Quran Font) -->
+      <main class="ayah-modal-body font-cairo">
+        <div class="large-ayah-display font-cairo">
+          <p class="ultra-clear-ayah-text font-amiri font-quran">
+            {{ getCleanAyahText(selectedOccurrenceModal.ayahTextArabic) }}
+            <span class="ultra-clear-ayah-symbol">{{ getAyahEndSymbol(selectedOccurrenceModal.ayahNumber) }}</span>
+          </p>
+        </div>
+
+        @if (selectedOccurrenceModal.phraseTextArabic) {
+        <div class="modal-phrase-chip font-cairo">
+          <span class="phrase-chip-label font-cairo">الآية المتشابهة:</span>
+          <span class="phrase-chip-val font-amiri font-quran">"{{ selectedOccurrenceModal.phraseTextArabic }}"</span>
+        </div>
+        }
+      </main>
+
+      <!-- Modal Footer -->
+      <footer class="ayah-modal-footer font-cairo">
+        <button type="button" class="sp-btn-gold modal-ok-btn font-cairo" (click)="closeOccurrenceModal()">
+          <span>إغلاق</span>
+        </button>
+      </footer>
+
+    </div>
+  </div>
+  }
+
+</div>
+}

@@ -1,0 +1,65 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+.filter-strip {
+  background: var(--bg-card, rgba(255, 255, 255, 0.9));
+  border: 1px solid rgba(207, 168, 60, 0.25);
+  font-family: 'Cairo', system-ui, sans-serif;
+  backdrop-filter: blur(14px);
+}
+
+:host-context([data-theme="dark"]) .filter-strip {
+  background: var(--bg-card, rgba(20, 20, 20, 0.9));
+  border-color: rgba(207, 168, 60, 0.25);
+}
+
+.filter-tab {
+  color: #555555;
+  background: transparent;
+  border: none;
+}
+
+:host-context([data-theme="dark"]) .filter-tab {
+  color: #cccccc;
+}
+
+.filter-tab:hover:not(.active) {
+  background: rgba(207, 168, 60, 0.08);
+  color: #aa7c11;
+}
+
+:host-context([data-theme="dark"]) .filter-tab:hover:not(.active) {
+  color: #ffd700;
+}
+
+.filter-tab.active {
+  background: linear-gradient(135deg, #cfa83c 0%, #aa7c11 100%);
+  color: #ffffff;
+  box-shadow: 0 2px 10px rgba(207, 168, 60, 0.35);
+}
+
+:host-context([data-theme="dark"]) .filter-tab.active {
+  background: linear-gradient(135deg, #ffd700 0%, #cfa83c 100%);
+  color: #0d0d0d;
+}
+
+.count-pill {
+  background: rgba(26, 26, 26, 0.06);
+  color: inherit;
+}
+
+:host-context([data-theme="dark"]) .count-pill {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.count-pill.count-active {
+  background: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+}
+
+:host-context([data-theme="dark"]) .count-pill.count-active {
+  background: rgba(0, 0, 0, 0.25);
+  color: #0d0d0d;
+}
